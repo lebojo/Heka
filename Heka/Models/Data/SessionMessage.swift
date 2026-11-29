@@ -9,7 +9,23 @@ enum SessionDisplayMode: String, CaseIterable, Identifiable {
 
 struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
     enum Kind: String, Codable, Sendable { case input, output, assistant, tool, notice }
-    enum ToolState: String, Codable, Sendable { case running, completed, failed }
+    enum ToolState: String, Codable, Sendable {
+        case running, completed, failed
+
+        var symbol: String {
+            switch self {
+            case .running: "gearshape"
+            case .completed: "checkmark.circle"
+            case .failed: "exclamationmark.circle"
+            }
+        }
+    }
+
+    enum Presentation: Equatable, Sendable {
+        case input, assistant, tool, output
+        case question([SessionUserQuestion])
+    }
+
     let id: String
     let kind: Kind
     var text: String
@@ -23,6 +39,19 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
               let request = try? JSONDecoder().decode(SessionUserQuestion.Request.self, from: data) else { return [] }
         return request.questions
     }
+
+    var presentation: Presentation {
+        switch kind {
+        case .input: return .input
+        case .assistant: return .assistant
+        case .output, .notice: return .output
+        case .tool:
+            let questions = userQuestions
+            return questions.isEmpty ? .tool : .question(questions)
+        }
+    }
+
+    var displayedToolState: ToolState { toolState ?? .running }
 
     var questionAnswer: String? {
         toolState != .running && text != detail ? text : nil
@@ -38,14 +67,16 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
     }
 }
 
-struct SessionUserQuestion: Decodable, Equatable, Sendable {
+struct SessionUserQuestion: Decodable, Equatable, Identifiable, Sendable {
     struct Request: Decodable, Sendable {
         let questions: [SessionUserQuestion]
     }
 
-    struct Option: Decodable, Equatable, Sendable {
+    struct Option: Decodable, Equatable, Identifiable, Sendable {
         let label: String
         let description: String?
+
+        var id: String { label }
 
         var detail: String? { description?.isEmpty == false ? description : nil }
     }
@@ -55,6 +86,7 @@ struct SessionUserQuestion: Decodable, Equatable, Sendable {
     let multiSelect: Bool?
     let options: [Option]?
 
+    var id: String { question }
     var heading: String? { header?.isEmpty == false ? header : nil }
     var choices: [Option] { options ?? [] }
     var choiceSymbol: String { multiSelect == true ? "square" : "circle" }

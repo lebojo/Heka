@@ -9,28 +9,28 @@ struct TerminalHeader: View {
 
     var body: some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: "shippingbox").foregroundStyle(Palette.textSecondary)
+            Image(systemName: "shippingbox").foregroundStyle(Color.textSecondary)
             Text(context.project.name).fontWeight(.medium)
-            Image(systemName: "chevron.right").font(Typography.xxs).foregroundStyle(Palette.textTertiary)
-            Image(systemName: "arrow.triangle.branch").foregroundStyle(Palette.textSecondary)
-            Text(context.worktree.name).foregroundStyle(Palette.textSecondary)
+            Image(systemName: "chevron.right").font(Font.xxs).foregroundStyle(Color.textTertiary)
+            Image(systemName: "arrow.triangle.branch").foregroundStyle(Color.textSecondary)
+            Text(context.worktree.name).foregroundStyle(Color.textSecondary)
             if let branch = store.sessions.branch(for: context.terminal.id, initialPath: context.worktree.path) {
                 BranchBadge(branch: branch).frame(maxWidth: Dimension.Badge.detailMaxWidth)
             }
             Spacer()
             Button { split(.horizontal) } label: { Image(systemName: "rectangle.split.2x1") }
-                .buttonStyle(.borderless).help("Split Right (⌘D)")
+                .buttonStyle(.borderless).help(Text("Split Right (\(ShortcutAction.splitRight.symbols))"))
                 .accessibilityLabel("Split terminal right")
-                .keyboardShortcut("d")
+                .keyboardShortcut(.splitRight)
             Button { split(.vertical) } label: { Image(systemName: "rectangle.split.1x2") }
-                .buttonStyle(.borderless).help("Split Down (⇧⌘D)")
+                .buttonStyle(.borderless).help(Text("Split Down (\(ShortcutAction.splitDown.symbols))"))
                 .accessibilityLabel("Split terminal down")
-                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .keyboardShortcut(.splitDown)
             Button(action: addTerminal) { Label("Terminal", systemImage: "plus") }
                 .buttonStyle(.borderless).help("New terminal in this worktree")
-                .keyboardShortcut("t")
+                .keyboardShortcut(.newTerminal)
         }
-        .font(Typography.m).lineLimit(1).padding(.horizontal, Spacing.xl).frame(height: Dimension.Detail.headerHeight)
+        .font(Font.m).lineLimit(1).padding(.horizontal, Spacing.xl).frame(height: Dimension.Detail.headerHeight)
     }
 
     private func addTerminal() {

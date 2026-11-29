@@ -287,6 +287,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphone*]" = (
+					"Onboarding*.swift",
 					AgentProcess.swift,
 					AgentSessionLocator.swift,
 					SessionDatabase.swift,
@@ -302,6 +303,7 @@
 					GitStatus.swift,
 					GitRootCache.swift,
 					TerminalPane.swift,
+					LocalSessionContent.swift,
 					TerminalPaneHeader.swift,
 					SessionEndedBar.swift,
 					TerminalLayoutView.swift,
@@ -349,6 +351,7 @@
 					MyApp.swift,
 					OpenCodeSessions.swift,
 					Platform.swift,
+					ComposerImagePaste.swift,
 					ReadCommand.swift,
 					SettingsStore.swift,
 					SettingsView.swift,
@@ -373,7 +376,6 @@
 					UsageBar.swift,
 					UsageGauge.swift,
 					UsageModels.swift,
-					UsageProviderLogo.swift,
 					UsageService.swift,
 					UsageSheet.swift,
 					UsageSignInButton.swift,
@@ -415,15 +417,20 @@
 					SubagentDetail.swift,
 					SubagentHeader.swift,
 					SubagentTranscript.swift,
+					"*/Platforms/macOS/InfoPlist.xcstrings",
 				);
-				"EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]" = "Mobile*.swift";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]" = (
+					"Mobile*.swift",
+					"*/Platforms/iOS/InfoPlist.xcstrings",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				"INFOPLIST_KEY_ITSAppUsesNonExemptEncryption[sdk=iphoneos*]" = NO;
 				"INFOPLIST_FILE[sdk=macosx*]" = "Configuration/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Heka;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Heka utilise l’appareil photo pour scanner le QR code affiché sur votre Mac.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Heka se connecte à votre Mac sur le réseau local pour reprendre vos sessions.";
+				"INFOPLIST_KEY_NSCameraUsageDescription[sdk=iphone*]" = "Heka uses the camera to scan the QR code shown on your Mac.";
+				"INFOPLIST_KEY_NSLocalNetworkUsageDescription[sdk=iphone*]" = "Heka connects to your Mac on the local network to resume your sessions.";
+				"INFOPLIST_KEY_NSLocalNetworkUsageDescription[sdk=macosx*]" = "Programs you run in Heka’s terminals, such as ssh or git, may connect to devices on your local network. Heka also serves the iPhone and iPad companion app.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -437,7 +444,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ch.jordanchap.heka;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -466,6 +473,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphone*]" = (
+					"Onboarding*.swift",
 					AgentProcess.swift,
 					AgentSessionLocator.swift,
 					SessionDatabase.swift,
@@ -481,6 +489,7 @@
 					GitStatus.swift,
 					GitRootCache.swift,
 					TerminalPane.swift,
+					LocalSessionContent.swift,
 					TerminalPaneHeader.swift,
 					SessionEndedBar.swift,
 					TerminalLayoutView.swift,
@@ -528,6 +537,7 @@
 					MyApp.swift,
 					OpenCodeSessions.swift,
 					Platform.swift,
+					ComposerImagePaste.swift,
 					ReadCommand.swift,
 					SettingsStore.swift,
 					SettingsView.swift,
@@ -552,7 +562,6 @@
 					UsageBar.swift,
 					UsageGauge.swift,
 					UsageModels.swift,
-					UsageProviderLogo.swift,
 					UsageService.swift,
 					UsageSheet.swift,
 					UsageSignInButton.swift,
@@ -594,15 +603,20 @@
 					SubagentDetail.swift,
 					SubagentHeader.swift,
 					SubagentTranscript.swift,
+					"*/Platforms/macOS/InfoPlist.xcstrings",
 				);
-				"EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]" = "Mobile*.swift";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]" = (
+					"Mobile*.swift",
+					"*/Platforms/iOS/InfoPlist.xcstrings",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				"INFOPLIST_KEY_ITSAppUsesNonExemptEncryption[sdk=iphoneos*]" = NO;
 				"INFOPLIST_FILE[sdk=macosx*]" = "Configuration/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Heka;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Heka utilise l’appareil photo pour scanner le QR code affiché sur votre Mac.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Heka se connecte à votre Mac sur le réseau local pour reprendre vos sessions.";
+				"INFOPLIST_KEY_NSCameraUsageDescription[sdk=iphone*]" = "Heka uses the camera to scan the QR code shown on your Mac.";
+				"INFOPLIST_KEY_NSLocalNetworkUsageDescription[sdk=iphone*]" = "Heka connects to your Mac on the local network to resume your sessions.";
+				"INFOPLIST_KEY_NSLocalNetworkUsageDescription[sdk=macosx*]" = "Programs you run in Heka’s terminals, such as ssh or git, may connect to devices on your local network. Heka also serves the iPhone and iPad companion app.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -616,7 +630,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ch.jordanchap.heka;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -665,7 +679,7 @@
 			repositoryURL = "https://github.com/migueldeicaza/SwiftTerm.git";
 			requirement = {
 				kind = exactVersion;
-				version = 1.20.0;
+				version = 1.99.3;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

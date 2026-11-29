@@ -16,9 +16,17 @@ Xcode resolves the Swift Package Manager dependencies on first launch:
 
 | Dependency | Version |
 | --- | --- |
-| [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) | 1.20.0 (pinned) |
+| [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) | 1.99.3 (pinned) |
 | [Textual](https://github.com/gonzalezreal/textual) | 0.5.0 (pinned) |
-| [swift-argument-parser](https://github.com/apple/swift-argument-parser) | 1.8.2 |
+
+SwiftTerm is pinned to 1.99.3, a preview of its 2.0 API. Heka follows upstream's `MigratingFrom1To2` guide:
+
+- `SharedProcessTerminalView` is a plain `TerminalView` that runs its own `LocalProcess` on the main queue. Its `LocalProcessDelegate` receives the output bytes, feeds the view and passes them on to the phone mirror, `heka terminal wait --idle` and agent activity. Terminal answers produced while that output is parsed (device attributes, cursor reports) go straight to the PTY, so they never count as typing on the Mac.
+- Heka never reaches the emulator: it reads copied values (`terminalDimensions`, `terminalInputStateSnapshot()`, `terminalContentSnapshot(region:)`, `visibleRowsText(_:)`). The phone mirror (`TerminalScreen`) is built from a content snapshot, and the modes a snapshot does not carry are tracked by `TerminalMirrorModes`.
+- `processTerminated` passes the exit code itself (nil after a signal), not a raw wait status.
+- On the phone, `MobileMirrorTerminalView` drops the answers its emulator produces while it replays the Mac's screen, because 2.0 delivers them after `feed` returns.
+
+Kept workarounds: 1.99.3 still does not set close-on-exec on the PTY primary descriptor, so `TerminalSession` sets `FD_CLOEXEC` itself; `terminate()` only sends `SIGTERM`, so closing a terminal still sends `SIGHUP` to the shell and foreground process groups and `SIGKILL` after two seconds; bracketed paste and link opening keep Heka's own filters. Upstream now reaps the child after `terminate()`, resets one ANSI color for OSC 104 to the installed palette and refuses OSC 52 unless the host serves the clipboard, so Heka no longer reaps the shell or registers OSC handlers.
 
 Xcode may ask you to enable the `SwiftTermBuildInfoPlugin` plugin, which generates SwiftTerm's version information.
 
@@ -58,10 +66,10 @@ Heka/
 # Integration tests against a Debug app built in /tmp/heka-build
 python3 Tests/integration.py
 
-# Companion integration (isolated Mac host, real TCP + PTY)
+# Companion integration (isolated Mac host, real TCP + PTY; needs Python 3.13+ for TLS-PSK)
 python3 Tests/remote-integration.py /tmp/heka-mobile-build/Build/Products/Debug/Heka.app/Contents/MacOS/Heka
 
-# Terminal checkpoints + UIKit regression app in a disposable simulator.
+# Terminal checkpoints, a real PTY session (output, host answers, exit codes) and a UIKit regression app in a disposable simulator.
 # First build macOS and iOS Simulator Debug into these derived-data directories.
 bash Tests/run-terminal-mirror.sh /tmp/heka-mobile-build /tmp/heka-ios-build
 ```
@@ -72,7 +80,7 @@ If the macOS session cannot focus the test window, `HEKA_SKIP_WINDOW_TESTS=1 pyt
 
 ## Continuous integration
 
-Every pull request and every push to `main` triggers the [CI](../.github/workflows/ci.yml) workflow on a GitHub `xcode-27` runner: a Debug build of the app, then the unit tests. The `main` branch is protected: changes go through a pull request whose **Build** check must pass.
+Every pull request and every push to `main` triggers the [CI](../.github/workflows/ci.yml) workflow on GitHub `xcode-27` runners. The **Build** job lints the views, runs the unit tests, builds the macOS and iOS Simulator Debug apps and runs the terminal mirror tests; the **Release build** job compiles the universal (arm64 and x86_64) macOS Release configuration in parallel. The `main` branch is protected: changes go through a pull request whose **Build** check must pass.
 
 ## Contributing
 

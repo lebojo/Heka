@@ -17,7 +17,7 @@ Une interface compacte inspirée de la hiérarchie Orca, avec les conventions de
 - Contrôles SwiftUI, SF Symbols et couleurs sémantiques du système.
 - Libellés français directs, chemins et états accessibles sans surcharge.
 
-Les valeurs sont centralisées dans `Heka/Design/` : `Spacing` (2, 4, 6, 8, 12, 16, 24), `Radius`, `Typography`, `Palette`, `IconSize`, `Stroke`, `Motion` et `Dimension`. Les vues n’emploient aucune valeur en dur ; les opacités restent locales.
+Les valeurs sont centralisées dans `Heka/Design/` : `Spacing` (2, 4, 6, 8, 12, 16, 24), `Radius`, `IconSize`, `Stroke`, `Motion` et `Dimension`. Couleurs et polices sont des extensions de `Color` et de `Font` (`Heka/Extensions/Color+Design.swift`, `Font+Design.swift`) ; les couleurs propres à l’app sont dans `Assets.xcassets`. Les vues n’emploient aucune valeur en dur ; les opacités restent locales.
 
 Documentation extraite de `Heka/ContentView.swift`, `Heka/Views/`, `Heka/Services/TerminalSessions.swift` et `Heka/MyApp.swift`. Les captures ont été écartées : Stage Manager et la capture AppKit ont altéré la composition ou la vibrance et les couleurs (voir `.impeccable/review/REVIEW.md`). Ce document décrit le code ; il ne constitue pas une validation visuelle.
 
@@ -67,7 +67,7 @@ Contrôles et feuilles conservent leurs formes macOS. Le filtre utilise un recta
 
 ## Components
 
-- **Chat** : colonne de lecture centrée (760 pt maximum), prompts utilisateur dans une bulle alignée à droite et réponses de l’agent directement sur le fond. Le Markdown natif présente titres, listes, citations, tableaux défilants et blocs de code colorés. Les outils restent repliables, avec leur commande visible. Le champ de saisie multiligne grandit de 3 à 8 lignes ; sur Mac, Entrée envoie et ⌥Entrée ajoute une ligne. Sur iPhone et iPad, Entrée ajoute une ligne. Le bouton et ⌘Entrée permettent aussi d’envoyer. Le cadre accentué signale le focus.
+- **Chat** : colonne de lecture centrée (760 pt maximum), prompts utilisateur dans une bulle alignée à droite et réponses de l’agent directement sur le fond. Le Markdown natif présente titres, listes, citations, tableaux défilants et blocs de code colorés. Les outils restent repliables, avec leur commande visible. Le champ de saisie multiligne grandit de 3 à 8 lignes ; sur Mac, Entrée envoie et ⌥Entrée ajoute une ligne. Sur iPhone et iPad, Entrée ajoute une ligne. Le bouton et ⌘Entrée permettent aussi d’envoyer. Le cadre accentué signale le focus. Un collage d’au moins 10 lignes ou 2 000 caractères devient un repère « [Pasted ~N lines] » dans le champ, avec une pastille au-dessus qui ouvre le texte dans un bloc de code ; le message envoyé contient le texte complet.
 
 - **Navigation** : SF Symbols `folder`, `shippingbox`, `arrow.triangle.branch` et `terminal` distinguent les niveaux. Sélection native du terminal ; noms sur une ligne, menus contextuels et déplacement des projets vers les dossiers virtuels.
 - **Ajout** : menu + dans l’en-tête de la barre latérale pour projet, import et dossier virtuel. Le plus d’un projet crée un worktree ; le plus d’un worktree et l’action du détail créent un terminal. Chaque bouton à icône porte une aide et un libellé d’accessibilité.

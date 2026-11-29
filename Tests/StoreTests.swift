@@ -1,8 +1,6 @@
 import Foundation
 import Observation
 
-// This test executable compiles the production store with inert terminal processes.
-// Real SwiftTerm and PTY behavior is covered by integration.py against the actual app.
 @MainActor final class TerminalSessions {
     func close(_ id: UUID) {}
     func start(_ context: TerminalContext, command: [String] = []) {}
@@ -37,6 +35,19 @@ private final class ChangeFlag: @unchecked Sendable {
     static func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
         if !condition() { throw WorkspaceError(message: "FAIL: " + message) }
     }
+
+    static func fails(_ operation: () throws -> Void) -> Bool {
+        do {
+            try operation()
+            return false
+        } catch { return true }
+    }
+    @MainActor static func addProjectWithTerminal(_ url: URL, to store: WorkspaceStore) throws -> Project {
+        let project = try store.addProject(url)
+        try store.addTerminal(projectID: project.id, worktreeID: project.worktrees[0].id, select: false)
+        return store.projects.first { $0.id == project.id }!
+    }
+
     @MainActor static func main() async throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("heka-store-tests-\(UUID())")
@@ -44,8 +55,8 @@ private final class ChangeFlag: @unchecked Sendable {
         defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path); try? fm.removeItem(at: root) }
         let file = root.appendingPathComponent("workspace.json")
         let folder = ProjectFolder(name: "Studio")
-        let p1 = Project(url: root.appendingPathComponent("one"), folderID: folder.id)
-        let p2 = Project(url: root.appendingPathComponent("two"))
+        let p1 = Project(url: root.appendingPathComponent("one"), folderID: folder.id, terminals: [TerminalRecord(name: "Terminal")])
+        let p2 = Project(url: root.appendingPathComponent("two"), terminals: [TerminalRecord(name: "Terminal")])
         let initial = Workspace(folders: [folder], projects: [p1, p2])
         try WorkspaceDisk.save(initial, to: file)
         let store = WorkspaceStore(fileURL: file)
@@ -77,6 +88,28 @@ private final class ChangeFlag: @unchecked Sendable {
         store.errorMessage = nil
         print("PASS busy project removal")
 
+        store.wakeProject(p2.id)
+        try require(store.selection == p2.worktrees[0].terminals[0].id && store.errorMessage == nil,
+                    "Waking a project that already has a terminal selects it")
+        store.wakeProject(UUID())
+        try require(store.errorMessage != nil, "Waking a missing project shows an error instead of doing nothing")
+        store.errorMessage = nil
+        var waking = Project(url: root.appendingPathComponent("waking"), terminals: [TerminalRecord(name: "Terminal")])
+        let mainTerminal = waking.worktrees[0].terminals[0]
+        let feature = Worktree(name: "feature", path: root.appendingPathComponent("feature").path, isPrimary: false,
+                               terminals: [TerminalRecord(name: "A"), TerminalRecord(name: "B")])
+        waking.worktrees.append(feature)
+        try require(waking.openTerminal(preferring: nil, avoiding: []) == Project.OpenTerminal(worktreeID: waking.worktrees[0].id, terminalID: mainTerminal.id),
+                    "Waking opens the first terminal")
+        try require(waking.openTerminal(preferring: feature.terminals[1].id, avoiding: [])?.terminalID == feature.terminals[1].id,
+                    "Waking keeps the selected terminal of the project")
+        try require(waking.openTerminal(preferring: mainTerminal.id, avoiding: [waking.worktrees[0].id])?.terminalID == feature.terminals[0].id,
+                    "Waking skips a worktree being deleted")
+        try require(waking.openTerminal(preferring: nil, avoiding: Set(waking.worktrees.map(\.id))) == nil
+                    && waking.worktreeForNewTerminal(avoiding: [waking.worktrees[0].id])?.id == feature.id,
+                    "A new terminal goes to a worktree that isn't being deleted")
+        print("PASS waking a project never fails silently")
+
         if geteuid() != 0 {
             try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: root.path)
             _ = store.addFolder("Pending save")
@@ -97,6 +130,26 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(byProjectName.groups.isEmpty && byProjectName.ungrouped == [p2], "Filter projects without inventing empty groups")
         print("PASS sidebar filtering and stable identities")
 
+        let reviews = WorktreeGroup(name: "Reviews")
+        let spare = WorktreeGroup(name: "Spare")
+        var sidebarProject = Project(url: root.appendingPathComponent("sidebar-project"), terminals: [TerminalRecord(name: "Terminal")])
+        let reviewed = Worktree(name: "fix-login", path: "/tmp/fix-login", terminals: [TerminalRecord(name: "codex")], groupID: reviews.id)
+        let loose = Worktree(name: "feature-api", path: "/tmp/feature-api")
+        sidebarProject.worktreeGroups = [reviews, spare]
+        sidebarProject.worktrees += [reviewed, loose]
+        let everything = SidebarProjectInput(project: sidebarProject, query: "", showAll: false).content()
+        try require(everything.primary.map(\.id) == [sidebarProject.worktrees[0].id] && everything.ungrouped == [loose]
+                    && everything.groups.map(\.id) == [reviews.id, spare.id] && everything.groups.map(\.total) == [1, 0],
+                    "A project lists its main worktree, its groups with their totals and its ungrouped worktrees")
+        let byTerminal = SidebarProjectInput(project: sidebarProject, query: "codex", showAll: false).content()
+        try require(byTerminal.groups.map(\.id) == [reviews.id] && byTerminal.groups[0].worktrees == [reviewed] && byTerminal.ungrouped.isEmpty
+                    && !byTerminal.showsEverything, "Filtering keeps only the groups and worktrees holding a matching terminal")
+        let byGroup = SidebarProjectInput(project: sidebarProject, query: "Spare", showAll: false).content()
+        try require(byGroup.groups.map(\.id) == [spare.id] && byGroup.groups[0].showsAll, "A matching group stays visible even when empty")
+        let shown = SidebarProjectInput(project: sidebarProject, query: "nothing", showAll: true).content()
+        try require(shown.showsEverything && shown.groups.count == 2 && shown.ungrouped == [loose], "A revealed project shows all its worktrees")
+        print("PASS sidebar project content")
+
         let nestedFile = root.appendingPathComponent("nested.json")
         let nested = WorkspaceStore(fileURL: nestedFile)
         let parent = nested.addFolder("Clients")
@@ -109,7 +162,7 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(nested.folders.first { $0.id == parent }?.parentID == nil, "Refused moves leave the hierarchy intact")
         try require(nested.folders.destinations(excluding: child).map(\.title) == ["Clients", "Ignoré"], "Destinations exclude the moved subtree")
         try require(nested.folders.destinations().map(\.title).contains("Clients › Acme › Mobile"), "Destinations show nested paths")
-        let nestedProject = Project(url: root.appendingPathComponent("one"), folderID: grandchild)
+        let nestedProject = Project(url: root.appendingPathComponent("one"), folderID: grandchild, terminals: [TerminalRecord(name: "Terminal")])
         let tree = SidebarFilterInput(folders: nested.folders, projects: [nestedProject], query: "").filtered()
         try require(tree.groups.map(\.folder.name) == ["Clients", "Ignoré"] && tree.groups[0].total == 1, "Nested folders render under their parent and count descendants")
         try require(tree.groups[0].subgroups[0].subgroups[0].projects == [nestedProject], "Projects appear in their nested folder")
@@ -128,6 +181,27 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(reloaded.folders == nested.folders, "Nested folders and appearances persist")
         print("PASS nested folders and appearance")
 
+        let deadFolder = UUID()
+        let livingDirectory = root.appendingPathComponent("living")
+        try fm.createDirectory(at: livingDirectory, withIntermediateDirectories: true)
+        let living = try nested.addProject(livingDirectory, folderID: deadFolder)
+        try require(living.folderID == nil, "A project added to a folder that no longer exists lands at the root")
+        try require(living.worktrees.allSatisfy(\.terminals.isEmpty),
+                    "An added project starts idle, without a terminal")
+        nested.moveProject(living.id, to: deadFolder)
+        try require(nested.projects.first { $0.id == living.id }?.folderID == nil, "Moving a project to a folder that no longer exists is refused")
+        let strayFile = root.appendingPathComponent("stray.json")
+        try WorkspaceDisk.save(Workspace(projects: [Project(url: livingDirectory, folderID: deadFolder, terminals: [TerminalRecord(name: "Terminal")])]), to: strayFile)
+        try require(WorkspaceStore(fileURL: strayFile).projects.allSatisfy { $0.folderID == nil }, "A project whose folder no longer exists comes back at the root")
+        print("PASS unknown folders never hide a project")
+
+        let unknownAppearance = Data(#"{"folders":[{"id":"\#(folder.id)","name":"Studio","symbol":"future"}],"projects":[{"id":"\#(p1.id)","name":"one","path":"/tmp/one","worktrees":[],"tint":"future"}]}"#.utf8)
+        let tolerant = try JSONDecoder().decode(Workspace.self, from: unknownAppearance)
+        try require(tolerant.version == 1 && tolerant.folders.map(\.name) == ["Studio"] && tolerant.folders[0].symbol == nil
+                        && tolerant.projects.map(\.id) == [p1.id] && tolerant.projects[0].tint == nil && tolerant.collapsed.isEmpty && tolerant.selection == nil,
+                    "An unknown symbol or tint and missing keys keep the organization readable")
+        print("PASS tolerant organization decoding")
+
         struct Item: Identifiable, Equatable { let id: Int }
         let items = (1...6).map(Item.init)
         try require(items.moving([1, 2, 3], from: [2], to: 0)?.map(\.id) == [3, 1, 2, 4, 5, 6], "Moving up keeps the others in order")
@@ -144,7 +218,7 @@ private final class ChangeFlag: @unchecked Sendable {
         for url in orderedURLs { try fm.createDirectory(at: url, withIntermediateDirectories: true) }
         let orderedFile = root.appendingPathComponent("ordered.json")
         let ordered = WorkspaceStore(fileURL: orderedFile)
-        let alpha = try ordered.addProject(orderedURLs[0]).id, beta = try ordered.addProject(orderedURLs[1]).id, gamma = try ordered.addProject(orderedURLs[2]).id
+        let alpha = try addProjectWithTerminal(orderedURLs[0], to: ordered).id, beta = try ordered.addProject(orderedURLs[1]).id, gamma = try ordered.addProject(orderedURLs[2]).id
         ordered.reorderProjects([alpha, beta, gamma], from: [2], to: 0)
         try require(ordered.projects.map(\.id) == [gamma, alpha, beta], "Projects reorder")
         let folderOne = ordered.addFolder("Un"), folderTwo = ordered.addFolder("Deux"), inner = ordered.addFolder("Sous", parentID: folderOne)
@@ -176,12 +250,12 @@ private final class ChangeFlag: @unchecked Sendable {
         let split = WorkspaceStore(fileURL: splitFile)
         let splitRoot = root.appendingPathComponent("split-project")
         try fm.createDirectory(at: splitRoot, withIntermediateDirectories: true)
-        let splitProject = try split.addProject(splitRoot)
+        let splitProject = try addProjectWithTerminal(splitRoot, to: split)
         let first = splitProject.worktrees[0].terminals[0].id
         let right = try split.splitTerminal(first, axis: .horizontal).terminal.id
         let below = try split.splitTerminal(right, axis: .vertical).terminal.id
         let third = try split.splitTerminal(below, axis: .vertical).terminal.id
-        try require(split.layout(for: first) == .split(.horizontal, [.terminal(first), .split(.vertical, [.terminal(right), .terminal(below), .terminal(third)])]),
+        try require(split.layout(for: first) ≈ .split(.horizontal, [.terminal(first), .split(.vertical, [.terminal(right), .terminal(below), .terminal(third)])]),
                     "Splitting nests panes and appends along the same axis")
         try require(split.selection == third && split.worktree(containing: third)?.terminals.count == 4, "Split panes are real terminals of the worktree")
         split.closeTerminal(third)
@@ -198,13 +272,16 @@ private final class ChangeFlag: @unchecked Sendable {
         let pane4 = try split.addTerminal(projectID: splitProject.id, worktreeID: dropped, select: false).terminal.id
         try require(!split.moveTerminal(first, beside: first, edge: .trailing) && split.worktree(containing: first)?.layouts.isEmpty == true,
                     "Dropping a terminal on itself changes nothing")
-        try require(split.moveTerminal(pane2, beside: first, edge: .trailing) && split.layout(for: first) == .split(.horizontal, [.terminal(first), .terminal(pane2)])
+        try require(split.moveTerminal(pane2, beside: first, edge: .trailing) && split.layout(for: first) ≈ .split(.horizontal, [.terminal(first), .terminal(pane2)])
                     && split.selection == pane2, "Dropping a standalone terminal splits the target and selects it")
+        let paired = split.projects
+        try require(split.moveTerminal(pane2, beside: first, edge: .trailing) && split.projects == paired,
+                    "Dropping the second pane of a pair where it already is keeps the split identity")
         try require(split.moveTerminal(pane3, beside: pane2, edge: .top)
-                    && split.layout(for: first) == .split(.horizontal, [.terminal(first), .split(.vertical, [.terminal(pane3), .terminal(pane2)])]),
+                    && split.layout(for: first) ≈ .split(.horizontal, [.terminal(first), .split(.vertical, [.terminal(pane3), .terminal(pane2)])]),
                     "Dropping on an edge inserts before the target")
         try require(split.moveTerminal(pane3, beside: first, edge: .leading)
-                    && split.layout(for: first) == .split(.horizontal, [.terminal(pane3), .terminal(first), .terminal(pane2)]),
+                    && split.layout(for: first) ≈ .split(.horizontal, [.terminal(pane3), .terminal(first), .terminal(pane2)]),
                     "Rearrange panes within a layout")
         let rearranged = split.projects
         try require(split.moveTerminal(pane3, beside: first, edge: .leading) && split.projects == rearranged && split.selection == pane3,
@@ -212,12 +289,12 @@ private final class ChangeFlag: @unchecked Sendable {
         _ = try split.splitTerminal(pane4, axis: .vertical)
         try require(split.worktree(containing: first)?.layouts.count == 2, "A worktree can hold several layouts")
         try require(split.moveTerminal(pane4, beside: pane2, edge: .bottom)
-                    && split.layout(for: first) == .split(.horizontal, [.terminal(pane3), .terminal(first), .split(.vertical, [.terminal(pane2), .terminal(pane4)])])
+                    && split.layout(for: first) ≈ .split(.horizontal, [.terminal(pane3), .terminal(first), .split(.vertical, [.terminal(pane2), .terminal(pane4)])])
                     && split.worktree(containing: first)?.layouts.count == 1 && split.selection == pane4,
                     "Moving from another layout of the worktree dissolves the emptied layout")
         let elsewhere = root.appendingPathComponent("dropped-elsewhere")
         try fm.createDirectory(at: elsewhere, withIntermediateDirectories: true)
-        let otherWorktree = try split.addProject(elsewhere)
+        let otherWorktree = try addProjectWithTerminal(elsewhere, to: split)
         let foreign = otherWorktree.worktrees[0].terminals[0].id
         try require(!split.canMoveTerminal(foreign, beside: first) && !split.moveTerminal(foreign, beside: first, edge: .leading)
                     && split.layout(for: foreign) == .terminal(foreign), "Terminals of another worktree cannot be combined")
@@ -238,7 +315,7 @@ private final class ChangeFlag: @unchecked Sendable {
             let split = WorkspaceStore(fileURL: root.appendingPathComponent("blocks.json"))
             let blocksRoot = root.appendingPathComponent("blocks-project")
             try fm.createDirectory(at: blocksRoot, withIntermediateDirectories: true)
-            let splitProject = try split.addProject(blocksRoot)
+            let splitProject = try addProjectWithTerminal(blocksRoot, to: split)
             let first = splitProject.worktrees[0].terminals[0].id
             let worktreeID = splitProject.worktrees[0].id
             let b = try split.addTerminal(projectID: splitProject.id, worktreeID: worktreeID, name: "b").terminal.id
@@ -279,7 +356,7 @@ private final class ChangeFlag: @unchecked Sendable {
                         "Renaming a terminal rebuilds its worktree's blocks")
             let leadingRoot = root.appendingPathComponent("blocks-leading")
             try fm.createDirectory(at: leadingRoot, withIntermediateDirectories: true)
-            let leadingProject = try split.addProject(leadingRoot)
+            let leadingProject = try addProjectWithTerminal(leadingRoot, to: split)
             let leadingWorktree = leadingProject.worktrees[0].id
             let paneA = leadingProject.worktrees[0].terminals[0].id
             let paneB = try split.addTerminal(projectID: leadingProject.id, worktreeID: leadingWorktree, name: "b").terminal.id
@@ -320,7 +397,7 @@ private final class ChangeFlag: @unchecked Sendable {
             print("PASS sidebar split blocks")
         }
 
-        var busy = Project(url: root.appendingPathComponent("busy"))
+        var busy = Project(url: root.appendingPathComponent("busy"), terminals: [TerminalRecord(name: "Terminal")])
         let waiting = TerminalRecord(name: "Review")
         let working = TerminalRecord(name: "Build")
         let ready = TerminalRecord(name: "Docs")
@@ -340,6 +417,15 @@ private final class ChangeFlag: @unchecked Sendable {
                                                           .status(.ready), .terminal(ready.id)]
                         && progress[0].rows.first == .status(.waitingForInput, count: 1),
                     "Work in progress flattens into one list of status headers and terminals with stable identities")
+        var otherBusy = Project(url: root.appendingPathComponent("other"), terminals: [TerminalRecord(name: "Terminal")])
+        let otherWorking = TerminalRecord(name: "Lint")
+        let otherSecond = TerminalRecord(name: "Format")
+        otherBusy.worktrees[0].terminals = [otherWorking, otherSecond]
+        let mixed = WorkInProgress.groups(in: [busy, otherBusy], statuses: [working.id: .working, otherWorking.id: .working, otherSecond.id: .working], agents: [:])
+        let starts = mixed[0].rows.compactMap { row -> Bool? in
+            if case .terminal(_, let startsProject) = row { startsProject } else { nil }
+        }
+        try require(starts == [false, true, false], "A divider marks only the first terminal of each following project")
         let splitTerminal = split.projects[0].worktrees[0].terminals[0]
         let progressChanged = ChangeFlag()
         withObservationTracking { _ = split.workInProgress } onChange: { progressChanged.mark() }
@@ -384,7 +470,7 @@ private final class ChangeFlag: @unchecked Sendable {
         stored.projects[projectIndex].worktrees += [review, other]
         try WorkspaceDisk.save(stored, to: splitFile)
         let groups = WorkspaceStore(fileURL: splitFile)
-        let groupID = groups.addWorktreeGroup("  Revues ", projectID: grouped.id, moving: review.id)
+        let groupID = try groups.addWorktreeGroup("  Revues ", projectID: grouped.id, moving: review.id)
         let groupedProject = { groups.projects.first { $0.id == grouped.id }! }
         try require(groupID != nil && groupedProject().worktreeGroups.map(\.name) == ["Revues"], "Create a named worktree group")
         try require(groupedProject().worktrees(in: groupID).map(\.id) == [review.id] && groupedProject().worktrees(in: nil).map(\.id) == [other.id],
@@ -393,6 +479,19 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(!groups.moveWorktree(other.id, to: UUID()), "Unknown groups are refused")
         groups.rename(groupID!, to: "Relectures")
         try require(groupedProject().worktreeGroups.map(\.name) == ["Relectures"], "Rename a worktree group")
+        do {
+            _ = try groups.addWorktreeGroup(" relectures", projectID: grouped.id)
+            throw WorkspaceError(message: "FAIL: duplicate group created")
+        } catch let error as WorkspaceError {
+            try require(!error.message.hasPrefix("FAIL") && groupedProject().worktreeGroups.count == 1, "A second group with the same name is refused")
+        }
+        let otherGroup = groups.addWorktreeGroup("Autre", projectID: grouped.id, moving: [])
+        groups.rename(otherGroup!, to: "RELECTURES")
+        try require(groupedProject().worktreeGroups.map(\.name) == ["Relectures", "Autre"], "Renaming a group to the name of another one is refused")
+        try require(fails { try groups.requireAvailableGroupName("RELECTURES", in: grouped.id, renaming: otherGroup) }
+                        && !fails { try groups.requireAvailableGroupName("RELECTURES", in: grouped.id, renaming: groupID) },
+                    "A group can change the case of its own name but not take another group's name")
+        groups.removeWorktreeGroup(otherGroup!)
         try await groups.flushPersistence()
         let persistedGroups = try WorkspaceDisk.load(from: splitFile)
         try require(persistedGroups == groups.state, "Groups persist")
@@ -407,7 +506,7 @@ private final class ChangeFlag: @unchecked Sendable {
         try fm.createDirectory(at: lonelyRoot, withIntermediateDirectories: true)
         _ = try await GitService.run(["init", "-q", "-b", "main"], at: lonelyRoot.path)
         _ = try await GitService.run(["-c", "user.name=Heka Tests", "-c", "user.email=tests@example.invalid", "commit", "-q", "--allow-empty", "-m", "Initial"], at: lonelyRoot.path)
-        let lonely = try await GitService.createWorktree(project: Project(url: lonelyRoot), branch: "solo", root: worktreesRoot)
+        let lonely = try await GitService.createWorktree(project: Project(url: lonelyRoot, terminals: [TerminalRecord(name: "Terminal")]), branch: "solo", root: worktreesRoot)
         let broken = worktreesRoot.appendingPathComponent("broken")
         try fm.createDirectory(at: broken, withIntermediateDirectories: true)
         try "gitdir: \(root.path)/missing/.git/worktrees/broken\n".write(to: broken.appendingPathComponent(".git"), atomically: true, encoding: .utf8)
@@ -416,7 +515,7 @@ private final class ChangeFlag: @unchecked Sendable {
         try fm.createDirectory(at: clone, withIntermediateDirectories: true)
         _ = try await GitService.run(["init", "-q", "-b", "main"], at: clone.path)
         let extraRoot = root.appendingPathComponent("extra-worktrees")
-        let extra = try await GitService.createWorktree(project: Project(url: lonelyRoot), branch: "extra", root: extraRoot)
+        let extra = try await GitService.createWorktree(project: Project(url: lonelyRoot, terminals: [TerminalRecord(name: "Terminal")]), branch: "extra", root: extraRoot)
         let scanned = [worktreesRoot, extraRoot]
         await groups.adoptWorktrees(in: scanned)
         try require(groupedProject().worktrees.contains { $0.path == adoptable.path && $0.name == "adopt/me" },
@@ -450,6 +549,13 @@ private final class ChangeFlag: @unchecked Sendable {
         try lonelyGitLink.write(to: lonelyGitFile, atomically: true, encoding: .utf8)
         try require(!canonicalRegistration.isEmpty && registrationThroughLink?.path == canonicalRegistration,
                     "A worktree whose Git link goes through a symlink still knows its registration")
+        let lonelyCopy = root.appendingPathComponent("lonely-copy")
+        try fm.copyItem(at: URL(fileURLWithPath: lonely.path), to: lonelyCopy)
+        try require(WorkspaceStore.ownRegistration(ofWorktreeAt: lonely.path)?.path == canonicalRegistration
+                        && WorkspaceStore.ownRegistration(ofWorktreeAt: WorkspacePath.canonical(lonelyCopy)) == nil
+                        && WorkspaceStore.ownRegistration(ofWorktreeAt: WorkspacePath.canonical(broken)) == nil,
+                    "Trashing a copy of a worktree never removes the registration of the original")
+        try fm.removeItem(at: lonelyCopy)
         print("PASS worktree folder adoption")
 
         let reviewRemoval = Removal.worktree(projectID: grouped.id, worktreeID: review.id, name: review.name)
@@ -527,6 +633,22 @@ private final class ChangeFlag: @unchecked Sendable {
                         && !mainLeft.isEmpty && !fm.fileExists(atPath: extra.path)
                         && !groups.projects.contains { $0.worktrees.contains { $0.id == onMain.id } },
                     "From the sidebar, a worktree on the main branch is deleted and its branch kept with an explanation")
+        let locked = try await GitService.createWorktree(project: grouped, branch: "locked/one", root: worktreesRoot)
+        await groups.refreshWorktrees(grouped.id)
+        let lockedIndex = groupedProject().worktrees.firstIndex { $0.path == locked.path }
+        try require(!groups.isExpanded(groupedProject().worktrees[lockedIndex!].id), "A discovered worktree starts collapsed")
+        _ = try await GitService.run(["worktree", "lock", locked.path], at: gitRoot.path)
+        do {
+            try await groups.deleteWorktree(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id)
+            throw WorkspaceError(message: "FAIL: locked worktree deleted")
+        } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") {
+            throw error
+        } catch {
+            try require(lockedIndex != nil && groupedProject().worktrees.firstIndex { $0.path == locked.path } == lockedIndex,
+                        "A worktree that Git refuses to remove comes back at its place")
+        }
+        _ = try await GitService.run(["worktree", "unlock", locked.path], at: gitRoot.path)
+        try await groups.deleteWorktree(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id)
         print("PASS worktree deletion with or without its branch")
 
         let legacy = Data(#"{"version":1,"folders":[],"collapsed":[],"projects":[{"id":"\#(UUID())","name":"Old","path":"/tmp/old","worktrees":[{"id":"\#(UUID())","name":"Principal","path":"/tmp/old","isPrimary":true,"terminals":[]}]}]}"#.utf8)
@@ -595,6 +717,22 @@ private final class ChangeFlag: @unchecked Sendable {
                     && flatStore.projects.allSatisfy { $0.folderID == flatStore.folders[0].id },
                     "A flat import puts only the selected repositories in a single folder")
         try require(!flatStore.isImporting, "The import indicator is cleared once the import finishes")
+        let busyStore = WorkspaceStore(fileURL: root.appendingPathComponent("busy.json"))
+        let firstImport = Task { await busyStore.importFolder(company, review: false) }
+        var waited = 0
+        while !busyStore.isImporting, waited < 10_000 {
+            await Task.yield()
+            waited += 1
+        }
+        do {
+            try await busyStore.addLocation(company)
+            throw WorkspaceError(message: "FAIL: concurrent import ignored")
+        } catch let error as WorkspaceError {
+            try require(error.message == "An import is already in progress." && !busyStore.canImport,
+                        "Adding a project during an import reports it instead of doing nothing")
+        }
+        await firstImport.value
+        try require(busyStore.canImport, "Imports are possible again once the first one finishes")
 
         let work = nestedStore.addFolder("Work")
         guard let rootPlan = try await planned(company, in: nestedStore, into: work) else { throw WorkspaceError(message: "FAIL: reimport plan") }
@@ -605,6 +743,39 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(nestedStore.folders.map(\.name) == ["Work"] && nestedStore.projects.allSatisfy { $0.folderID == work },
                     "A flat reimport removes the subfolders it emptied")
         print("PASS nested repository import with hierarchy, selection, flat mode and reimport")
+
+        let solo = root.appendingPathComponent("Solo")
+        try fm.createDirectory(at: solo, withIntermediateDirectories: true)
+        _ = try await GitService.run(["init", "-q", "-b", "main"], at: solo.path)
+        let note = root.appendingPathComponent("note.txt")
+        try Data().write(to: note)
+        let bundle = root.appendingPathComponent("Tool.app")
+        try fm.createDirectory(at: bundle, withIntermediateDirectories: true)
+        try require(WorkspacePath.isFolder(solo) && !WorkspacePath.isFolder(note) && !WorkspacePath.isFolder(bundle)
+                    && !WorkspacePath.isFolder(URL(string: "https://example.com")!), "Only folders are accepted from a drop")
+        let dropStore = WorkspaceStore(fileURL: root.appendingPathComponent("drop.json"))
+        try require(!dropStore.acceptDroppedFolders([note, bundle]), "A drop without folders is rejected")
+        await dropStore.importDroppedFolders([solo])
+        try require(dropStore.projects.map(\.name) == ["Solo"] && dropStore.projects[0].folderID == nil && dropStore.folders.isEmpty && dropStore.pendingImport == nil,
+                    "Dropping a repository adds it as a project")
+        await dropStore.importDroppedFolders([company])
+        try require(dropStore.pendingImport?.repositoryPaths.count == 4, "Dropping a folder of repositories opens the import review")
+        dropStore.pendingImport = nil
+        let dropFolder = dropStore.addFolder("Dropped")
+        let manyStore = WorkspaceStore(fileURL: root.appendingPathComponent("drop-many.json"))
+        let target = manyStore.addFolder("Target")
+        await manyStore.importDroppedFolders([solo, note, company], into: target, review: false)
+        try require(manyStore.projects.count == 5 && manyStore.projects.first { $0.name == "Solo" }?.folderID == target,
+                    "Dropping several folders imports them all into the target folder")
+        try require(dropStore.drop([.sidebarItem(dropStore.projects[0].id.uuidString)], into: dropFolder) && dropStore.projects[0].folderID == dropFolder,
+                    "Internal sidebar drags still move projects into folders")
+        let unreadable = root.appendingPathComponent("drop-unreadable.json")
+        try Data("{".utf8).write(to: unreadable)
+        let readOnlyStore = WorkspaceStore(fileURL: unreadable)
+        try require(!readOnlyStore.acceptDroppedFolders([solo]) && !readOnlyStore.drop([.folder(solo)], into: UUID()), "Read-only mode rejects dropped folders")
+        await readOnlyStore.importDroppedFolders([solo])
+        try require(readOnlyStore.projects.isEmpty, "Read-only mode never imports dropped folders")
+        print("PASS folders dropped from Finder")
 
         try require(legacyTerminals.allSatisfy { $0.resume == nil }, "Terminals saved by older versions have no agent session")
         let resume = AgentResume(agent: .claude, sessionID: "abc-123", skipsPermissions: true)
@@ -621,7 +792,7 @@ private final class ChangeFlag: @unchecked Sendable {
         print("PASS agent sessions resume after relaunch")
 
         let relaunchFile = root.appendingPathComponent("relaunch.json")
-        var relaunchProject = Project(url: root.appendingPathComponent("relaunch"))
+        var relaunchProject = Project(url: root.appendingPathComponent("relaunch"), terminals: [TerminalRecord(name: "Terminal")])
         let agentTerminal = TerminalRecord(name: "Agent", resume: resume)
         let idleTerminal = relaunchProject.worktrees[0].terminals[0]
         relaunchProject.worktrees[0].terminals.append(agentTerminal)

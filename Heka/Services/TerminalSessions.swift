@@ -2,7 +2,7 @@ import AppKit
 import SwiftTerm
 import Observation
 
-@MainActor @Observable final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate, TerminalOutputReceiver {
+@MainActor @Observable final class TerminalSession: NSObject, TerminalProcessReceiver {
     enum InputOrigin: Sendable {
         case local
         case remote
@@ -19,7 +19,7 @@ import Observation
     let transcript = SessionTranscript()
     private(set) var outputRevision = 0
     private(set) var isLaunchingAgent = false
-    @ObservationIgnored private let runsShell: Bool
+    @ObservationIgnored private let sessionShell: LoginShell.SessionShell
     @ObservationIgnored private var mirrorModes = TerminalMirrorModes()
     @ObservationIgnored private var cachedScreen: TerminalScreen?
     @ObservationIgnored private var screenRevision = -1
@@ -38,6 +38,7 @@ import Observation
     private(set) var agentStatus: AgentStatus?
     private(set) var subagents: [Subagent] = []
     @ObservationIgnored private(set) var hadAgent = false
+    @ObservationIgnored private(set) var hasStarted = false
     @ObservationIgnored var resume: AgentResume?
     @ObservationIgnored fileprivate weak var owner: TerminalSessions?
     fileprivate(set) var remoteGrid: TerminalGridSize? {
@@ -49,18 +50,17 @@ import Observation
         terminalID = context.terminal.id
         isFloating = context.isFloating
         currentDirectory = context.worktree.path
-        runsShell = command.isEmpty
+        sessionShell = LoginShell.SessionShell(command: command, keepingShell: keepsShell)
         view = ActivityTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         super.init()
-        view.processDelegate = self
-        view.outputReceiver = self
+        view.receiver = self
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
             hasExited = true
             view.feed(text: String(localized: "The folder is no longer accessible:") + "\r\n\(path)\r\n")
             return
         }
-        var env = ProcessInfo.processInfo.environment
+        var env = LoginShell.terminalEnvironment(inheriting: ProcessInfo.processInfo.environment)
         environment.forEach { env[$0.key] = $0.value }
         env["TERM"] = "xterm-256color"
         env["COLORTERM"] = "truecolor"
@@ -70,15 +70,26 @@ import Observation
         env["HEKA_WORKTREE_ID"] = workspaceContext?.worktree.id.uuidString
         env["HEKA_TERMINAL_ID"] = workspaceContext?.terminal.id.uuidString
         if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
-        let shell = LoginShell.path(environment: env)
-        let args = if command.isEmpty { ["-l"] }
-            else if keepsShell { ["-l", "-i", "-c", "\"$@\"; exec \"$0\" -l", shell] + command }
-            else { ["-l", "-i", "-c", "exec \"$@\"", "heka"] + command }
-        view.startProcess(executable: shell, args: args, environment: env.map { "\($0.key)=\($0.value)" }, currentDirectory: path)
-        if !view.process.running {
+        let userShell = LoginShell.path(environment: env)
+        if !command.isEmpty { env["PATH"] = LoginShell.combinedPath(env["PATH"], adding: LoginShell.cachedSearchPath(shell: userShell)) }
+        let shell = LoginShell.session(running: command, keepingShell: keepsShell, shell: userShell)
+        view.process.startProcess(executable: shell.executable, args: shell.arguments, environment: env.map { "\($0.key)=\($0.value)" }, currentDirectory: path)
+        guard view.process.running else {
             hasExited = true
             view.feed(text: String(localized: "Couldn’t start the terminal.") + "\r\n")
+            return
         }
+        _ = fcntl(view.process.childfd, F_SETFD, FD_CLOEXEC)
+        hasStarted = true
+    }
+
+    var hasEndedAgent: Bool {
+        guard hasStarted else { return false }
+        return hasExited || hadAgent || (resume != nil && hasLeftResumeCommand)
+    }
+
+    private var hasLeftResumeCommand: Bool {
+        LoginShell.hasLeftCommand(AgentProcess.arguments(of: view.process.shellPid))
     }
 
     func terminalReceived(_ slice: ArraySlice<UInt8>) {
@@ -127,7 +138,7 @@ import Observation
     private func updateTranscript() {
         guard transcript.source == .terminal, (transcriptRevision != outputRevision || transcript.messages.isEmpty) else { return }
         transcriptRevision = outputRevision
-        transcript.update(screen: view.getTerminal().recentText(limit: 65_536))
+        transcript.update(screen: view.recentText(limit: 65_536))
     }
 
     func send(_ data: Data, message: String? = nil, from origin: InputOrigin) async throws {
@@ -144,7 +155,7 @@ import Observation
     var lastOutput: Date { view.lastOutput }
 
     func recentLines(_ count: Int) -> String {
-        view.getTerminal().recentLines(count)
+        view.recentLines(count)
     }
 
     func type(_ text: String, submitting: Bool, from origin: InputOrigin) async throws {
@@ -159,7 +170,7 @@ import Observation
     func press(_ keys: [TerminalKey], from origin: InputOrigin) async throws {
         for (index, key) in keys.enumerated() {
             if index > 0 { try await Task.sleep(for: .milliseconds(50)) }
-            try await send(Data(key.bytes(applicationCursor: view.getTerminal().applicationCursor)), from: origin)
+            try await send(Data(key.bytes(applicationCursor: view.usesApplicationCursor)), from: origin)
         }
     }
 
@@ -171,7 +182,7 @@ import Observation
     }
 
     private func pasted(_ text: String) -> Data {
-        guard text.contains(where: \.isNewline), view.getTerminal().bracketedPasteMode else { return Data(text.utf8) }
+        guard text.contains(where: \.isNewline), view.usesBracketedPaste else { return Data(text.utf8) }
         return Data(("\u{1b}[200~" + text + "\u{1b}[201~").utf8)
     }
 
@@ -192,7 +203,8 @@ import Observation
     }
 
     private var isShellInForeground: Bool {
-        runsShell && !hasExited && tcgetpgrp(view.process.childfd) == view.process.shellPid
+        guard !hasExited, tcgetpgrp(view.process.childfd) == view.process.shellPid else { return false }
+        return sessionShell.isRunning { AgentProcess.arguments(of: view.process.shellPid) }
     }
 
     private func waitForForegroundCommand() async throws {
@@ -216,7 +228,7 @@ import Observation
         }
         updateTranscript()
         let sentID = transcript.sent(message)
-        guard data.last == 13, view.getTerminal().bracketedPasteMode else {
+        guard data.last == 13, view.usesBracketedPaste else {
             deliver(Array(data)[...], from: origin)
             return
         }
@@ -243,12 +255,14 @@ import Observation
         }
     }
 
-    func screen() -> TerminalScreen {
-        let terminal = view.getTerminal()
-        if let cachedScreen, screenRevision == outputRevision, cachedScreen.columns == terminal.cols, cachedScreen.rows == terminal.rows {
+    func screen() -> TerminalScreen? {
+        let size = view.terminalDimensions
+        if let cachedScreen, screenRevision == outputRevision, cachedScreen.columns == size.cols, cachedScreen.rows == size.rows {
             return cachedScreen
         }
-        let screen = TerminalScreen(terminal: terminal, modes: mirrorModes, previous: cachedScreen)
+        guard let content = view.terminalContentSnapshot(region: TerminalScreen.region(columns: size.cols)) else { return nil }
+        let screen = TerminalScreen(content: content, cursorStyle: view.terminalStateSnapshot().cursorStyle,
+                                    modes: mirrorModes, previous: cachedScreen)
         cachedScreen = screen
         screenRevision = outputRevision
         return screen
@@ -256,32 +270,33 @@ import Observation
 
     func snapshot(previousMessages: [SessionMessage], chat: Bool,
                   screen: TerminalScreen? = nil, previousScreen: TerminalScreen? = nil) -> RemoteTerminalSnapshot {
-        let output = chat ? Data() : (screen ?? self.screen()).output(after: previousScreen)
+        let output = chat ? Data() : (screen ?? self.screen())?.output(after: previousScreen) ?? Data()
         let messages = chat ? transcript.messages : []
         let delta = SessionTranscriptDelta(previous: previousMessages, current: messages)
-        let terminal = view.getTerminal()
+        let size = view.terminalDimensions
         return RemoteTerminalSnapshot(identity: identity, isChat: chat, output: output,
-                                      columns: terminal.cols, rows: terminal.rows,
+                                      columns: size.cols, rows: size.rows,
                                       transcript: delta.messages, transcriptDropped: delta.dropped, transcriptStart: delta.start,
                                       transcriptAppend: delta.append,
                                       hasExited: hasExited, exitCode: exitCode, chatSource: transcript.source,
                                       agentOptions: transcript.options)
     }
 
-    func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {
+    func terminalResized() {
+        let size = view.terminalDimensions
+        mirrorModes.resize(columns: size.cols, rows: size.rows)
         outputRevision += 1
         scheduleTranscriptRefresh()
     }
-    func setTerminalTitle(source: LocalProcessTerminalView, title: String) { self.title = title }
-    func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
-    func processTerminated(source: TerminalView, exitCode: Int32?) {
+    func terminalTitleChanged(_ title: String) { self.title = title }
+    func terminalProcessEnded(exitCode: Int32?) {
         hasExited = true
         agent = nil
         agentKind = nil
         agentStatus = nil
         subagents = []
         journalMonitor.attach(nil)
-        self.exitCode = exitCode.flatMap { CommandRunner.ExitStatus(waitStatus: $0).exitCode }
+        self.exitCode = exitCode
         owner?.agentStopped(in: terminalID)
     }
     func updateRepository(directory: String, branch: GitBranch?, divergentBranch: GitBranch?) {
@@ -303,17 +318,23 @@ import Observation
         if agentKind != running?.agent { agentKind = running?.agent }
         if agentStatus != status { agentStatus = status }
         if self.subagents != children { self.subagents = children }
-        if chatViewers > 0 || chatRelease != nil { journalMonitor.attach(running?.journal) }
+        if running == nil || chatViewers > 0 || chatRelease != nil { journalMonitor.attach(running?.journal) }
         if agentChanged { scheduleTranscriptRefresh() }
         return owner?.recordAgent(agentKind, status: agentStatus, of: terminalID) ?? false
     }
 
     func stop() {
         journalMonitor.attach(nil)
-        guard view.process.running else { return }
-        let pid = view.process.shellPid
-        if pid > 0 { kill(-pid, SIGHUP) }
-        view.terminate()
+        let process = view.process
+        guard process.running else { return }
+        let groups = Set([process.shellPid, tcgetpgrp(process.childfd)]).filter { $0 > 0 }
+        groups.forEach { kill(-$0, SIGHUP) }
+        process.terminate()
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard process.running else { return }
+            groups.forEach { kill(-$0, SIGKILL) }
+        }
     }
 }
 
@@ -478,7 +499,7 @@ import Observation
                     return
                 }
                 resume = found
-            } else if session.hasExited || session.hadAgent {
+            } else if session.hasEndedAgent {
                 resume = nil
             } else { return }
             session.resume = resume

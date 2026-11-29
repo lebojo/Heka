@@ -91,7 +91,7 @@ enum RemoteChannel {
     }
 
     private static var unresponsiveHost: RemoteError {
-        RemoteError(message: String(localized: "The Mac isn’t responding. Check its IP address, the local network and its Local Access settings."))
+        RemoteError(message: String(localized: "The Mac isn’t responding. Check its IP address, the local network and its Mobile Control settings."))
     }
 
     @concurrent static func send(_ value: some Encodable & Sendable, on connection: NWConnection) async throws {
@@ -159,7 +159,7 @@ enum RemoteChannel {
             return RemoteError(message: String(localized: "Pairing code rejected. Copy the code shown on the Mac in Settings → Mobile Control."), isPermanent: true)
         }
         if status == errSSLClosedNoNotify {
-            return RemoteError(message: String(localized: "The Mac closed the connection. Check that Heka is open with Local Access on. Through a relay, scan the Mac’s QR code again if its relay settings changed. Also check that this device’s clock is set automatically."))
+            return RemoteError(message: String(localized: "The Mac closed the connection. Check that Heka is open with Mobile Control on. Through a relay, scan the Mac’s QR code again if its relay settings changed. Also check that this device’s clock is set automatically."))
         }
         return error
     }

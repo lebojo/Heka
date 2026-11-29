@@ -1,10 +1,11 @@
 import SwiftUI
 
 struct SessionChatView: View {
-    @State private var draft = ""
-    @State private var sending = false
-    @State private var awaitsAgent = false
-    @State private var error: String?
+    @AppStorage(ChatTheme.storageKey) private var theme = ChatTheme.system
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    @State private var chat: SessionChat
 
     let messages: [SessionMessage]
     let source: SessionChatSource
@@ -12,58 +13,57 @@ struct SessionChatView: View {
     let commands: [SlashCommand]
     let isEnabled: Bool
     let status: AgentStatus?
-    let send: (String) async throws -> Void
-    let control: (Data) async throws -> Void
-    let run: (AgentCommand) async throws -> Void
+
+    private var activity: ChatActivity {
+        ChatActivity(status: status, isSending: chat.isSending || chat.awaitsAgent, isEnabled: isEnabled)
+    }
+
+    private var isAgentWorking: Bool {
+        source.agent != nil && activity.showsIndicator
+    }
+
+    private var unconfirmedCandidates: [UUID] {
+        isAgentWorking ? [] : chat.sendingPendingIDs
+    }
 
     var body: some View {
-        SessionTranscriptList(messages: messages, source: source,
-                              showsTypingIndicator: source.agent != nil && ChatActivity(status: status, isSending: sending || awaitsAgent, isEnabled: isEnabled).showsIndicator)
-        .background(Palette.surface)
+        SessionTranscriptList(messages: messages, pending: chat.pendingMessages, source: source, showsTypingIndicator: isAgentWorking)
+        .background(.background)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SessionComposer(draft: $draft, source: source, options: options, commands: commands, sending: sending, isEnabled: isEnabled,
-                            isBusy: !(status?.acceptsCommands ?? true), submit: submit, control: sendControl, run: runCommand)
+            SessionComposer(source: source, options: options, commands: commands, isEnabled: isEnabled,
+                            isBusy: !(status?.acceptsCommands ?? true), isWorking: isAgentWorking,
+                            isInterruptible: activity.allowsInterrupt(from: source, status: status))
         }
-        .onChange(of: status) { awaitsAgent = false }
-        .task(id: awaitsAgent) {
-            guard awaitsAgent else { return }
+        .backgroundStyle(theme.surface)
+        .environment(\.colorScheme, theme.colorScheme(following: colorScheme))
+        .environment(chat)
+        .onChange(of: status) { chat.awaitsAgent = false }
+        .onChange(of: messages, initial: true) { chat.reconcilePending(with: messages) }
+        .task(id: unconfirmedCandidates) {
+            let candidates = unconfirmedCandidates
+            guard !candidates.isEmpty else { return }
+            try? await Task.sleep(for: PendingChatMessages.confirmationGrace)
+            guard !Task.isCancelled else { return }
+            chat.markPendingUnconfirmed(candidates)
+        }
+        .task(id: chat.awaitsAgent) {
+            guard chat.awaitsAgent else { return }
             try? await Task.sleep(for: ChatActivity.agentStartGrace)
-            awaitsAgent = false
+            chat.awaitsAgent = false
         }
-        .alert("Couldn’t Send", isPresented: $error.isPresent) {
-            Button("OK") { error = nil }
-        } message: { Text(error ?? "") }
+        .alert("Couldn’t Send", isPresented: $chat.error.isPresent) {
+            Button("OK") { chat.error = nil }
+        } message: { Text(chat.error ?? "") }
     }
 
-    private func submit() {
-        guard isEnabled, !sending, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        let text = draft
-        sending = true
-        Task {
-            defer { sending = false }
-            do {
-                try await send(text)
-                awaitsAgent = true
-                if draft == text { draft = "" }
-            } catch { self.error = error.localizedDescription }
-        }
-    }
-
-    private func runCommand(_ command: AgentCommand) async -> Bool {
-        do {
-            try await run(command)
-            return true
-        } catch {
-            self.error = error.localizedDescription
-            return false
-        }
-    }
-
-    private func sendControl(_ data: Data) {
-        Task {
-            do { try await control(data) }
-            catch { self.error = error.localizedDescription }
-        }
+    init(channel: any SessionChannel, messages: [SessionMessage], source: SessionChatSource, options: AgentOptions,
+         commands: [SlashCommand], isEnabled: Bool, status: AgentStatus?) {
+        _chat = State(initialValue: SessionChat(channel: channel))
+        self.messages = messages
+        self.source = source
+        self.options = options
+        self.commands = commands
+        self.isEnabled = isEnabled
+        self.status = status
     }
 }
-

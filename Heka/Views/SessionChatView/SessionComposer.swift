@@ -2,6 +2,10 @@ import SwiftUI
 
 struct SessionComposer: View {
     @AppStorage("recentSlashCommands") private var recentCommands = ""
+    @AppStorage(BorderBeamAppearance.storageKey) private var beam = BorderBeamAppearance()
+
+    @Environment(ChatDrafts.self) private var drafts
+    @Environment(SessionChat.self) private var chat
 
     @State private var commandMatches: [SlashCommandMatch] = []
     @State private var commandSelection = 0
@@ -9,17 +13,15 @@ struct SessionComposer: View {
 
     @FocusState private var isFocused: Bool
 
-    @Binding var draft: String
-
     let source: SessionChatSource
     let options: AgentOptions
     let commands: [SlashCommand]
-    let sending: Bool
     let isEnabled: Bool
     let isBusy: Bool
-    let submit: () -> Void
-    let control: (Data) -> Void
-    let run: (AgentCommand) async -> Bool
+    let isWorking: Bool
+    let isInterruptible: Bool
+
+    private var draft: ChatDraft { drafts[terminal: chat.terminal] }
 
     private var prompt: String {
         source.agent.map { String(localized: "Message \($0.title)") } ?? String(localized: "Message or command")
@@ -30,60 +32,71 @@ struct SessionComposer: View {
     }
 
     private var pendingArgument: String? {
-        commands.first { SlashCommandMatcher.insertion(for: $0) == draft }?.argument
+        commands.first { SlashCommandMatcher.insertion(for: $0) == draft.text }?.argument
+    }
+
+    private var acceptsImages: Bool { isEnabled && source.agent != nil }
+
+    private var canSend: Bool { !chat.isSending && !draft.isBlank }
+
+    private var sendShortcut: KeyboardShortcut? {
+        isFocused ? ShortcutStore.shared.combination(for: .sendMessage).keyboardShortcut : nil
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            TextField(prompt, text: $draft, axis: .vertical)
-                .font(.body)
+            if !draft.quotes.isEmpty {
+                SessionComposerQuotes(quotes: draft.quotes)
+            }
+            if !draft.images.isEmpty {
+                SessionComposerImages(images: draft.images)
+            }
+            if !draft.visiblePastes.isEmpty {
+                SessionComposerPastes(pastes: draft.visiblePastes)
+            }
+            TextField(prompt, text: Bindable(drafts)[terminal: chat.terminal].editedText, axis: .vertical)
+                .font(Font.chatInput)
                 .autocorrectionDisabled()
                 .commandInputTraits()
                 .submitsChatMessage(perform: submit)
                 .lineLimit(3...8).textFieldStyle(.plain)
                 .focused($isFocused)
                 .onKeyPress(keys: [.upArrow, .downArrow, .tab, .return, .escape], action: handleCommandKey)
-                .onChange(of: draft, initial: true, refreshCommandMatches)
+                .onChange(of: draft.text, initial: true, refreshCommandMatches)
                 .onChange(of: commands, refreshCommandMatches)
                 .accessibilityLabel(prompt)
                 .padding(.horizontal, Spacing.xs)
 
-            if source.supportsAgentOptions {
-                SessionAgentOptions(source: source, reported: options, isBusy: isBusy, run: run)
-            }
-
             HStack(spacing: Spacing.m) {
-                SessionComposerControls(source: source, control: control)
+                if source.supportsAgentOptions {
+                    SessionAgentOptions(source: source, reported: options, isBusy: isBusy)
+                }
+                SessionComposerControls(source: source, isBusy: isBusy, isInterruptible: isInterruptible)
                 Spacer(minLength: Spacing.s)
                 if let pendingArgument {
                     Text("Add \(pendingArgument)")
-                        .font(Typography.captionMono).foregroundStyle(Palette.textTertiary)
+                        .font(Font.captionMono).foregroundStyle(Color.textTertiary)
+                        .lineLimit(1)
                 }
                 #if os(macOS)
-                Text("⌥Return for a new line")
-                    .font(Typography.caption).foregroundStyle(Palette.textSecondary)
+                Text("⇧Return for a new line")
+                    .font(Font.xs).foregroundStyle(Color.textTertiary)
+                    .lineLimit(1)
+                    .layoutPriority(-1)
                 #endif
-                Button(action: submit) {
-                    Group {
-                        if sending { ProgressView().controlSize(.small) }
-                        else { Image(systemName: "arrow.up").font(Typography.headline) }
-                    }
-                    .frame(minWidth: Dimension.Chat.actionSize, minHeight: Dimension.Chat.actionSize)
-                    .contentShape(.circle)
-                }
-                .buttonStyle(.borderedProminent).buttonBorderShape(.circle)
-                .keyboardShortcut(.return, modifiers: .command)
-                .accessibilityLabel("Send to Session")
-                .help("Send to Session")
-                .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                SessionSendButton(isSending: chat.isSending, action: submit)
+                    .keyboardShortcut(sendShortcut)
+                    .disabled(!canSend)
             }
         }
+        .pastesImages(isEnabled: acceptsImages, isFocused: isFocused, add: attach)
         .padding(Spacing.l)
-        .background(Palette.control, in: RoundedRectangle(cornerRadius: Radius.l))
+        .background(Color.control, in: RoundedRectangle(cornerRadius: Radius.l))
         .overlay {
             RoundedRectangle(cornerRadius: Radius.l)
-                .strokeBorder(isFocused ? Palette.accent : Palette.textTertiary.opacity(0.4), lineWidth: Stroke.hairline)
+                .strokeBorder(isFocused ? beam.beamColor(for: source.agent) : Color.textTertiary.opacity(0.4), lineWidth: Stroke.hairline)
         }
+        .borderBeam(shape: .rounded(Radius.l), isActive: isWorking && beam.isEnabled, colors: beam.beamColors(for: source.agent))
         .overlay(alignment: .top) {
             if !commandMatches.isEmpty {
                 SessionCommandPopup(matches: commandMatches, selection: commandSelection, accept: accept)
@@ -93,14 +106,29 @@ struct SessionComposer: View {
         .frame(maxWidth: Dimension.Chat.readableWidth)
         .padding(Spacing.xl)
         .frame(maxWidth: .infinity)
-        .background(Palette.surface)
+        .background(.background)
         .disabled(!isEnabled)
+    }
+
+    private func submit() {
+        guard isEnabled, !chat.isSending, !draft.isBlank else { return }
+        let terminal = chat.terminal
+        let sent = drafts.take(from: terminal)
+        let message = sent.prompt(for: source.agent)
+        let pending = PendingChatMessage(text: sent.message, prompt: message, agent: source.agent)
+        Task {
+            if await !chat.send(message, showing: pending) { drafts.restore(sent, to: terminal) }
+        }
+    }
+
+    private func attach(_ images: [URL]) {
+        drafts[terminal: chat.terminal].images.append(contentsOf: images)
     }
 
     private func refreshCommandMatches() {
         commandSelection = 0
         isCommandNavigated = false
-        guard let query = SlashCommandMatcher.query(in: draft) else { return commandMatches = [] }
+        guard let query = SlashCommandMatcher.query(in: draft.text) else { return commandMatches = [] }
         commandMatches = SlashCommandMatcher.matches(for: query, in: commands, recent: recentCommandNames)
     }
 
@@ -122,7 +150,7 @@ struct SessionComposer: View {
     }
 
     private func acceptOnReturn() -> KeyPress.Result {
-        guard let command = SlashCommandMatcher.commandToAcceptOnReturn(draft: draft, matches: commandMatches,
+        guard let command = SlashCommandMatcher.commandToAcceptOnReturn(draft: draft.text, matches: commandMatches,
                                                                           selection: commandSelection,
                                                                           isNavigated: isCommandNavigated) else { return .ignored }
         accept(command)
@@ -130,30 +158,8 @@ struct SessionComposer: View {
     }
 
     private func accept(_ command: SlashCommand) {
-        draft = SlashCommandMatcher.insertion(for: command)
+        drafts[terminal: chat.terminal].text = SlashCommandMatcher.insertion(for: command)
         recentCommands = SlashCommandMatcher.remembering(command, in: recentCommandNames).joined(separator: "\n")
         isFocused = true
-    }
-}
-
-private struct SessionComposerControls: View {
-    let source: SessionChatSource
-    let control: (Data) -> Void
-
-    var body: some View {
-        HStack(spacing: Spacing.s) {
-            if source == .terminal {
-                Button("Ctrl-C") { control(Data([3])) }
-            }
-            Button { control(Data([27])) } label: {
-                Label("Interrupt", systemImage: "stop")
-            }
-            if source == .terminal {
-                Button("Return") { control(Data([13])) }
-            }
-        }
-        .font(Typography.caption)
-        .buttonStyle(.borderless)
-        .foregroundStyle(Palette.textSecondary)
     }
 }

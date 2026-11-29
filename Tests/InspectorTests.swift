@@ -65,6 +65,12 @@ enum InspectorTests {
         let noisy = "yes hook output | head -c 200000 >&2; sleep 0.3"
         let kept = try await CommandRunner.run(shell, ["-c", noisy + "; echo done"], at: root.path, timeout: 10, limit: 1024, readOnly: false, overflow: .discard)
         try require(String(decoding: kept, as: UTF8.self) == "done\n", "Write commands keep running when a hook prints a lot")
+        let parsed = try await CommandRunner.run(shell, ["-c", noisy + "; echo done"], at: root.path, timeout: 10, limit: 1024, readOnly: false)
+        try require(String(decoding: parsed, as: UTF8.self) == "done\n", "A write command whose output is read is not stopped by a long diagnostic")
+        let piped = try await CommandRunner.run(shell, ["-c", "test -p /dev/stdout && test -p /dev/stderr && ! { : <&3; } 2>/dev/null && echo piped"],
+                                                at: root.path, timeout: 10, limit: 1024, readOnly: true)
+        try require(String(decoding: piped, as: UTF8.self) == "piped\n",
+                    "Output is captured through pipes, never through a file, and no other descriptor reaches the command")
         do {
             _ = try await CommandRunner.run(shell, ["-c", noisy + "; echo hook failed >&2; exit 1"], at: root.path, timeout: 10, limit: 1024,
                                             readOnly: false, overflow: .discard)
@@ -143,6 +149,7 @@ enum InspectorTests {
 
         try await branchComparison(root: root)
         try changeTree()
+        try previewModels()
         try await workingTreeActions(root: root)
         try await publishing(root: root)
         try await porcelainStatus(root: root)
@@ -185,6 +192,9 @@ enum InspectorTests {
         let deep = GitDiff(path: "f", sections: [GitDiffSection(kind: .unstaged, patch: "@@ -123456 +123456 @@\n-a\n+b\n")])
         try require(deep.lineNumberDigits == 6 && deep.onlySection?.additions == 1, "Gutter fits the widest line number")
         print("PASS diff parsing and side-by-side pairing")
+
+        try intraLineDiff()
+        print("PASS intra-line changes of paired lines")
 
         let entries = try await InspectorService.children(at: repository)
         try require(!entries.contains(where: { $0.name == ".git" }), "Hide Git internals")
@@ -306,6 +316,56 @@ enum InspectorTests {
 
     private static func porcelainEntry(_ kind: String, _ codes: String, _ fields: Int, _ path: String) -> String {
         ([kind, codes] + Array(repeating: "x", count: fields - 2) + [path]).joined(separator: " ")
+    }
+
+    private static func intraLineDiff() throws {
+        let require = CoreTests.require
+        let comma = IntraLineDiff(old: "call(a, b)", new: "call(a b)")
+        try require(comma?.old == [6..<7] && comma?.new == [], "A removed comma is the only emphasized character")
+        let trailingComma = IntraLineDiff(old: "let x = 1", new: "let x = 1,")
+        try require(trailingComma?.old == [] && trailingComma?.new == [9..<10], "An added comma is the only emphasized character")
+        let insertion = IntraLineDiff(old: "let total = price", new: "let total = price * count")
+        try require(insertion?.old == [] && insertion?.new == [17..<25], "Inserted words are emphasized precisely")
+        let deletion = IntraLineDiff(old: "if a && b {", new: "if b {")
+        try require(deletion?.old == [3..<8] && deletion?.new == [], "Deleted words are emphasized precisely")
+        let digit = IntraLineDiff(old: "value1 = 0", new: "value2 = 0")
+        try require(digit?.old == [5..<6] && digit?.new == [5..<6], "Small edits inside a word are refined to characters")
+        let renamed = IntraLineDiff(old: "count = 1", new: "total = 1")
+        try require(renamed?.old == [0..<5] && renamed?.new == [0..<5], "Unrelated words are emphasized whole, not in fragments")
+        let unicode = IntraLineDiff(old: "café, 🇨🇭 ok", new: "café 🇨🇭 ok")
+        try require(unicode?.old == [4..<5] && unicode?.new == [], "Offsets count characters, not code units")
+        try require(IntraLineDiff(old: "foo", new: "bar") == nil && IntraLineDiff(old: "a b", new: "c d") == nil
+                    && IntraLineDiff(old: "same", new: "same") == nil, "Lines with nothing in common keep their whole-line rendering")
+        let longest = String(repeating: "a ", count: IntraLineDiff.maximumLength / 2)
+        try require(IntraLineDiff(old: longest, new: longest + ",") == nil && IntraLineDiff(old: String(longest.dropLast()) + ",", new: String(longest.dropLast())) != nil,
+                    "Very long lines keep their whole-line rendering")
+
+        let section = GitDiffSection(kind: .unstaged, patch: "@@ -1,3 +1,2 @@\n keep\n-call(a, b)\n-extra\n+call(a b)\n")
+        let lines = section.lines
+        try require(lines.map(\.kind) == [.hunk, .context, .deletion, .deletion, .addition], "Parse the paired fixture")
+        try require(section.changedRanges(of: lines[2]) == [6..<7] && section.changedRanges(of: lines[4]) == []
+                    && section.changedRanges(of: lines[3]) == [] && section.changedRanges(of: lines[1]) == [],
+                    "Unified rows emphasize paired lines only")
+        try require(section.changes(in: section.rows[2])?.old == [6..<7] && section.changes(in: section.rows[3]) == nil && section.changes(in: section.rows[1]) == nil,
+                    "Side-by-side rows emphasize paired lines only")
+    }
+
+    private static func previewModels() throws {
+        let require = CoreTests.require
+        let preview = TextPreview(title: "notes.txt", text: "first\r\n\nthird\n", url: nil)
+        try require(preview.lines.map(\.text) == ["first", "", "third", ""] && preview.lines.map(\.id) == [1, 2, 3, 4]
+                    && preview.lines[1].displayText == " ", "A text preview is split into numbered lines that keep blank lines")
+        let json = #"{"number":1,"title":"T","url":"u","state":"OPEN","isDraft":false,"headRefName":"h","headRefOid":"o","baseRefName":"b","statusCheckRollup":[{"name":"Build"},{"name":"Build"},{"name":"Build","detailsUrl":"d"}]}"#
+        let request = try JSONDecoder().decode(ChangeRequest.self, from: Data(json.utf8))
+        let ids = request.statusCheckRollup?.map(\.id) ?? []
+        try require(ids.count == 3 && Set(ids).count == 3 && request.reviewDecision == nil, "Checks sharing a name and URL get distinct ids")
+        let roundTrip = try JSONDecoder().decode(ChangeRequest.self, from: JSONEncoder().encode(request))
+        try require(roundTrip == request, "Check ids survive a round trip to the phone")
+        var recording: ShortcutAction? = .splitRight
+        recording[selecting: .newTerminal] = true
+        recording[selecting: .splitRight] = false
+        try require(recording == .newTerminal, "Starting to record a shortcut stops the other row, and a stale row cannot clear it")
+        print("PASS preview lines, check identity and single shortcut recording")
     }
 
     private static func changeTree() throws {

@@ -25,14 +25,18 @@ import Observation
     private(set) var route: RemoteRoute?
     private(set) var pairingCode: String
     private(set) var status: Status = .disconnected
-    private(set) var workspace = Workspace()
+    private(set) var workspace = Workspace() {
+        didSet { activityValues.keep(workspace) }
+    }
     private(set) var session: MobileTerminalSession?
     private(set) var connectionID = UUID()
     private(set) var repositoryRevision = 0
     private(set) var conversationRevision = 0
     private(set) var installedAgents: [ConversationAgent] = []
-    private(set) var activity = SidebarActivity()
-    private var collapsed: Set<UUID> = []
+    private(set) var activity = SidebarActivity() {
+        didSet { activityValues.update(activity) }
+    }
+    private var expanded: Set<UUID> = []
     private(set) var agentLaunch = AgentLaunch()
     private(set) var busyProjects: Set<UUID> = []
     var selection: UUID? {
@@ -53,6 +57,7 @@ import Observation
     @ObservationIgnored private var inputTimeouts: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var queuedInputs: [QueuedInput] = []
     @ObservationIgnored private var streamReady = false
+    @ObservationIgnored private let activityValues = MobileActivityValues()
 
     init(pairingStores: @escaping @Sendable (String) -> any PairingCodeStore = PairingCodeStores.make(account:)) {
         self.pairingStores = pairingStores
@@ -106,10 +111,10 @@ import Observation
     }
 
     func pair(with invitation: PairingInvitation) throws {
-        let matches = savedHosts.filter { $0.id == invitation.hostID || !Set($0.addresses).isDisjoint(with: invitation.addresses) }
+        let matches = savedHosts.filter { $0.matches(invitation) }
         let known = matches.first { $0.id == invitation.hostID } ?? matches.first
         var saved = SavedHost(id: invitation.hostID, name: invitation.name, addresses: invitation.addresses,
-                              pairingAccount: known?.pairingAccount, relay: invitation.relay?.server)
+                              pairingAccount: known?.pairingAccount, isScanned: true, relay: invitation.relay?.server)
         if let working = known?.addresses.first, saved.addresses.contains(working) { saved = saved.preferring(.direct(working)) }
         try pairingStores(saved.pairingAccount).save(invitation.code)
         if let relay = invitation.relay {
@@ -416,19 +421,27 @@ import Observation
         return try await operation()
     }
 
-    func isExpanded(_ id: UUID) -> Bool { !collapsed.contains(id) }
+    func terminalSummary(_ id: UUID) -> TerminalSummary? {
+        activityValues.terminalSummary(id)
+    }
 
-    func setExpanded(_ id: UUID, _ expanded: Bool) {
-        if expanded { collapsed.remove(id) } else { collapsed.insert(id) }
+    func branch(at path: String) -> GitBranch? {
+        activityValues.branch(at: path)
+    }
+
+    func isExpanded(_ id: UUID) -> Bool { expanded.contains(id) }
+
+    func setExpanded(_ id: UUID, _ isExpanded: Bool) {
+        if isExpanded { expanded.insert(id) } else { expanded.remove(id) }
     }
 
     func newTerminal(in context: TerminalContext) async {
         await newTerminal(projectID: context.project.id, worktreeID: context.worktree.id)
     }
 
-    func newTerminal(projectID: UUID, worktreeID: UUID) async {
+    func newTerminal(projectID: UUID, worktreeID: UUID, opensShell: Bool = false) async {
         do {
-            let id: UUID = try await RemoteChannel.call(.newTerminal(project: projectID, worktree: worktreeID),
+            let id: UUID = try await RemoteChannel.call(.newTerminal(project: projectID, worktree: worktreeID, opensShell: opensShell),
                                                         route: try requiredRoute(), key: try await requiredPairingKey())
             selection = id
         } catch { self.error = error.localizedDescription }
@@ -436,46 +449,48 @@ import Observation
 }
 
 @MainActor struct MobileInspectorSource: InspectorSource {
-    let route: RemoteRoute?
-    let terminal: UUID
+    let hostID: UUID?
+    let worktree: UUID
     let store: MobileWorkspaceStore
 
-    private func request<Value: Decodable & Sendable>(_ request: RemoteRequest) async throws -> Value {
-        guard store.wantsConnection, let route, store.route == route else { throw RemoteError(message: String(localized: "The Mac is disconnected.")) }
-        return try await RemoteChannel.call(request, route: route, key: try await store.requiredPairingKey())
+    private func request<Value: Decodable & Sendable>(_ request: (UUID) -> RemoteRequest) async throws -> Value {
+        guard store.wantsConnection, store.selectedHostID == hostID, let context = store.context, context.worktree.id == worktree else {
+            throw RemoteError(message: String(localized: "The Mac is disconnected."))
+        }
+        return try await RemoteChannel.call(request(context.terminal.id), route: try store.requiredRoute(), key: try await store.requiredPairingKey())
     }
 
     func children(at url: URL) async throws -> ExplorerListing {
-        try await request(.children(terminal: terminal, path: url.path))
+        try await request { .children(terminal: $0, path: url.path) }
     }
     func textFile(_ url: URL) async throws -> String {
-        try await request(.text(terminal: terminal, path: url.path))
+        try await request { .text(terminal: $0, path: url.path) }
     }
     func localGit(at path: String) async throws -> LocalGitSnapshot {
-        try await request(.git(terminal: terminal))
+        try await request { .git(terminal: $0) }
     }
     func remote(_ snapshot: LocalGitSnapshot) async throws -> RemoteSnapshot {
-        try await request(.github(terminal: terminal))
+        try await request { .github(terminal: $0) }
     }
     func diff(_ change: GitChange, in scope: GitChangeScope, at root: String) async throws -> GitDiff {
         let value: RemoteDiff = switch scope {
-        case .staged: try await request(.diff(terminal: terminal, change: change, including: [.staged]))
-        case .unstaged: try await request(.diff(terminal: terminal, change: change, including: [.unstaged]))
-        case .branch(let base): try await request(.comparisonDiff(terminal: terminal, base: base, change: change))
+        case .staged: try await request { .diff(terminal: $0, change: change, including: [.staged]) }
+        case .unstaged: try await request { .diff(terminal: $0, change: change, including: [.unstaged]) }
+        case .branch(let base): try await request { .comparisonDiff(terminal: $0, base: base, change: change) }
         }
         return value.diff
     }
     func branches(at root: String) async throws -> GitBranchList {
-        try await request(.branches(terminal: terminal))
+        try await request { .branches(terminal: $0) }
     }
     func comparison(with base: ComparisonBranch, at root: String) async throws -> BranchComparison {
-        try await request(.comparison(terminal: terminal, base: base))
+        try await request { .comparison(terminal: $0, base: base) }
     }
     func conversations(at path: String, fresh: Bool) async throws -> [AgentConversation] {
-        try await request(.conversations(terminal: terminal, fresh: fresh))
+        try await request { .conversations(terminal: $0, fresh: fresh) }
     }
     func resume(_ conversation: AgentConversation, context: TerminalContext) async throws {
-        let id: UUID = try await request(.resume(terminal: terminal, conversation: conversation))
+        let id: UUID = try await request { .resume(terminal: $0, conversation: conversation) }
         store.selection = id
     }
     func repositoryChanges(at path: String) async -> AsyncStream<Void> {

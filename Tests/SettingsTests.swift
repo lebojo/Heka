@@ -14,6 +14,9 @@ enum SettingsTests {
         try CoreTests.require(launch.command(on: .newTerminal) == ["codex", "--dangerously-bypass-approvals-and-sandbox"], "Codex permission bypass flag")
         let decodedLaunch = try JSONDecoder().decode(AgentLaunch.self, from: JSONEncoder().encode(launch))
         try CoreTests.require(decodedLaunch == launch, "Agent launch round-trips")
+        let partialLaunch = try JSONDecoder().decode(AgentLaunch.self, from: Data(#"{"agent":"unknown","onNewTerminal":true,"future":1}"#.utf8))
+        try CoreTests.require(partialLaunch.onNewTerminal && partialLaunch.agent == AgentLaunch().agent && !partialLaunch.onNewWorktree,
+                              "An unknown agent or a missing key keeps the other launch settings")
         let prompt = "--resume and commit"
         try CoreTests.require(ConversationAgent.claude.promptCommand(prompt, skippingPermissions: false) == ["claude", "--", prompt]
                                 && ConversationAgent.codex.promptCommand(prompt, skippingPermissions: true) == ["codex", "--dangerously-bypass-approvals-and-sandbox", "--", prompt],
@@ -68,6 +71,13 @@ enum SettingsTests {
         try CoreTests.require(TerminalTheme.allCases.compactMap(\.palette).allSatisfy { $0.ansi.count == 16 }, "Every preset defines 16 ANSI colors")
         let decodedAppearance = try JSONDecoder().decode(TerminalAppearance.self, from: JSONEncoder().encode(appearance))
         try CoreTests.require(decodedAppearance == appearance, "Terminal appearance round-trips")
+        let customized = appearance.customPalette
+        appearance.select(.nord)
+        appearance.select(.custom)
+        try CoreTests.require(appearance.palette == customized, "Choosing Custom after a preset keeps the saved custom palette")
+        let partialAppearance = try JSONDecoder().decode(TerminalAppearance.self, from: Data(#"{"theme":"unknown","fontSize":16,"customPalette":{"ansi":[]}}"#.utf8))
+        try CoreTests.require(partialAppearance.fontSize == 16 && partialAppearance.theme == .system && partialAppearance.customPalette == TerminalAppearance().customPalette,
+                              "An unknown theme, a broken palette or a missing key keeps the other appearance settings")
         print("PASS terminal appearance settings")
 
         func optionKey(_ key: NSEvent.SpecialKey?, _ modifiers: NSEvent.ModifierFlags, meta: Bool = false, kitty: Bool = false,
@@ -116,7 +126,60 @@ enum SettingsTests {
         try CoreTests.require(confirmations.requires(worktree), "Worktree deletion always asks for confirmation")
         let decodedConfirmations = try JSONDecoder().decode(RemovalConfirmations.self, from: JSONEncoder().encode(confirmations))
         try CoreTests.require(decodedConfirmations == confirmations, "Removal confirmations round-trip")
+        let partialConfirmations = try JSONDecoder().decode(RemovalConfirmations.self, from: Data(#"{"onTerminalClosing":false}"#.utf8))
+        try CoreTests.require(!partialConfirmations.onTerminalClosing && partialConfirmations.onProjectRemoval, "A missing confirmation key keeps the others")
         print("PASS removal confirmations")
+
+        try CoreTests.require(HexColor(hex: "#FF8000")?.hex == "#FF8000FF", "A six-digit hex color is opaque")
+        try CoreTests.require(HexColor(hex: "3366CC80") == HexColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 128.0 / 255), "An eight-digit hex color keeps its alpha")
+        try CoreTests.require(HexColor(hex: "#12345") == nil && HexColor(hex: "#GGGGGG") == nil, "Invalid hex colors are rejected")
+        try CoreTests.require(HexColor(red: 1.4, green: -1, blue: 0.5).hex == "#FF0080FF", "Hex components are clamped")
+        var beam = BorderBeamAppearance()
+        try CoreTests.require(beam.isEnabled && !beam.hasCustomColors, "The border beam is on with default colors")
+        try CoreTests.require(beam.color(for: .openCode).hex == "#FFFFFFFF", "OpenCode defaults to white")
+        let custom = HexColor(red: 0, green: 0, blue: 1)
+        beam.setColor(custom, for: .claude)
+        beam.isEnabled = false
+        let restored = BorderBeamAppearance(rawValue: beam.rawValue)
+        try CoreTests.require(restored == beam && restored?.color(for: .claude) == custom && restored?.isEnabled == false, "Border beam settings round-trip")
+        beam.setColor(BorderBeamAppearance.defaultColor(for: .claude), for: .claude)
+        try CoreTests.require(!beam.hasCustomColors, "Picking the default color clears the override")
+        beam.setColor(custom, for: .codex)
+        beam.resetColors()
+        try CoreTests.require(beam.color(for: .codex) == BorderBeamAppearance.defaultColor(for: .codex), "Reset restores the default colors")
+        try CoreTests.require(beam.colorMode == .perAgent, "The border beam uses one color per agent by default")
+        beam.colorMode = .multicolor
+        try CoreTests.require(BorderBeamAppearance(rawValue: beam.rawValue)?.colorMode == .multicolor, "The multicolor mode round-trips")
+        try CoreTests.require(Set(beam.multicolorPalette).count == ConversationAgent.allCases.count, "The multicolor palette holds a distinct color per agent")
+        beam.setColor(custom, for: .copilot)
+        try CoreTests.require(beam.multicolorPalette.contains(custom), "Custom agent colors feed the multicolor palette")
+        let legacyBeam = BorderBeamAppearance(rawValue: #"{"colors":{},"isEnabled":true}"#)
+        try CoreTests.require(legacyBeam?.colorMode == .perAgent && legacyBeam?.isEnabled == true, "Settings saved before the color mode keep one color per agent")
+        try CoreTests.require(BorderBeamAppearance(rawValue: "garbage") == nil, "Invalid stored settings fall back to the defaults")
+        print("PASS border beam settings")
+
+        try CoreTests.require(OnboardingLaunch.release(of: "0.9.2") == "0.9" && OnboardingLaunch.release(of: "1") == "1.0"
+                                && OnboardingLaunch.release(of: "1.2-beta.1") == "1.2" && OnboardingLaunch.release(of: "") == "",
+                              "The onboarding release keeps the major and minor version")
+        try CoreTests.require(OnboardingLaunch(isCompleted: false, completedRelease: "", currentRelease: "0.9", isWorkspaceEmpty: true) == .present(.welcome),
+                              "A first launch with an empty workspace shows the welcome tour")
+        try CoreTests.require(OnboardingLaunch(isCompleted: false, completedRelease: "", currentRelease: "0.9", isWorkspaceEmpty: false) == .complete,
+                              "A first launch with projects completes the onboarding silently")
+        try CoreTests.require(OnboardingLaunch(isCompleted: true, completedRelease: "0.9", currentRelease: "0.10", isWorkspaceEmpty: false) == .present(.setup)
+                                && OnboardingLaunch(isCompleted: true, completedRelease: "", currentRelease: "0.10", isWorkspaceEmpty: true) == .present(.setup),
+                              "An update lands on the Setup Check")
+        try CoreTests.require(OnboardingLaunch(isCompleted: true, completedRelease: "0.10", currentRelease: "0.10", isWorkspaceEmpty: false) == .none
+                                && OnboardingLaunch(isCompleted: true, completedRelease: "0.9", currentRelease: "", isWorkspaceEmpty: false) == .none,
+                              "The onboarding stays dismissed for the same release")
+        print("PASS onboarding replay after updates")
+
+        try CoreTests.require(ChatTheme.allCases == [.system, .light, .dark, .oled], "The chat offers System, Light, Dark and OLED")
+        try CoreTests.require(ChatTheme.system.prefersDark == nil, "The System chat theme follows the device appearance")
+        try CoreTests.require(ChatTheme.light.prefersDark == false && ChatTheme.dark.prefersDark == true, "Light and Dark force their appearance")
+        try CoreTests.require(ChatTheme.oled.prefersDark == true && ChatTheme.oled.usesPureBlack, "OLED is dark with a pure black background")
+        try CoreTests.require(ChatTheme.allCases.filter(\.usesPureBlack) == [.oled], "Only OLED uses a pure black background")
+        try CoreTests.require(ChatTheme(rawValue: ChatTheme.oled.rawValue) == .oled && ChatTheme(rawValue: "sepia") == nil, "Chat themes round-trip through storage")
+        print("PASS chat theme")
 
         try runAgentSkill()
     }
@@ -128,6 +191,8 @@ enum SettingsTests {
         let read = { (directory: URL) in try? String(contentsOf: directory.appending(path: "SKILL.md"), encoding: .utf8) }
         let repository = try String(contentsOf: URL(fileURLWithPath: "skills/heka/SKILL.md"), encoding: .utf8)
         try CoreTests.require(AgentSkillInstaller.version(of: repository) > 0, "The repository skill declares a readable version")
+        let description = repository.split(separator: "\n").first { $0.hasPrefix("description: ") }?.dropFirst("description: ".count) ?? ""
+        try CoreTests.require(!description.isEmpty && description.count <= 1024, "The repository skill description fits the 1024-character limit of agent skills")
         try CoreTests.require(AgentSkillInstaller.version(of: "---\r\nmetadata:\r\n  version: 4 # bump\r\n---\r\n") == 4, "Versions tolerate CRLF and comments")
         try CoreTests.require(AgentSkillInstaller.version(of: "no frontmatter") == 0, "A file without frontmatter has no version")
 

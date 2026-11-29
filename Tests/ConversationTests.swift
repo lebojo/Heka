@@ -20,6 +20,13 @@ enum ConversationTests {
         try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
         let path = project.path
 
+        let image = URL(filePath: "/tmp/Heka/PastedImages/A.png")
+        try require(ConversationAgent.claude.prompt("Look", attaching: [image]) == "/tmp/Heka/PastedImages/A.png Look", "Claude takes image paths")
+        try require(ConversationAgent.codex.prompt("", attaching: [image]) == "/tmp/Heka/PastedImages/A.png", "Codex takes a lone image path")
+        try require(ConversationAgent.copilot.prompt("Look", attaching: [image, image]) == "@/tmp/Heka/PastedImages/A.png @/tmp/Heka/PastedImages/A.png Look", "Copilot mentions images")
+        try require(ConversationAgent.openCode.prompt("Look", attaching: [image]) == "@/tmp/Heka/PastedImages/A.png Look", "OpenCode mentions images")
+        try require(ConversationAgent.claude.prompt("Look", attaching: []) == "Look", "Prompt without images is unchanged")
+
         try require(ClaudeTranscript.directoryName(for: "/Users/me/My Project.v2") == "-Users-me-My-Project-v2", "Claude directory encoding")
         try require(ClaudeTranscript.directoryName(for: "/Users/me/🚀 é") == "-Users-me-----", "Claude replaces each UTF-16 unit like Claude Code")
 
@@ -39,6 +46,18 @@ enum ConversationTests {
         ])
         try write(claude.appendingPathComponent("collision.jsonl"), [
             #"{"type":"user","cwd":"\#(other.path)","message":{"role":"user","content":"Elsewhere"}}"#
+        ])
+
+        try write(claude.appendingPathComponent("renamed-after-ai.jsonl"), [
+            #"{"type":"user","cwd":"\#(path)","message":{"role":"user","content":"Tidy the settings"}}"#,
+            #"{"type":"ai-title","aiTitle":"Settings cleanup"}"#,
+            #"{"type":"custom-title","customTitle":"My settings"}"#,
+            #"{"type":"ai-title","aiTitle":"Later generated title"}"#
+        ])
+        try write(claude.appendingPathComponent("renamed-twice.jsonl"), [
+            #"{"type":"user","cwd":"\#(path)","message":{"role":"user","content":"Draft the guide"}}"#,
+            #"{"type":"custom-title","customTitle":"First name"}"#,
+            #"{"type":"custom-title","customTitle":"Second name"}"#
         ])
 
         let codex = home.appendingPathComponent(".codex", isDirectory: true)
@@ -111,6 +130,8 @@ enum ConversationTests {
         try require(titles == [
             "claude:titled": "Login bug fix",
             "claude:untitled": "Write the tests",
+            "claude:renamed-after-ai": "My settings",
+            "claude:renamed-twice": "Second name",
             "codex:thread": "Refactor the sidebar",
             "codex:indexed": "Build the agent bar",
             "copilot:named": "Ship the \"usage\" bar",
@@ -122,7 +143,7 @@ enum ConversationTests {
             "opencode:--dangerously-skip-permissions": "Injected flag",
             "opencode:ses_v2": "OpenCode Conversation"
         ], "Conversations are filtered by cwd and titled, got \(titles)")
-        try require(await index.conversations(at: path.uppercased()).count == 12, "Paths match on case-insensitive volumes")
+        try require(await index.conversations(at: path.uppercased()).count == 14, "Paths match on case-insensitive volumes")
         try require(conversations.map(\.updatedAt) == conversations.map(\.updatedAt).sorted(by: >), "Most recent conversations come first")
         try require(["0b8e1c2a-4f6d-4d1e-9a3b-7c5d2e1f0a9b", "ses_root", "rollout.v2"].allSatisfy(AgentConversation.isValidSessionID)
                     && !["--dangerously-skip-permissions", "-r", "", "a b", "a/b", "é"].contains(where: AgentConversation.isValidSessionID),
@@ -141,6 +162,16 @@ enum ConversationTests {
         ])
         let renamed = await index.conversations(at: path)
         try require(renamed.first { $0.id == "claude:untitled" }?.title == "Renamed session", "A changed transcript is read again")
+        try append(#"{"type":"custom-title","customTitle":"Third name"}"#, to: claude.appendingPathComponent("renamed-twice.jsonl"))
+        let appended = await index.conversations(at: path)
+        try require(appended.first { $0.id == "claude:renamed-twice" }?.title == "Third name", "A rename appended to a read transcript is picked up")
+        let long = claude.appendingPathComponent("long.jsonl")
+        let filler = String(repeating: #"{"type":"assistant","message":{"content":"\#(String(repeating: "x", count: 1_000))"}}"# + "\n", count: 3_000)
+        try (#"{"type":"user","cwd":"\#(path)","message":{"role":"user","content":"Long session"}}"# + "\n"
+             + #"{"type":"ai-title","aiTitle":"Early title"}"# + "\n" + filler
+             + #"{"type":"custom-title","customTitle":"Renamed at the end"}"# + "\n").write(to: long, atomically: true, encoding: .utf8)
+        try require(ClaudeTranscript.read(long).title == "Renamed at the end", "The last title of a long transcript is read from its tail")
+        try require(ClaudeTranscript.read(long).firstPrompt == "Long session", "The first prompt of a long transcript is read from its head")
         let elsewhere = await index.conversations(at: other.path).map(\.id).sorted()
         try require(elsewhere == ["codex:other", "copilot:elsewhere", "opencode:ses_other"], "Encoded directory alone does not match another cwd, got \(elsewhere)")
         try require(await index.conversations(at: accented.path).map(\.id) == ["opencode:ses_accent"], "OpenCode paths match case-insensitively beyond ASCII")
@@ -148,7 +179,69 @@ enum ConversationTests {
             INSERT INTO session VALUES ('ses_new', NULL, '\(path)', 'Fresh session', 1, 1799000000000, NULL);
             """)
         try require(await index.conversations(at: path).first?.id == "opencode:ses_new", "A changed OpenCode database is read again")
+        try testTitlesBetweenHeadAndTail(in: claude, path: path)
+        try await testRunningRecheck(home: home, path: path)
+        try await testFreshLoadStartsItsOwnCheck(home: home, path: path)
         print("PASS conversation index")
+    }
+
+    private static func testTitlesBetweenHeadAndTail(in claude: URL, path: String) throws {
+        let filler = String(repeating: #"{"type":"assistant","message":{"content":"\#(String(repeating: "x", count: 100))"}}"# + "\n", count: 100)
+        let prompt = #"{"type":"user","cwd":"\#(path)","message":{"role":"user","content":"Middle session"}}"# + "\n"
+        let renamed = claude.appendingPathComponent("renamed-middle.jsonl")
+        try (prompt + filler + #"{"type":"custom-title","customTitle":"Renamed in the middle"}"# + "\n" + filler
+             + #"{"type":"ai-title","aiTitle":"Generated later"}"# + "\n" + filler).write(to: renamed, atomically: true, encoding: .utf8)
+        try require(ClaudeTranscript.read(renamed, tailLength: 4_096).title == "Renamed in the middle",
+                    "A custom title between the head and the tail is read on a cold read and wins over a later AI title")
+        let generated = claude.appendingPathComponent("generated-middle.jsonl")
+        try (prompt + filler + #"{"type":"ai-title","aiTitle":"Generated in the middle"}"# + "\n" + filler)
+            .write(to: generated, atomically: true, encoding: .utf8)
+        try require(ClaudeTranscript.read(generated, tailLength: 4_096).title == "Generated in the middle",
+                    "An AI title between the head and the tail replaces the first prompt on a cold read")
+    }
+
+    private static func testRunningRecheck(home: URL, path: String) async throws {
+        let checks = RunningChecks([["titled"], [], []])
+        let index = ConversationIndex(home: home, environment: [:], runningTimes: .init(recheckDelay: .milliseconds(200), maximumAge: .seconds(60)),
+                                      listRunningSessions: { _ in await checks.next() })
+        try require(await index.load(at: path, fresh: false).first { $0.id == "claude:titled" }?.isRunning == true, "A running session is shown as open")
+        try await Task.sleep(for: .milliseconds(300))
+        try require(await index.load(at: path, fresh: false).first { $0.id == "claude:titled" }?.isRunning == false,
+                    "A session that ended without touching its journal is re-checked after the short delay")
+        try await Task.sleep(for: .milliseconds(300))
+        _ = await index.load(at: path, fresh: false)
+        try require(await checks.count == 2, "An idle folder with no running session and unchanged journals keeps its check")
+    }
+
+    private static func testFreshLoadStartsItsOwnCheck(home: URL, path: String) async throws {
+        let checks = RunningChecks([["titled"], []], delays: [.milliseconds(400), .zero])
+        let index = ConversationIndex(home: home, environment: [:], listRunningSessions: { _ in await checks.next() })
+        let older = Task { await index.load(at: path, fresh: false) }
+        try await Task.sleep(for: .milliseconds(100))
+        let fresh = await index.load(at: path, fresh: true)
+        try require(fresh.first { $0.id == "claude:titled" }?.isRunning == false, "A fresh load does not join an older in-flight check")
+        _ = await older.value
+        try require(await index.load(at: path, fresh: false).first { $0.id == "claude:titled" }?.isRunning == false,
+                    "An older check finishing late does not replace a newer result")
+        try require(await checks.count == 2, "The fresh load ran its own check")
+    }
+
+    private actor RunningChecks {
+        private let results: [Set<String>]
+        private let delays: [Duration]
+        private(set) var count = 0
+
+        init(_ results: [Set<String>], delays: [Duration] = []) {
+            self.results = results
+            self.delays = delays
+        }
+
+        func next() async -> Set<String>? {
+            let index = count
+            count += 1
+            if index < delays.count { try? await Task.sleep(for: delays[index]) }
+            return index < results.count ? results[index] : results.last
+        }
     }
 
     private static func writeCopilot(_ directory: URL, _ workspace: [String], events: [String]) throws {
@@ -164,6 +257,13 @@ enum ConversationTests {
         try process.run()
         process.waitUntilExit()
         try require(process.terminationStatus == 0, "sqlite3 fixture")
+    }
+
+    private static func append(_ line: String, to url: URL) throws {
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data((line + "\n").utf8))
     }
 
     private static func write(_ url: URL, _ lines: [String], partialLastLine: Bool = false) throws {

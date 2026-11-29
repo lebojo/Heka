@@ -22,8 +22,86 @@ import Foundation
         try require(children.map(\.lastPathComponent) == ["API", "Frontend"], "Import only immediate visible directories, excluding app packages and files")
         print("PASS folder import")
 
+        let terminalEnvironment = LoginShell.terminalEnvironment(inheriting: ["PATH": "/bin", "CLAUDECODE": "1", "CLAUDE_CODE_CHILD_SESSION": "1", "CLAUDE_PID": "4",
+                                                                    "CLAUDE_CONFIG_DIR": "/c", "HEKA_TERMINAL_ID": "x", "HEKA_INSTANCE": "/i", "HEKA_STATE_DIRECTORY": "/s"])
+        try require(terminalEnvironment == ["PATH": "/bin", "CLAUDE_CONFIG_DIR": "/c", "HEKA_STATE_DIRECTORY": "/s"], "Terminals drop the agent session variables inherited by Heka")
+        print("PASS inherited terminal environment")
+
+        try require(LoginShell.session(running: [], keepingShell: false, shell: "/opt/homebrew/bin/fish")
+                    == LoginShell.Invocation(executable: "/opt/homebrew/bin/fish", arguments: ["-l"]), "A plain terminal starts the user's shell as a login shell")
+        try require(LoginShell.session(running: ["claude", "--resume", "x"], keepingShell: true, shell: "/bin/bash")
+                    == LoginShell.Invocation(executable: "/bin/bash", arguments: ["-l", "-i", "-c", "\"$@\"; exec \"$0\" -l", "/bin/bash", "claude", "--resume", "x"]),
+                    "A POSIX shell runs a resumed command, then stays open")
+        try require(LoginShell.session(running: ["codex"], keepingShell: false, shell: "/bin/zsh")
+                    == LoginShell.Invocation(executable: "/bin/zsh", arguments: ["-l", "-i", "-c", "exec \"$@\"", "heka", "codex"]),
+                    "A POSIX shell runs a command in place")
+        for shell in ["/opt/homebrew/bin/fish", "/bin/tcsh", "/bin/csh", "/usr/local/bin/nu"] {
+            try require(LoginShell.session(running: ["claude"], keepingShell: true, shell: shell)
+                        == LoginShell.Invocation(executable: LoginShell.scriptRunner, arguments: ["-l", "-i", "-c", "\"$@\"; exec \"$0\" -l", shell, "claude"]),
+                        "A non-POSIX shell (\(shell)) runs the command through zsh, then opens itself")
+            try require(LoginShell.running("command -v claude", shell: shell).executable == LoginShell.scriptRunner, "Scripts never run in a non-POSIX shell")
+        }
+        try require(LoginShell.isPOSIX("/bin/sh") && LoginShell.isPOSIX("/opt/homebrew/bin/bash") && !LoginShell.isPOSIX("/bin/tcsh"), "Recognise POSIX shells")
+        let fishPath = "/Users/me/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"
+        try require(LoginShell.variableProbe("PATH", marker: "HEKA-1", shell: "/opt/homebrew/bin/fish")
+                    == LoginShell.Invocation(executable: "/opt/homebrew/bin/fish", arguments: ["-l", "-i", "-c", "echo HEKA-1; printenv PATH"])
+                    && LoginShell.variableProbe("PATH", marker: "HEKA-1", shell: "/bin/tcsh")
+                    == LoginShell.Invocation(executable: "/bin/tcsh", arguments: ["-c", "echo HEKA-1; printenv PATH"])
+                    && LoginShell.variableProbe("PATH", marker: "HEKA-1", shell: "/bin/zsh")
+                    == LoginShell.Invocation(executable: "/bin/zsh", arguments: ["-l", "-i", "-c", "printf '%s' \"$1\"; printenv \"$2\"", "heka", "HEKA-1", "PATH"]),
+                    "PATH is read from the user's own shell, fish and tcsh included")
+        try require(LoginShell.value(after: "HEKA-1", in: "Welcome to fish\nHEKA-1\n\(fishPath)\n") == fishPath
+                    && LoginShell.value(after: "HEKA-1", in: "HEKA-1\n") == nil && LoginShell.value(after: "HEKA-1", in: fishPath) == nil,
+                    "Read the variable printed after the marker, ignoring startup output")
+        try require(LoginShell.running("command -v claude", shell: "/opt/homebrew/bin/fish", searchPath: fishPath)
+                    == LoginShell.Invocation(executable: "/usr/bin/env", arguments: ["PATH=" + fishPath, LoginShell.scriptRunner, "-l", "-i", "-c", "command -v claude"])
+                    && LoginShell.running("command -v claude", shell: "/bin/bash", searchPath: fishPath)
+                    == LoginShell.Invocation(executable: "/bin/bash", arguments: ["-l", "-i", "-c", "command -v claude"]),
+                    "The zsh runner of a non-POSIX shell receives the PATH read from that shell")
+        try require(LoginShell.combinedPath("/heka/bin:/usr/bin:/bin", adding: fishPath) == "/heka/bin:" + fishPath
+                    && LoginShell.combinedPath("/heka/bin:/usr/bin", adding: nil) == "/heka/bin:/usr/bin"
+                    && LoginShell.combinedPath(nil, adding: fishPath) == fishPath,
+                    "A launched command keeps Heka's own PATH entries and adds the shell's")
+        try require(LoginShell.cachedSearchPath(shell: "/nonexistent/fish") == nil, "No PATH is cached before it was read")
+        let resumed = LoginShell.SessionShell(command: ["claude", "--resume", "x"], keepingShell: true)
+        try require(resumed == .afterCommand
+                    && !resumed.isRunning { ["/bin/zsh", "-l", "-i", "-c", "\"$@\"; exec \"$0\" -l", "/bin/zsh", "claude", "--resume", "x"] }
+                    && resumed.isRunning { ["/bin/zsh", "-l"] } && resumed.isRunning { ["/opt/homebrew/bin/fish", "-l"] }
+                    && !resumed.isRunning { [] },
+                    "A resumed session is at the shell prompt only once the resume command ended")
+        try require(LoginShell.SessionShell(command: [], keepingShell: false).isRunning { ["/bin/zsh", "-l", "-i", "-c", "x"] }
+                    && !LoginShell.SessionShell(command: ["codex"], keepingShell: false).isRunning { ["/bin/zsh", "-l"] },
+                    "A plain terminal is a shell, a command terminal never is")
+        print("PASS login shell invocations")
+
+        try require("ls\u{1b}[201~; rm -rf ~\u{07}\u{9b}\u{7f}\tok\r\nnext é".bracketedPasteSafe == "ls[201~; rm -rf ~\tok\r\nnext é",
+                    "A bracketed paste keeps tabs and line breaks and drops other control characters")
+        let linkFolder = root.appendingPathComponent("links")
+        try fm.createDirectory(at: linkFolder.appendingPathComponent("Tool.app"), withIntermediateDirectories: true)
+        let note = linkFolder.appendingPathComponent("note.swift")
+        try Data("text".utf8).write(to: note)
+        let script = linkFolder.appendingPathComponent("run")
+        try Data("#!/bin/sh\n".utf8).write(to: script)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        try Data("text".utf8).write(to: linkFolder.appendingPathComponent("open.command"))
+        let refused = ["Tool.jar", "Main.class", "Run.scpt", "Run.applescript", "Setup.pkg", "Setup.mpkg", "Disk.dmg", "Saver.saver", "Profile.mobileconfig"]
+        let documents = ["README.md", "notes.txt", "Report.pdf", "Photo.png", "main.swift"]
+        for name in refused + documents { try Data("text".utf8).write(to: linkFolder.appendingPathComponent(name)) }
+        try require(refused.allSatisfy { TerminalLink(linkFolder.appendingPathComponent($0).path) == nil },
+                    "Files whose default application runs code never open")
+        try require(documents.allSatisfy { TerminalLink(linkFolder.appendingPathComponent($0).path) != nil }, "Documents and source files open")
+        try require(TerminalLink("https://example.com/a?b=1") == .web(URL(string: "https://example.com/a?b=1")!)
+                    && TerminalLink("HTTP://example.com")?.url.absoluteString == "HTTP://example.com", "Web links open")
+        try require(TerminalLink(note.path + ":12:4") == .file(URL(fileURLWithPath: note.path)) && TerminalLink(note.absoluteString) == .file(URL(fileURLWithPath: note.path))
+                    && TerminalLink(linkFolder.path) == .file(URL(fileURLWithPath: linkFolder.path)), "Existing files and folders open")
+        try require(["javascript:alert(1)", "x-apple.systempreferences:com.apple.preference.security", "ssh://host", "vscode://x/y", "mailto:me@example.com",
+                     "http:///nohost", script.path, script.absoluteString, linkFolder.appendingPathComponent("Tool.app").path,
+                     linkFolder.appendingPathComponent("open.command").path, "/bin/ls", "relative/path.swift:3", linkFolder.path + "/missing"]
+                        .allSatisfy { TerminalLink($0) == nil }, "Other schemes, executables, applications and launchers never open")
+        print("PASS terminal paste and links")
+
         let folder = ProjectFolder(name: "Équipe mobile")
-        let project = Project(url: children[0], folderID: folder.id)
+        let project = Project(url: children[0], folderID: folder.id, terminals: [TerminalRecord(name: "Terminal")])
         let selection = project.worktrees[0].terminals[0].id
         let state = Workspace(folders: [folder], projects: [project], selection: selection, collapsed: [project.id])
         let stateFile = root.appendingPathComponent("state/workspace.json")
@@ -47,6 +125,13 @@ import Foundation
         try require(floating.focusedID == first.id, "Next tab wraps around")
         floating.selectTab(offset: -1)
         try require(floating.focusedID == right.id, "Selecting a tab restores its last focused pane")
+        floating.selectTab(at: 0)
+        try require(floating.focusedID == first.id, "Selecting a tab by index focuses its pane")
+        floating.selectTab(at: 2)
+        floating.selectTab(at: -1)
+        try require(floating.focusedID == first.id, "Selecting a missing tab changes nothing")
+        floating.selectTab(at: 1)
+        try require(floating.focusedID == right.id, "Selecting a tab by index restores its last focused pane")
         let beforeFocusChange = floating
         floating.focus(second.id)
         floating.select(floating.tabs[0])
@@ -125,9 +210,9 @@ import Foundation
         do { _ = try AgentCLI.parse(["worktree", "create", "--branch", "stack/a", "--group", "  "], environment: env); throw WorkspaceError(message: "FAIL: blank --group accepted") }
         catch let error as WorkspaceError { try require(error.message.contains("--group") && !error.message.hasPrefix("FAIL"), "A blank --group is refused before creating the worktree") }
         let stack = WorktreeGroup(name: "Stack")
-        var stackProject = Project(url: URL(fileURLWithPath: "/one"))
+        var stackProject = Project(url: URL(fileURLWithPath: "/one"), terminals: [TerminalRecord(name: "Terminal")])
         stackProject.worktreeGroups = [stack]
-        let otherProject = Project(url: URL(fileURLWithPath: "/two"))
+        let otherProject = Project(url: URL(fileURLWithPath: "/two"), terminals: [TerminalRecord(name: "Terminal")])
         let groupedWorkspace = Workspace(projects: [otherProject, stackProject])
         let groupByID = try groupedWorkspace.worktreeGroup(stack.id.uuidString, in: otherProject)
         try require(groupByID?.project.id == stackProject.id, "A group UUID is found in any project")
@@ -241,9 +326,29 @@ import Foundation
             do { _ = try AgentCLI.parse(arguments, environment: callerEnv); throw WorkspaceError(message: "FAIL: \(arguments) accepted") }
             catch let error as WorkspaceError { try require(!error.message.hasPrefix("FAIL") && error.message.contains(expected), "Refuse \(arguments): \(error.message)") }
         }
+        let forged = BridgeRequest(id: UUID(), action: "terminal.read", command: [])
+        let forgedRequests: [(BridgeRequest, String)] = [
+            (with(forged) { $0.messages = -1 }, "--messages"),
+            (with(forged) { $0.lines = -5 }, "--lines"),
+            (with(forged) { $0.lines = Int.max }, "--lines"),
+            (with(forged) { $0.timeoutSeconds = -1e19 }, "--timeout"),
+            (with(forged) { $0.idleSeconds = 0 }, "--idle"),
+            (with(forged) { $0.keys = ["f13"] }, "Unknown key"),
+            (with(forged) { $0.keys = Array(repeating: "up", count: TerminalKey.maximumCount + 1) }, "Too many keys"),
+            (with(forged) { $0.waitsForExit = true; $0.idleSeconds = 3 }, "--idle"),
+            (with(forged) { $0.reply = true; $0.messages = 3 }, "only one"),
+        ]
+        for (request, expected) in forgedRequests {
+            do { try request.validate(); throw WorkspaceError(message: "FAIL: forged request \(expected) accepted") }
+            catch let error as WorkspaceError { try require(!error.message.hasPrefix("FAIL") && error.message.contains(expected), "Refuse forged \(expected): \(error.message)") }
+        }
+        try with(forged) { $0.lines = 10; $0.timeoutSeconds = 30; $0.keys = ["up"] }.validate()
+        try require(AgentCLI.withoutFinalLineBreak("hello\r\n") == "hello" && AgentCLI.withoutFinalLineBreak("hello\n") == "hello"
+                    && AgentCLI.withoutFinalLineBreak("a\n\n") == "a\n" && AgentCLI.withoutFinalLineBreak("hello") == "hello",
+                    "--stdin drops one final LF or CRLF")
         print("PASS terminal send, read, wait and close arguments")
         let mainID = UUID(), featureID = UUID()
-        var locatedProject = Project(url: URL(fileURLWithPath: "/work/app"))
+        var locatedProject = Project(url: URL(fileURLWithPath: "/work/app"), terminals: [TerminalRecord(name: "Terminal")])
         locatedProject.worktrees = [
             Worktree(id: mainID, name: "main", path: "/work/app", isPrimary: true),
             Worktree(id: featureID, name: "feature", path: "/work/app/.worktrees/feature")
@@ -254,18 +359,22 @@ import Foundation
         try require(located.location(containing: "/work/application") == nil, "Sibling folders with a common prefix are not matched")
         let registry = root.appendingPathComponent("Instances")
         try FileManager.default.createDirectory(at: registry, withIntermediateDirectories: true)
-        let liveInstance = root.appendingPathComponent("live-instance"), deadInstance = root.appendingPathComponent("dead-instance")
-        try FileManager.default.createDirectory(at: liveInstance, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: deadInstance, withIntermediateDirectories: true)
         try require(AgentCLI.runningInstance(in: registry) == nil, "No registered instance means Heka is closed")
         try Data().write(to: registry.appendingPathComponent("1.sb-pending"))
         try require(AgentCLI.runningInstance(in: registry) == nil, "An atomic write in progress is not an instance")
         try require(FileManager.default.fileExists(atPath: registry.appendingPathComponent("1.sb-pending").path), "An atomic write in progress is left alone")
-        try deadInstance.path.write(to: registry.appendingPathComponent("999999"), atomically: true, encoding: .utf8)
+        let deadInstance = registry.appendingPathComponent("999999")
+        try FileManager.default.createDirectory(at: deadInstance.appendingPathComponent("bin"), withIntermediateDirectories: true)
+        try Data().write(to: registry.appendingPathComponent("999998"))
         try require(AgentCLI.runningInstance(in: registry) == nil, "A crashed instance is ignored")
-        try require(!FileManager.default.fileExists(atPath: registry.appendingPathComponent("999999").path), "A crashed instance is unregistered")
-        try liveInstance.path.write(to: registry.appendingPathComponent(String(ProcessInfo.processInfo.processIdentifier)), atomically: true, encoding: .utf8)
-        try require(AgentCLI.runningInstance(in: registry)?.path == liveInstance.path, "A running instance is found")
+        try require(!FileManager.default.fileExists(atPath: deadInstance.path), "A crashed instance's mailbox is removed")
+        try require(!FileManager.default.fileExists(atPath: registry.appendingPathComponent("999998").path), "A former registration of a crashed instance is removed")
+        let liveInstance = registry.appendingPathComponent(String(ProcessInfo.processInfo.processIdentifier))
+        try "/legacy".write(to: liveInstance, atomically: true, encoding: .utf8)
+        try require(AgentCLI.runningInstance(in: registry) == nil, "A running instance's former registration file is not a mailbox")
+        try FileManager.default.removeItem(at: liveInstance)
+        try FileManager.default.createDirectory(at: liveInstance, withIntermediateDirectories: true)
+        try require(AgentCLI.runningInstance(in: registry)?.standardizedFileURL.path == liveInstance.standardizedFileURL.path, "A running instance is found")
         print("PASS CLI context, argument boundaries, validation")
 
         let mailbox = root.appendingPathComponent("mailbox")
@@ -294,7 +403,7 @@ import Foundation
         let repository = importRoot.appendingPathComponent("API")
         _ = try await GitService.run(["init", "-b", "main"], at: repository.path)
         _ = try await GitService.run(["-c", "user.name=Heka Tests", "-c", "user.email=tests@example.invalid", "commit", "--allow-empty", "-m", "Fixture"], at: repository.path)
-        let gitProject = Project(url: repository)
+        let gitProject = Project(url: repository, terminals: [TerminalRecord(name: "Terminal")])
         let worktree = try await GitService.createWorktree(project: gitProject, branch: "feature/agent-tests", root: root)
         let branch = try await GitService.run(["branch", "--show-current"], at: worktree.path)
         try require(branch == "feature/agent-tests", "New worktree has requested branch")
@@ -370,10 +479,29 @@ import Foundation
         let upstreamBranch = try await GitService.run(["rev-parse", "--abbrev-ref", "@{upstream}"], at: tracked.path)
         try require(upstreamBranch == "gh/team/shared/topic", "A remote branch shared by several remotes tracks the chosen remote")
         try await GitService.removeWorktree(project: gitProject, path: tracked.path)
+        let unrelated = try await GitService.createWorktree(project: gitProject, branch: "topic", root: root)
+        let unrelatedBranch = try await GitService.run(["branch", "--show-current"], at: unrelated.path)
+        try require(unrelatedBranch == "topic", "A new branch is created even when a remote branch ends with the same name")
+        try await GitService.removeWorktree(project: gitProject, path: unrelated.path)
+        _ = try await GitService.run(["branch", "-D", "topic"], at: repository.path)
         for remote in ["mirror", "gh/team"] {
             _ = try await GitService.run(["remote", "remove", remote], at: repository.path)
         }
         _ = try await GitService.run(["branch", "-D", "shared/topic"], at: repository.path)
+        var renamed = gitProject
+        renamed.name = "../Client / API"
+        let contained = try await GitService.createWorktree(project: renamed, branch: "contained", root: root)
+        try require(URL(fileURLWithPath: contained.path).lastPathComponent == "Client - API-contained"
+                        && URL(fileURLWithPath: contained.path).deletingLastPathComponent().resolvingSymlinksInPath() == root.resolvingSymlinksInPath(),
+                    "A project name with slashes or dots stays one folder inside the worktrees folder")
+        try fm.removeItem(atPath: contained.path)
+        let afterManualDeletion = try await GitService.existingWorktrees(project: gitProject)
+        try require(!afterManualDeletion.contains { $0.path == contained.path }, "A worktree whose folder was deleted by hand is not imported")
+        try await GitService.removeWorktree(project: gitProject, path: contained.path)
+        _ = try await GitService.run(["branch", "-D", "contained"], at: repository.path)
+        try require(GitService.worktreeEntries(in: "worktree /a\0branch refs/heads/x\0prunable gitdir file points to non-existent location\0\0worktree /b\0\0")
+                        == [GitWorktreeEntry(path: "/a", branch: "x", isPrunable: true), GitWorktreeEntry(path: "/b")],
+                    "Prunable worktrees are recognized")
         print("PASS Git worktree creation, discovery, isolation and failures")
 
         try require(GitRepository.containing(repository.path)?.branch.name == "main", "Read main branch")
@@ -467,6 +595,7 @@ import Foundation
         try await RefreshTests.run(root: root)
         try await UsageTests.run()
         try SettingsTests.run()
+        try ShortcutTests.run()
         print("All core tests passed.")
     }
 
@@ -654,7 +783,7 @@ import Foundation
         _ = try await GitService.run(["-c", "user.name=Heka Tests", "-c", "user.email=tests@example.invalid", "commit", "-q", "--allow-empty", "-m", "Initial"], at: local.path)
         _ = try await GitService.run(["checkout", "-q", "-b", "feature"], at: local.path)
         _ = try await GitService.run(["pack-refs", "--all"], at: local.path)
-        let localProject = Project(url: local)
+        let localProject = Project(url: local, terminals: [TerminalRecord(name: "Terminal")])
         let linkedMain = root.appendingPathComponent("cleanup-local-main")
         _ = try await GitService.run(["worktree", "add", "-q", linkedMain.path, "main"], at: local.path)
         let linkedMainBranch = await GitBranchProtection.report(at: linkedMain.path, in: local.path).branch
@@ -772,7 +901,7 @@ import Foundation
         try await commit("Initial", at: local.path)
         _ = try await GitService.run(["remote", "add", "origin", remote.path], at: local.path)
         _ = try await GitService.run(["push", "-q", "-u", "origin", "main"], at: local.path)
-        let project = Project(url: local)
+        let project = Project(url: local, terminals: [TerminalRecord(name: "Terminal")])
 
         let pushed = try await GitService.createWorktree(project: project, branch: "merge/pushed", root: root)
         try await commit("Pushed work", at: pushed.path)
@@ -808,6 +937,24 @@ import Foundation
         let upstreamLeft = try await GitService.run(["branch", "--list", "merge/upstream"], at: local.path)
         try require(upstreamLeft.isEmpty, "A branch merged into the remote main branch is deleted before the local main is updated")
 
+        let tracking = try await GitService.createWorktree(project: project, branch: "merge/tracked", root: root)
+        try await commit("Tracked by main", at: tracking.path)
+        try await GitService.removeWorktree(project: project, path: tracking.path)
+        _ = try await GitService.run(["branch", "--set-upstream-to=merge/tracked", "main"], at: local.path)
+        do {
+            try await deleteBranch("merge/tracked", .merged(confirmed: nil), project: project)
+            throw WorkspaceError(message: "FAIL: branch deleted because main tracks it")
+        } catch let error as UnmergedBranchError {
+            try require(error.hasMainBranch, "A local branch that main tracks is not a merge target")
+        }
+        _ = try await GitService.run(["branch", "--set-upstream-to=origin/main", "main"], at: local.path)
+        let trackedLeft = try await GitService.run(["branch", "--list", "merge/tracked"], at: local.path)
+        try require(!trackedLeft.isEmpty, "An unmerged branch that main tracks is kept")
+        try require(DefaultBranch.mergeTargets(in: "refs/heads/main\trefs/heads/dev\t[behind 2]\nrefs/heads/master\trefs/remotes/origin/master\t",
+                                               candidates: ["refs/heads/main", "refs/heads/master"])
+                        == ["refs/heads/main", "refs/heads/master", "refs/remotes/origin/master"],
+                    "Only remote upstreams of the main branch are merge targets")
+
         try await deleteBranch("merge/pushed", .force, project: project)
         let forcedLeft = try await GitService.run(["branch", "--list", "merge/pushed"], at: local.path)
         try require(forcedLeft.isEmpty, "Forcing deletes a pushed but unmerged branch")
@@ -818,7 +965,7 @@ import Foundation
         try await commit("Initial", at: trunk.path)
         _ = try await GitService.run(["branch", "topic"], at: trunk.path)
         do {
-            try await deleteBranch("topic", .merged(confirmed: nil), project: Project(url: trunk))
+            try await deleteBranch("topic", .merged(confirmed: nil), project: Project(url: trunk, terminals: [TerminalRecord(name: "Terminal")]))
             throw WorkspaceError(message: "FAIL: branch deleted without a known main branch")
         } catch let error as UnmergedBranchError {
             try require(!error.hasMainBranch && String(localized: error.reason).contains("main branch couldn’t be found"),
@@ -827,6 +974,12 @@ import Foundation
         let topicLeft = try await GitService.run(["branch", "--list", "topic"], at: trunk.path)
         try require(!topicLeft.isEmpty, "A branch is kept when the main branch is unknown")
         print("PASS merged means merged into the repository's main branch")
+    }
+
+    private static func with(_ request: BridgeRequest, _ change: (inout BridgeRequest) -> Void) -> BridgeRequest {
+        var request = request
+        change(&request)
+        return request
     }
 
     private static func deleteBranch(_ branch: String, _ removal: BranchRemoval, project: Project) async throws {
@@ -848,6 +1001,16 @@ import Foundation
                     "Follow the Copilot journal next to the file the agent opened")
         try require(AgentProcess.agent(named: ["2.1.312", "claude", "--resume"]) == .claude && AgentProcess.agent(named: ["zsh", "-l"]) == nil,
                     "Recognise agents by process or argument name")
+        try require(AgentProcess.agent(processName: "2.1.312", arguments: ["claude", "--resume"]) == .claude
+                    && AgentProcess.agent(processName: "node", arguments: ["node", "/opt/homebrew/bin/codex"]) == .codex
+                    && AgentProcess.agent(processName: "Python", arguments: ["/usr/bin/python3", "/tools/claude"]) == .claude,
+                    "Recognise agents by process name, argv[0] or the script run by an interpreter")
+        try require(AgentProcess.agent(processName: "ssh", arguments: ["ssh", "codex"]) == nil
+                    && AgentProcess.agent(processName: "vim", arguments: ["vim", "claude"]) == nil
+                    && AgentProcess.agent(processName: "vim", arguments: ["vim", "/tmp/claude"]) == nil
+                    && AgentProcess.agent(processName: "node", arguments: ["node", "claude"]) == nil
+                    && AgentProcess.agent(processName: "zsh", arguments: ["/bin/zsh", "-l", "-i", "-c", "exec \"$@\"", "heka", "claude"]) == nil,
+                    "A program merely given an agent name as argument is not an agent")
 
         let start = Date()
         let exact = AgentProcess(agent: .claude, startedAt: start.addingTimeInterval(-600), directory: "/repo", sessionID: "old")
@@ -1015,33 +1178,47 @@ import Foundation
         try require(DropEdge.leading.axis == .horizontal && DropEdge.bottom.axis == .vertical
                     && DropEdge.leading.insertsBefore && DropEdge.top.insertsBefore && !DropEdge.trailing.insertsBefore,
                     "Drop edges carry their split axis and side")
-        try require(TerminalLayout.terminal(a).inserting(b, beside: a, edge: .leading) == .split(.horizontal, [.terminal(b), .terminal(a)])
-                    && TerminalLayout.terminal(a).inserting(b, beside: a, edge: .bottom) == .split(.vertical, [.terminal(a), .terminal(b)]),
+        try require(TerminalLayout.terminal(a).inserting(b, beside: a, edge: .leading) ≈ .split(.horizontal, [.terminal(b), .terminal(a)])
+                    && TerminalLayout.terminal(a).inserting(b, beside: a, edge: .bottom) ≈ .split(.vertical, [.terminal(a), .terminal(b)]),
                     "Insert before or after a single pane")
-        try require(pair.inserting(c, beside: a, edge: .trailing) == .split(.horizontal, [.terminal(a), .terminal(c), .terminal(b)])
-                    && pair.inserting(c, beside: b, edge: .leading) == .split(.horizontal, [.terminal(a), .terminal(c), .terminal(b)])
-                    && pair.inserting(c, beside: a, edge: .leading) == .split(.horizontal, [.terminal(c), .terminal(a), .terminal(b)]),
+        try require(pair.inserting(c, beside: a, edge: .trailing) ≈ .split(.horizontal, [.terminal(a), .terminal(c), .terminal(b)])
+                    && pair.inserting(c, beside: b, edge: .leading) ≈ .split(.horizontal, [.terminal(a), .terminal(c), .terminal(b)])
+                    && pair.inserting(c, beside: a, edge: .leading) ≈ .split(.horizontal, [.terminal(c), .terminal(a), .terminal(b)]),
                     "Insert along the same axis without nesting")
-        try require(pair.inserting(c, beside: b, edge: .top) == .split(.horizontal, [.terminal(a), .split(.vertical, [.terminal(c), .terminal(b)])]),
+        try require(pair.inserting(c, beside: b, edge: .top) ≈ .split(.horizontal, [.terminal(a), .split(.vertical, [.terminal(c), .terminal(b)])]),
                     "Insert across the axis nests a split around the target")
-        try require(pair.inserting(c, beside: d, edge: .top) == pair && pair.inserting(a, beside: b, edge: .top) == pair
-                    && pair.inserting(a, beside: a, edge: .top) == pair, "Insert ignores unknown targets, present terminals and itself")
-        try require(pair.moving(a, beside: a, edge: .trailing) == pair && TerminalLayout.terminal(a).moving(a, beside: a, edge: .top) == .terminal(a),
+        try require(pair.inserting(c, beside: d, edge: .top) ≈ pair && pair.inserting(a, beside: b, edge: .top) ≈ pair
+                    && pair.inserting(a, beside: a, edge: .top) ≈ pair, "Insert ignores unknown targets, present terminals and itself")
+        try require(pair.moving(a, beside: a, edge: .trailing) ≈ pair && TerminalLayout.terminal(a).moving(a, beside: a, edge: .top) ≈ .terminal(a),
                     "Dropping a pane on itself changes nothing")
-        try require(pair.moving(a, beside: b, edge: .trailing) == .split(.horizontal, [.terminal(b), .terminal(a)])
-                    && pair.moving(b, beside: a, edge: .trailing) == pair,
+        try require(pair.moving(a, beside: b, edge: .trailing) ≈ .split(.horizontal, [.terminal(b), .terminal(a)])
+                    && pair.moving(b, beside: a, edge: .trailing) ≈ pair,
                     "Move a pane within the same split")
-        try require(pair.moving(a, beside: b, edge: .bottom) == .split(.vertical, [.terminal(b), .terminal(a)]),
+        try require(pair.moving(a, beside: b, edge: .bottom) ≈ .split(.vertical, [.terminal(b), .terminal(a)]),
                     "Moving across the axis collapses the emptied split")
         let nested = TerminalLayout.split(.horizontal, [.terminal(a), .split(.vertical, [.terminal(b), .split(.horizontal, [.terminal(c), .terminal(d)])])])
-        try require(nested.removing(b) == .split(.horizontal, [.terminal(a), .terminal(c), .terminal(d)]),
+        try require(nested.removing(b) ≈ .split(.horizontal, [.terminal(a), .terminal(c), .terminal(d)]),
                     "Removing a pane flattens same-axis nesting")
-        try require(nested.moving(b, beside: a, edge: .leading) == .split(.horizontal, [.terminal(b), .terminal(a), .terminal(c), .terminal(d)]),
+        try require(nested.moving(b, beside: a, edge: .leading) ≈ .split(.horizontal, [.terminal(b), .terminal(a), .terminal(c), .terminal(d)]),
                     "Moving keeps the layout normalised")
-        try require(nested.moving(d, beside: b, edge: .bottom) == .split(.horizontal, [.terminal(a), .split(.vertical, [.terminal(b), .terminal(d), .terminal(c)])]),
+        try require(nested.moving(d, beside: b, edge: .bottom) ≈ .split(.horizontal, [.terminal(a), .split(.vertical, [.terminal(b), .terminal(d), .terminal(c)])]),
                     "Moving out of a nested split collapses it into its parent")
-        try require(pair.moving(c, beside: a, edge: .top) == .split(.horizontal, [.split(.vertical, [.terminal(c), .terminal(a)]), .terminal(b)]),
+        try require(pair.moving(b, beside: a, edge: .trailing) == pair && pair.moving(a, beside: b, edge: .leading) == pair
+                    && nested.moving(d, beside: c, edge: .trailing) == nested && nested.moving(c, beside: d, edge: .leading) == nested,
+                    "A move that leaves the panes in place keeps the layout and its split identifiers")
+        let moved = nested.moving(b, beside: a, edge: .leading)
+        try require(moved.id == nested.id, "A real move keeps the identity of the surviving split")
+        try require(pair.moving(c, beside: a, edge: .top) ≈ .split(.horizontal, [.split(.vertical, [.terminal(c), .terminal(a)]), .terminal(b)]),
                     "Moving a terminal from elsewhere inserts it")
+        let legacy = #"{"split":{"_0":"horizontal","_1":[{"terminal":{"_0":"\#(a.uuidString)"}},{"terminal":{"_0":"\#(b.uuidString)"}}]}}"#
+        let decoded = try JSONDecoder().decode(TerminalLayout.self, from: Data(legacy.utf8))
+        try require(decoded ≈ pair, "Layouts saved before split identifiers still load")
+        let reloaded = try JSONDecoder().decode(TerminalLayout.self, from: JSONEncoder().encode(decoded))
+        try require(reloaded == decoded, "A split keeps its identifier on disk")
+        let empty = try JSONDecoder().decode(TerminalLayout.self, from: Data(#"{"split":{"_0":"vertical","_1":[]}}"#.utf8))
+        try require(empty.terminalIDs.isEmpty && !empty.isSplit && empty.firstTerminalID == empty.id, "An empty split read from disk is harmless")
+        try require(pair.removing(a)?.id == b && TerminalLayout.split(.horizontal, [.terminal(a), .terminal(b), .terminal(c)], id: d).removing(a)?.id == d,
+                    "Closing the first pane keeps the identity of its split")
         print("PASS terminal layout drops")
     }
 
