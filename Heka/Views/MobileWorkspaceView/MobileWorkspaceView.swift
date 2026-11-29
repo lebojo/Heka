@@ -22,7 +22,7 @@ struct MobileWorkspaceView: View {
         } inspector: {
             if let context = store.context {
                 WorkspaceInspector(context: context,
-                                   source: MobileInspectorSource(host: store.host, terminal: context.terminal.id, store: store))
+                                   source: MobileInspectorSource(route: store.route, terminal: context.terminal.id, store: store))
                     .id(context.terminal.id)
             } else {
                 ContentUnavailableView("No Terminal Selected", systemImage: "sidebar.right")

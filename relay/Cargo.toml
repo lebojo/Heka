@@ -1,0 +1,22 @@
+[package]
+name = "heka-relay"
+version = "0.1.0"
+edition = "2021"
+description = "Relay that lets the Heka iPhone app reach its Mac from anywhere"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/lebojo/Heka"
+
+[dependencies]
+hex = "0.4"
+hmac = "0.12"
+rand = "0.8"
+sha2 = "0.10"
+socket2 = "0.6"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "z"
+panic = "abort"
+strip = true

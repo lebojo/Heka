@@ -4912,16 +4912,6 @@
         }
       }
     },
-    "On the Mac, turn on Settings → Mobile Control, then scan the QR code it shows. Tap a saved Mac to switch to it. Both devices must be on the same network. The session continues on the Mac when you leave the mobile app." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sur le Mac, active Réglages → Contrôle mobile puis scanne le QR code affiché. Touche un Mac enregistré pour passer dessus. Les deux appareils doivent être sur le même réseau. La session continue sur le Mac lorsque tu quittes l’app mobile."
-          }
-        }
-      }
-    },
     "On the same network, enter this IP address and code in the mobile app’s settings. The Mac must stay on with Heka open." : {
       "localizations" : {
         "fr" : {
@@ -7899,6 +7889,206 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Groupe de worktrees introuvable. Obtenez son UUID avec heka list."
+          }
+        }
+      }
+    },
+    "Access from anywhere off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès depuis n’importe où désactivé"
+          }
+        }
+      }
+    },
+    "Connecting to the relay…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion au relais…"
+          }
+        }
+      }
+    },
+    "Reachable from anywhere through the relay" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessible depuis n’importe où grâce au relais"
+          }
+        }
+      }
+    },
+    "%@ Retrying…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Nouvelle tentative…"
+          }
+        }
+      }
+    },
+    "The relay %@ isn’t responding." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le relais %@ ne répond pas."
+          }
+        }
+      }
+    },
+    "The relay refused the connection. Check its password and that the Mac’s clock is set automatically." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le relais a refusé la connexion. Vérifie son mot de passe et que l’heure du Mac est réglée automatiquement."
+          }
+        }
+      }
+    },
+    "Lost the connection to the relay." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion au relais perdue."
+          }
+        }
+      }
+    },
+    "The relay password must be at least 16 characters. Copy the one shown when the relay was installed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe du relais doit comporter au moins 16 caractères. Copie celui affiché à l’installation du relais."
+          }
+        }
+      }
+    },
+    "Enter the relay address, for example relay.example.com or 203.0.113.7:7443." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisis l’adresse du relais, par exemple relay.example.com ou 203.0.113.7:7443."
+          }
+        }
+      }
+    },
+    "via %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "via %@"
+          }
+        }
+      }
+    },
+    "Relay Address" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse du relais"
+          }
+        }
+      }
+    },
+    "Relay Password" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe du relais"
+          }
+        }
+      }
+    },
+    "Save Relay" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le relais"
+          }
+        }
+      }
+    },
+    "Remove Relay" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le relais"
+          }
+        }
+      }
+    },
+    "Turn on Local Access to use the relay." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active l’accès local pour utiliser le relais."
+          }
+        }
+      }
+    },
+    "Access from Anywhere" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès depuis n’importe où"
+          }
+        }
+      }
+    },
+    "Install heka-relay on a server, then enter the address and password it shows. The relay only forwards traffic that stays encrypted with the pairing code. After a change, scan the QR code again on your devices." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installe heka-relay sur un serveur, puis saisis l’adresse et le mot de passe qu’il affiche. Le relais ne fait que transmettre le trafic, qui reste chiffré avec le code d’appairage. Après un changement, scanne à nouveau le QR code sur tes appareils."
+          }
+        }
+      }
+    },
+    "On the Mac, turn on Settings → Mobile Control, then scan the QR code it shows. Tap a saved Mac to switch to it. Both devices must be on the same network, unless the Mac uses a relay to be reachable from anywhere. The session continues on the Mac when you leave the mobile app." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le Mac, active Réglages → Contrôle mobile puis scanne le QR code affiché. Touche un Mac enregistré pour passer dessus. Les deux appareils doivent être sur le même réseau, sauf si le Mac utilise un relais pour être accessible depuis n’importe où. La session continue sur le Mac lorsque tu quittes l’app mobile."
+          }
+        }
+      }
+    },
+    "This Mac’s relay password is missing. Scan its QR code again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe du relais de ce Mac est introuvable. Scanne à nouveau son QR code."
+          }
+        }
+      }
+    },
+    "The Mac closed the connection. Check that Heka is open with Local Access on. Through a relay, scan the Mac’s QR code again if its relay settings changed. Also check that this device’s clock is set automatically." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Mac a fermé la connexion. Vérifie que Heka est ouvert avec l’accès local activé. Via un relais, scanne à nouveau le QR code du Mac si ses réglages de relais ont changé. Vérifie aussi que l’heure de cet appareil est réglée automatiquement."
           }
         }
       }

@@ -25,9 +25,14 @@ import SystemConfiguration
     private(set) var pairingStorageError: String?
     private(set) var status = String(localized: "Local Access off")
     private(set) var addresses: [String] = []
+    private(set) var relayServer = UserDefaults.standard.string(forKey: "localHost.relayServer") ?? ""
+    private(set) var relayPassword = ""
     let sleepPreventer = SleepPreventer()
+    let relay = RelayClient()
     @ObservationIgnored private let identifier = LocalHost.deviceIdentifier()
     @ObservationIgnored private let pairingStore: any PairingCodeStore
+    @ObservationIgnored private let relayPasswordStore: any PairingCodeStore
+    @ObservationIgnored private var isListening = false
     @ObservationIgnored private let name = SCDynamicStoreCopyComputerName(nil, nil) as String? ?? "Mac"
     @ObservationIgnored private var pairingKey: PairingKey?
     @ObservationIgnored private var pairingUpdate: Task<PairingKey, Error>?
@@ -46,13 +51,54 @@ import SystemConfiguration
     private static let maximumConnectionsPerPeer = 16
     private static let incompatibleVersions = String(localized: "Incompatible versions. Update Heka on the Mac and on this device.")
 
-    init(pairingStore: any PairingCodeStore = PairingCodeStores.make(account: "localHost.pairingCode")) {
+    init(pairingStore: any PairingCodeStore = PairingCodeStores.make(account: "localHost.pairingCode"),
+         relayPasswordStore: any PairingCodeStore = PairingCodeStores.make(account: "localHost.relayPassword")) {
         self.pairingStore = pairingStore
+        self.relayPasswordStore = relayPasswordStore
     }
 
     var invitation: PairingInvitation? {
-        guard enabled, !pairingCode.isEmpty, !addresses.isEmpty else { return nil }
-        return PairingInvitation(hostID: identifier, name: name, addresses: addresses, code: pairingCode)
+        guard enabled, !pairingCode.isEmpty, !addresses.isEmpty || relayAccess != nil else { return nil }
+        return PairingInvitation(hostID: identifier, name: name, addresses: addresses, code: pairingCode, relay: relayAccess)
+    }
+
+    var relayAccess: RelayAccess? {
+        guard let server = RelayServer(relayServer), let password = try? RelayPreamble.validated(relayPassword) else { return nil }
+        return RelayAccess(server: server, password: password)
+    }
+
+    func configureRelay(server: String, password: String) async throws {
+        guard let relayServer = RelayServer(server) else {
+            throw RemoteError(message: String(localized: "Enter the relay address, for example relay.example.com or 203.0.113.7:7443."))
+        }
+        let password = try RelayPreamble.validated(password)
+        let passwords = relayPasswordStore
+        try await Task.detached { try passwords.save(password) }.value
+        UserDefaults.standard.set(relayServer.address, forKey: "localHost.relayServer")
+        self.relayServer = relayServer.address
+        relayPassword = password
+        refreshRelay()
+    }
+
+    func removeRelay() async throws {
+        let passwords = relayPasswordStore
+        try await Task.detached { try passwords.delete() }.value
+        UserDefaults.standard.removeObject(forKey: "localHost.relayServer")
+        relayServer = ""
+        relayPassword = ""
+        refreshRelay()
+    }
+
+    private func loadRelayPassword() async {
+        guard !relayServer.isEmpty else { return }
+        let passwords = relayPasswordStore
+        guard let password = try? await Task.detached(operation: { try passwords.load() }).value else { return }
+        relayPassword = password
+        refreshRelay()
+    }
+
+    private func refreshRelay() {
+        relay.run(isListening ? relayAccess?.route(to: identifier) : nil)
     }
 
     func configure(store: WorkspaceStore, settings: SettingsStore, installedAgents: InstalledAgents) {
@@ -66,6 +112,7 @@ import SystemConfiguration
         }
         pathMonitor.start(queue: .main)
         restart()
+        Task { await loadRelayPassword() }
     }
 
     private func refreshAddresses() {
@@ -136,6 +183,8 @@ import SystemConfiguration
         listenerRetry = nil
         listener?.cancel()
         listener = nil
+        isListening = false
+        relay.stop()
         for job in jobs.values { job.cancel() }
         for entry in connections.values { entry.connection.cancel() }
         jobs.removeAll()
@@ -184,7 +233,10 @@ import SystemConfiguration
             Task { @MainActor [weak self, weak listener] in
                 guard let self, self.listener === listener else { return }
                 switch state {
-                case .ready: self.status = String(localized: "Ready to accept a connection")
+                case .ready:
+                    self.status = String(localized: "Ready to accept a connection")
+                    self.isListening = true
+                    self.refreshRelay()
                 case .failed(let error):
                     self.stop()
                     self.status = String(localized: "\(error.localizedDescription) Retrying in 5 seconds…")
@@ -216,7 +268,7 @@ import SystemConfiguration
         guard case .hostPort(let host, _) = connection.endpoint, (try? RemoteProtocol.host(String(describing: host))) != nil,
               connections.values.count(where: \.isPaired) < Self.maximumConnections,
               connections.values.count(where: { !$0.isPaired }) < Self.maximumUnpairedConnections,
-              connections.values.count(where: { $0.peer == String(describing: host) }) < Self.maximumConnectionsPerPeer else {
+              Self.isRelayed(host) || connections.values.count(where: { $0.peer == String(describing: host) }) < Self.maximumConnectionsPerPeer else {
             connection.cancel()
             return
         }
@@ -626,6 +678,14 @@ import SystemConfiguration
             existing.deleteLastPathComponent()
         }
         return missing.reduce(existing.resolvingSymlinksInPath()) { $0.appendingPathComponent($1) }
+    }
+
+    private static func isRelayed(_ host: NWEndpoint.Host) -> Bool {
+        switch host {
+        case .ipv4(let address): address == .loopback
+        case .ipv6(let address): address == .loopback
+        default: false
+        }
     }
 
     private static func deviceIdentifier(in defaults: UserDefaults = .standard) -> UUID {
