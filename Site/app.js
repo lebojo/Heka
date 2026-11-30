@@ -6,7 +6,10 @@ fetch("https://api.github.com/repos/lebojo/Heka/releases/latest")
     document.querySelectorAll("[data-version]").forEach((el) => {
       el.textContent = `v${tag}`;
     });
-    const archive = (release.assets || []).find((asset) => asset.name.endsWith(".zip"));
+    const assets = release.assets || [];
+    const archive =
+      assets.find((asset) => asset.name === "Heka.zip") ||
+      assets.find((asset) => asset.name.endsWith(".zip") && !/dsym/i.test(asset.name));
     if (!archive) return;
     document.querySelectorAll("[data-download]").forEach((el) => {
       el.href = archive.browser_download_url;
