@@ -1,0 +1,174 @@
+{
+ "data": [
+  {
+   "id": "msg_22e4fb0dc001hBpfvFuVZyjK3T",
+   "time": {
+    "created": 1796073304284
+   },
+   "type": "agent-switched",
+   "agent": "plan"
+  },
+  {
+   "id": "msg_22e4fb0f2001DmgbqZDmcbVeuC",
+   "time": {
+    "created": 1796073304306
+   },
+   "type": "agent-switched",
+   "agent": "build",
+   "previous": "plan"
+  },
+  {
+   "id": "msg_22e4fcb78001udc10iK5HhcVZm",
+   "time": {
+    "created": 1796073311104
+   },
+   "text": "reply ok",
+   "type": "user"
+  },
+  {
+   "id": "msg_22e4fcb88001vTESTgHMtl92Xs",
+   "time": {
+    "created": 1796073311114,
+    "firstToken": 1796073313439,
+    "streamed": 1796073313641,
+    "completed": 1796073313641
+   },
+   "type": "assistant",
+   "agent": "build",
+   "model": {
+    "id": "seaglass-alpha-free",
+    "providerID": "opencode"
+   },
+   "content": [
+    {
+     "type": "text",
+     "text": "ok"
+    }
+   ],
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 11562,
+    "output": 2,
+    "reasoning": 22,
+    "cache": {
+     "read": 13824,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_22e4fd56b001I1XHZapTYXI30G",
+   "time": {
+    "created": 1796073313643
+   },
+   "type": "idle",
+   "outcome": "succeeded"
+  },
+  {
+   "id": "msg_22e4fd579001NOv5MMRV24uTrb",
+   "time": {
+    "created": 1796073313661
+   },
+   "text": "reply ok again",
+   "type": "user"
+  },
+  {
+   "id": "msg_22e4fd57f0015kCqJv3bbbBIo5",
+   "time": {
+    "created": 1796073313665,
+    "firstToken": 1796073315194,
+    "streamed": 1796073315201,
+    "completed": 1796073315201
+   },
+   "type": "assistant",
+   "agent": "build",
+   "model": {
+    "id": "seaglass-alpha-free",
+    "providerID": "opencode"
+   },
+   "content": [
+    {
+     "type": "text",
+     "text": "ok"
+    }
+   ],
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 328,
+    "output": 2,
+    "reasoning": 17,
+    "cache": {
+     "read": 25088,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_22e4fdb860014nh2cgL55ndQT3",
+   "time": {
+    "created": 1796073315206
+   },
+   "type": "idle",
+   "outcome": "succeeded"
+  },
+  {
+   "id": "msg_22e4ff8ae001InHFSx6ZS460jK",
+   "time": {
+    "created": 1796073322670
+   },
+   "type": "idle",
+   "outcome": "succeeded"
+  },
+  {
+   "type": "compaction",
+   "id": "msg_22e501d1a001sw7uyPf73xUltX",
+   "metadata": {
+    "keepID": "msg_22e4fd579001NOv5MMRV24uTrb"
+   },
+   "time": {
+    "created": 1796073331998
+   },
+   "status": "completed",
+   "reason": "manual",
+   "model": {
+    "id": "seaglass-alpha-free",
+    "providerID": "opencode"
+   },
+   "summary": "## Objective\n- No substantive task was requested; user asked assistant to reply \"ok\" twice, both answered.\n\n## Requirements\n- (none)\n\n## Decisions\n- (none)\n\n## Work State\n### Completed\n- Replied \"ok\" to user request \"reply ok\".\n- Replied \"ok\" to user request \"reply ok again\".\n### Active\n- (none)\n### Blocked\n- (none)\n\n## Next Move\n1. (none)\n\n## Relevant Files\n- (none)\n\n## Important Context\n- (none)",
+   "cost": 0,
+   "tokens": {
+    "input": 1121,
+    "output": 148,
+    "reasoning": 231,
+    "cache": {
+     "read": 25088,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_22e502cf6001QC8e3sHCvDnQCm",
+   "time": {
+    "created": 1796073336054
+   },
+   "type": "idle",
+   "outcome": "succeeded"
+  },
+  {
+   "id": "msg_22e541f3c001Bje5MH2i7PIazX",
+   "time": {
+    "created": 1796073594684
+   },
+   "type": "idle",
+   "outcome": "succeeded"
+  }
+ ],
+ "cursor": {
+  "previous": "eyJpZCI6Im1zZ18yMmU0ZmIwZGMwMDFoQnBmdkZ1Vlp5akszVCIsIm9yZGVyIjoiYXNjIiwiZGlyZWN0aW9uIjoicHJldmlvdXMifQ",
+  "next": "eyJpZCI6Im1zZ18yMmU1NDFmM2MwMDFCamU1TUgyaTdQSWF6WCIsIm9yZGVyIjoiYXNjIiwiZGlyZWN0aW9uIjoibmV4dCJ9"
+ }
+}

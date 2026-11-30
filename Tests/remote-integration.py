@@ -142,6 +142,8 @@ try:
         except (ConnectionError, OSError, ssl.SSLError):
             return False
     wait_for(host_ready)
+    bridge("debug.wake", projectID=rpc("workspace", version=PROTOCOL)["projects"][0]["id"])
+    wait_for(lambda: rpc("workspace", version=PROTOCOL).get("selection"))
     workspace = rpc("workspace", version=PROTOCOL)
     terminal = workspace["selection"]
     project = workspace["projects"][0]

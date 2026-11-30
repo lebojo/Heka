@@ -375,6 +375,32 @@ import Observation
         } catch { self.error = error.localizedDescription }
     }
 
+    func sendMessage(_ text: String, terminal: UUID) async throws {
+        let _: Bool = try await RemoteChannel.call(.sendMessage(terminal: terminal, text: text), host: host, key: try await requiredPairingKey())
+    }
+
+    func interrupt(terminal: UUID) async throws {
+        let _: Bool = try await RemoteChannel.call(.interrupt(terminal: terminal), host: host, key: try await requiredPairingKey())
+    }
+
+    func respond(to approvalID: String, with response: AgentApprovalResponse, terminal: UUID) async throws {
+        let _: Bool = try await RemoteChannel.call(.respondApproval(terminal: terminal, approval: approvalID, response: response),
+                                                   host: host, key: try await requiredPairingKey())
+    }
+
+    func setAgentOptions(model: String?, effort: String?, terminal: UUID) async throws {
+        let _: Bool = try await RemoteChannel.call(.setAgentOptions(terminal: terminal, model: model, effort: effort),
+                                                   host: host, key: try await requiredPairingKey())
+    }
+
+    func performPanel(_ request: AgentPanelRequest, terminal: UUID) async throws {
+        let _: Bool = try await RemoteChannel.call(.performPanel(terminal: terminal, request: request), host: host, key: try await requiredPairingKey())
+    }
+
+    func closePanel(_ id: String, terminal: UUID) async throws {
+        let _: Bool = try await RemoteChannel.call(.closePanel(terminal: terminal, panel: id), host: host, key: try await requiredPairingKey())
+    }
+
     func busy<Value>(_ projectID: UUID, _ operation: () async throws -> Value) async throws -> Value {
         guard !busyProjects.contains(projectID) else { throw RemoteError(message: String(localized: "A Git operation is already in progress on this project.")) }
         busyProjects.insert(projectID)

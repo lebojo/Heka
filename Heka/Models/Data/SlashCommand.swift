@@ -4,14 +4,16 @@ struct SlashCommand: Hashable, Sendable, Identifiable {
     let name: String
     let summary: String
     let argument: String?
+    var opensPanel = false
 
     var id: String { name }
     var text: String { "/" + name }
 
-    init(name: String, summary: String, argument: String?) {
+    init(name: String, summary: String, argument: String?, opensPanel: Bool = false) {
         self.name = name
         self.summary = summary
         self.argument = argument
+        self.opensPanel = opensPanel
     }
 
     init(_ name: String, _ summary: LocalizedStringResource, argument: LocalizedStringResource? = nil) {
@@ -27,6 +29,26 @@ extension SessionChatSource {
         case .codex: SlashCommand.codex
         case .copilot: SlashCommand.copilot
         case .openCode: SlashCommand.openCode
+        }
+    }
+
+    func nativeSlashCommands(reported options: NativeAgentOptions?) -> [SlashCommand] {
+        let panels = Set((options?.commands ?? []).filter(\.opensPanel).map(\.name))
+        let builtIn = slashCommands.filter { nativeSlashCommandNames.contains($0.name) || panels.contains($0.name) }.map { command in
+            var command = command
+            command.opensPanel = panels.contains(command.name)
+            return command
+        }
+        var names = Set(builtIn.map(\.name))
+        let reported = (options?.commands ?? []).filter { names.insert($0.name).inserted }
+        return builtIn + reported.map { SlashCommand(name: $0.name, summary: $0.summary, argument: $0.argument, opensPanel: $0.opensPanel) }
+    }
+
+    private var nativeSlashCommandNames: Set<String> {
+        switch self {
+        case .claude: ["code-review", "compact", "goal", "init", "loop", "recap", "reload-plugins", "reload-skills", "schedule",
+                       "security-review", "simplify"]
+        case .codex, .copilot, .openCode, .terminal: []
         }
     }
 }

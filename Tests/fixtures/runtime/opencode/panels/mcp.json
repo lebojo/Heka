@@ -1,0 +1,20 @@
+{
+ "location": {
+  "directory": "/tmp/project"
+ },
+ "data": [
+  {
+   "name": "broken",
+   "status": {
+    "status": "failed",
+    "error": "NotFound: ChildProcess.spawn (/nonexistent/mcp )"
+   }
+  },
+  {
+   "name": "claude",
+   "status": {
+    "status": "connected"
+   }
+  }
+ ]
+}

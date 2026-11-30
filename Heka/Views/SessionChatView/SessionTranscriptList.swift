@@ -8,21 +8,33 @@ struct SessionTranscriptList: View {
 
     let messages: [SessionMessage]
     let pending: [PendingChatMessage]
+    let approvals: [AgentApproval]
     let source: SessionChatSource
+    let isNative: Bool
+    let canRespond: Bool
     let showsTypingIndicator: Bool
+
+    private var emptyDescription: Text {
+        if source.agent == nil { return Text("Write to continue working on the Mac.") }
+        return isNative ? Text("Messages, tools and approval requests from this session will appear here.")
+            : Text("Messages from this session will appear here. Interactive menus are available in Terminal.")
+    }
 
     var body: some View {
         GeometryReader { viewport in
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Spacing.xxl) {
-                        if messages.isEmpty && pending.isEmpty {
+                        if messages.isEmpty && pending.isEmpty && approvals.isEmpty {
                             ContentUnavailableView(source.agent.map { "\($0.title) Conversation" } ?? "The Session Is Ready",
                                                    systemImage: "bubble.left.and.bubble.right",
-                                                   description: Text(source.agent == nil ? "Write to continue working on the Mac." : "Messages from this session will appear here. Interactive menus are available in Terminal."))
+                                                   description: emptyDescription)
                         }
                         ForEach(items) { item in
                             SessionTranscriptRow(item: item, agent: source.agent)
+                        }
+                        ForEach(approvals) { approval in
+                            SessionApprovalCard(approval: approval, isEnabled: canRespond)
                         }
                         ForEach(pending) { message in
                             SessionPendingMessage(message: message)
@@ -49,6 +61,9 @@ struct SessionTranscriptList: View {
                 }
                 .onChange(of: pending) { old, new in
                     if new.count > old.count { followsLatest = true; proxy.scrollTo("latest", anchor: .bottom) }
+                }
+                .onChange(of: approvals) { old, new in
+                    if new.count > old.count, followsLatest { proxy.scrollTo("latest", anchor: .bottom) }
                 }
                 .onChange(of: showsTypingIndicator) { if followsLatest { proxy.scrollTo("latest", anchor: .bottom) } }
                 .onChange(of: viewport.size.height) { if followsLatest { proxy.scrollTo("latest", anchor: .bottom) } }

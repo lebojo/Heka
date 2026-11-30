@@ -8,11 +8,17 @@ enum Dimension {
         static let quoteCardWidth: CGFloat = 200
         static let quotePopoverWidth: CGFloat = 360
         static let commandPopupMaxHeight: CGFloat = 260
+        static let approvalDiffMaxHeight: CGFloat = 240
         #if os(macOS)
         static let bodyFontSize: CGFloat = 13
         #else
         static let bodyFontSize: CGFloat = 17
         #endif
+    }
+
+    enum PanelInput {
+        static let minWidth: CGFloat = 380
+        static let editorMinHeight: CGFloat = 160
     }
 
     enum Window {

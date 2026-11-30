@@ -13,5 +13,9 @@ extension TerminalSession: SessionChannel {
     func runCommand(_ command: AgentCommand) async throws {
         try await run(command, from: .local)
     }
+
+    func interrupt() async throws {
+        try await interrupt(from: .local)
+    }
 }
 #endif

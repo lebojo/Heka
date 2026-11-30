@@ -11,7 +11,8 @@ struct SubagentTranscript: View {
             if transcript.source == .terminal {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                SessionTranscriptList(messages: transcript.messages, pending: [], source: transcript.source, showsTypingIndicator: ChatActivity(subagent: status).showsIndicator)
+                SessionTranscriptList(messages: transcript.messages, pending: [], approvals: [], source: transcript.source,
+                                      isNative: false, canRespond: false, showsTypingIndicator: ChatActivity(subagent: status).showsIndicator)
             }
         }
         .background(Color.surface)

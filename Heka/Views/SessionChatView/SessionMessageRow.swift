@@ -12,20 +12,21 @@ struct SessionMessageRow: View, Equatable {
             case .assistant:
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     SessionAgentHeader(agent: agent)
-                    SessionMarkdown(text: message.text)
+                    SessionMarkdown(text: message.text, style: .body)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+            case .reasoning:
+                SessionMarkdown(text: message.text, style: .reasoning)
+            case .commandResult:
+                SessionCommandResultMessage(message: message)
             case .tool:
                 SessionToolMessage(message: message)
+            case .notice:
+                SessionNoticeMessage(text: message.text)
             case .question(let questions):
                 SessionQuestionMessage(message: message, questions: questions)
             case .output:
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    Text("Session Output").font(Font.caption).foregroundStyle(Color.textSecondary)
-                    Text(verbatim: message.text.isEmpty ? "…" : message.text)
-                        .font(Font.chatOutput).textSelection(.enabled)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                SessionOutputMessage(title: String(localized: "Session Output"), text: message.text)
             }
         }
         .quotable(message, agent: agent)

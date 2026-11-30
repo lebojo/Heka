@@ -56,6 +56,7 @@ import AppKit
             if store.sessions.runningCount > 0 {
                 await store.sessions.refreshAgents()
                 store.recordAgentSessions()
+                await store.sessions.stopNativeRuntimes()
             }
             do {
                 repeat { try await store.flushPersistence() } while store.hasUnsavedChanges
@@ -138,6 +139,9 @@ struct HekaApplication: App {
                     delegate.host = host
                     delegate.gitActionQueues = gitActionQueues
                     host.configure(store: store, settings: settings, installedAgents: installedAgents)
+                    store.sessions.makeNativeRuntime = { [settings] agent in
+                        settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent) : nil
+                    }
                     if delegate.closeCommand == nil { delegate.closeCommand = CloseTerminalCommand(store: store, floating: floating) }
                     if delegate.bridge == nil {
                         do { delegate.bridge = try AgentBridge(store: store) }

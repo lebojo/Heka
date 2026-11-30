@@ -9,10 +9,15 @@ struct LocalSessionChat: View {
         [session.transcript.source.rawValue, session.path, session.agent?.configDirectory?.path ?? ""].joined(separator: "\u{0}")
     }
 
+    private var shownCommands: [SlashCommand] {
+        guard let turn = session.transcript.turn else { return commands }
+        return session.transcript.source.nativeSlashCommands(reported: turn.options)
+    }
+
     var body: some View {
         SessionChatView(channel: session, messages: session.transcript.messages, source: session.transcript.source,
-                        options: session.transcript.options, commands: commands, isEnabled: !session.hasExited,
-                        status: session.agentStatus)
+                        options: session.transcript.options, commands: shownCommands, isEnabled: !session.hasExited,
+                        status: session.agentStatus, turn: session.transcript.turn)
         .id(session.identity)
         .task(id: session.identity) {
             session.acquireChat()

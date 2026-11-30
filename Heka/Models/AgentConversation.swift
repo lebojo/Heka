@@ -73,11 +73,46 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
 }
 
 struct AgentResume: Codable, Equatable, Sendable {
+    private enum CodingKeys: String, CodingKey { case agent, sessionID, skipsPermissions, isNative, model, effort }
+
     let agent: ConversationAgent
     let sessionID: String
     var skipsPermissions = false
+    var isNative = false
+    var model: String?
+    var effort: String?
 
     var command: [String]? { agent.resumeCommand(sessionID: sessionID, skippingPermissions: skipsPermissions) }
+
+    var inTerminal: AgentResume {
+        var resume = self
+        resume.isNative = false
+        resume.model = nil
+        resume.effort = nil
+        return resume
+    }
+}
+
+extension AgentResume {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        agent = try container.decode(ConversationAgent.self, forKey: .agent)
+        sessionID = try container.decode(String.self, forKey: .sessionID)
+        skipsPermissions = try container.decodeIfPresent(Bool.self, forKey: .skipsPermissions) ?? false
+        isNative = try container.decodeIfPresent(Bool.self, forKey: .isNative) ?? false
+        model = try container.decodeIfPresent(String.self, forKey: .model)
+        effort = try container.decodeIfPresent(String.self, forKey: .effort)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(agent, forKey: .agent)
+        try container.encode(sessionID, forKey: .sessionID)
+        try container.encode(skipsPermissions, forKey: .skipsPermissions)
+        if isNative { try container.encode(isNative, forKey: .isNative) }
+        try container.encodeIfPresent(model, forKey: .model)
+        try container.encodeIfPresent(effort, forKey: .effort)
+    }
 }
 
 struct AgentConversation: Codable, Identifiable, Equatable, Sendable {

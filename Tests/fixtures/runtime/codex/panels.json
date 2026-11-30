@@ -1,0 +1,476 @@
+{
+ "configLayers": {
+  "config": {},
+  "layers": [
+   {
+    "config": {},
+    "name": {
+     "file": "/Users/me/.codex/config.toml",
+     "profile": null,
+     "type": "user"
+    },
+    "version": "sha256:0"
+   },
+   {
+    "config": {},
+    "name": {
+     "file": "/etc/codex/config.toml",
+     "type": "system"
+    },
+    "version": "sha256:1"
+   }
+  ],
+  "origins": {}
+ },
+ "experimental": {
+  "data": [
+   {
+    "announcement": "",
+    "defaultEnabled": false,
+    "description": "Preview five-hour and weekly allowance history for consumer accounts in /analytics.",
+    "displayName": "Analytics plan history",
+    "enabled": false,
+    "name": "analytics_plan_history",
+    "stage": "beta"
+   },
+   {
+    "announcement": "",
+    "defaultEnabled": false,
+    "description": "Keep bundled tools such as ripgrep available when login shell startup resets PATH.",
+    "displayName": "Bundled tools in login shells",
+    "enabled": false,
+    "name": "login_shell_package_path",
+    "stage": "beta"
+   },
+   {
+    "announcement": null,
+    "defaultEnabled": true,
+    "description": null,
+    "displayName": null,
+    "enabled": true,
+    "name": "daemon_auto_start",
+    "stage": "stable"
+   }
+  ],
+  "nextCursor": null
+ },
+ "goal": {
+  "goal": {
+   "createdAt": 1,
+   "objective": "Ship the panels",
+   "status": "active",
+   "threadId": "t1",
+   "timeUsedSeconds": 60,
+   "tokenBudget": 100000,
+   "tokensUsed": 1234,
+   "updatedAt": 2
+  }
+ },
+ "hooks": {
+  "data": [
+   {
+    "cwd": "/tmp/project",
+    "errors": [],
+    "hooks": [
+     {
+      "additionalContextLimit": null,
+      "async": false,
+      "command": "notify-hook preToolUse",
+      "currentHash": "sha256:e87180aa7a845a4e8671c742154d02f3336ff1693cd84353786950676a35b646",
+      "displayOrder": 0,
+      "enabled": true,
+      "eventName": "preToolUse",
+      "handlerType": "command",
+      "isManaged": false,
+      "key": "/Users/me/.codex/hooks.json:pre_tool_use:0:0",
+      "matcher": "",
+      "pluginId": null,
+      "source": "user",
+      "sourcePath": "/Users/me/.codex/hooks.json",
+      "statusMessage": null,
+      "timeoutSec": 10,
+      "trustStatus": "trusted"
+     },
+     {
+      "additionalContextLimit": null,
+      "async": false,
+      "command": "notify-hook preToolUse",
+      "currentHash": "sha256:be6c6fcb2978ea348dd05101efed0afcf00efcbfb5d7e78949108142c875a77d",
+      "displayOrder": 1,
+      "enabled": true,
+      "eventName": "preToolUse",
+      "handlerType": "command",
+      "isManaged": false,
+      "key": "/Users/me/.codex/hooks.json:pre_tool_use:1:0",
+      "matcher": "Bash",
+      "pluginId": null,
+      "source": "user",
+      "sourcePath": "/Users/me/.codex/hooks.json",
+      "statusMessage": null,
+      "timeoutSec": 600,
+      "trustStatus": "trusted"
+     },
+     {
+      "additionalContextLimit": null,
+      "async": false,
+      "command": "notify-hook permissionRequest",
+      "currentHash": "sha256:59a36501523d6a8b85cc02c3a736ad805de653ce908e10b602125d648115300c",
+      "displayOrder": 2,
+      "enabled": true,
+      "eventName": "permissionRequest",
+      "handlerType": "command",
+      "isManaged": false,
+      "key": "/Users/me/.codex/hooks.json:permission_request:0:0",
+      "matcher": "",
+      "pluginId": null,
+      "source": "user",
+      "sourcePath": "/Users/me/.codex/hooks.json",
+      "statusMessage": null,
+      "timeoutSec": 10,
+      "trustStatus": "trusted"
+     }
+    ],
+    "warnings": []
+   }
+  ]
+ },
+ "mcp": {
+  "config": {
+   "docs": {
+    "enabled": true,
+    "url": "https://example.com/mcp"
+   },
+   "dummy": {
+    "args": [],
+    "command": "/bin/cat",
+    "enabled": true
+   },
+   "off": {
+    "command": "off-server",
+    "enabled": false
+   }
+  },
+  "servers": [
+   {
+    "authStatus": "bearerToken",
+    "httpOrigin": "https://chatgpt.com",
+    "name": "codex_apps",
+    "pluginId": null,
+    "resourceTemplates": [],
+    "resources": [],
+    "runtimeStatus": null,
+    "serverCapabilities": null,
+    "serverInfo": {
+     "description": null,
+     "icons": null,
+     "name": "plugin-runtime",
+     "title": null,
+     "version": "0.1.0",
+     "websiteUrl": null
+    },
+    "toolListMeta": null,
+    "tools": {
+     "chatgpt_space.attach_automation_to_page": {
+      "inputSchema": {
+       "type": "object"
+      },
+      "name": "chatgpt_space.attach_automation_to_page"
+     },
+     "chatgpt_space.create_page": {
+      "inputSchema": {
+       "type": "object"
+      },
+      "name": "chatgpt_space.create_page"
+     },
+     "chatgpt_space.create_page_visualization": {
+      "inputSchema": {
+       "type": "object"
+      },
+      "name": "chatgpt_space.create_page_visualization"
+     }
+    },
+    "toolsError": null
+   },
+   {
+    "authStatus": "unsupported",
+    "httpOrigin": null,
+    "name": "dummy",
+    "pluginId": null,
+    "resourceTemplates": [],
+    "resources": [],
+    "runtimeStatus": "failed",
+    "serverCapabilities": null,
+    "serverInfo": null,
+    "toolListMeta": null,
+    "tools": {},
+    "toolsError": "MCP startup failed: timed out handshaking with MCP server"
+   },
+   {
+    "authStatus": "notLoggedIn",
+    "httpOrigin": "https://example.com",
+    "name": "docs",
+    "pluginId": null,
+    "resourceTemplates": [],
+    "resources": [],
+    "runtimeStatus": "authenticationRequired",
+    "serverCapabilities": null,
+    "serverInfo": null,
+    "toolListMeta": null,
+    "tools": {},
+    "toolsError": null
+   }
+  ]
+ },
+ "plugins": {
+  "marketplaceLoadErrors": [],
+  "marketplaces": [
+   {
+    "interface": {
+     "displayName": "OpenAI Curated Remote"
+    },
+    "name": "openai-curated-remote",
+    "path": null,
+    "plugins": [
+     {
+      "authPolicy": "ON_USE",
+      "availability": "AVAILABLE",
+      "disabledReason": null,
+      "eligiblePlanTypes": null,
+      "enabled": true,
+      "id": "openai-templates@openai-curated-remote",
+      "installPolicy": "INSTALLED_BY_DEFAULT",
+      "installPolicySource": "IMPLICIT_CANONICAL_APP",
+      "installed": true,
+      "installedAt": null,
+      "interface": {
+       "brandColor": "#10A37F",
+       "capabilities": [
+        "Interactive",
+        "Write"
+       ],
+       "category": "Productivity",
+       "composerIcon": null,
+       "composerIconUrl": "https://files.openai.com/content?id=file_000000003ff881f7a0f373c6706ad6c4&cdn=1&cp=pi&ma=32054400&ts=0&p=pi&cid=8&sig=31691355d47842d6c69192acd5fc1b96e37419dd2ee82403ce5c1cb89a4fc514&v=0",
+       "defaultPrompt": [
+        "Create a document using the Minimal Letterhead template",
+        "Create an Analytics Dashboard spreadsheet using the Analytics Dashboard template",
+        "Create a planning presentation with the Team Alignment template"
+       ],
+       "developerName": "OpenAI",
+       "displayName": "Default templates",
+       "logo": null,
+       "logoDark": null,
+       "logoUrl": "https://files.openai.com/content?id=file_000000006f0881f7920f68ea73090c9e&cdn=1&cp=pi&ma=30931200&ts=0&p=pi&cid=8&sig=e148b243e9b564cdd436c55acf99dcf76c498bc03721b8ba76a35fead5221cd9&v=0",
+       "logoUrlDark": null,
+       "longDescription": "Create documents, presentations, and spreadsheets from OpenAI-provided reference templates.",
+       "privacyPolicyUrl": "https://openai.com/policies/row-privacy-policy/",
+       "screenshotUrls": [],
+       "screenshots": [],
+       "shortDescription": "Default templates for documents, spreadsheets, and presentations",
+       "termsOfServiceUrl": "https://openai.com/policies/row-terms-of-use/",
+       "websiteUrl": "https://openai.com/"
+      },
+      "keywords": [
+       "artifact",
+       "template",
+       "document",
+       "presentation",
+       "spreadsheet"
+      ],
+      "localVersion": null,
+      "mustShowInstallationInterstitial": true,
+      "name": "openai-templates",
+      "remotePluginId": "plugin_connector_1p_2330815c823c8191941e5dc465bb899f",
+      "shareContext": null,
+      "source": {
+       "type": "remote"
+      },
+      "version": "0.1.1"
+     },
+     {
+      "authPolicy": "ON_INSTALL",
+      "availability": "AVAILABLE",
+      "disabledReason": null,
+      "eligiblePlanTypes": null,
+      "enabled": false,
+      "id": "app-6a8d784b60cc81919aeafbfaeda5fbcf@openai-curated-remote",
+      "installPolicy": "AVAILABLE",
+      "installPolicySource": null,
+      "installed": true,
+      "installedAt": 1795467784,
+      "interface": {
+       "brandColor": null,
+       "capabilities": [],
+       "category": "Productivity",
+       "composerIcon": null,
+       "composerIconUrl": "https://files.openai.com/content?id=file_000000004d0081f9b30a01aaa7be1349&cdn=1&cp=pi&ma=32572800&ts=0&p=pi&cid=8&sig=f809c186835532c559eccf0b518169468f8e0a12975ef1e8ee47a41d71b1d342&v=0",
+       "defaultPrompt": null,
+       "developerName": "Eleven Labs Inc.",
+       "displayName": "ElevenLabs",
+       "logo": null,
+       "logoDark": null,
+       "logoUrl": "https://files.openai.com/content?id=file_00000000a1908243b331fa565fd9dc41&cdn=1&cp=pi&ma=31449600&ts=0&p=pi&cid=8&sig=7d0bc41fbc95c705760fdb855a12a7465e824a7d1bdb6e2337937a5efff6d9bc&v=0",
+       "logoUrlDark": "https://files.openai.com/content?id=file_000000008160821199ae81789eb39cff&cdn=1&cp=pi&ma=30240000&ts=0&p=pi&cid=8&sig=fc4571bb1478b8df4ae9e1799ec304b8958c90e04ab6780ff3ec84c93d326ca3&v=0",
+       "longDescription": "ElevenLabs helps users create and manage voice agents, review conversations, manage knowledge and tools, and generate speech, images, video and custom voices.",
+       "privacyPolicyUrl": "https://elevenlabs.io/privacy-policy",
+       "screenshotUrls": [],
+       "screenshots": [],
+       "shortDescription": "Voice agents and media",
+       "termsOfServiceUrl": "https://elevenlabs.io/terms-of-use",
+       "websiteUrl": "https://elevenlabs.io/"
+      },
+      "keywords": [],
+      "localVersion": null,
+      "mustShowInstallationInterstitial": true,
+      "name": "app-6a8d784b60cc81919aeafbfaeda5fbcf",
+      "remotePluginId": "plugin_asdk_app_6a8d784b60cc81919aeafbfaeda5fbcf",
+      "shareContext": null,
+      "source": {
+       "type": "remote"
+      },
+      "version": "1.0.0"
+     }
+    ]
+   }
+  ]
+ },
+ "rateLimits": {
+  "accountId": null,
+  "ordinaryUsageAllowed": true,
+  "rateLimitResetCredits": {
+   "availableCount": 3,
+   "credits": null
+  },
+  "rateLimitUpsell": null,
+  "rateLimits": {
+   "credits": {
+    "balance": "0",
+    "hasCredits": false,
+    "unlimited": false
+   },
+   "individualLimit": null,
+   "limitId": "codex",
+   "limitName": null,
+   "normalModelSlug": null,
+   "planType": "plus",
+   "primary": {
+    "resetsAt": 1796678048,
+    "usedPercent": 0,
+    "windowDurationMins": 10080
+   },
+   "rateLimitReachedType": null,
+   "secondary": null,
+   "spendControlReached": false
+  },
+  "rateLimitsByLimitId": {
+   "codex": {
+    "credits": {
+     "balance": "0",
+     "hasCredits": false,
+     "unlimited": false
+    },
+    "individualLimit": null,
+    "limitId": "codex",
+    "limitName": null,
+    "normalModelSlug": null,
+    "planType": "plus",
+    "primary": {
+     "resetsAt": 1796678048,
+     "usedPercent": 0,
+     "windowDurationMins": 10080
+    },
+    "rateLimitReachedType": null,
+    "secondary": null,
+    "spendControlReached": false
+   }
+  }
+ },
+ "skills": {
+  "data": [
+   {
+    "cwd": "/tmp/project",
+    "errors": [
+     {
+      "message": "missing name",
+      "path": "/tmp/project/.codex/skills/broken/SKILL.md"
+     }
+    ],
+    "skills": [
+     {
+      "description": "Prepare, publish, resume, and verify private iOS release-testing installs with asc distribute. Use when distributing an IPA to registered devices outside TestFlight, reconciling ad hoc profiles, publishing through caller-owned S3-compatible storage, or diagnosing a resumable private distribution run.",
+      "enabled": true,
+      "name": "asc-ad-hoc-distribution",
+      "path": "/Users/me/.agents/skills/asc-ad-hoc-distribution/SKILL.md",
+      "pluginId": null,
+      "scope": "user"
+     },
+     {
+      "description": "Collect, download, and verify App Store Connect Analytics reports with asc. Use when users need to discover analytics report requests, select report instances by processing date or granularity, download every segment, or verify downloaded files against Apple's size and MD5 metadata before analysis.",
+      "enabled": false,
+      "name": "asc-analytics-reports",
+      "path": "/Users/me/.agents/skills/asc-analytics-reports/SKILL.md",
+      "pluginId": null,
+      "scope": "user"
+     },
+     {
+      "description": "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas.",
+      "enabled": true,
+      "interface": {
+       "brandColor": null,
+       "defaultPrompt": "Use $imagegen to make or edit an image for this project.",
+       "displayName": "Image Gen",
+       "iconLarge": "/Users/me/.codex/skills/.system/imagegen/assets/imagegen.png",
+       "iconLargeUrl": null,
+       "iconSmall": "/Users/me/.codex/skills/.system/imagegen/assets/imagegen-small.svg",
+       "iconSmallUrl": null,
+       "shortDescription": "Generate or edit images for websites, games, and more"
+      },
+      "name": "imagegen",
+      "path": "/Users/me/.codex/skills/.system/imagegen/SKILL.md",
+      "pluginId": null,
+      "scope": "system"
+     }
+    ]
+   }
+  ]
+ },
+ "tokenUsage": {
+  "last": {
+   "cacheWriteInputTokens": 0,
+   "cachedInputTokens": 0,
+   "inputTokens": 10000,
+   "outputTokens": 2000,
+   "reasoningOutputTokens": 0,
+   "totalTokens": 12000
+  },
+  "modelContextWindow": 200000,
+  "total": {
+   "cacheWriteInputTokens": 0,
+   "cachedInputTokens": 0,
+   "inputTokens": 20000,
+   "outputTokens": 4000,
+   "reasoningOutputTokens": 0,
+   "totalTokens": 24000
+  }
+ },
+ "usage": {
+  "dailyUsageBuckets": [
+   {
+    "startDate": "2026-09-01",
+    "tokens": 56521165
+   },
+   {
+    "startDate": "2026-09-02",
+    "tokens": 5812911
+   }
+  ],
+  "summary": {
+   "currentStreakDays": 5,
+   "lifetimeTokens": 1070839656,
+   "longestRunningTurnSec": 45887,
+   "longestStreakDays": 12,
+   "peakDailyTokens": 119202141
+  },
+  "threadUsage": null
+ }
+}

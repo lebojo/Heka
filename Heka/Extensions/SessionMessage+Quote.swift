@@ -3,8 +3,9 @@ import Foundation
 extension SessionMessage {
     var quoteFormat: ChatQuote.Format? {
         switch presentation {
-        case .input, .assistant: .prose
-        case .tool, .output: .code(language: nil)
+        case .input, .assistant, .reasoning: .prose
+        case .tool, .output, .commandResult: .code(language: nil)
+        case .notice: .prose
         case .question: nil
         }
     }

@@ -24,6 +24,7 @@ import AppKit
             "HEKA_CLI": bin.appendingPathComponent("heka").path,
             "PATH": bin.path + ":" + (ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
         ]
+        RuntimeExecutable.share(["HEKA_INSTANCE": directory.path, "HEKA_CLI": bin.appendingPathComponent("heka").path, "PATH": bin.path])
         do {
             watcher = try FileSystemWatcher(directory, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.drain() }
@@ -345,6 +346,9 @@ import AppKit
     private func waitForTerminal(_ request: BridgeRequest) async throws -> BridgeResponse {
         let id = try existingTerminal(request.terminalID)
         let timeout = request.timeoutSeconds ?? TerminalWait.defaultTimeout
+        if request.waitsForExit != true, store.sessions.session(id)?.isNative == true {
+            return try await waitForNativeTurn(of: id, idle: request.idleSeconds ?? 0, timeout: timeout, caller: request.callerProcessID)
+        }
         let idle = request.waitsForExit == true ? nil : request.idleSeconds ?? TerminalWait.defaultIdle
         let start = Date.now
         while let session = store.sessions.session(id), !session.hasExited, Self.isRunning(request.callerProcessID) {
@@ -355,6 +359,21 @@ import AppKit
                 response.message = idle == nil
                     ? String(localized: "The terminal’s command is still running after \(Int(timeout)) seconds.")
                     : String(localized: "The terminal is still printing output after \(Int(timeout)) seconds.")
+                return response
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        return await state(of: id)
+    }
+
+    private func waitForNativeTurn(of id: UUID, idle: Double, timeout: Double, caller: Int32?) async throws -> BridgeResponse {
+        let start = Date.now
+        while let session = store.sessions.session(id), let native = session.native, !session.hasExited, Self.isRunning(caller),
+              !native.isSettled(quietFor: idle, since: start) {
+            guard Date.now.timeIntervalSince(start) < timeout else {
+                var response = await state(of: id)
+                response.ok = false
+                response.message = String(localized: "The agent is still working after \(Int(timeout)) seconds.")
                 return response
             }
             try await Task.sleep(for: .milliseconds(200))
@@ -373,9 +392,11 @@ import AppKit
         await store.sessions.refreshAgents()
         let context = store.context(for: id)
         let session = store.sessions.session(id)
-        return BridgeResponse(ok: true, projectID: context?.project.id, worktreeID: context?.worktree.id, terminalID: id,
-                              path: context?.worktree.path, running: session.map { !$0.hasExited } ?? false,
-                              exitCode: session?.exitCode, agent: session?.agentKind, status: session?.agentStatus?.identifier)
+        var response = BridgeResponse(ok: true, projectID: context?.project.id, worktreeID: context?.worktree.id, terminalID: id,
+                                      path: context?.worktree.path, running: session.map { !$0.hasExited } ?? false,
+                                      exitCode: session?.exitCode, agent: session?.agentKind, status: session?.agentStatus?.identifier)
+        if let native = session?.native { response.describe(native.transcript) }
+        return response
     }
 
     private static func installLauncher(at url: URL) throws {
@@ -402,5 +423,21 @@ import AppKit
 
     private func project(containing worktreeID: UUID) -> Project? {
         store.projects.first { $0.worktrees.contains { $0.id == worktreeID } }
+    }
+}
+
+private extension BridgeResponse {
+    mutating func describe(_ transcript: AgentRuntimeTranscript) {
+        native = true
+        turn = transcript.state.rawValue
+        status = transcript.turn.status.identifier
+        panel = transcript.panel?.title
+        switch transcript.wait {
+        case .running: break
+        case .awaitingApproval(let pending): approval = pending.title
+        case .finished(let ended, let error):
+            outcome = ended?.rawValue
+            turnError = error
+        }
     }
 }

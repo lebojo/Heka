@@ -13,6 +13,8 @@ struct SessionChatView: View {
     let commands: [SlashCommand]
     let isEnabled: Bool
     let status: AgentStatus?
+    let turn: AgentTurn?
+    let canRespond: Bool
 
     private var activity: ChatActivity {
         ChatActivity(status: status, isSending: chat.isSending || chat.awaitsAgent, isEnabled: isEnabled)
@@ -22,21 +24,41 @@ struct SessionChatView: View {
         source.agent != nil && activity.showsIndicator
     }
 
+    private var presentedPanel: AgentPanel? { chat.presented(turn?.panel) }
+
+    private var isPanelPresented: Binding<Bool> {
+        Binding { presentedPanel != nil } set: { isPresented in
+            if !isPresented, let panel = presentedPanel { chat.closePanel(panel.id) }
+        }
+    }
+
     private var unconfirmedCandidates: [UUID] {
         isAgentWorking ? [] : chat.sendingPendingIDs
     }
 
     var body: some View {
-        SessionTranscriptList(messages: messages, pending: chat.pendingMessages, source: source, showsTypingIndicator: isAgentWorking)
+        SessionTranscriptList(messages: messages, pending: chat.pendingMessages, approvals: turn?.approvals ?? [], source: source,
+                              isNative: turn != nil, canRespond: isEnabled && canRespond, showsTypingIndicator: isAgentWorking)
         .background(.background)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SessionComposer(source: source, options: options, commands: commands, isEnabled: isEnabled,
+            SessionComposer(source: source, options: options, nativeOptions: turn?.options, commands: commands, isEnabled: isEnabled, isNative: turn != nil,
                             isBusy: !(status?.acceptsCommands ?? true), isWorking: isAgentWorking,
                             isInterruptible: activity.allowsInterrupt(from: source, status: status))
         }
         .backgroundStyle(theme.surface)
         .environment(\.colorScheme, theme.colorScheme(following: colorScheme))
         .environment(chat)
+        .sheet(isPresented: isPanelPresented) {
+            if let presentedPanel {
+                SessionPanelSheet(panel: presentedPanel)
+                    .id(presentedPanel.id)
+                    .environment(chat)
+            }
+        }
+        .onChange(of: turn?.panel?.id) { _, id in
+            chat.awaitsAgent = false
+            if id == nil { chat.panelClosed() }
+        }
         .onChange(of: status) { chat.awaitsAgent = false }
         .onChange(of: messages, initial: true) { chat.reconcilePending(with: messages) }
         .task(id: unconfirmedCandidates) {
@@ -57,7 +79,7 @@ struct SessionChatView: View {
     }
 
     init(channel: any SessionChannel, messages: [SessionMessage], source: SessionChatSource, options: AgentOptions,
-         commands: [SlashCommand], isEnabled: Bool, status: AgentStatus?) {
+         commands: [SlashCommand], isEnabled: Bool, status: AgentStatus?, turn: AgentTurn? = nil, canRespond: Bool = true) {
         _chat = State(initialValue: SessionChat(channel: channel))
         self.messages = messages
         self.source = source
@@ -65,5 +87,7 @@ struct SessionChatView: View {
         self.commands = commands
         self.isEnabled = isEnabled
         self.status = status
+        self.turn = turn
+        self.canRespond = canRespond
     }
 }

@@ -465,6 +465,29 @@ extension ChatJournalTests {
             if fails { throw NSError(domain: "busy", code: 1) }
             commands.append(command)
         }
+
+        func interrupt() async throws {}
+
+        func respond(to approvalID: String, with response: AgentApprovalResponse) async throws {}
+
+        var optionRequests: [(String?, String?)] = []
+
+        func setAgentOptions(model: String?, effort: String?) async throws {
+            if fails { throw NSError(domain: "busy", code: 1) }
+            optionRequests.append((model, effort))
+        }
+
+        var panelRequests: [AgentPanelRequest] = []
+        var closedPanels: [String] = []
+
+        func performPanel(_ request: AgentPanelRequest) async throws {
+            if fails { throw NSError(domain: "busy", code: 1) }
+            panelRequests.append(request)
+        }
+
+        func closePanel(_ id: String) async throws {
+            closedPanels.append(id)
+        }
     }
 
     @MainActor static func sessionChatActions() async throws {
