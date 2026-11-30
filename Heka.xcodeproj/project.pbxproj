@@ -342,6 +342,8 @@
 					InspectorService.swift,
 					InstalledAgents.swift,
 					LocalHost.swift,
+					RelayClient.swift,
+					RelaySettingsSection.swift,
 					SleepPreventer.swift,
 					KeepAwakePolicy.swift,
 					LocalInspectorSource.swift,
@@ -443,7 +445,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 0.11.0;
+				MARKETING_VERSION = 0.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ch.jordanchap.heka;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -527,6 +529,8 @@
 					InspectorService.swift,
 					InstalledAgents.swift,
 					LocalHost.swift,
+					RelayClient.swift,
+					RelaySettingsSection.swift,
 					SleepPreventer.swift,
 					KeepAwakePolicy.swift,
 					LocalInspectorSource.swift,
@@ -628,7 +632,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 0.11.0;
+				MARKETING_VERSION = 0.12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = ch.jordanchap.heka;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;

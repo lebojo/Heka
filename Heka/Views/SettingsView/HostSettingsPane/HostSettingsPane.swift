@@ -22,6 +22,7 @@ struct HostSettingsPane: View {
             } header: { Text("iPhone and iPad") } footer: {
                 Text("On the same network, enter this IP address and code in the mobile app’s settings. The Mac must stay on with Heka open.")
             }
+            RelaySettingsSection()
             Section {
                 Picker("Keep Mac Awake While a Device Is Connected", selection: $settings.keepAwake) {
                     ForEach(KeepAwakePolicy.allCases) { policy in

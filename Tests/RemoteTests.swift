@@ -46,7 +46,7 @@ import Observation
         let decoded = detector?.features(in: image.transformed(by: CGAffineTransform(scaleX: 8, y: 8))).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
         try require(decoded == [invitation.link], "Generated QR code decodes back to the pairing link")
         let saved = SavedHost(name: "Mac", addresses: ["192.168.1.42", "10.0.0.5"])
-        try require(saved.preferring("10.0.0.5").addresses == ["10.0.0.5", "192.168.1.42"], "Saved host moves the working address first")
+        try require(saved.preferring(.direct("10.0.0.5")).addresses == ["10.0.0.5", "192.168.1.42"], "Saved host moves the working address first")
         try require(saved.pairingAccount.hasSuffix(saved.id.uuidString), "Each saved host keeps its own keychain account")
         let persisted = try JSONDecoder().decode(SavedHost.self, from: JSONEncoder().encode(saved))
         try require(persisted == saved, "Saved host persists")
@@ -65,6 +65,8 @@ import Observation
         try require(LocalAddress.reachable(fallback) == ["192.168.2.1"], "Mac falls back to other interfaces when Ethernet and Wi-Fi have no address")
         try require(LocalAddress.reachable([LocalAddress(interface: "en0", value: "169.254.3.4")]) == ["169.254.3.4"], "Mac keeps link-local as a last resort")
         print("PASS QR pairing link and saved hosts")
+
+        try testRelay()
 
         let transcript = SessionTranscript()
         transcript.update(screen: "Welcome\0\n$ ")
@@ -286,6 +288,55 @@ import Observation
         try require(panelTerminal == terminal && request == AgentPanelRequest(panelID: "skills", itemID: "pr", actionID: "rename", input: "x"),
                     "A panel action keeps its terminal, item and input")
         print("PASS remote protocol 11 for native runtime sessions")
+    }
+
+    static func testRelay() throws {
+        try require(RelayPreamble.sign(.hello, id: "my-mac", timestamp: 1000, nonce: "00112233445566778899aabbccddeeff",
+                                       password: "a-relay-password-for-tests")
+                    == "b21e5401f1969787766f3fd87483403933cae0cd0d3cb8c866b0eef8bbb87ca4", "Relay signature matches heka-relay")
+        let line = String(decoding: RelayPreamble.line(.connect, id: "host", password: "a-relay-password-for-tests",
+                                                       date: Date(timeIntervalSince1970: 42), nonce: "0123456789abcdef"), as: UTF8.self)
+        try require(line.hasPrefix("CONNECT host 42 0123456789abcdef ") && line.hasSuffix("\n") && line.count == 33 + 64 + 1,
+                    "Relay preamble has the command, id, timestamp, nonce and signature")
+        try require(RelayPreamble.randomNonce().count == 32 && RelayPreamble.randomNonce() != RelayPreamble.randomNonce(), "Relay nonces are random")
+        try require((try? RelayPreamble.validated("short")) == nil && (try? RelayPreamble.validated(" 0123456789abcdef ")) == "0123456789abcdef",
+                    "Relay passwords need 16 characters")
+
+        let servers: [(String, String, UInt16)] = [("relay.example.com", "relay.example.com", 7443), (" 203.0.113.7:8443 ", "203.0.113.7", 8443),
+                                                   ("[2001:db8::1]:9000", "2001:db8::1", 9000), ("2001:db8::1", "2001:db8::1", 7443)]
+        for (text, host, port) in servers {
+            try require(RelayServer(text).map { ($0.host, $0.port) } ?? ("", 0) == (host, port), "Relay address \(text) parses")
+            try require(RelayServer(RelayServer(text)!.address) == RelayServer(text), "Relay address \(text) round-trips")
+        }
+        for text in ["", "https://relay.example.com", "relay.example.com:0", "relay.example.com:99999", "relay example.com", "[::1", ":7443"] {
+            try require(RelayServer(text) == nil, "Relay address \(text) is rejected")
+        }
+
+        let relay = RelayAccess(server: RelayServer("relay.example.com")!, password: "p&ss=word+with spaces")
+        let invitation = PairingInvitation(hostID: UUID(), name: "Mac", addresses: ["192.168.1.42"], code: RemotePairing.newCode(), relay: relay)
+        let scanned = try PairingInvitation(scanned: invitation.link)
+        try require(scanned == invitation, "QR link carries the relay")
+        let relayOnly = PairingInvitation(hostID: UUID(), name: "", addresses: [], code: RemotePairing.newCode(), relay: relay)
+        let scannedRelayOnly = try PairingInvitation(scanned: relayOnly.link)
+        try require(scannedRelayOnly.relay == relay && scannedRelayOnly.name == "relay.example.com", "QR link works with only a relay")
+        let weak = PairingInvitation(hostID: UUID(), name: "Mac", addresses: [], code: RemotePairing.newCode(),
+                                     relay: RelayAccess(server: relay.server, password: "short"))
+        try require((try? PairingInvitation(scanned: weak.link)) == nil, "QR link without an address or a valid relay is rejected")
+
+        let saved = SavedHost(name: "Mac", addresses: ["192.168.1.42"], relay: relay.server)
+        let relayed = RemoteRoute.relay(RelayRoute(server: relay.server, hostID: saved.id.uuidString, password: relay.password))
+        try require(saved.routes(relayPassword: relay.password, relayFirst: false) == [.direct("192.168.1.42"), relayed],
+                    "On Wi-Fi, direct addresses come before the relay")
+        try require(saved.routes(relayPassword: relay.password, relayFirst: true) == [relayed, .direct("192.168.1.42")],
+                    "On cellular, the relay comes first")
+        try require(saved.routes(relayPassword: nil, relayFirst: true) == [.direct("192.168.1.42")], "The relay needs its password")
+        try require(saved.preferring(relayed) == saved, "Using the relay doesn't reorder the local addresses")
+        let persisted = try JSONDecoder().decode(SavedHost.self, from: JSONEncoder().encode(saved))
+        try require(persisted == saved, "Saved relay persists")
+        let legacy = Data(#"{"id":"\#(UUID().uuidString)","name":"Mac","addresses":["10.0.0.5"],"pairingAccount":"remotePairingCode"}"#.utf8)
+        let decoded = try JSONDecoder().decode(SavedHost.self, from: legacy)
+        try require(decoded.relay == nil && decoded.addresses == ["10.0.0.5"], "Hosts saved before the relay still load")
+        print("PASS relay preamble, address, QR link and route order")
     }
 
     static func testRemoteGridRequests() throws {

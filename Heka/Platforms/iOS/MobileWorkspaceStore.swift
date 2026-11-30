@@ -22,7 +22,7 @@ import Observation
     private(set) var selectedHostID: UUID? {
         didSet { MobileSavedHosts.save(savedHosts, selection: selectedHostID) }
     }
-    private(set) var host: String
+    private(set) var route: RemoteRoute?
     private(set) var pairingCode: String
     private(set) var status: Status = .disconnected
     private(set) var workspace = Workspace() {
@@ -45,6 +45,9 @@ import Observation
     var wantsConnection = false
     var error: String?
     @ObservationIgnored private let pairingStores: @Sendable (String) -> any PairingCodeStore
+    @ObservationIgnored private var relayPassword: String?
+    @ObservationIgnored private var isOnLocalNetwork = true
+    @ObservationIgnored private let pathMonitor = NWPathMonitor()
     @ObservationIgnored private var pairingKey: PairingKey?
     @ObservationIgnored private var pairingDerivation: (code: String, task: Task<PairingKey?, Never>)?
     @ObservationIgnored private var generation = UUID()
@@ -62,14 +65,26 @@ import Observation
         let selected = saved.hosts.first { $0.id == saved.selection }
         savedHosts = saved.hosts
         selectedHostID = selected?.id
-        host = selected?.addresses.first ?? ""
         var loadFailure: String?
         do { pairingCode = try selected.flatMap { try pairingStores($0.pairingAccount).load() } ?? "" } catch {
             pairingCode = ""
             loadFailure = error.localizedDescription
         }
-        wantsConnection = !host.isEmpty && !pairingCode.isEmpty
+        relayPassword = selected.flatMap { try? pairingStores($0.relayPasswordAccount).load() }
+        route = selected?.routes(relayPassword: relayPassword, relayFirst: false).first
+        wantsConnection = route != nil && !pairingCode.isEmpty
         error = loadFailure
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let isLocal = path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet)
+            Task { @MainActor [weak self] in self?.networkChanged(isLocal: isLocal) }
+        }
+        pathMonitor.start(queue: .main)
+    }
+
+    private func networkChanged(isLocal: Bool) {
+        guard isLocal != isOnLocalNetwork else { return }
+        isOnLocalNetwork = isLocal
+        if status != .connected, let first = routes.first { route = first }
     }
 
     var isConnected: Bool { status == .connected }
@@ -79,7 +94,7 @@ import Observation
         switch status {
         case .disconnected: String(localized: "Disconnected")
         case .connecting: String(localized: "Connecting to the Mac…")
-        case .connected: String(localized: "Connected to \(selectedHost?.name ?? host)")
+        case .connected: String(localized: "Connected to \(selectedHost?.name ?? "")")
         case .failed(let message): message
         }
     }
@@ -89,24 +104,32 @@ import Observation
         _ = try RemoteProtocol.host(value)
         _ = try RemotePairing.normalized(code)
         let known = savedHosts.first { $0.addresses.contains(value) }
-        let saved = (known ?? SavedHost(name: value, addresses: [value])).preferring(value)
+        let saved = (known ?? SavedHost(name: value, addresses: [value])).preferring(.direct(value))
         try pairingStores(saved.pairingAccount).save(code)
         remember(saved, replacing: [known].compactMap(\.self))
-        open(saved, pairingCode: code)
+        open(saved, pairingCode: code, relayPassword: try? pairingStores(saved.relayPasswordAccount).load())
     }
 
     func pair(with invitation: PairingInvitation) throws {
         let matches = savedHosts.filter { $0.matches(invitation) }
         let known = matches.first { $0.id == invitation.hostID } ?? matches.first
         var saved = SavedHost(id: invitation.hostID, name: invitation.name, addresses: invitation.addresses,
-                              pairingAccount: known?.pairingAccount, isScanned: true)
-        if let working = known?.addresses.first, saved.addresses.contains(working) { saved = saved.preferring(working) }
+                              pairingAccount: known?.pairingAccount, isScanned: true, relay: invitation.relay?.server)
+        if let working = known?.addresses.first, saved.addresses.contains(working) { saved = saved.preferring(.direct(working)) }
         try pairingStores(saved.pairingAccount).save(invitation.code)
+        if let relay = invitation.relay {
+            try pairingStores(saved.relayPasswordAccount).save(relay.password)
+        } else {
+            try? pairingStores(saved.relayPasswordAccount).delete()
+        }
         for duplicate in matches where duplicate.pairingAccount != saved.pairingAccount {
             try? pairingStores(duplicate.pairingAccount).delete()
         }
+        for duplicate in matches where duplicate.relayPasswordAccount != saved.relayPasswordAccount {
+            try? pairingStores(duplicate.relayPasswordAccount).delete()
+        }
         remember(saved, replacing: matches)
-        open(saved, pairingCode: invitation.code)
+        open(saved, pairingCode: invitation.code, relayPassword: invitation.relay?.password)
     }
 
     func select(_ saved: SavedHost) throws {
@@ -114,15 +137,21 @@ import Observation
         guard let code = try pairingStores(saved.pairingAccount).load(), !code.isEmpty else {
             throw RemoteError(message: String(localized: "This Mac’s pairing code is missing. Scan its QR code again."))
         }
-        open(saved, pairingCode: code)
+        let relayPassword = try? pairingStores(saved.relayPasswordAccount).load()
+        guard !saved.routes(relayPassword: relayPassword, relayFirst: false).isEmpty else {
+            throw RemoteError(message: String(localized: "This Mac’s relay password is missing. Scan its QR code again."))
+        }
+        open(saved, pairingCode: code, relayPassword: relayPassword)
     }
 
     func forget(_ saved: SavedHost) throws {
         try pairingStores(saved.pairingAccount).delete()
+        try? pairingStores(saved.relayPasswordAccount).delete()
         if saved.id == selectedHostID {
             disconnect()
             selectedHostID = nil
-            host = ""
+            route = nil
+            relayPassword = nil
             pairingCode = ""
             pairingKey = nil
             pairingDerivation = nil
@@ -140,11 +169,12 @@ import Observation
         savedHosts = hosts
     }
 
-    private func open(_ saved: SavedHost, pairingCode code: String) {
+    private func open(_ saved: SavedHost, pairingCode code: String, relayPassword: String?) {
         stopStream()
         if saved.id != selectedHostID { resetWorkspace() }
         selectedHostID = saved.id
-        host = saved.addresses.first ?? ""
+        self.relayPassword = relayPassword
+        route = saved.routes(relayPassword: relayPassword, relayFirst: !isOnLocalNetwork).first
         pairingCode = code
         pairingKey = nil
         pairingDerivation = nil
@@ -161,15 +191,24 @@ import Observation
         selection = nil
     }
 
-    private func tryNextAddress() {
-        guard let addresses = selectedHost?.addresses, addresses.count > 1,
-              let index = addresses.firstIndex(of: host) else { return }
-        host = addresses[(index + 1) % addresses.count]
+    private var routes: [RemoteRoute] {
+        selectedHost?.routes(relayPassword: relayPassword, relayFirst: !isOnLocalNetwork) ?? []
     }
 
-    private func rememberWorkingAddress() {
-        guard let saved = selectedHost, saved.addresses.first != host, saved.addresses.contains(host) else { return }
-        remember(saved.preferring(host), replacing: [])
+    private func tryNextRoute() {
+        let routes = routes
+        guard routes.count > 1, let route, let index = routes.firstIndex(of: route) else { return }
+        self.route = routes[(index + 1) % routes.count]
+    }
+
+    private func rememberWorkingRoute() {
+        guard let saved = selectedHost, let route, routes.first != route, routes.contains(route) else { return }
+        remember(saved.preferring(route), replacing: [])
+    }
+
+    func requiredRoute() throws -> RemoteRoute {
+        guard let route else { throw RemoteError(message: String(localized: "The Mac is disconnected.")) }
+        return route
     }
 
     func disconnect() {
@@ -200,7 +239,7 @@ import Observation
         do {
             let key = try await requiredPairingKey()
             guard generation == token else { return }
-            let connection = try RemoteChannel.connection(to: host, key: key)
+            let connection = try RemoteChannel.connection(to: try requiredRoute(), key: key)
             streamConnection = connection
             streamTerminal = selectedID
             defer {
@@ -221,7 +260,7 @@ import Observation
                     if case .failure(let message) = event { throw RemoteError(message: message, isPermanent: true) }
                     if status != .connected {
                         status = .connected
-                        rememberWorkingAddress()
+                        rememberWorkingRoute()
                     }
                     if !streamReady {
                         streamReady = true
@@ -274,7 +313,7 @@ import Observation
             status = .failed(error.localizedDescription)
             activity = SidebarActivity()
             guard (error as? RemoteError)?.isPermanent != true else { wantsConnection = false; return }
-            if !streamReady { tryNextAddress() }
+            if !streamReady { tryNextRoute() }
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
             if generation == token, wantsConnection { connectionID = UUID() }
         }
@@ -371,34 +410,34 @@ import Observation
     func launch(_ agent: ConversationAgent, in context: TerminalContext) async {
         do {
             let _: Bool = try await RemoteChannel.call(.launchAgent(terminal: context.terminal.id, agent: agent),
-                                                       host: host, key: try await requiredPairingKey())
+                                                       route: try requiredRoute(), key: try await requiredPairingKey())
         } catch { self.error = error.localizedDescription }
     }
 
     func sendMessage(_ text: String, terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.sendMessage(terminal: terminal, text: text), host: host, key: try await requiredPairingKey())
+        let _: Bool = try await RemoteChannel.call(.sendMessage(terminal: terminal, text: text), route: try requiredRoute(), key: try await requiredPairingKey())
     }
 
     func interrupt(terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.interrupt(terminal: terminal), host: host, key: try await requiredPairingKey())
+        let _: Bool = try await RemoteChannel.call(.interrupt(terminal: terminal), route: try requiredRoute(), key: try await requiredPairingKey())
     }
 
     func respond(to approvalID: String, with response: AgentApprovalResponse, terminal: UUID) async throws {
         let _: Bool = try await RemoteChannel.call(.respondApproval(terminal: terminal, approval: approvalID, response: response),
-                                                   host: host, key: try await requiredPairingKey())
+                                                   route: try requiredRoute(), key: try await requiredPairingKey())
     }
 
     func setAgentOptions(model: String?, effort: String?, terminal: UUID) async throws {
         let _: Bool = try await RemoteChannel.call(.setAgentOptions(terminal: terminal, model: model, effort: effort),
-                                                   host: host, key: try await requiredPairingKey())
+                                                   route: try requiredRoute(), key: try await requiredPairingKey())
     }
 
     func performPanel(_ request: AgentPanelRequest, terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.performPanel(terminal: terminal, request: request), host: host, key: try await requiredPairingKey())
+        let _: Bool = try await RemoteChannel.call(.performPanel(terminal: terminal, request: request), route: try requiredRoute(), key: try await requiredPairingKey())
     }
 
     func closePanel(_ id: String, terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.closePanel(terminal: terminal, panel: id), host: host, key: try await requiredPairingKey())
+        let _: Bool = try await RemoteChannel.call(.closePanel(terminal: terminal, panel: id), route: try requiredRoute(), key: try await requiredPairingKey())
     }
 
     func busy<Value>(_ projectID: UUID, _ operation: () async throws -> Value) async throws -> Value {
@@ -429,7 +468,7 @@ import Observation
     func newTerminal(projectID: UUID, worktreeID: UUID, opensShell: Bool = false) async {
         do {
             let id: UUID = try await RemoteChannel.call(.newTerminal(project: projectID, worktree: worktreeID, opensShell: opensShell),
-                                                        host: host, key: try await requiredPairingKey())
+                                                        route: try requiredRoute(), key: try await requiredPairingKey())
             selection = id
         } catch { self.error = error.localizedDescription }
     }
@@ -444,7 +483,7 @@ import Observation
         guard store.wantsConnection, store.selectedHostID == hostID, let context = store.context, context.worktree.id == worktree else {
             throw RemoteError(message: String(localized: "The Mac is disconnected."))
         }
-        return try await RemoteChannel.call(request(context.terminal.id), host: store.host, key: try await store.requiredPairingKey())
+        return try await RemoteChannel.call(request(context.terminal.id), route: try store.requiredRoute(), key: try await store.requiredPairingKey())
     }
 
     func children(at url: URL) async throws -> ExplorerListing {

@@ -23,16 +23,25 @@ enum RemoteChannel {
 
     private static let callGate = RemoteCallGate(limit: 4)
 
-    static func connection(to host: String, key: PairingKey) throws -> NWConnection {
-        NWConnection(host: try RemoteProtocol.host(host), port: NWEndpoint.Port(rawValue: RemoteProtocol.port)!, using: parameters(key: key))
+    static func connection(to route: RemoteRoute, key: PairingKey) throws -> NWConnection {
+        switch route {
+        case .direct(let host):
+            return NWConnection(host: try RemoteProtocol.host(host), port: NWEndpoint.Port(rawValue: RemoteProtocol.port)!,
+                                using: parameters(key: key))
+        case .relay(let relay):
+            let parameters = parameters(key: key)
+            parameters.defaultProtocolStack.applicationProtocols.append(RelayFramer.options(for: relay))
+            return NWConnection(host: NWEndpoint.Host(relay.server.host), port: NWEndpoint.Port(rawValue: relay.server.port)!,
+                                using: parameters)
+        }
     }
 
-    static func call<Value: Decodable & Sendable>(_ request: RemoteRequest, host: String, key: PairingKey,
+    static func call<Value: Decodable & Sendable>(_ request: RemoteRequest, route: RemoteRoute, key: PairingKey,
                                                   as type: Value.Type = Value.self) async throws -> Value {
-        guard request.waitsForInspectorSlot else { return try await perform(request, host: host, key: key, as: type) }
+        guard request.waitsForInspectorSlot else { return try await perform(request, route: route, key: key, as: type) }
         try await callGate.enter()
         do {
-            let value = try await perform(request, host: host, key: key, as: type)
+            let value = try await perform(request, route: route, key: key, as: type)
             await callGate.leave()
             return value
         } catch {
@@ -41,9 +50,9 @@ enum RemoteChannel {
         }
     }
 
-    private static func perform<Value: Decodable & Sendable>(_ request: RemoteRequest, host: String, key: PairingKey,
+    private static func perform<Value: Decodable & Sendable>(_ request: RemoteRequest, route: RemoteRoute, key: PairingKey,
                                                              as type: Value.Type) async throws -> Value {
-        let connection = try Self.connection(to: host, key: key)
+        let connection = try Self.connection(to: route, key: key)
         return try await withTaskCancellationHandler {
             defer { connection.cancel() }
             return try await withTimeout(request.timeout, on: connection, failure: unresponsiveHost) {
@@ -145,8 +154,14 @@ enum RemoteChannel {
                                                          errSSLPeerDecryptError, errSSLPeerDecryptionFail]
 
     private static func translated(_ error: NWError) -> Error {
-        guard case .tls(let status) = error, pairingMismatch.contains(status) else { return error }
-        return RemoteError(message: String(localized: "Pairing code rejected. Copy the code shown on the Mac in Settings → Mobile Control."), isPermanent: true)
+        guard case .tls(let status) = error else { return error }
+        if pairingMismatch.contains(status) {
+            return RemoteError(message: String(localized: "Pairing code rejected. Copy the code shown on the Mac in Settings → Mobile Control."), isPermanent: true)
+        }
+        if status == errSSLClosedNoNotify {
+            return RemoteError(message: String(localized: "The Mac closed the connection. Check that Heka is open with Mobile Control on. Through a relay, scan the Mac’s QR code again if its relay settings changed. Also check that this device’s clock is set automatically."))
+        }
+        return error
     }
 }
 

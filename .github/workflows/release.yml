@@ -197,10 +197,13 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" Heka.zip Heka.zip.sha256 Heka.app.dSYM.zip --clobber
           else
+            previous="$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName' \
+              | grep -v '^relay-v' | grep -vx "$TAG" | head -n 1 || true)"
             gh release create "$TAG" Heka.zip Heka.zip.sha256 Heka.app.dSYM.zip \
               --title "Heka $VERSION" \
               --notes-file notes.md \
               --generate-notes \
+              ${previous:+--notes-start-tag "$previous"} \
               --prerelease="$PRERELEASE" \
               --latest="$LATEST"
           fi

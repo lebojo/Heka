@@ -2,7 +2,7 @@ import Foundation
 
 struct PairingInvitation: Equatable, Sendable {
     private enum Field: String {
-        case id, name, hosts, code
+        case id, name, hosts, code, relay, relayPassword = "relaykey"
     }
 
     private static let scheme = "heka"
@@ -13,12 +13,14 @@ struct PairingInvitation: Equatable, Sendable {
     let name: String
     let addresses: [String]
     let code: String
+    let relay: RelayAccess?
 
-    init(hostID: UUID, name: String, addresses: [String], code: String) {
+    init(hostID: UUID, name: String, addresses: [String], code: String, relay: RelayAccess? = nil) {
         self.hostID = hostID
         self.name = name
         self.addresses = addresses
         self.code = code
+        self.relay = relay
     }
 
     init(scanned text: String) throws {
@@ -28,12 +30,18 @@ struct PairingInvitation: Equatable, Sendable {
         let value = { (field: Field) in items.first { $0.name == field.rawValue }?.value }
         let addresses = (value(.hosts) ?? "").split(separator: Self.separator).map(String.init)
             .filter { (try? RemoteProtocol.host($0)) != nil }
+        let relay = value(.relay).flatMap(RelayServer.init).flatMap { server in
+            value(.relayPassword).flatMap { try? RelayPreamble.validated($0) }.map { RelayAccess(server: server, password: $0) }
+        }
         guard let hostID = value(.id).flatMap(UUID.init(uuidString:)), let code = value(.code),
-              (try? RemotePairing.normalized(code)) != nil, let first = addresses.first else { throw Self.unrecognized }
+              (try? RemotePairing.normalized(code)) != nil, let fallbackName = addresses.first ?? relay?.server.address else {
+            throw Self.unrecognized
+        }
         self.hostID = hostID
-        self.name = value(.name).flatMap { $0.isEmpty ? nil : $0 } ?? first
+        self.name = value(.name).flatMap { $0.isEmpty ? nil : $0 } ?? fallbackName
         self.addresses = addresses
         self.code = code
+        self.relay = relay
     }
 
     var link: String {
@@ -46,6 +54,12 @@ struct PairingInvitation: Equatable, Sendable {
             URLQueryItem(name: Field.hosts.rawValue, value: addresses.joined(separator: String(Self.separator))),
             URLQueryItem(name: Field.code.rawValue, value: code),
         ]
+        if let relay {
+            components.queryItems? += [
+                URLQueryItem(name: Field.relay.rawValue, value: relay.server.address),
+                URLQueryItem(name: Field.relayPassword.rawValue, value: relay.password),
+            ]
+        }
         return components.string ?? ""
     }
 
