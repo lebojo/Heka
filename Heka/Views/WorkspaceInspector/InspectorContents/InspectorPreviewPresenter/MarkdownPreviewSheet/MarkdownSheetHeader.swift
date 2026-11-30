@@ -1,0 +1,36 @@
+import SwiftUI
+
+struct MarkdownSheetHeader: View {
+    @AppStorage("markdownEditorMode") private var mode: MarkdownEditorMode = .preview
+
+    let title: String
+    let isDirty: Bool
+    let isEditable: Bool
+    let url: URL
+    let source: any InspectorSource
+    let save: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: Spacing.l) {
+            HStack(spacing: Spacing.xs) {
+                Text(title).font(.headline).lineLimit(1).truncationMode(.middle)
+                if isDirty {
+                    Image(systemName: "circle.fill").font(.caption2).foregroundStyle(Color.textSecondary)
+                        .accessibilityLabel("Unsaved changes")
+                }
+            }
+            Spacer()
+            if isEditable {
+                MarkdownModePicker(mode: $mode)
+            }
+            if source.canOpenLocalFiles {
+                Button("Open") { source.openLocalFile(url) }
+            }
+            if isEditable {
+                Button("Save", action: save).keyboardShortcut("s").disabled(!isDirty)
+            }
+            Button("Close", action: close).keyboardShortcut(.cancelAction)
+        }.padding()
+    }
+}

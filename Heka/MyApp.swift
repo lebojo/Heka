@@ -32,11 +32,14 @@ import AppKit
     var closeCommand: CloseTerminalCommand?
     var host: LocalHost?
     var gitActionQueues: GitActionQueues?
+    var openWorkspace: (() -> Void)?
+    var unsavedEdits: UnsavedEdits?
 
     private var finishingTermination = false
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !finishingTermination else { return .terminateLater }
+        if unsavedEdits?.isEmpty == false, !confirmsQuitWithUnsavedEdits() { return .terminateCancel }
         guard let store else { return .terminateNow }
         let isRunningGitAction = gitActionQueues?.hasPendingAction == true
         let isChangingWorktrees = !store.busyProjects.isEmpty
@@ -70,6 +73,16 @@ import AppKit
         return .terminateLater
     }
 
+    private func confirmsQuitWithUnsavedEdits() -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(localized: "Quit without saving your changes?")
+        alert.informativeText = String(localized: "A file you’re editing in the inspector has unsaved changes. They will be lost if you quit.")
+        alert.addButton(withTitle: String(localized: "Quit Anyway"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
     private func confirmsQuitWithoutSaving(_ error: Error) -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -78,6 +91,12 @@ import AppKit
         alert.addButton(withTitle: String(localized: "Quit Anyway"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard !hasVisibleWindows, let openWorkspace else { return true }
+        openWorkspace()
+        return false
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -111,6 +130,7 @@ struct HekaApplication: App {
     @State private var installedAgents = InstalledAgents()
     @State private var gitActionQueues = GitActionQueues()
     @State private var chatDrafts = ChatDrafts()
+    @State private var unsavedEdits = UnsavedEdits()
 
     init() {
         let store = WorkspaceStore()
@@ -123,6 +143,7 @@ struct HekaApplication: App {
             ContentView(store: store, gitActionQueues: gitActionQueues)
                 .modifier(SheetSpaceProvider())
                 .modifier(OnboardingPresenter())
+                .modifier(WorkspaceReopening(delegate: delegate))
                 .environment(store)
                 .environment(floating)
                 .environment(usage)
@@ -130,21 +151,10 @@ struct HekaApplication: App {
                 .environment(visibility)
                 .environment(installedAgents)
                 .environment(chatDrafts)
+                .environment(unsavedEdits)
                 .task(id: visibility.isVisible) { if visibility.isVisible { await installedAgents.refresh() } }
                 .task(id: installedAgents.agents) { await usage.setInstalled(installedAgents.agents) }
-                .onAppear {
-                    delegate.store = store
-                    delegate.floating = floating
-                    delegate.host = host
-                    delegate.gitActionQueues = gitActionQueues
-                    host.configure(store: store, settings: settings, installedAgents: installedAgents)
-                    if delegate.closeCommand == nil { delegate.closeCommand = CloseTerminalCommand(store: store, floating: floating) }
-                    if delegate.bridge == nil {
-                        do { delegate.bridge = try AgentBridge(store: store) }
-                        catch { store.errorMessage = error.localizedDescription }
-                    }
-                    store.restoreSessions()
-                }
+                .onAppear(perform: startWorkspace)
         }
         .defaultSize(width: Dimension.Window.defaultWidth, height: Dimension.Window.defaultHeight)
         .windowToolbarStyle(.unified)
@@ -165,10 +175,31 @@ struct HekaApplication: App {
                 }
             }
         }
+        DocumentGroup(newDocument: MarkdownDocument()) { file in
+            MarkdownDocumentView(document: file.$document)
+                .modifier(WorkspaceReopening(delegate: delegate))
+                .onAppear { if delegate.store == nil { startWorkspace() } }
+        }
+        .defaultSize(width: Dimension.MarkdownDocument.defaultWidth, height: Dimension.MarkdownDocument.defaultHeight)
         Settings {
             SettingsView()
                 .environment(settings)
                 .environment(host)
         }
+    }
+
+    private func startWorkspace() {
+        delegate.store = store
+        delegate.floating = floating
+        delegate.host = host
+        delegate.gitActionQueues = gitActionQueues
+        delegate.unsavedEdits = unsavedEdits
+        host.configure(store: store, settings: settings, installedAgents: installedAgents)
+        if delegate.closeCommand == nil { delegate.closeCommand = CloseTerminalCommand(store: store, floating: floating) }
+        if delegate.bridge == nil {
+            do { delegate.bridge = try AgentBridge(store: store) }
+            catch { store.errorMessage = error.localizedDescription }
+        }
+        store.restoreSessions()
     }
 }

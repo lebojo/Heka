@@ -55,6 +55,16 @@
         }
       }
     },
+    "A file you’re editing in the inspector has unsaved changes. They will be lost if you quit." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fichier que vous modifiez dans l’inspecteur contient des modifications non enregistrées. Elles seront perdues si vous quittez."
+          }
+        }
+      }
+    },
     "Allow all permissions" : {
       "localizations" : {
         "fr" : {
@@ -75,6 +85,16 @@
         }
       }
     },
+    "Another app changed this file since you opened it. Reload it to discard your changes, or overwrite it with your version." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une autre app a modifié ce fichier depuis son ouverture. Rechargez-le pour abandonner vos modifications, ou écrasez-le avec votre version."
+          }
+        }
+      }
+    },
     "Ask a side question" : {
       "localizations" : {
         "fr" : {
@@ -91,6 +111,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image jointe"
+          }
+        }
+      }
+    },
+    "Couldn’t Save File" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer le fichier"
+          }
+        }
+      }
+    },
+    "Diff" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diff"
+          }
+        }
+      }
+    },
+    "Diff Content" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenu du diff"
+          }
+        }
+      }
+    },
+    "Discard Changes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer les modifications"
+          }
+        }
+      }
+    },
+    "Editor" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éditeur"
+          }
+        }
+      }
+    },
+    "Editor and Preview" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éditeur et aperçu"
+          }
+        }
+      }
+    },
+    "File Unavailable" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier indisponible"
           }
         }
       }
@@ -395,6 +485,16 @@
         }
       }
     },
+    "Markdown Mode" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode Markdown"
+          }
+        }
+      }
+    },
     "name" : {
       "localizations" : {
         "fr" : {
@@ -435,12 +535,32 @@
         }
       }
     },
+    "Only the first 128 KB of this file is shown. Open it in its app to see or edit all of it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls les 128 premiers Ko de ce fichier sont affichés. Ouvrez-le dans son app pour le voir ou le modifier en entier."
+          }
+        }
+      }
+    },
     "Open the agent's model picker" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre le choix du modèle de l’agent"
+          }
+        }
+      }
+    },
+    "Overwrite" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écraser"
           }
         }
       }
@@ -486,12 +606,62 @@
         }
       }
     },
+    "Preview" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu"
+          }
+        }
+      }
+    },
+    "Quit without saving your changes?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter sans enregistrer vos modifications ?"
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recharger"
+          }
+        }
+      }
+    },
     "Remove Pasted Text" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer le texte collé"
+          }
+        }
+      }
+    },
+    "Rendered" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendu"
+          }
+        }
+      }
+    },
+    "Save changes to “%@”?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer les modifications de « %@ » ?"
           }
         }
       }
@@ -736,8 +906,48 @@
         }
       }
     },
+    "This file can’t be saved. Use the Finder to open it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier ne peut pas être enregistré. Ouvrez-le depuis le Finder."
+          }
+        }
+      }
+    },
+    "Unsaved changes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifications non enregistrées"
+          }
+        }
+      }
+    },
+    "Your changes will be lost if you don’t save them." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications seront perdues si vous ne les enregistrez pas."
+          }
+        }
+      }
+    },
     "—" : {
       "shouldTranslate" : false
+    },
+    "“%@” changed on disk" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » a été modifié sur le disque"
+          }
+        }
+      }
     },
     "… and %lld more." : {
       "localizations" : {

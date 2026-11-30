@@ -3,6 +3,8 @@ import SwiftUI
 struct WorkspaceInspector: View {
     @AppStorage("inspectorTab") private var tab: InspectorTab = .files
 
+    @State private var previews = InspectorPreviews()
+
     let context: TerminalContext?
     let source: any InspectorSource
 
@@ -17,6 +19,8 @@ struct WorkspaceInspector: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(previews)
+        .modifier(InspectorPreviewPresenter(previews: previews, source: source))
         .safeAreaInset(edge: .top) {
             Picker("Right Panel View", selection: $tab) {
                 ForEach(InspectorTab.allCases) { item in

@@ -150,6 +150,7 @@ enum InspectorTests {
         try await branchComparison(root: root)
         try changeTree()
         try previewModels()
+        try await markdownPreviews(root: root)
         try await workingTreeActions(root: root)
         try await publishing(root: root)
         try await porcelainStatus(root: root)
@@ -348,6 +349,77 @@ enum InspectorTests {
                     "Unified rows emphasize paired lines only")
         try require(section.changes(in: section.rows[2])?.old == [6..<7] && section.changes(in: section.rows[3]) == nil && section.changes(in: section.rows[1]) == nil,
                     "Side-by-side rows emphasize paired lines only")
+    }
+
+    @MainActor private static func markdownPreviews(root: URL) async throws {
+        let require = CoreTests.require
+        try require(["a.md", "A.MD", "notes.markdown", "dir/readme.Md"].allSatisfy { URL(fileURLWithPath: $0).isMarkdown && $0.isMarkdownPath }, "Markdown extensions are recognized in any case")
+        try require(!["a.txt", "md", "a.md.txt", "a.mdx", "Makefile"].contains { URL(fileURLWithPath: $0).isMarkdown || $0.isMarkdownPath }, "Other files are not Markdown")
+        let notes = root.appendingPathComponent("routing.md"), plain = root.appendingPathComponent("routing.txt")
+        try "# Title\n".write(to: notes, atomically: true, encoding: .utf8)
+        try "plain\n".write(to: plain, atomically: true, encoding: .utf8)
+        let previews = InspectorPreviews()
+        func load(_ url: URL) async {
+            previews.open(url)
+            await previews.load(readFile: { try await InspectorService.textContent($0) }, readDiff: { change, _, root in try await InspectorService.diff(change, at: root) })
+        }
+        await load(notes)
+        guard case .markdown(let markdown)? = previews.current else { throw WorkspaceError(message: "FAIL: Markdown file not routed to the Markdown preview") }
+        try require(markdown.text == "# Title\n" && !markdown.isTruncated && markdown.title == "routing.md", "A Markdown file opens as an editable Markdown preview")
+        await load(plain)
+        guard case .file? = previews.current else { throw WorkspaceError(message: "FAIL: text file not routed to the text preview") }
+        let big = root.appendingPathComponent("routing-big.md")
+        try Data(repeating: 65, count: 150_000).write(to: big)
+        await load(big)
+        guard case .markdown(let truncated)? = previews.current else { throw WorkspaceError(message: "FAIL: large Markdown file not routed") }
+        try require(truncated.isTruncated && !truncated.text.contains("128 KB"), "A truncated Markdown file is flagged without the preview marker in its text")
+        func rendering(of path: String) async throws -> DiffRendering {
+            let change = GitChange(path: path, originalPath: nil, indexStatus: " ", worktreeStatus: "M")
+            previews.diff(change, at: root.path)
+            await previews.load(readFile: { try await InspectorService.textContent($0) }, readDiff: { change, _, _ in GitDiff(path: change.path, sections: []) })
+            guard case .diff(let preview)? = previews.current else { throw WorkspaceError(message: "FAIL: diff preview not loaded for \(path)") }
+            return preview.rendering
+        }
+        guard case .text(let rendered) = try await rendering(of: "routing.md"), rendered.text == "# Title\n" else { throw WorkspaceError(message: "FAIL: Markdown diff not rendered") }
+        guard case .unsupported = try await rendering(of: "routing.txt") else { throw WorkspaceError(message: "FAIL: non-Markdown diff offered a rendering") }
+        guard case .unsupported = try await rendering(of: "deleted.md") else { throw WorkspaceError(message: "FAIL: deleted Markdown file offered a rendering") }
+        try Data([0xFF, 0x61]).write(to: root.appendingPathComponent("binary.md"))
+        guard case .failed(let message) = try await rendering(of: "binary.md"), message.contains("UTF-8") else { throw WorkspaceError(message: "FAIL: unreadable Markdown file not reported") }
+        print("PASS Markdown diff rendering of present, deleted and unreadable files")
+        let target = root.appendingPathComponent("written.md")
+        try "old".write(to: target, atomically: true, encoding: .utf8)
+        try await InspectorService.writeTextFile("# Écrit ✓\n", to: target, replacing: "old")
+        let readBack = try String(contentsOf: target, encoding: .utf8)
+        try require(readBack == "# Écrit ✓\n", "A written file reads back as UTF-8")
+        try await InspectorService.writeTextFile("second", to: target, replacing: "# Écrit ✓\n")
+        let rewritten = try await InspectorService.textContent(target).text
+        try require(rewritten == "second", "A second write replaces the content")
+        try "changed by an agent".write(to: target, atomically: true, encoding: .utf8)
+        do {
+            try await InspectorService.writeTextFile("mine", to: target, replacing: "second")
+            throw WorkspaceError(message: "FAIL: a file changed on disk was overwritten")
+        } catch TextFileWriteError.changedOnDisk {}
+        let kept = try String(contentsOf: target, encoding: .utf8)
+        try require(kept == "changed by an agent", "A file changed on disk is kept until the user overwrites it")
+        try await InspectorService.writeTextFile("mine", to: target, replacing: nil)
+        let overwritten = try String(contentsOf: target, encoding: .utf8)
+        try require(overwritten == "mine", "Overwriting ignores changes made on disk")
+        let link = root.appendingPathComponent("written-link.md")
+        try FileManager.default.linkItem(at: target, to: link)
+        try await InspectorService.writeTextFile("linked", to: target, replacing: "mine")
+        let linked = try String(contentsOf: link, encoding: .utf8)
+        try require(linked == "linked", "Saving writes in place and keeps hard links")
+        let marked = root.appendingPathComponent("marked.md")
+        try (Data.utf8ByteOrderMark + Data("bom".utf8)).write(to: marked)
+        let markedText = try await InspectorService.textContent(marked).text
+        try await InspectorService.writeTextFile(markedText + "!", to: marked, replacing: markedText)
+        let markedData = try Data(contentsOf: marked)
+        try require(markedData == Data.utf8ByteOrderMark + Data("bom!".utf8), "Saving keeps a UTF-8 byte order mark")
+        do { try await InspectorService.writeTextFile("x", to: root.appendingPathComponent("no-such-dir/x.md"), replacing: nil); throw WorkspaceError(message: "FAIL: write to a missing file accepted") }
+        catch is WorkspaceError { throw WorkspaceError(message: "FAIL: write to a missing file accepted") }
+        catch {}
+        try require(!FileManager.default.fileExists(atPath: root.appendingPathComponent("no-such-dir").path), "A refused write creates nothing")
+        print("PASS Markdown detection, preview routing, conflict-safe in-place write")
     }
 
     private static func previewModels() throws {

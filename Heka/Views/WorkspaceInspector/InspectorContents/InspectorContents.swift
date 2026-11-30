@@ -5,7 +5,6 @@ struct InspectorContents: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var model: InspectorStore
-    @State private var previews = InspectorPreviews()
     @State private var refresh = 0
     @State private var monitoredRefresh = 0
 
@@ -25,10 +24,8 @@ struct InspectorContents: View {
             case .git, .checks: InspectorRepositoryContent(model: model, tab: tab, refresh: refresh, source: source)
             }
         }
-        .environment(previews)
         .environment(model)
         .environment(\.inspectedWorktree, InspectedWorktree(projectID: context.project.id, worktreeID: context.worktree.id))
-        .modifier(InspectorPreviewPresenter(previews: previews, source: source))
         .task(id: "\(tab.rawValue)-\(refresh)-\(workspaceVisible)-\(scenePhase == .background)", priority: .utility) {
             guard workspaceVisible, scenePhase != .background, tab == .git || tab == .checks else { return }
             let forceRemote = refresh != monitoredRefresh

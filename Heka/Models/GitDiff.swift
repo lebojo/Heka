@@ -17,6 +17,23 @@ enum DiffLayout: String, CaseIterable, Identifiable {
     }
 }
 
+enum DiffContent: String, CaseIterable, Identifiable {
+    case diff, rendered
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .diff: String(localized: "Diff")
+        case .rendered: String(localized: "Rendered")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .diff: "plusminus"
+        case .rendered: "doc.richtext"
+        }
+    }
+}
+
 struct GitDiff: Identifiable, Sendable {
     let id = UUID()
     let path: String

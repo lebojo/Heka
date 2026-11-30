@@ -8,11 +8,16 @@ import AppKit
 
     var canOpenLocalFiles: Bool { true }
     var canWriteRepository: Bool { true }
+    var canEditFiles: Bool { true }
     func openLocalFile(_ url: URL) { NSWorkspace.shared.open(url) }
     func revealLocalFile(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
 
     func children(at url: URL) async throws -> ExplorerListing { ExplorerListing(entries: try await InspectorService.children(at: url)) }
     func textFile(_ url: URL) async throws -> String { try await InspectorService.textFile(url) }
+    func textContent(_ url: URL) async throws -> TextContent { try await InspectorService.textContent(url) }
+    func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws {
+        try await InspectorService.writeTextFile(text, to: url, replacing: expected)
+    }
     func localGit(at path: String) async throws -> LocalGitSnapshot { try await InspectorService.localGit(at: path) }
     func remote(_ snapshot: LocalGitSnapshot) async throws -> RemoteSnapshot {
         try await InspectorService.remote(for: snapshot)

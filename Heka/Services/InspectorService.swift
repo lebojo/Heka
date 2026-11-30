@@ -17,8 +17,23 @@ enum InspectorService {
     }
 
     static func textFile(_ url: URL) async throws -> String {
-        let content = try await textContent(url)
-        return content.text + (content.isTruncated ? "\n\n[" + String(localized: "Preview limited to 128 KB") + "]" : "")
+        try await textContent(url).previewText
+    }
+
+    @concurrent static func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws {
+        let target = url.resolvingSymlinksInPath()
+        guard try target.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw ReadCommandError(message: String(localized: "This file can’t be saved. Use the Finder to open it."))
+        }
+        if let expected {
+            let current = try await textContent(target)
+            guard !current.isTruncated, current.text == expected else { throw TextFileWriteError.changedOnDisk }
+        }
+        let handle = try FileHandle(forUpdating: target)
+        defer { try? handle.close() }
+        let keepsByteOrderMark = try handle.read(upToCount: Data.utf8ByteOrderMark.count)?.startsWithUTF8ByteOrderMark == true
+        try handle.truncate(atOffset: 0)
+        try handle.write(contentsOf: (keepsByteOrderMark ? Data.utf8ByteOrderMark : Data()) + Data(text.utf8))
     }
 
     @concurrent static func textContent(_ url: URL) async throws -> TextContent {

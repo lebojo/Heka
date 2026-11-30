@@ -556,6 +556,47 @@ struct RemoteSnapshot: Codable, Equatable, Sendable {
 struct TextContent: Sendable {
     let text: String
     let isTruncated: Bool
+
+    var previewText: String {
+        text + (isTruncated ? "\n\n[" + String(localized: "Preview limited to 128 KB") + "]" : "")
+    }
+}
+
+struct MarkdownFilePreview: Identifiable {
+    var id = UUID()
+    let title: String
+    let url: URL
+    let text: String
+    let isTruncated: Bool
+
+    init(url: URL, content: TextContent) {
+        title = url.lastPathComponent
+        self.url = url
+        text = content.text
+        isTruncated = content.isTruncated
+    }
+}
+
+enum TextFileWriteError: Error {
+    case changedOnDisk
+}
+
+enum DiffRendering: Sendable {
+    case unsupported
+    case failed(String)
+    case text(TextContent)
+
+    var isSupported: Bool {
+        if case .unsupported = self { return false }
+        return true
+    }
+}
+
+struct DiffPreview: Identifiable {
+    let diff: GitDiff
+    let rendering: DiffRendering
+
+    var id: UUID { diff.id }
 }
 
 struct TextPreview: Identifiable {
@@ -587,11 +628,13 @@ struct ExplorerRequest: Equatable, Sendable {
 
 enum InspectorPreview: Identifiable {
     case file(TextPreview)
-    case diff(GitDiff)
+    case markdown(MarkdownFilePreview)
+    case diff(DiffPreview)
     var id: UUID {
         switch self {
         case .file(let preview): preview.id
-        case .diff(let diff): diff.id
+        case .markdown(let preview): preview.id
+        case .diff(let preview): preview.id
         }
     }
 }

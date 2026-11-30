@@ -1,0 +1,104 @@
+import SwiftUI
+
+struct MarkdownPreviewSheet: View {
+    @AppStorage("markdownEditorMode") private var mode: MarkdownEditorMode = .preview
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(UnsavedEdits.self) private var unsavedEdits: UnsavedEdits?
+
+    @State private var text: String
+    @State private var savedText: String
+    @State private var isTruncated: Bool
+    @State private var isConfirmingClose = false
+    @State private var isResolvingConflict = false
+    @State private var closesAfterSave = false
+    @State private var saveError: String?
+
+    let preview: MarkdownFilePreview
+    let source: any InspectorSource
+
+    private var isEditable: Bool { source.canEditFiles && !isTruncated }
+    private var isDirty: Bool { text != savedText }
+    private var shownMode: MarkdownEditorMode { isEditable ? mode : .preview }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            MarkdownSheetHeader(title: preview.title, isDirty: isDirty, isEditable: isEditable,
+                                url: preview.url, source: source, save: { Task { await save() } }, close: requestClose)
+            Divider()
+            if isTruncated {
+                TruncatedFileNotice()
+                Divider()
+            }
+            MarkdownEditor(text: $text, mode: shownMode)
+        }
+        .previewSheetFrame(.markdown)
+        .interactiveDismissDisabled(isDirty)
+        .onChange(of: isDirty) { unsavedEdits?.mark(preview.id, isDirty: isDirty) }
+        .onDisappear { unsavedEdits?.mark(preview.id, isDirty: false) }
+        .confirmationDialog("Save changes to “\(preview.title)”?", isPresented: $isConfirmingClose, titleVisibility: .visible) {
+            Button("Save") { Task { await saveAndClose() } }
+            Button("Discard Changes", role: .destructive) { dismiss() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Your changes will be lost if you don’t save them.") }
+        .confirmationDialog("“\(preview.title)” changed on disk", isPresented: $isResolvingConflict, titleVisibility: .visible) {
+            Button("Overwrite") { Task { await overwrite() } }
+            Button("Reload", role: .destructive) { Task { await reload() } }
+            Button("Cancel", role: .cancel) { closesAfterSave = false }
+        } message: { Text("Another app changed this file since you opened it. Reload it to discard your changes, or overwrite it with your version.") }
+        .alert("Couldn’t Save File", isPresented: $saveError.isPresent) {
+            Button("OK") { saveError = nil }
+        } message: { Text(saveError ?? "") }
+    }
+
+    init(preview: MarkdownFilePreview, source: any InspectorSource) {
+        self.preview = preview
+        self.source = source
+        _text = State(initialValue: preview.text)
+        _savedText = State(initialValue: preview.text)
+        _isTruncated = State(initialValue: preview.isTruncated)
+    }
+
+    private func requestClose() {
+        if isDirty { isConfirmingClose = true } else { dismiss() }
+    }
+
+    private func saveAndClose() async {
+        closesAfterSave = true
+        if await save() { dismiss() }
+    }
+
+    private func overwrite() async {
+        if await save(overwriting: true), closesAfterSave { dismiss() }
+    }
+
+    @discardableResult
+    private func save(overwriting: Bool = false) async -> Bool {
+        guard isEditable, isDirty else { return true }
+        let content = text
+        do {
+            try await source.writeTextFile(content, to: preview.url, replacing: overwriting ? nil : savedText)
+            savedText = content
+            return true
+        } catch TextFileWriteError.changedOnDisk {
+            isResolvingConflict = true
+            return false
+        } catch {
+            closesAfterSave = false
+            saveError = error.localizedDescription
+            return false
+        }
+    }
+
+    private func reload() async {
+        closesAfterSave = false
+        do {
+            let content = try await source.textContent(preview.url)
+            text = content.text
+            savedText = content.text
+            isTruncated = content.isTruncated
+        } catch {
+            saveError = error.localizedDescription
+        }
+    }
+}

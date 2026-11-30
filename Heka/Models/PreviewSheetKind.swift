@@ -2,6 +2,7 @@ import CoreGraphics
 
 enum PreviewSheetKind: String, Sendable {
     case text
+    case markdown
     case diff
     case floatingTerminal
 
@@ -11,6 +12,7 @@ enum PreviewSheetKind: String, Sendable {
     var defaultSize: CGSize {
         switch self {
         case .text: CGSize(width: Dimension.PreviewSheet.idealWidth, height: Dimension.PreviewSheet.idealHeight)
+        case .markdown: CGSize(width: Dimension.PreviewSheet.markdownWidth, height: Dimension.PreviewSheet.markdownHeight)
         case .diff: CGSize(width: Dimension.DiffSheet.idealWidth, height: Dimension.DiffSheet.idealHeight)
         case .floatingTerminal: CGSize(width: Dimension.FloatingTerminal.idealWidth, height: Dimension.FloatingTerminal.idealHeight)
         }

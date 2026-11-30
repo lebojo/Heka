@@ -3,11 +3,14 @@ import Foundation
 @MainActor protocol InspectorSource: Sendable {
     var canOpenLocalFiles: Bool { get }
     var canWriteRepository: Bool { get }
+    var canEditFiles: Bool { get }
     var gitActionQueues: GitActionQueues? { get }
     func openLocalFile(_ url: URL)
     func revealLocalFile(_ url: URL)
     func children(at url: URL) async throws -> ExplorerListing
     func textFile(_ url: URL) async throws -> String
+    func textContent(_ url: URL) async throws -> TextContent
+    func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws
     func localGit(at path: String) async throws -> LocalGitSnapshot
     func remote(_ snapshot: LocalGitSnapshot) async throws -> RemoteSnapshot
     func diff(_ change: GitChange, in scope: GitChangeScope, at root: String) async throws -> GitDiff
@@ -26,6 +29,9 @@ extension InspectorSource {
     func openLocalFile(_ url: URL) {}
     func revealLocalFile(_ url: URL) {}
     var canWriteRepository: Bool { false }
+    var canEditFiles: Bool { false }
+    func textContent(_ url: URL) async throws -> TextContent { TextContent(text: try await textFile(url), isTruncated: false) }
+    func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws { throw CocoaError(.featureUnsupported) }
     var gitActionQueues: GitActionQueues? { nil }
     func perform(_ action: GitAction, at root: String) async throws { throw CocoaError(.featureUnsupported) }
     func runAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) {}

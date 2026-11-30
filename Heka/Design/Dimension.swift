@@ -22,6 +22,13 @@ enum Dimension {
         static let minHeight: CGFloat = 480
     }
 
+    enum MarkdownDocument {
+        static let defaultWidth: CGFloat = 820
+        static let defaultHeight: CGFloat = 700
+        static let minWidth: CGFloat = 420
+        static let minHeight: CGFloat = 320
+    }
+
     enum Sidebar {
         static let minWidth: CGFloat = 240
         static let idealWidth: CGFloat = 285
@@ -63,6 +70,8 @@ enum Dimension {
         static let idealWidth: CGFloat = 780
         static let minHeight: CGFloat = 360
         static let idealHeight: CGFloat = 540
+        static let markdownWidth: CGFloat = 900
+        static let markdownHeight: CGFloat = 640
     }
 
     enum Onboarding {
