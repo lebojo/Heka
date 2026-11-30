@@ -5,6 +5,7 @@ import Observation
     private(set) var source: SessionChatSource = .terminal
     private(set) var messages: [SessionMessage] = []
     private(set) var options = AgentOptions()
+    private(set) var turn: AgentTurn?
     @ObservationIgnored private var anchor = ""
     @ObservationIgnored private var anchorEnd = 0
     @ObservationIgnored private var latest = ""
@@ -51,16 +52,27 @@ import Observation
         return beforeSend.reversed().firstRange(of: anchor.utf8.reversed())?.lowerBound.base
     }
 
+    var isNative: Bool { turn != nil }
+
     func useJournal(_ journal: ChatJournalRead, from source: SessionChatSource) {
+        guard turn == nil else { return }
         if self.source != source { self.source = source }
         if messages != journal.messages { messages = journal.messages }
         let resolved = journal.options.resolved(defaults: journal.defaults)
         if options != resolved { options = resolved }
     }
 
+    func useRuntime(_ source: SessionChatSource, messages: [SessionMessage], turn: AgentTurn, options: AgentOptions) {
+        if self.source != source { self.source = source }
+        if self.messages != messages { self.messages = messages }
+        if self.turn != turn { self.turn = turn }
+        if self.options != options { self.options = options }
+    }
+
     func useTerminal() {
-        guard source != .terminal else { return }
+        guard source != .terminal || turn != nil else { return }
         source = .terminal
+        turn = nil
         messages = []
         options = AgentOptions()
         anchor = ""

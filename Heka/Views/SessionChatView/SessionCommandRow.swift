@@ -19,6 +19,12 @@ struct SessionCommandRow: View {
             if let argument = match.command.argument {
                 Text("<\(argument)>").font(Font.captionMono).foregroundStyle(Color.textTertiary)
             }
+            if match.command.opensPanel {
+                Image(systemName: "list.bullet.rectangle")
+                    .font(Font.caption).foregroundStyle(Color.textTertiary)
+                    .help("Opens a panel")
+                    .accessibilityLabel("Opens a panel")
+            }
             Spacer(minLength: Spacing.m)
             Text(match.command.summary)
                 .font(Font.caption).foregroundStyle(Color.textSecondary)

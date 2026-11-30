@@ -554,6 +554,9 @@ struct ForgottenWorktree: Sendable {
 
     @discardableResult func resume(_ conversation: AgentConversation, projectID: UUID, worktreeID: UUID, select: Bool = true) throws -> TerminalContext {
         guard let command = conversation.resumeCommand else { throw WorkspaceError(message: String(localized: "Unsupported session ID.")) }
+        guard !sessions.liveNativeConversationIDs.contains(conversation.id) else {
+            throw WorkspaceError(message: String(localized: "This conversation is already open in Heka’s native runtime."))
+        }
         if let recent = recentResumes[conversation.id], ContinuousClock.now - recent.at < .seconds(30), context(for: recent.terminal) != nil,
            sessions.isRunning(recent.terminal) {
             throw WorkspaceError(message: String(localized: "This conversation was just resumed in another terminal."))

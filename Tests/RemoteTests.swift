@@ -221,6 +221,73 @@ import Observation
         try testPinnedFrameSize()
         print("PASS the pinned terminal frame makes SwiftTerm compute exactly the phone grid")
         try testActivityValues()
+        try testNativeRuntimeProtocol()
+    }
+
+    @MainActor static func testNativeRuntimeProtocol() throws {
+        try require(RemoteProtocol.version == 11, "Native runtime sessions use protocol 11")
+        let approval = AgentApproval(id: "a1", kind: .fileChange, title: "Edit main.swift", paths: ["main.swift"], diff: "+x",
+                                     decisions: [.allowOnce, .allowForSession, .deny], toolCallID: "call-1")
+        let turn = AgentTurn(state: .awaitingApproval, approvals: [approval], outcome: nil, error: nil)
+        var snapshot = RemoteTerminalSnapshot(identity: UUID(), isChat: true, output: Data(), columns: 80, rows: 24, transcript: [],
+                                              transcriptDropped: 0, transcriptStart: 0, transcriptAppend: nil, hasExited: false, exitCode: nil,
+                                              chatSource: .codex, turn: turn)
+        snapshot.isReadOnly = true
+        let decoded = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONEncoder().encode(snapshot))
+        try require(decoded.turn == turn && decoded.turn?.status == .waitingForInput && decoded.isReadOnly,
+                    "A snapshot carries pending approvals, turn state and read-only access to the phone")
+        let journal = RemoteTerminalSnapshot(identity: UUID(), isChat: true, output: Data(), columns: 80, rows: 24, transcript: [],
+                                             transcriptDropped: 0, transcriptStart: 0, transcriptAppend: nil, hasExited: false, exitCode: nil)
+        let journalDecoded = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONEncoder().encode(journal))
+        try require(journalDecoded.turn == nil, "A terminal agent snapshot has no native turn")
+        let terminal = UUID()
+        let requests: [RemoteRequest] = [.sendMessage(terminal: terminal, text: "Hi"), .interrupt(terminal: terminal),
+                                         .respondApproval(terminal: terminal, approval: "a1", response: .decision(.allowForSession)),
+                                         .respondApproval(terminal: terminal, approval: "q1", response: .answer("Blue")),
+                                         .setAgentOptions(terminal: terminal, model: "opencode/free", effort: nil),
+                                         .setAgentOptions(terminal: terminal, model: nil, effort: "high"),
+                                         .performPanel(terminal: terminal, request: AgentPanelRequest(panelID: "skills", itemID: "pr", actionID: "rename", input: "x")),
+                                         .performPanel(terminal: terminal, request: AgentPanelRequest(panelID: "mcp", actionID: "reload")),
+                                         .closePanel(terminal: terminal, panel: "skills")]
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        for request in requests {
+            let data = try encoder.encode(request)
+            let back = try JSONDecoder().decode(RemoteRequest.self, from: data)
+            let again = try encoder.encode(back)
+            try require(again == data && !back.waitsForInspectorSlot, "Native request \(request) round-trips without waiting for the inspector")
+        }
+        guard case .respondApproval(let id, let approvalID, .answer(let answer)) = try JSONDecoder().decode(RemoteRequest.self, from: JSONEncoder().encode(requests[3])) else {
+            throw RemoteError(message: "FAIL: An approval answer must decode")
+        }
+        try require(id == terminal && approvalID == "q1" && answer == "Blue", "An approval answer keeps its terminal and request")
+        let options = NativeAgentOptions(models: [NativeAgentModel(id: "opus", name: "Opus 5.5", efforts: ["low", "max"], defaultEffort: "low", isDefault: true)],
+                                         model: "opus", effort: "max", commands: [NativeAgentCommand(name: "compact", summary: "Summarize", argument: "focus")])
+        let optioned = RemoteTerminalSnapshot(identity: UUID(), isChat: true, output: Data(), columns: 80, rows: 24, transcript: [],
+                                              transcriptDropped: 0, transcriptStart: 0, transcriptAppend: nil, hasExited: false, exitCode: nil,
+                                              chatSource: .claude, turn: AgentTurn(options: options))
+        let optionedBack = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONEncoder().encode(optioned))
+        try require(optionedBack.turn?.options == options, "The native models, effort and commands reach the phone")
+        let older = try JSONDecoder().decode(AgentTurn.self, from: Data(#"{"state":"idle","approvals":[],"hasExited":false}"#.utf8))
+        try require(older.options == nil, "A turn from a Mac without native options still decodes")
+        try require(older.panel == nil, "A turn without an open panel still decodes")
+        let item = AgentPanel.Item(id: "pr", title: "pr-stack", subtitle: "Stack", detail: "Long", badges: ["project"], state: .on,
+                                   primaryAction: "toggle", actions: [AgentPanel.Action(id: "rename", title: "Rename", symbol: "pencil",
+                                                                                         input: AgentPanel.Input(title: "Name", isMultiline: true))])
+        let panel = AgentPanel(id: "skills", title: "Skills", message: "Two skills", isSearchable: true,
+                               sections: [AgentPanel.Section(id: "s", title: "Project", footer: "From .github", items: [item])],
+                               actions: [AgentPanel.Action(id: "reload", title: "Reload", role: .destructive, confirmation: "Sure?")], error: "Failed")
+        let paneled = RemoteTerminalSnapshot(identity: UUID(), isChat: true, output: Data(), columns: 80, rows: 24, transcript: [],
+                                             transcriptDropped: 0, transcriptStart: 0, transcriptAppend: nil, hasExited: false, exitCode: nil,
+                                             chatSource: .copilot, turn: AgentTurn(panel: panel))
+        let paneledBack = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONEncoder().encode(paneled))
+        try require(paneledBack.turn?.panel == panel, "The open panel reaches the phone with its sections, actions and error")
+        guard case .performPanel(let panelTerminal, let request) = try JSONDecoder().decode(RemoteRequest.self, from: JSONEncoder().encode(requests[6])) else {
+            throw RemoteError(message: "FAIL: A panel action must decode")
+        }
+        try require(panelTerminal == terminal && request == AgentPanelRequest(panelID: "skills", itemID: "pr", actionID: "rename", input: "x"),
+                    "A panel action keeps its terminal, item and input")
+        print("PASS remote protocol 11 for native runtime sessions")
     }
 
     static func testRelay() throws {

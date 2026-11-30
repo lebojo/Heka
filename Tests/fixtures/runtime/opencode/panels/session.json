@@ -1,0 +1,54 @@
+{
+ "data": {
+  "id": "ses_dd1b06716ffeYKofqbJab3bU3a",
+  "projectID": "a2b0dfb838d4828a47d7851808c63afcd7550e3f",
+  "agent": "build",
+  "cost": 0,
+  "tokens": {
+   "input": 13161,
+   "output": 157,
+   "reasoning": 672,
+   "cache": {
+    "read": 73728,
+    "write": 0
+   }
+  },
+  "outcome": "succeeded",
+  "time": {
+   "created": 1796073298156,
+   "updated": 1796073594636,
+   "busy": 1796073331997,
+   "idle": 1796073336054
+  },
+  "title": "Reply ok",
+  "revert": {
+   "messageID": "msg_22e4fd579001NOv5MMRV24uTrb",
+   "files": []
+  },
+  "location": {
+   "directory": "/tmp/project"
+  },
+  "permissions": [
+   {
+    "action": "shell",
+    "resource": "*",
+    "effect": "ask"
+   },
+   {
+    "action": "edit",
+    "resource": "*",
+    "effect": "ask"
+   },
+   {
+    "action": "shell",
+    "resource": "git status*",
+    "effect": "allow"
+   },
+   {
+    "action": "*",
+    "resource": "*",
+    "effect": "allow"
+   }
+  ]
+ }
+}

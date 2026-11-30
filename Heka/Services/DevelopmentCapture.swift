@@ -87,6 +87,16 @@ import SwiftTerm
                 throw WorkspaceError(message: "Test terminal is not running")
             }
             session.view.send(source: session.view, data: Array(request.command.joined().utf8)[...])
+        case "debug.continueInTerminal":
+            guard let id = request.name.flatMap(UUID.init(uuidString:)), let session = store.sessions.session(id) else {
+                throw WorkspaceError(message: "Test terminal is not running")
+            }
+            try await session.continueInTerminal()
+        case "debug.runAgent":
+            guard let projectID = request.projectID, let worktreeID = request.worktreeID,
+                  let agent = request.name.flatMap(ConversationAgent.init(rawValue:)) else { throw WorkspaceError(message: "Missing agent fixture") }
+            store.runAgent(prompt: request.command.joined(separator: "\n"), name: agent.title, projectID: projectID, worktreeID: worktreeID,
+                           launch: AgentLaunch(agent: agent))
         case "debug.flush":
             try await store.flushPersistence()
         case "debug.cancelWorktree":

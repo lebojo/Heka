@@ -4,6 +4,7 @@ struct SessionComposerControls: View {
     @Environment(SessionChat.self) private var chat
 
     let source: SessionChatSource
+    let isNative: Bool
     let isBusy: Bool
     let isInterruptible: Bool
 
@@ -12,14 +13,14 @@ struct SessionComposerControls: View {
     }
 
     private var interruptButton: some View {
-        Button { chat.control(Data([27])) } label: {
+        Button { chat.interrupt() } label: {
             Label("Interrupt", systemImage: "stop.fill")
         }
     }
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            if let command = source.modelPickerCommand {
+            if !isNative, let command = source.modelPickerCommand {
                 Button { Task { _ = await chat.run(command) } } label: {
                     Label(modelLabel, systemImage: "cpu")
                 }

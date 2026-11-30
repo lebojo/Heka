@@ -8,7 +8,7 @@ enum SessionDisplayMode: String, CaseIterable, Identifiable {
 }
 
 struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
-    enum Kind: String, Codable, Sendable { case input, output, assistant, tool, notice }
+    enum Kind: String, Codable, Sendable { case input, output, assistant, reasoning, commandResult, tool, notice }
     enum ToolState: String, Codable, Sendable {
         case running, completed, failed
 
@@ -22,7 +22,7 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
     }
 
     enum Presentation: Equatable, Sendable {
-        case input, assistant, tool, output
+        case input, assistant, reasoning, commandResult, tool, output, notice
         case question([SessionUserQuestion])
     }
 
@@ -44,7 +44,10 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
         switch kind {
         case .input: return .input
         case .assistant: return .assistant
-        case .output, .notice: return .output
+        case .reasoning: return .reasoning
+        case .commandResult: return .commandResult
+        case .output: return .output
+        case .notice: return .notice
         case .tool:
             let questions = userQuestions
             return questions.isEmpty ? .tool : .question(questions)

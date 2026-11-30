@@ -1,0 +1,259 @@
+{
+ "agent.getCurrent": {
+  "agent": null
+ },
+ "agent.list": {
+  "agents": []
+ },
+ "chronicle": {
+  "command": "chronicle",
+  "kind": "select-subcommand",
+  "options": [
+   {
+    "description": "Get a report on your work from the last day",
+    "group": "Insights",
+    "name": "standup"
+   },
+   {
+    "description": "Search all session content by keyword or topic",
+    "group": "Insights",
+    "name": "search"
+   },
+   {
+    "description": "Get personalized tips based on usage patterns",
+    "group": "Insights",
+    "name": "tips"
+   },
+   {
+    "description": "Get personalized tips to reduce token usage and cost",
+    "group": "Insights",
+    "name": "cost-tips"
+   },
+   {
+    "description": "Suggest improvements to copilot-instructions.md",
+    "group": "Insights",
+    "name": "improve"
+   },
+   {
+    "description": "Reload data into the session store index",
+    "group": "Utilities",
+    "name": "reindex"
+   }
+  ],
+  "title": "Chronicle"
+ },
+ "instructions.getSources": {
+  "sources": []
+ },
+ "lsp.list": {
+  "configs": [],
+  "pluginServers": [],
+  "pluginWarnings": [],
+  "projectProblems": [],
+  "projectServers": [],
+  "userConfigPath": "/Users/me/.copilot/lsp-config.json",
+  "userDisabledServers": [],
+  "userServers": [],
+  "warnings": []
+ },
+ "mcp.list": {
+  "host": {
+   "clients": [
+    "github-mcp-server",
+    "panel-test"
+   ],
+   "disabledServers": [],
+   "failedServers": {},
+   "filteredServers": [],
+   "mcp3pEnabled": true,
+   "needsAuthServers": {},
+   "pendingConnections": []
+  },
+  "servers": [
+   {
+    "displayName": "GitHub MCP Server",
+    "name": "github-mcp-server",
+    "serverMetadata": {
+     "instructions": null
+    },
+    "source": "builtin",
+    "status": "connected",
+    "url": "https://api.business.githubcopilot.com/mcp/readonly"
+   },
+   {
+    "name": "panel-test",
+    "serverMetadata": {
+     "instructions": null
+    },
+    "source": "workspace",
+    "status": "connected"
+   }
+  ]
+ },
+ "mcp.listConfigured": {
+  "servers": [
+   {
+    "enabled": true,
+    "live": {
+     "status": "not_configured"
+    },
+    "name": "github-mcp-server",
+    "source": "builtin"
+   },
+   {
+    "enabled": true,
+    "live": {
+     "status": "not_configured"
+    },
+    "name": "panel-test",
+    "source": "workspace"
+   }
+  ]
+ },
+ "mcp.listTools": {
+  "tools": [
+   {
+    "description": "Echo text back",
+    "name": "echo"
+   }
+  ]
+ },
+ "name.get": {
+  "name": null
+ },
+ "permissions.getAllowAll": {
+  "active": false,
+  "autoApproval": false,
+  "baseline": {
+   "paths": false,
+   "tools": false,
+   "urls": false
+  },
+  "runtimeOverride": false,
+  "storedAutoApproval": false
+ },
+ "permissions.getMode": {
+  "mode": "manual"
+ },
+ "permissions.paths.list": {
+  "directories": [
+   "/tmp/project",
+   "/tmp/T",
+   "/Users/me/.copilot/installed-plugins"
+  ],
+  "primary": "/tmp/project",
+  "sessionApprovedPaths": []
+ },
+ "plugins.list": {
+  "plugins": []
+ },
+ "plugins.marketplaces.list": {
+  "marketplaces": [
+   {
+    "isDefault": true,
+    "name": "awesome-copilot",
+    "source": "GitHub: github/awesome-copilot"
+   }
+  ]
+ },
+ "quota.get": {
+  "isFreeUser": false,
+  "planTier": "business",
+  "snapshots": {
+   "premium_interactions": {
+    "entitlementRequests": 30000.0,
+    "hasQuota": true,
+    "isUnlimitedEntitlement": false,
+    "overage": 0.0,
+    "overageAllowedWithExhaustedQuota": true,
+    "overageEntitlement": 0.0,
+    "remainingPercentage": 100.0,
+    "tokenBasedBilling": true,
+    "usageAllowedWithExhaustedQuota": true,
+    "usedRequests": 0.0
+   }
+  }
+ },
+ "schedule.list": {
+  "entries": []
+ },
+ "skills.list": {
+  "skills": [
+   {
+    "commandName": "hello-agents",
+    "description": "A test skill for the panel smoke test.",
+    "enabled": true,
+    "name": "hello-agents",
+    "path": "/tmp/project/.agents/skills/hello-agents/SKILL.md",
+    "source": "project",
+    "userInvocable": true
+   },
+   {
+    "commandName": "hello-claude",
+    "description": "A test skill for the panel smoke test.",
+    "enabled": true,
+    "name": "hello-claude",
+    "path": "/tmp/project/.claude/skills/hello-claude/SKILL.md",
+    "source": "project",
+    "userInvocable": true
+   },
+   {
+    "commandName": "hello-panel",
+    "description": "A test skill for the panel smoke test.",
+    "enabled": true,
+    "name": "hello-panel",
+    "path": "/tmp/project/.github/skills/hello-panel/SKILL.md",
+    "source": "project",
+    "userInvocable": true
+   },
+   {
+    "commandName": "customize-cloud-agent",
+    "description": "Skill for customizing the Copilot cloud agent (formerly known as Copilot coding agent) environment, including copilot-setup-steps.yml configuration, preinstalling tools and dependencies, runners, and settings. Use when the user mentions copilot-setup-steps, copilot setup steps, or wants to configure the cloud agent environment.",
+    "enabled": true,
+    "name": "customize-cloud-agent",
+    "path": "/Users/me/Library/Caches/copilot/pkg/darwin-arm64/1.0.117/builtin/customize-cloud-agent/SKILL.md",
+    "source": "builtin",
+    "userInvocable": false
+   },
+   {
+    "commandName": "github-pr-media",
+    "description": "Upload an image or video to GitHub's user attachments API and embed it in a pull request description or comment. Use when asked to add screenshots, diagrams, recordings, or other media to a PR or GitHub comment.",
+    "enabled": true,
+    "name": "github-pr-media",
+    "path": "/Users/me/Library/Caches/copilot/pkg/darwin-arm64/1.0.117/builtin/github-pr-media/SKILL.md",
+    "source": "builtin",
+    "userInvocable": false
+   },
+   {
+    "commandName": "pr-stack",
+    "description": "Manage GitHub pull request stacks. Use before merging or landing a PR and its dependencies (including partial merges), or creating, splitting, extending, restacking, or rebasing dependent PRs. Uses Git branches/worktrees and native GitHub Stack linking; not for independent PRs.",
+    "enabled": true,
+    "name": "pr-stack",
+    "path": "/Users/me/Library/Caches/copilot/pkg/darwin-arm64/1.0.117/builtin/pr-stack/SKILL.md",
+    "source": "builtin",
+    "userInvocable": false
+   }
+  ]
+ },
+ "tasks.list": {
+  "tasks": []
+ },
+ "usage.getMetrics": {
+  "agentMetrics": {},
+  "codeChanges": {
+   "filesModified": [],
+   "filesModifiedCount": 0,
+   "linesAdded": 0,
+   "linesRemoved": 0
+  },
+  "lastCallInputTokens": 0,
+  "lastCallOutputTokens": 0,
+  "modelMetrics": {},
+  "providerModelMetrics": [],
+  "sessionStartTime": "2026-11-30T21:23:02.109Z",
+  "totalApiDurationMs": 0,
+  "totalNanoAiu": 0.0,
+  "totalPremiumRequestCost": 0.0,
+  "totalUserRequests": 0
+ }
+}

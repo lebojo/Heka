@@ -11,7 +11,7 @@ enum RemoteProtocol {
         #endif
         return 52741
     }
-    static let version = 10
+    static let version = 11
     static let maximumFrame = 4 * 1024 * 1024
     static let maximumPayload = maximumFrame / 4 * 3 - 4096
 
@@ -103,6 +103,12 @@ enum RemoteRequest: Codable, Sendable {
     case conversations(terminal: UUID, fresh: Bool)
     case resume(terminal: UUID, conversation: AgentConversation)
     case launchAgent(terminal: UUID, agent: ConversationAgent)
+    case sendMessage(terminal: UUID, text: String)
+    case interrupt(terminal: UUID)
+    case respondApproval(terminal: UUID, approval: String, response: AgentApprovalResponse)
+    case setAgentOptions(terminal: UUID, model: String?, effort: String?)
+    case performPanel(terminal: UUID, request: AgentPanelRequest)
+    case closePanel(terminal: UUID, panel: String)
     case addFolder(name: String, parent: UUID?, appearance: SidebarAppearance?)
     case rename(id: UUID, name: String, appearance: SidebarAppearance?)
     case moveProject(project: UUID, folder: UUID?)
@@ -121,7 +127,7 @@ enum RemoteRequest: Codable, Sendable {
 
     var waitsForInspectorSlot: Bool {
         switch self {
-        case .newTerminal, .launchAgent, .resume, .input, .addFolder, .rename, .moveProject,
+        case .newTerminal, .launchAgent, .sendMessage, .interrupt, .respondApproval, .setAgentOptions, .performPanel, .closePanel, .resume, .input, .addFolder, .rename, .moveProject,
              .addWorktreeGroup, .createWorktree, .projectBranches, .fetchRemotes, .refreshWorktrees, .deletableBranch, .remove,
              .moveFolder, .removeFolder, .moveWorktree, .removeWorktreeGroup, .useAutomaticName: false
         default: true
@@ -131,7 +137,7 @@ enum RemoteRequest: Codable, Sendable {
     var timeout: Duration {
         switch self {
         case .git, .github, .diff, .branches, .comparison, .comparisonDiff, .conversations, .resume,
-             .projectBranches, .refreshWorktrees: .seconds(60)
+             .projectBranches, .refreshWorktrees, .performPanel: .seconds(60)
         case .createWorktree, .fetchRemotes, .remove: .seconds(150)
         default: .seconds(15)
         }

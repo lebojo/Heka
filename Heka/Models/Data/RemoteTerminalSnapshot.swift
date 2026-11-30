@@ -17,6 +17,8 @@ struct RemoteTerminalSnapshot: Codable, Sendable {
     let exitCode: Int32?
     var chatSource: SessionChatSource = .terminal
     var agentOptions: AgentOptions?
+    var turn: AgentTurn?
+    var isReadOnly = false
 
     var mirroredColumns: Int { min(max(columns, 1), Self.maximumColumns) }
     var mirroredRows: Int { min(max(rows, 1), Self.maximumRows) }

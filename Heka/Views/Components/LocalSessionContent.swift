@@ -14,7 +14,7 @@ struct LocalSessionContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if displayMode == .chat, session.agent != nil {
+            if displayMode == .chat, session.hasChatAgent {
                 LocalSessionChat(session: session)
                     .simultaneousGesture(TapGesture().onEnded { focus() })
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
@@ -23,15 +23,39 @@ struct LocalSessionContent: View {
                     .id(ObjectIdentifier(session))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
+                    .task(id: session.native?.isLive) { await attachNativeTerminal() }
+                if let native = session.native, !session.attachesNativeTerminal, !session.hasExited {
+                    RuntimeSessionBar(agent: native.agent, isBusy: native.turn.isBusy) { continueInTerminal() }
+                }
                 if displayMode == .chat, !session.hasExited, !installedAgents.agents.isEmpty {
                     AgentShortcutBar(agents: installedAgents.agents) { agent in launch(agent) }
                         .disabled(session.isLaunchingAgent)
                 }
             }
         }
+        .onChange(of: session.nativeExitNotice, initial: true) { showNativeExit() }
         .alert("Couldn’t Complete the Operation", isPresented: $launchError.isPresent) {
             Button("OK") { launchError = nil }
         } message: { Text(launchError ?? "") }
+    }
+
+    private func showNativeExit() {
+        guard let notice = session.nativeExitNotice else { return }
+        launchError = notice
+        session.dismissNativeExitNotice()
+    }
+
+    private func attachNativeTerminal() async {
+        do { try await session.attachNativeTerminal() }
+        catch { launchError = error.localizedDescription }
+    }
+
+    private func continueInTerminal() {
+        focus()
+        Task {
+            do { try await session.continueInTerminal() }
+            catch { launchError = error.localizedDescription }
+        }
     }
 
     private func launch(_ agent: ConversationAgent) {

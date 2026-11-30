@@ -34,7 +34,7 @@ import AppKit
         try await InspectorService.comparison(with: base, at: root)
     }
     func conversations(at path: String, fresh: Bool) async throws -> [AgentConversation] {
-        await ConversationIndex.load(at: path, fresh: fresh)
+        store.sessions.markingNativeSessions(await ConversationIndex.load(at: path, fresh: fresh))
     }
     func repositoryChanges(at path: String) async -> AsyncStream<Void> { await FileEvents.repositoryChanges(at: path) }
     func conversationChanges() async -> AsyncStream<Void> {

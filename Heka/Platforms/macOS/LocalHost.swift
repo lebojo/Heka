@@ -11,6 +11,7 @@ import SystemConfiguration
         var messages: [SessionMessage] = []
         var source: SessionChatSource?
         var options: AgentOptions?
+        var turn: AgentTurn?
         var revision = -1
         var hasExited: Bool?
     }
@@ -349,7 +350,7 @@ import SystemConfiguration
         defer { watchedChat?.releaseChat() }
         let viewer = UUID()
         defer { if let terminal { store.sessions.releaseGrid(of: terminal, viewer: viewer) } }
-        let streamsChat = { (session: TerminalSession?) in prefersChat && session?.agent != nil }
+        let streamsChat = { (session: TerminalSession?) in prefersChat && session?.hasChatAgent == true }
         let (changes, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let inputTask = Task {
             defer { continuation.finish() }
@@ -388,11 +389,13 @@ import SystemConfiguration
                     _ = session?.transcript.messages
                     _ = session?.transcript.source
                     _ = session?.transcript.options
+                    _ = session?.transcript.turn
                 } else {
                     _ = session?.outputRevision
                 }
                 _ = session?.hasExited
                 _ = session?.agent
+                _ = session?.native
                 _ = installedAgents?.agents
                 _ = settings?.agentLaunch
                 _ = store.sidebarActivity
@@ -438,15 +441,17 @@ import SystemConfiguration
             let exitChanged = streamed.hasExited != session.hasExited
             let changed = chat
                 ? exitChanged || streamed.messages != session.transcript.messages || streamed.source != session.transcript.source
-                    || streamed.options != session.transcript.options
+                    || streamed.options != session.transcript.options || streamed.turn != session.transcript.turn
                 : exitChanged || streamed.revision != session.outputRevision
             streamed.revision = session.outputRevision
             if changed {
                 let screen = chat ? nil : session.screen()
-                let snapshot = session.snapshot(previousMessages: streamed.messages, chat: chat, screen: screen, previousScreen: streamed.screen)
+                var snapshot = session.snapshot(previousMessages: streamed.messages, chat: chat, screen: screen, previousScreen: streamed.screen)
+                snapshot.isReadOnly = !isWritable
                 let messages = session.transcript.messages
                 let source = session.transcript.source
                 let options = session.transcript.options
+                let turn = session.transcript.turn
                 try await RemoteChannel.push(RemoteEvent.terminal(snapshot), on: connection)
                 streamed.screen = screen
                 streamed.hasExited = snapshot.hasExited
@@ -454,6 +459,7 @@ import SystemConfiguration
                     streamed.messages = messages
                     streamed.source = source
                     streamed.options = options
+                    streamed.turn = turn
                 }
             }
         }
@@ -527,11 +533,40 @@ import SystemConfiguration
             _ = try validatedURL(URL(fileURLWithPath: root).appendingPathComponent(actual.path).path, within: root)
             return try await .success(RemoteDiff(InspectorService.comparisonDiff(actual, base: base, at: root)))
         case .conversations(let id, let fresh):
-            return try await .success(ConversationIndex.load(at: context(id).worktree.path, fresh: fresh))
+            let path = try context(id).worktree.path
+            let found = await ConversationIndex.load(at: path, fresh: fresh)
+            return try .success(store.sessions.markingNativeSessions(found))
         case .launchAgent(let id, let agent):
             try requireWritable()
             let session = try startedSession(id)
             try await session.launch(agent, skippingPermissions: settings?.agentLaunch.skipsPermissions ?? false, from: .remote)
+            return try .success(true)
+        case .sendMessage(let id, let text):
+            try requireWritable()
+            guard text.utf8.count <= 65_536 else { throw RemoteError(message: String(localized: "Message too long.")) }
+            try await nativeSession(id).send(Data((text + "\r").utf8), message: text, from: .remote)
+            return try .success(true)
+        case .interrupt(let id):
+            try requireWritable()
+            try await startedSession(id).interrupt(from: .remote)
+            return try .success(true)
+        case .respondApproval(let id, let approval, let response):
+            try requireWritable()
+            try await nativeSession(id).respond(to: approval, with: response)
+            return try .success(true)
+        case .setAgentOptions(let id, let model, let effort):
+            try requireWritable()
+            guard (model?.utf8.count ?? 0) <= 256, (effort?.utf8.count ?? 0) <= 64 else { throw RemoteError(message: String(localized: "Invalid request.")) }
+            try await nativeSession(id).setAgentOptions(model: model, effort: effort)
+            return try .success(true)
+        case .performPanel(let id, let request):
+            try requireWritable()
+            guard Self.isValid(request) else { throw RemoteError(message: String(localized: "Invalid request.")) }
+            try await nativeSession(id).performPanel(request)
+            return try .success(true)
+        case .closePanel(let id, let panel):
+            try requireWritable()
+            try nativeSession(id).closePanel(panel)
             return try .success(true)
         case .resume(let id, let conversation):
             try requireWritable()
@@ -656,6 +691,14 @@ import SystemConfiguration
         return store.sessions.start(context)
     }
 
+    private func nativeSession(_ id: UUID) throws -> TerminalSession {
+        guard let session = store?.sessions.session(id), session.isNative else {
+            _ = try context(id)
+            throw RemoteError(message: String(localized: "This session no longer runs in Heka’s native runtime."))
+        }
+        return session
+    }
+
     private func comparableRoot(terminal: UUID, base: ComparisonBranch) async throws -> String {
         let root = try await InspectorService.root(at: context(terminal).worktree.path)
         guard base.isBranchReference,
@@ -676,6 +719,10 @@ import SystemConfiguration
             throw RemoteError(message: String(localized: "The file is outside this worktree."))
         }
         return url
+    }
+
+    private static func isValid(_ request: AgentPanelRequest) -> Bool {
+        [request.panelID, request.actionID, request.itemID ?? ""].allSatisfy { $0.utf8.count <= 1_024 } && (request.input?.utf8.count ?? 0) <= 65_536
     }
 
     private static func resolved(_ path: String) -> URL {

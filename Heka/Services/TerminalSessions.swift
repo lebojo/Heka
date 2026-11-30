@@ -37,6 +37,8 @@ import Observation
     private(set) var agentKind: ConversationAgent?
     private(set) var agentStatus: AgentStatus?
     private(set) var subagents: [Subagent] = []
+    private(set) var native: AgentRuntimeSession?
+    private(set) var nativeExitNotice: String?
     @ObservationIgnored private(set) var hadAgent = false
     @ObservationIgnored private(set) var hasStarted = false
     @ObservationIgnored var resume: AgentResume?
@@ -83,6 +85,9 @@ import Observation
         hasStarted = true
     }
 
+    var isNative: Bool { native != nil }
+    var hasChatAgent: Bool { agent != nil || native != nil }
+
     var hasEndedAgent: Bool {
         guard hasStarted else { return false }
         return hasExited || hadAgent || (resume != nil && hasLeftResumeCommand)
@@ -110,7 +115,7 @@ import Observation
         chatViewers += 1
         chatRelease?.cancel()
         chatRelease = nil
-        journalMonitor.attach(agent?.journal)
+        journalMonitor.attach(native == nil ? agent?.journal : nil)
         scheduleTranscriptRefresh()
     }
 
@@ -143,6 +148,10 @@ import Observation
 
     func send(_ data: Data, message: String? = nil, from origin: InputOrigin) async throws {
         guard data.count <= 65_536 else { throw WorkspaceError(message: String(localized: "Message too long (64 KB maximum).")) }
+        if let native, let message {
+            try await native.send(message)
+            return
+        }
         let previous = pendingWrite
         let next = Task {
             _ = await previous?.result
@@ -159,6 +168,10 @@ import Observation
     }
 
     func type(_ text: String, submitting: Bool, from origin: InputOrigin) async throws {
+        if let native {
+            try await native.type(text, submitting: submitting)
+            return
+        }
         guard submitting else {
             try await send(pasted(text), from: origin)
             return
@@ -168,6 +181,10 @@ import Observation
     }
 
     func press(_ keys: [TerminalKey], from origin: InputOrigin) async throws {
+        if let native {
+            try await native.press(keys)
+            return
+        }
         for (index, key) in keys.enumerated() {
             if index > 0 { try await Task.sleep(for: .milliseconds(50)) }
             try await send(Data(key.bytes(applicationCursor: view.usesApplicationCursor)), from: origin)
@@ -175,6 +192,7 @@ import Observation
     }
 
     func conversation() async throws -> [SessionMessage] {
+        if let native { return native.transcript.messages }
         guard let journal = agent?.journal else {
             throw WorkspaceError(message: String(localized: "No agent conversation found in this terminal. Read its screen instead, without --reply or --messages."))
         }
@@ -187,16 +205,25 @@ import Observation
     }
 
     func run(_ command: AgentCommand, from origin: InputOrigin) async throws {
+        if let native {
+            try await native.send(command.text)
+            return
+        }
         guard agent != nil else { throw WorkspaceError(message: String(localized: "No agent is running in this terminal.")) }
         try await send(command.input, message: command.text, from: origin)
     }
 
     func launch(_ agent: ConversationAgent, skippingPermissions: Bool, from origin: InputOrigin) async throws {
-        guard self.agent == nil, !isLaunchingAgent, isShellInForeground else {
+        if native?.hasLostAttachedTerminal == true { await endNative(notice: native?.transcript.exitError) }
+        guard self.agent == nil, native == nil, !isLaunchingAgent, isShellInForeground else {
             throw WorkspaceError(message: String(localized: "The terminal isn’t at the shell prompt. Finish the current command before launching an agent."))
         }
         isLaunchingAgent = true
         defer { isLaunchingAgent = false }
+        if let runtime = owner?.nativeRuntime(for: agent) {
+            try await startNative(runtime, agent: agent, skippingPermissions: skippingPermissions)
+            return
+        }
         let command = agent.launchCommand(skippingPermissions: skippingPermissions).joined(separator: " ")
         try await send(Data(("\u{15}" + command + "\r").utf8), from: origin)
         try await waitForForegroundCommand()
@@ -279,7 +306,7 @@ import Observation
                                       transcript: delta.messages, transcriptDropped: delta.dropped, transcriptStart: delta.start,
                                       transcriptAppend: delta.append,
                                       hasExited: hasExited, exitCode: exitCode, chatSource: transcript.source,
-                                      agentOptions: transcript.options)
+                                      agentOptions: transcript.options, turn: transcript.turn)
     }
 
     func terminalResized() {
@@ -291,6 +318,10 @@ import Observation
     func terminalTitleChanged(_ title: String) { self.title = title }
     func terminalProcessEnded(exitCode: Int32?) {
         hasExited = true
+        if let native {
+            self.native = nil
+            Task { await native.stop() }
+        }
         agent = nil
         agentKind = nil
         agentStatus = nil
@@ -306,6 +337,7 @@ import Observation
     }
 
     func updateAgent(_ process: AgentProcess?, subagents: [Subagent]) -> Bool {
+        if native != nil { return updateNativeAgent(attached: hasExited ? nil : process?.keepingTranscript(of: agent)) }
         let running = hasExited ? nil : process?.keepingTranscript(of: agent)
         let children = running == nil ? [] : subagents
         let status = running.map { process in
@@ -325,6 +357,10 @@ import Observation
 
     func stop() {
         journalMonitor.attach(nil)
+        if let native {
+            self.native = nil
+            Task { await native.stop() }
+        }
         let process = view.process
         guard process.running else { return }
         let groups = Set([process.shellPid, tcgetpgrp(process.childfd)]).filter { $0 > 0 }
@@ -335,6 +371,155 @@ import Observation
             guard process.running else { return }
             groups.forEach { kill(-$0, SIGKILL) }
         }
+    }
+}
+
+extension TerminalSession {
+    func startNative(_ runtime: any AgentRuntime, agent: ConversationAgent, resuming sessionID: String? = nil, prompt: String? = nil,
+                     skippingPermissions: Bool = false, model: String? = nil, effort: String? = nil) async throws {
+        guard native == nil, !hasExited else { throw WorkspaceError(message: String(localized: "An agent is already running in this terminal.")) }
+        let session = AgentRuntimeSession(agent: agent, runtime: runtime, directory: path)
+        session.changed = { [weak self] session in self?.nativeChanged(session) }
+        native = session
+        journalMonitor.attach(nil)
+        nativeChanged(session)
+        do {
+            try await session.start(resuming: sessionID, prompt: prompt, skippingPermissions: skippingPermissions, model: model, effort: effort)
+        } catch {
+            if sessionID == nil, !session.isStarted { await endNative() }
+            throw error
+        }
+    }
+
+    func interrupt(from origin: InputOrigin) async throws {
+        guard let native else {
+            try await send(Data([27]), from: origin)
+            return
+        }
+        try await native.interrupt()
+    }
+
+    func respond(to approvalID: String, with response: AgentApprovalResponse) async throws {
+        guard let native else { throw AgentRuntimeError.unknownApproval }
+        try await native.respond(to: approvalID, with: response)
+    }
+
+    func setAgentOptions(model: String?, effort: String?) async throws {
+        guard let native else { throw WorkspaceError(message: String(localized: "No agent is running in this terminal.")) }
+        try await native.setOptions(model: model, effort: effort)
+    }
+
+    func performPanel(_ request: AgentPanelRequest) async throws {
+        guard let native else { throw WorkspaceError(message: String(localized: "No agent is running in this terminal.")) }
+        try await native.performPanel(request)
+    }
+
+    func closePanel(_ id: String) {
+        native?.closePanel(id)
+    }
+
+    var attachesNativeTerminal: Bool {
+        native?.capabilities.contains(.liveAttach) == true
+    }
+
+    func attachNativeTerminal() async throws {
+        guard let native, attachesNativeTerminal, native.isLive, agent == nil, !isLaunchingAgent, isShellInForeground else { return }
+        isLaunchingAgent = true
+        defer { isLaunchingAgent = false }
+        guard let terminal = await native.terminal(), self.native === native, isShellInForeground else { return }
+        let command = try Self.shellCommand(terminal)
+        defer { command.script.map(Self.removeLater) }
+        try await send(Data(("\u{15}" + command.line + "\r").utf8), from: .local)
+        try await waitForForegroundCommand()
+    }
+
+    func continueInTerminal() async throws {
+        guard let native else { return }
+        guard !native.turn.isBusy else {
+            throw WorkspaceError(message: String(localized: "\(native.agent.title) is working or waiting for your answer in Chat. Wait for the turn to end or interrupt it, then continue in Terminal."))
+        }
+        guard isShellInForeground, !isLaunchingAgent else {
+            throw WorkspaceError(message: String(localized: "The terminal isn’t at the shell prompt. Finish the current command before continuing in Terminal."))
+        }
+        isLaunchingAgent = true
+        defer { isLaunchingAgent = false }
+        let resume = native.resume?.inTerminal
+        await endNative()
+        guard let resume, let command = resume.command else { return }
+        self.resume = resume
+        try await send(Data(("\u{15}" + command.joined(separator: " ") + "\r").utf8), from: .local)
+        try await waitForForegroundCommand()
+    }
+
+    private func endNative(notice: String? = nil) async {
+        guard let native else { return }
+        self.native = nil
+        await native.stop()
+        transcript.useTerminal()
+        if let notice { nativeExitNotice = notice }
+        if agentKind != nil { agentKind = nil }
+        if agentStatus != nil { agentStatus = nil }
+        owner?.nativeAgentChanged(agentKind, status: agentStatus, of: terminalID)
+    }
+
+    func dismissNativeExitNotice() {
+        nativeExitNotice = nil
+    }
+
+    private func nativeChanged(_ session: AgentRuntimeSession) {
+        guard native === session, !session.isStopped else { return }
+        if session.hasLostAttachedTerminal {
+            Task { [weak self] in await self?.endNative(notice: session.transcript.exitError ?? String(localized: "The agent stopped.")) }
+        }
+        let state = session.transcript
+        transcript.useRuntime(session.source, messages: state.messages, turn: state.turn,
+                              options: state.options.resolved(defaults: AgentOptionsReport()))
+        _ = updateNativeAgent(attached: agent)
+    }
+
+    private func updateNativeAgent(attached process: AgentProcess?) -> Bool {
+        guard let native else { return false }
+        if agent != process { agent = process }
+        if process != nil { hadAgent = true }
+        journalMonitor.attach(nil)
+        if !subagents.isEmpty { subagents = [] }
+        if agentKind != native.agent { agentKind = native.agent }
+        if agentStatus != native.status { agentStatus = native.status }
+        return owner?.nativeAgentChanged(agentKind, status: agentStatus, of: terminalID) ?? false
+    }
+
+    private static func shellCommand(_ terminal: AgentRuntimeTerminal) throws -> (line: String, script: URL?) {
+        let command = terminal.command.map(shellQuoted).joined(separator: " ")
+        guard !terminal.environment.isEmpty else { return (command, nil) }
+        let script = FileManager.default.temporaryDirectory.appendingPathComponent("heka-attach-\(UUID().uuidString).sh")
+        let exports = terminal.environment.sorted { $0.key < $1.key }.map { "export \($0.key)=\(shellQuoted($0.value))" }
+        let body = (["rm -f -- \(shellQuoted(script.path))"] + exports + ["exec \(command)"]).joined(separator: "\n") + "\n"
+        try writePrivately(body, to: script)
+        return (" /bin/sh \(shellQuoted(script.path))", script)
+    }
+
+    private static func writePrivately(_ text: String, to url: URL) throws {
+        let descriptor = Darwin.open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { throw WorkspaceError(message: String(localized: "Couldn’t prepare the agent’s terminal.")) }
+        defer { Darwin.close(descriptor) }
+        let bytes = Array(text.utf8)
+        let written = bytes.withUnsafeBytes { Darwin.write(descriptor, $0.baseAddress, $0.count) }
+        guard written == bytes.count else {
+            unlink(url.path)
+            throw WorkspaceError(message: String(localized: "Couldn’t prepare the agent’s terminal."))
+        }
+    }
+
+    private static func removeLater(_ url: URL) {
+        Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .seconds(30))
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    private static func shellQuoted(_ word: String) -> String {
+        guard word.isEmpty || word.contains(where: { !($0.isLetter || $0.isNumber || "-_./=:@%+,".contains($0)) }) else { return word }
+        return "'" + word.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 }
 
@@ -358,6 +543,11 @@ import Observation
     @ObservationIgnored private var agentPolling: Task<Void, Never>?
     @ObservationIgnored private let subagentCatalog = ClaudeSubagents()
     @ObservationIgnored private var remoteGrids: [UUID: RemoteGridRequests] = [:]
+    @ObservationIgnored var makeNativeRuntime: @MainActor (ConversationAgent) -> (any AgentRuntime)? = { _ in nil }
+
+    func nativeRuntime(for agent: ConversationAgent) -> (any AgentRuntime)? {
+        makeNativeRuntime(agent)
+    }
 
     func branch(for terminalID: UUID, initialPath: String) -> GitBranch? {
         if let session = entries[terminalID] { return session.branch }
@@ -484,6 +674,12 @@ import Observation
         return true
     }
 
+    @discardableResult fileprivate func nativeAgentChanged(_ agent: ConversationAgent?, status: AgentStatus?, of id: UUID) -> Bool {
+        guard recordAgent(agent, status: status, of: id) else { return false }
+        delegate?.terminalSessionsDidChangeAgents()
+        return true
+    }
+
     fileprivate func agentStopped(in id: UUID) {
         if recordAgent(nil, status: nil, of: id) { delegate?.terminalSessionsDidChangeAgents() }
     }
@@ -492,7 +688,10 @@ import Observation
         entries.reduce(into: [:]) { result, entry in
             let session = entry.value
             let resume: AgentResume?
-            if let agent = session.agent {
+            if let native = session.native {
+                guard let found = native.resume else { return }
+                resume = found
+            } else if let agent = session.agent {
                 guard let found = agent.resume ?? session.resume.flatMap({ $0.agent == agent.agent ? $0 : nil }) else {
                     if session.resume != nil { result.updateValue(nil, forKey: entry.key) }
                     session.resume = nil
@@ -508,13 +707,19 @@ import Observation
     }
 
     func conversationTitles() async -> [UUID: String] {
-        let processes = entries.compactMapValues(\.agent)
-        guard !processes.isEmpty else { return [:] }
+        let natives = entries.compactMapValues(\.native)
+        let processes = entries.compactMapValues(\.agent).filter { natives[$0.key] == nil }
+        guard !processes.isEmpty || !natives.isEmpty else { return [:] }
         var conversations: [String: [AgentConversation]] = [:]
-        for directory in Set(processes.values.map(\.directory)) {
+        for directory in Set(processes.values.map(\.directory) + natives.values.map(\.directory)) {
             conversations[directory] = await ConversationIndex.shared.conversations(at: directory)
         }
-        let titles = AgentProcess.titles(for: processes, conversations: conversations)
+        var titles = AgentProcess.titles(for: processes, conversations: conversations)
+        for (id, native) in natives {
+            guard let sessionID = native.sessionID,
+                  let found = conversations[native.directory]?.first(where: { $0.agent == native.agent && $0.sessionID == sessionID }) else { continue }
+            titles[id] = found.title
+        }
         let unresolved = processes.filter { titles[$0.key] == nil && $0.value.transcriptPath != nil }
         guard !unresolved.isEmpty else { return titles }
         return await Task.detached(priority: .utility) {
@@ -535,12 +740,21 @@ import Observation
     func isRunning(_ id: UUID) -> Bool { entries[id]?.hasExited == false }
     @discardableResult func start(_ context: TerminalContext, command: [String] = []) -> TerminalSession {
         if let session = entries[context.terminal.id] { return session }
-        let resume = command.isEmpty ? context.terminal.resume.flatMap { $0.command == nil ? nil : $0 } : nil
-        let session = TerminalSession(context: context, command: resume?.command ?? command, keepsShell: resume != nil, environment: environment)
+        let saved = command.isEmpty ? context.terminal.resume : nil
+        let runtime = saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent) : nil }
+        let resume = runtime == nil ? saved.map(\.inTerminal).flatMap { $0.command == nil ? nil : $0 } : saved
+        let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? command : [],
+                                      keepsShell: runtime == nil && resume != nil, environment: environment)
         session.resume = resume
         session.owner = self
         entries[session.terminalID] = session
         updateRemoteGrid(of: session.terminalID) { _ in }
+        if let runtime, let resume {
+            Task {
+                try? await session.startNative(runtime, agent: resume.agent, resuming: resume.sessionID, skippingPermissions: resume.skipsPermissions,
+                                               model: resume.model, effort: resume.effort)
+            }
+        }
         return session
     }
     func close(_ id: UUID) {
@@ -549,6 +763,37 @@ import Observation
         session.stop()
         agentStopped(in: id)
     }
+    func stopNativeRuntimes(upTo limit: Duration = .seconds(10)) async {
+        let natives = entries.values.compactMap(\.native)
+        guard !natives.isEmpty else { return }
+        let (finished, signal) = AsyncStream<Void>.makeStream()
+        Task {
+            await withTaskGroup(of: Void.self) { group in
+                for native in natives { group.addTask { await native.stop() } }
+            }
+            signal.finish()
+        }
+        Task {
+            try? await Task.sleep(for: limit)
+            signal.finish()
+        }
+        for await _ in finished {}
+    }
+
+    var liveNativeConversationIDs: Set<String> {
+        Set(entries.values.compactMap(\.native).filter { !$0.isStopped }.compactMap(\.conversationID))
+    }
+
+    func markingNativeSessions(_ conversations: [AgentConversation]) -> [AgentConversation] {
+        let live = liveNativeConversationIDs
+        guard !live.isEmpty else { return conversations }
+        return conversations.map { conversation in
+            var conversation = conversation
+            if live.contains(conversation.id) { conversation.isRunning = true }
+            return conversation
+        }
+    }
+
     func stopAll() {
         for session in entries.values {
             session.owner = nil

@@ -15,8 +15,10 @@ struct SessionComposer: View {
 
     let source: SessionChatSource
     let options: AgentOptions
+    let nativeOptions: NativeAgentOptions?
     let commands: [SlashCommand]
     let isEnabled: Bool
+    let isNative: Bool
     let isBusy: Bool
     let isWorking: Bool
     let isInterruptible: Bool
@@ -68,10 +70,12 @@ struct SessionComposer: View {
                 .padding(.horizontal, Spacing.xs)
 
             HStack(spacing: Spacing.m) {
-                if source.supportsAgentOptions {
+                if let nativeOptions, nativeOptions.hasChoices {
+                    SessionNativeOptions(reported: nativeOptions, isBusy: isBusy)
+                } else if source.supportsAgentOptions, !isNative {
                     SessionAgentOptions(source: source, reported: options, isBusy: isBusy)
                 }
-                SessionComposerControls(source: source, isBusy: isBusy, isInterruptible: isInterruptible)
+                SessionComposerControls(source: source, isNative: isNative, isBusy: isBusy, isInterruptible: isInterruptible)
                 Spacer(minLength: Spacing.s)
                 if let pendingArgument {
                     Text("Add \(pendingArgument)")

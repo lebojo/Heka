@@ -1,0 +1,152 @@
+{
+ "data": {
+  "range": {
+   "from": 1795781643154,
+   "to": 1796073162224
+  },
+  "sessions": 13,
+  "subagents": 0,
+  "prompts": 23,
+  "steps": 52,
+  "tokens": {
+   "input": 107006,
+   "output": 23825,
+   "reasoning": 378,
+   "cache": {
+    "read": 766660,
+    "write": 0
+   }
+  },
+  "cost": 0,
+  "tools": {
+   "mode": "summary",
+   "totals": {
+    "calls": 30,
+    "succeeded": 23,
+    "failed": 7,
+    "unfinished": 0
+   }
+  },
+  "activeDays": 2,
+  "streak": 2,
+  "activity": [
+   {
+    "date": "2026-11-27",
+    "steps": 41
+   },
+   {
+    "date": "2026-11-28",
+    "steps": 11
+   }
+  ],
+  "models": [
+   {
+    "model": {
+     "id": "gpt-oss:20b",
+     "providerID": "ollama",
+     "variant": "default"
+    },
+    "steps": 26,
+    "tokens": {
+     "input": 36257,
+     "output": 14627,
+     "reasoning": 0,
+     "cache": {
+      "read": 371147,
+      "write": 0
+     }
+    },
+    "cost": 0
+   },
+   {
+    "model": {
+     "id": "seaglass-alpha-free",
+     "providerID": "opencode"
+    },
+    "steps": 11,
+    "tokens": {
+     "input": 12133,
+     "output": 162,
+     "reasoning": 378,
+     "cache": {
+      "read": 271360,
+      "write": 0
+     }
+    },
+    "cost": 0
+   },
+   {
+    "model": {
+     "id": "qwen3.8:27b",
+     "providerID": "ollama",
+     "variant": "default"
+    },
+    "steps": 10,
+    "tokens": {
+     "input": 29435,
+     "output": 1005,
+     "reasoning": 0,
+     "cache": {
+      "read": 91422,
+      "write": 0
+     }
+    },
+    "cost": 0
+   },
+   {
+    "model": {
+     "id": "qwen3.6:35b-a3b-iq3",
+     "providerID": "ollama",
+     "variant": "default"
+    },
+    "steps": 3,
+    "tokens": {
+     "input": 29181,
+     "output": 8031,
+     "reasoning": 0,
+     "cache": {
+      "read": 32731,
+      "write": 0
+     }
+    },
+    "cost": 0
+   },
+   {
+    "model": {
+     "id": "kimi-k3.1-pro",
+     "providerID": "ollama-cloud",
+     "variant": "medium"
+    },
+    "steps": 1,
+    "tokens": {
+     "input": 0,
+     "output": 0,
+     "reasoning": 0,
+     "cache": {
+      "read": 0,
+      "write": 0
+     }
+    },
+    "cost": 0
+   },
+   {
+    "model": {
+     "id": "qwen3.8:27b",
+     "providerID": "ollama",
+     "variant": "medium"
+    },
+    "steps": 1,
+    "tokens": {
+     "input": 0,
+     "output": 0,
+     "reasoning": 0,
+     "cache": {
+      "read": 0,
+      "write": 0
+     }
+    },
+    "cost": 0
+   }
+  ]
+ }
+}

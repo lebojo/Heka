@@ -1,0 +1,22 @@
+import SwiftUI
+
+struct NativeRuntimeSection: View {
+    @Environment(SettingsStore.self) private var settings
+
+    private var agents: [ConversationAgent] { AgentRuntimes.supported }
+
+    var body: some View {
+        if !agents.isEmpty {
+            Section {
+                ForEach(agents) { agent in
+                    Toggle(agent.title, isOn: Bindable(settings).agentLaunch[nativeRuntime: agent])
+                }
+            } header: {
+                Text("Native Runtime (Experimental)")
+            } footer: {
+                Text("Agents launched from Chat run in their own runtime instead of the terminal: Chat shows their tools and asks for approvals on the Mac and on paired devices. Agents started by hand in Terminal keep working as before.")
+                    .font(.caption).foregroundStyle(Color.textSecondary)
+            }
+        }
+    }
+}

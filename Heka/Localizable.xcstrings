@@ -5,6 +5,166 @@
     " M " : {
       "shouldTranslate" : false
     },
+    "%@ left (%@ of %@ tokens)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ restants (%2$@ sur %3$@ tokens)"
+          }
+        }
+      }
+    },
+    "%@ of %@ tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@ tokens"
+          }
+        }
+      }
+    },
+    "%@ of %@ used (%@)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@ utilisés (%3$@)"
+          }
+        }
+      }
+    },
+    "%@ tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tokens"
+          }
+        }
+      }
+    },
+    "%@, resets %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, réinitialisation %2$@"
+          }
+        }
+      }
+    },
+    "%lld days" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld jours"
+          }
+        }
+      }
+    },
+    "%lld in, %lld out, %lld cache read, %lld cache write" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld en entrée, %2$lld en sortie, %3$lld lus en cache, %4$lld écrits en cache"
+          }
+        }
+      }
+    },
+    "%lld lines added, %lld removed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld lignes ajoutées, %2$lld supprimées"
+          }
+        }
+      }
+    },
+    "%lld skills loaded · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld skills chargés · %2$@"
+          }
+        }
+      }
+    },
+    "%lld steps · %@ tokens · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld étapes · %2$@ tokens · %3$@"
+          }
+        }
+      }
+    },
+    "%lld tools" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld outils"
+          }
+        }
+      }
+    },
+    "%lld%% used" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %% utilisés"
+          }
+        }
+      }
+    },
+    "%lld-Day Limit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite sur %lld jours"
+          }
+        }
+      }
+    },
+    "%lld-Hour Limit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite sur %lld heures"
+          }
+        }
+      }
+    },
+    "%lld-Minute Limit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite sur %lld minutes"
+          }
+        }
+      }
+    },
+    "%lld-Week Limit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite sur %lld semaines"
+          }
+        }
+      }
+    },
     "--force-branch only applies with --delete-branch. Add --delete-branch to delete the branch." : {
       "localizations" : {
         "fr" : {
@@ -55,12 +215,152 @@
         }
       }
     },
+    "%@ does not offer the /api server Heka needs. Update OpenCode to version %lld or later with “opencode upgrade”." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ne propose pas le serveur /api dont Heka a besoin. Mets à jour OpenCode en version %2$lld ou ultérieure avec « opencode upgrade »."
+          }
+        }
+      }
+    },
+    "1 tool" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 outil"
+          }
+        }
+      }
+    },
+    "A Commit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un commit"
+          }
+        }
+      }
+    },
     "A file you’re editing in the inspector has unsaved changes. They will be lost if you quit." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un fichier que vous modifiez dans l’inspecteur contient des modifications non enregistrées. Elles seront perdues si vous quittez."
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
+          }
+        }
+      }
+    },
+    "Active" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actif"
+          }
+        }
+      }
+    },
+    "Active days" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jours actifs"
+          }
+        }
+      }
+    },
+    "Activity" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activité"
+          }
+        }
+      }
+    },
+    "Admin" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Admin"
+          }
+        }
+      }
+    },
+    "Against a Base Branch" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par rapport à une branche de base"
+          }
+        }
+      }
+    },
+    "All hooks are turned off." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les hooks sont désactivés."
+          }
+        }
+      }
+    },
+    "All models" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les modèles"
+          }
+        }
+      }
+    },
+    "Allow" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser"
+          }
+        }
+      }
+    },
+    "Allow %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser %@"
+          }
+        }
+      }
+    },
+    "Allow %@?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser %@ ?"
           }
         }
       }
@@ -75,12 +375,62 @@
         }
       }
     },
+    "Allow OpenCode to use %@?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser OpenCode à utiliser %@ ?"
+          }
+        }
+      }
+    },
+    "Allow these file changes?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser ces modifications de fichiers ?"
+          }
+        }
+      }
+    },
+    "always" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toujours"
+          }
+        }
+      }
+    },
+    "Always Allowed in This Project" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours autorisé dans ce projet"
+          }
+        }
+      }
+    },
     "Analyze your sessions" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Analyser vos sessions"
+          }
+        }
+      }
+    },
+    "and %lld more" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "et %lld de plus"
           }
         }
       }
@@ -95,12 +445,92 @@
         }
       }
     },
+    "Answered from the session’s context, without adding to the conversation" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondue à partir du contexte de la session, sans l’ajouter à la conversation"
+          }
+        }
+      }
+    },
+    "API duration" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durée de l’API"
+          }
+        }
+      }
+    },
+    "Apply these changes?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer ces modifications ?"
+          }
+        }
+      }
+    },
+    "Apps" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        }
+      }
+    },
+    "Ask" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander"
+          }
+        }
+      }
+    },
+    "Ask a one-shot question answered from the session’s context. It doesn’t add to the conversation, but its tokens count toward the session." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posez une question ponctuelle, répondue à partir du contexte de la session. Elle ne s’ajoute pas à la conversation, mais ses tokens comptent pour la session."
+          }
+        }
+      }
+    },
     "Ask a side question" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poser une question en aparté"
+          }
+        }
+      }
+    },
+    "Ask Another" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poser une autre question"
+          }
+        }
+      }
+    },
+    "Ask This Agent…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander à cet agent…"
           }
         }
       }
@@ -115,12 +545,722 @@
         }
       }
     },
+    "Authenticate" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’authentifier"
+          }
+        }
+      }
+    },
+    "Auto-compact is off." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compaction automatique est désactivée."
+          }
+        }
+      }
+    },
+    "Auto-compact starts at %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compaction automatique démarre à %@."
+          }
+        }
+      }
+    },
+    "background service" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "service en arrière-plan"
+          }
+        }
+      }
+    },
+    "Background Tasks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tâches en arrière-plan"
+          }
+        }
+      }
+    },
+    "Base Branch" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branche de base"
+          }
+        }
+      }
+    },
+    "Blocked" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqué"
+          }
+        }
+      }
+    },
+    "Brought the undone messages back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les messages annulés sont rétablis."
+          }
+        }
+      }
+    },
+    "Browse and use skills" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parcourir et utiliser les skills"
+          }
+        }
+      }
+    },
+    "Budgets" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgets"
+          }
+        }
+      }
+    },
+    "Built-in" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intégré"
+          }
+        }
+      }
+    },
+    "Built-in Agents" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents intégrés"
+          }
+        }
+      }
+    },
+    "builtin" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "intégré"
+          }
+        }
+      }
+    },
+    "Cache read" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture du cache"
+          }
+        }
+      }
+    },
+    "Cache write" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écriture du cache"
+          }
+        }
+      }
+    },
+    "Change Goal" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier l’objectif"
+          }
+        }
+      }
+    },
+    "Changes are saved to your Codex configuration." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les changements sont enregistrés dans votre configuration Codex."
+          }
+        }
+      }
+    },
+    "Changes last until OpenCode restarts. Set “disabled” in opencode.json to keep a server off." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les changements durent jusqu’au redémarrage d’OpenCode. Réglez « disabled » dans opencode.json pour garder un serveur désactivé."
+          }
+        }
+      }
+    },
+    "Check for Updates" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher des mises à jour"
+          }
+        }
+      }
+    },
+    "Choose the model and reasoning effort" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le modèle et l’effort de réflexion"
+          }
+        }
+      }
+    },
+    "Choose what Codex is allowed to do" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir ce que Codex a le droit de faire"
+          }
+        }
+      }
+    },
+    "Claude Code could not finish the turn (%@)." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code n’a pas pu terminer le tour (%@)."
+          }
+        }
+      }
+    },
+    "Claude Code did not answer in time." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code n’a pas répondu à temps."
+          }
+        }
+      }
+    },
+    "Claude Code doesn’t offer this action." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code ne propose pas cette action."
+          }
+        }
+      }
+    },
+    "Claude Code exited with status %d." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code s’est arrêté avec le statut %d."
+          }
+        }
+      }
+    },
+    "Claude Code refused the request." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code a refusé la demande."
+          }
+        }
+      }
+    },
+    "Claude Code sent an unreadable message." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code a envoyé un message illisible."
+          }
+        }
+      }
+    },
+    "Claude Code stopped during the turn." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code s’est arrêté pendant le tour."
+          }
+        }
+      }
+    },
+    "Claude Code withheld the details of these rules." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code n’a pas transmis le détail de ces règles."
+          }
+        }
+      }
+    },
+    "Claude has a question" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude a une question"
+          }
+        }
+      }
+    },
+    "Claude loads these files at the start of every session." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude charge ces fichiers au début de chaque session."
+          }
+        }
+      }
+    },
+    "claude.ai" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "claude.ai"
+          }
+        }
+      }
+    },
+    "Clear Goal" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer l’objectif"
+          }
+        }
+      }
+    },
+    "Clear the goal of this thread?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer l’objectif de ce fil ?"
+          }
+        }
+      }
+    },
+    "Code changes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifications du code"
+          }
+        }
+      }
+    },
+    "Codex can edit any file and run any command without asking." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex peut modifier n’importe quel fichier et exécuter n’importe quelle commande sans demander."
+          }
+        }
+      }
+    },
+    "Codex can edit files and run commands in the workspace, and asks before anything else." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex peut modifier les fichiers et exécuter des commandes dans l’espace de travail, et demande avant tout le reste."
+          }
+        }
+      }
+    },
+    "Codex can read files and asks before editing or running commands." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex peut lire les fichiers et demande avant de modifier ou d’exécuter des commandes."
+          }
+        }
+      }
+    },
+    "Codex can’t do this from here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex ne peut pas faire cela d’ici."
+          }
+        }
+      }
+    },
+    "Codex did not answer in time." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex n’a pas répondu à temps."
+          }
+        }
+      }
+    },
+    "Codex did not report any usage." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex n’a signalé aucune utilisation."
+          }
+        }
+      }
+    },
+    "Codex has not listed its models yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex n’a pas encore listé ses modèles."
+          }
+        }
+      }
+    },
+    "Codex switched to %@: the model in its settings is not available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex est passé à %@ : le modèle de ses réglages n’est pas disponible."
+          }
+        }
+      }
+    },
+    "Command" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commande"
+          }
+        }
+      }
+    },
+    "Commit SHA" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SHA du commit"
+          }
+        }
+      }
+    },
+    "Compact the session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compacter la session"
+          }
+        }
+      }
+    },
+    "Complete" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminé"
+          }
+        }
+      }
+    },
+    "Config Layers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couches de configuration"
+          }
+        }
+      }
+    },
+    "Config layers, highest precedence first:" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couches de configuration, de la plus prioritaire à la moins prioritaire :"
+          }
+        }
+      }
+    },
+    "Connect or disconnect MCP servers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter ou déconnecter les serveurs MCP"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté"
+          }
+        }
+      }
+    },
+    "Connected · %lld tools" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté · %lld outils"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion…"
+          }
+        }
+      }
+    },
+    "Context Usage" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisation du contexte"
+          }
+        }
+      }
+    },
+    "Context window" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtre de contexte"
+          }
+        }
+      }
+    },
+    "Cost" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coût"
+          }
+        }
+      }
+    },
     "Couldn’t Save File" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d’enregistrer le fichier"
+          }
+        }
+      }
+    },
+    "Create a new subagent in .claude/agents: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crée un nouveau sous-agent dans .claude/agents : %@"
+          }
+        }
+      }
+    },
+    "Credits" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crédits"
+          }
+        }
+      }
+    },
+    "Current session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session en cours"
+          }
+        }
+      }
+    },
+    "Current Streak" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Série actuelle"
+          }
+        }
+      }
+    },
+    "Current week (%@)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaine en cours (%@)"
+          }
+        }
+      }
+    },
+    "Current week (all models)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaine en cours (tous les modèles)"
+          }
+        }
+      }
+    },
+    "Current week (Opus)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaine en cours (Opus)"
+          }
+        }
+      }
+    },
+    "Current week (Sonnet)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaine en cours (Sonnet)"
+          }
+        }
+      }
+    },
+    "Custom Agents" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents personnalisés"
+          }
+        }
+      }
+    },
+    "Custom Instructions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions personnalisées"
+          }
+        }
+      }
+    },
+    "Daily Limit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite quotidienne"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut"
+          }
+        }
+      }
+    },
+    "Deferred" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Différé"
+          }
+        }
+      }
+    },
+    "Describe the new agent" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrivez le nouvel agent"
+          }
+        }
+      }
+    },
+    "Describe what to review" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrire ce qu’il faut relire"
           }
         }
       }
@@ -145,12 +1285,62 @@
         }
       }
     },
+    "Directory" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier"
+          }
+        }
+      }
+    },
+    "disabled: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "désactivée : %@"
+          }
+        }
+      }
+    },
     "Discard Changes" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignorer les modifications"
+          }
+        }
+      }
+    },
+    "Edit a file" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier un fichier"
+          }
+        }
+      }
+    },
+    "Edit Project Memory" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la mémoire du projet"
+          }
+        }
+      }
+    },
+    "Edit User Memory" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la mémoire utilisateur"
           }
         }
       }
@@ -175,12 +1365,232 @@
         }
       }
     },
+    "Effort" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        }
+      }
+    },
+    "Enter a question." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez une question."
+          }
+        }
+      }
+    },
+    "Enter a title." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un titre."
+          }
+        }
+      }
+    },
+    "Errors" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erreurs"
+          }
+        }
+      }
+    },
+    "Experimental Features" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonctions expérimentales"
+          }
+        }
+      }
+    },
+    "Failed to connect" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la connexion"
+          }
+        }
+      }
+    },
     "File Unavailable" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fichier indisponible"
+          }
+        }
+      }
+    },
+    "Filter" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrer"
+          }
+        }
+      }
+    },
+    "Finish signing in to %@ in your browser." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminez la connexion à %@ dans votre navigateur."
+          }
+        }
+      }
+    },
+    "Folder" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier"
+          }
+        }
+      }
+    },
+    "Full Access" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès complet"
+          }
+        }
+      }
+    },
+    "Full access can only be chosen when the session starts. Changes apply from the next message." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès complet ne peut être choisi qu’au démarrage de la session. Les changements s’appliquent dès le prochain message."
+          }
+        }
+      }
+    },
+    "GitHub Copilot CLI %@ uses protocol %@, Heka needs protocol %lld. Update Copilot with `copilot update`." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot CLI %1$@ utilise le protocole %2$@, Heka a besoin du protocole %3$lld. Mets à jour Copilot avec « copilot update »."
+          }
+        }
+      }
+    },
+    "GitHub Copilot did not return a session." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot n’a pas renvoyé de session."
+          }
+        }
+      }
+    },
+    "GitHub Copilot is not signed in. Run `copilot login` in a terminal, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot n’est pas connecté. Lance « copilot login » dans un terminal, puis réessaie."
+          }
+        }
+      }
+    },
+    "GitHub Copilot reported an error." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot a signalé une erreur."
+          }
+        }
+      }
+    },
+    "GitHub Copilot stopped (status %@)." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot s’est arrêté (statut %@)."
+          }
+        }
+      }
+    },
+    "GitHub Copilot stopped." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot s’est arrêté."
+          }
+        }
+      }
+    },
+    "Goal" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif"
+          }
+        }
+      }
+    },
+    "Grant more permissions?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accorder plus d’autorisations ?"
+          }
+        }
+      }
+    },
+    "Heka could not follow the OpenCode server events." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu suivre les événements du serveur OpenCode."
+          }
+        }
+      }
+    },
+    "Heka lost the connection to OpenCode." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka a perdu la connexion à OpenCode."
+          }
+        }
+      }
+    },
+    "Hide Details" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les détails"
           }
         }
       }
@@ -355,12 +1765,32 @@
         }
       }
     },
+    "Hooks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hooks"
+          }
+        }
+      }
+    },
     "Import the Claude Code setup" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importer la configuration de Claude Code"
+          }
+        }
+      }
+    },
+    "Input tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens d’entrée"
           }
         }
       }
@@ -375,12 +1805,102 @@
         }
       }
     },
+    "Jump back to a message" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à un message"
+          }
+        }
+      }
+    },
     "Jump to a message" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à un message"
+          }
+        }
+      }
+    },
+    "Launch flag" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Option de lancement"
+          }
+        }
+      }
+    },
+    "Lifetime Tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens au total"
+          }
+        }
+      }
+    },
+    "Limit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite"
+          }
+        }
+      }
+    },
+    "limit reached" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "limite atteinte"
+          }
+        }
+      }
+    },
+    "Limit Resets Available" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialisations de limite disponibles"
+          }
+        }
+      }
+    },
+    "Limits" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limites"
+          }
+        }
+      }
+    },
+    "List and stop background tasks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lister et arrêter les tâches en arrière-plan"
+          }
+        }
+      }
+    },
+    "List skills and turn them on or off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lister les skills et les activer ou les désactiver"
           }
         }
       }
@@ -415,12 +1935,42 @@
         }
       }
     },
+    "Local" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local"
+          }
+        }
+      }
+    },
+    "Longest Streak" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus longue série"
+          }
+        }
+      }
+    },
     "Manage IDE integrations" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gérer les intégrations aux IDE"
+          }
+        }
+      }
+    },
+    "Manage MCP servers and their tools" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer les serveurs MCP et leurs outils"
           }
         }
       }
@@ -485,12 +2035,123 @@
         }
       }
     },
+    "Managed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Géré"
+          }
+        }
+      }
+    },
+    "manual" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "manuel"
+          }
+        }
+      }
+    },
     "Markdown Mode" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode Markdown"
+          }
+        }
+      }
+    },
+    "Matcher: %@ · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtre : %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Matches %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correspond à %@"
+          }
+        }
+      }
+    },
+    "MCP servers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveurs MCP"
+          }
+        }
+      }
+    },
+    "MCP Servers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveurs MCP"
+          }
+        }
+      }
+    },
+    "MCP Tools" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outils MCP"
+          }
+        }
+      }
+    },
+    "Memory" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mémoire"
+          }
+        }
+      }
+    },
+    "Memory Files" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers de mémoire"
+          }
+        }
+      }
+    },
+    "Minimal" : {
+      "comment" : "Reasoning effort level, the lowest one that still reasons",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimal"
+          }
+        }
+      }
+    },
+    "Monthly" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensuelle"
           }
         }
       }
@@ -535,6 +2196,288 @@
         }
       }
     },
+    "Needs authentication" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authentification requise"
+          }
+        }
+      }
+    },
+    "Needs sign-in" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion requise"
+          }
+        }
+      }
+    },
+    "New Agent…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel agent…"
+          }
+        }
+      }
+    },
+    "No" : {
+      "comment" : "Answer to an OpenCode yes or no question",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non"
+          }
+        }
+      }
+    },
+    "No agents are available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun agent n’est disponible."
+          }
+        }
+      }
+    },
+    "No apps are connected." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune app n’est connectée."
+          }
+        }
+      }
+    },
+    "No background tasks are running." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune tâche ne tourne en arrière-plan."
+          }
+        }
+      }
+    },
+    "No experimental features are available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune fonction expérimentale n’est disponible."
+          }
+        }
+      }
+    },
+    "No goal is set. With a goal, Codex keeps working on a long-running task until it is done." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun objectif n’est défini. Avec un objectif, Codex continue de travailler sur une tâche de longue durée jusqu’à ce qu’elle soit terminée."
+          }
+        }
+      }
+    },
+    "No hooks are configured." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun hook n’est configuré."
+          }
+        }
+      }
+    },
+    "No hooks are installed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun hook n’est installé."
+          }
+        }
+      }
+    },
+    "No MCP servers are configured." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun serveur MCP n’est configuré."
+          }
+        }
+      }
+    },
+    "No MCP servers are configured. Add them under mcp.servers in opencode.json." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun serveur MCP n’est configuré. Ajoutez-les sous mcp.servers dans opencode.json."
+          }
+        }
+      }
+    },
+    "No memory files are loaded." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun fichier de mémoire n’est chargé."
+          }
+        }
+      }
+    },
+    "No message has been sent yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun message n’a encore été envoyé."
+          }
+        }
+      }
+    },
+    "No output yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune sortie pour l’instant."
+          }
+        }
+      }
+    },
+    "No permission rules. Heka asks you before Claude uses a tool that needs approval." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune règle de permission. Heka vous demande avant que Claude utilise un outil qui nécessite une approbation."
+          }
+        }
+      }
+    },
+    "No permission was granted beyond OpenCode’s defaults." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune permission n’a été accordée en plus de celles d’OpenCode par défaut."
+          }
+        }
+      }
+    },
+    "No plugins are enabled in this folder." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun plugin n’est activé dans ce dossier."
+          }
+        }
+      }
+    },
+    "No plugins are installed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun plugin n’est installé."
+          }
+        }
+      }
+    },
+    "No skills are available in this folder." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun skill n’est disponible dans ce dossier."
+          }
+        }
+      }
+    },
+    "No skills are installed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun skill n’est installé."
+          }
+        }
+      }
+    },
+    "None" : {
+      "comment" : "Reasoning effort level that turns reasoning off",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
+          }
+        }
+      }
+    },
+    "none" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucune"
+          }
+        }
+      }
+    },
+    "Not in effect" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inactive"
+          }
+        }
+      }
+    },
+    "Nothing to redo." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à rétablir."
+          }
+        }
+      }
+    },
+    "Nothing to Show" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à afficher"
+          }
+        }
+      }
+    },
+    "Nothing to undo." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à annuler."
+          }
+        }
+      }
+    },
     "Only the first 128 KB of this file is shown. Open it in its app to see or edit all of it." : {
       "localizations" : {
         "fr" : {
@@ -545,12 +2488,222 @@
         }
       }
     },
+    "Open a web address" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir une adresse web"
+          }
+        }
+      }
+    },
     "Open the agent's model picker" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre le choix du modèle de l’agent"
+          }
+        }
+      }
+    },
+    "Open this link in your browser to sign in, then reload: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez ce lien dans votre navigateur pour vous connecter, puis rechargez : %@"
+          }
+        }
+      }
+    },
+    "OpenCode could not find this session." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode ne trouve pas cette session."
+          }
+        }
+      }
+    },
+    "OpenCode could not finish this turn." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode n’a pas pu terminer ce tour."
+          }
+        }
+      }
+    },
+    "OpenCode did not return a session." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode n’a pas renvoyé de session."
+          }
+        }
+      }
+    },
+    "OpenCode doesn’t offer this action." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode ne propose pas cette action."
+          }
+        }
+      }
+    },
+    "OpenCode doesn’t offer this panel." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode ne propose pas ce panneau."
+          }
+        }
+      }
+    },
+    "OpenCode Go" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Go"
+          }
+        }
+      }
+    },
+    "OpenCode has no statistics yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode n’a pas encore de statistiques."
+          }
+        }
+      }
+    },
+    "OpenCode has not listed any model yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode n’a encore listé aucun modèle."
+          }
+        }
+      }
+    },
+    "OpenCode is retrying (attempt %lld): %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode réessaie (tentative %1$lld) : %2$@"
+          }
+        }
+      }
+    },
+    "OpenCode reloaded its configuration." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode a rechargé sa configuration."
+          }
+        }
+      }
+    },
+    "OpenCode reloads its configuration, skills, agents and MCP servers for this folder. Pending approvals and questions are cancelled." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode recharge sa configuration, ses skills, ses agents et ses serveurs MCP pour ce dossier. Les approbations et questions en attente sont annulées."
+          }
+        }
+      }
+    },
+    "OpenCode returned an empty answer." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode a renvoyé une réponse vide."
+          }
+        }
+      }
+    },
+    "OpenCode sent an invalid response." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode a envoyé une réponse invalide."
+          }
+        }
+      }
+    },
+    "OpenCode will ask again before using this permission." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode redemandera avant d’utiliser cette permission."
+          }
+        }
+      }
+    },
+    "Opens a panel" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre un panneau"
+          }
+        }
+      }
+    },
+    "Other" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres"
+          }
+        }
+      }
+    },
+    "Output style" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style de réponse"
+          }
+        }
+      }
+    },
+    "Output Style" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style de réponse"
+          }
+        }
+      }
+    },
+    "Output tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens de sortie"
           }
         }
       }
@@ -606,12 +2759,142 @@
         }
       }
     },
+    "Pause" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause"
+          }
+        }
+      }
+    },
+    "Peak Daily Tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pic de tokens par jour"
+          }
+        }
+      }
+    },
+    "Permission mode" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode de permission"
+          }
+        }
+      }
+    },
+    "Permissions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions"
+          }
+        }
+      }
+    },
+    "Plan Limits" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limites de l’abonnement"
+          }
+        }
+      }
+    },
+    "Plugin" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin"
+          }
+        }
+      }
+    },
+    "plugin" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plugin"
+          }
+        }
+      }
+    },
+    "Plugins" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugins"
+          }
+        }
+      }
+    },
     "Preview" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aperçu"
+          }
+        }
+      }
+    },
+    "Problems" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problèmes"
+          }
+        }
+      }
+    },
+    "Project" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projet"
+          }
+        }
+      }
+    },
+    "project" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "projet"
+          }
+        }
+      }
+    },
+    "Providers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fournisseurs"
           }
         }
       }
@@ -626,12 +2909,102 @@
         }
       }
     },
-    "Reload" : {
+    "Read a file" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recharger"
+            "value" : "Lire un fichier"
+          }
+        }
+      }
+    },
+    "Read Only" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture seule"
+          }
+        }
+      }
+    },
+    "Reasoning tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens de raisonnement"
+          }
+        }
+      }
+    },
+    "Reconnect" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecter"
+          }
+        }
+      }
+    },
+    "Redo" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir"
+          }
+        }
+      }
+    },
+    "Redo the undone messages" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir les messages annulés"
+          }
+        }
+      }
+    },
+    "Reload configuration" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recharger la configuration"
+          }
+        }
+      }
+    },
+    "Reload Configuration" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recharger la configuration"
+          }
+        }
+      }
+    },
+    "Reload Skills" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recharger les skills"
+          }
+        }
+      }
+    },
+    "Reloads opencode.json, skills, agents, commands and MCP servers for this folder. Running sessions continue with the new configuration; pending approvals and questions are cancelled." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recharge opencode.json, les skills, les agents, les commandes et les serveurs MCP pour ce dossier. Les sessions en cours continuent avec la nouvelle configuration ; les approbations et questions en attente sont annulées."
           }
         }
       }
@@ -646,6 +3019,36 @@
         }
       }
     },
+    "Rename the current thread" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer le fil actuel"
+          }
+        }
+      }
+    },
+    "Rename the session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer la session"
+          }
+        }
+      }
+    },
+    "Rename Thread" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer le fil"
+          }
+        }
+      }
+    },
     "Rendered" : {
       "localizations" : {
         "fr" : {
@@ -656,12 +3059,292 @@
         }
       }
     },
+    "Resets %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialisation le %@"
+          }
+        }
+      }
+    },
+    "resets %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réinitialisation le %@"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre"
+          }
+        }
+      }
+    },
+    "Review" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relecture"
+          }
+        }
+      }
+    },
+    "Review and revoke allowed permissions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoir et révoquer les permissions accordées"
+          }
+        }
+      }
+    },
+    "Review changes and find issues" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relire les modifications et trouver les problèmes"
+          }
+        }
+      }
+    },
+    "Review Instructions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions de relecture"
+          }
+        }
+      }
+    },
+    "Review staged, unstaged and untracked changes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relire les modifications indexées, non indexées et non suivies"
+          }
+        }
+      }
+    },
+    "Review the changes of one commit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relire les modifications d’un commit"
+          }
+        }
+      }
+    },
+    "Review the changes since a branch" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relire les modifications depuis une branche"
+          }
+        }
+      }
+    },
+    "Reviews Swift code for concurrency issues" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relit le code Swift à la recherche de problèmes de concurrence"
+          }
+        }
+      }
+    },
+    "Revoke" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Révoquer"
+          }
+        }
+      }
+    },
+    "Rolling" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissante"
+          }
+        }
+      }
+    },
+    "Rules that ask or deny stay as they are." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les règles qui demandent ou refusent restent telles quelles."
+          }
+        }
+      }
+    },
+    "Run a command" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter une commande"
+          }
+        }
+      }
+    },
+    "Run this command?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter cette commande ?"
+          }
+        }
+      }
+    },
     "Save changes to “%@”?" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer les modifications de « %@ » ?"
+          }
+        }
+      }
+    },
+    "Saved in this project’s local settings (.claude/settings.local.json)." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré dans les réglages locaux de ce projet (.claude/settings.local.json)."
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveur"
+          }
+        }
+      }
+    },
+    "Session ID" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifiant de session"
+          }
+        }
+      }
+    },
+    "Session title" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titre de la session"
+          }
+        }
+      }
+    },
+    "Sessions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        }
+      }
+    },
+    "Set Goal" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définir l’objectif"
+          }
+        }
+      }
+    },
+    "Set or view the goal for a long-running task" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définir ou voir l’objectif d’une tâche de longue durée"
+          }
+        }
+      }
+    },
+    "Show account usage and limits" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher l’utilisation du compte et les limites"
+          }
+        }
+      }
+    },
+    "Show and edit the memory files Claude loads" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher et modifier les fichiers de mémoire que Claude charge"
+          }
+        }
+      }
+    },
+    "Show config layers for debugging" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les couches de configuration pour le débogage"
+          }
+        }
+      }
+    },
+    "Show Details" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les détails"
+          }
+        }
+      }
+    },
+    "Show Output" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la sortie"
           }
         }
       }
@@ -846,12 +3529,32 @@
         }
       }
     },
+    "Show plugins and update them" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher et mettre à jour les plugins"
+          }
+        }
+      }
+    },
     "Show the background tasks" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher les tâches en arrière-plan"
+          }
+        }
+      }
+    },
+    "Show the configured hooks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les hooks configurés"
           }
         }
       }
@@ -866,12 +3569,42 @@
         }
       }
     },
+    "Show the files this session changed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les fichiers modifiés par cette session"
+          }
+        }
+      }
+    },
+    "Show the permission rules of this session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les règles de permission de cette session"
+          }
+        }
+      }
+    },
     "Show the release notes" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher les notes de version"
+          }
+        }
+      }
+    },
+    "Show the session configuration and token usage" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la configuration de la session et l’utilisation des tokens"
           }
         }
       }
@@ -896,12 +3629,282 @@
         }
       }
     },
+    "Show the version, model and session details" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la version, le modèle et les détails de la session"
+          }
+        }
+      }
+    },
+    "Side Question" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question annexe"
+          }
+        }
+      }
+    },
     "Sidebar Page" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Page de la barre latérale"
+          }
+        }
+      }
+    },
+    "Sign In" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter"
+          }
+        }
+      }
+    },
+    "Sign in from OpenCode’s own terminal with /mcps." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous depuis le terminal d’OpenCode avec /mcps."
+          }
+        }
+      }
+    },
+    "Sign in to OpenCode Console in OpenCode’s terminal to see your plan limits." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous à OpenCode Console dans le terminal d’OpenCode pour voir les limites de votre forfait."
+          }
+        }
+      }
+    },
+    "Sign-in required" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion requise"
+          }
+        }
+      }
+    },
+    "signed in" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "connecté"
+          }
+        }
+      }
+    },
+    "Skills" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skills"
+          }
+        }
+      }
+    },
+    "skip permissions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "permissions ignorées"
+          }
+        }
+      }
+    },
+    "Start Review" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lancer la relecture"
+          }
+        }
+      }
+    },
+    "started by Heka" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lancé par Heka"
+          }
+        }
+      }
+    },
+    "Starting" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrage"
+          }
+        }
+      }
+    },
+    "Statistics" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiques"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "État"
+          }
+        }
+      }
+    },
+    "Steps" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étapes"
+          }
+        }
+      }
+    },
+    "Stop this task?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter cette tâche ?"
+          }
+        }
+      }
+    },
+    "Streak" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Série"
+          }
+        }
+      }
+    },
+    "subagent" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sous-agent"
+          }
+        }
+      }
+    },
+    "Subagents" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous-agents"
+          }
+        }
+      }
+    },
+    "Summarize the conversation to free up context" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumer la conversation pour libérer du contexte"
+          }
+        }
+      }
+    },
+    "Switch agent" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer d’agent"
+          }
+        }
+      }
+    },
+    "Switch model" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de modèle"
+          }
+        }
+      }
+    },
+    "Switch model variant" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de variante du modèle"
+          }
+        }
+      }
+    },
+    "The agent calls subagents on its own; mention one with @ in a message." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent appelle lui-même les sous-agents ; mentionnez-en un avec @ dans un message."
+          }
+        }
+      }
+    },
+    "The agent doesn’t offer the model %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent ne propose pas le modèle %@."
+          }
+        }
+      }
+    },
+    "The current model does not support any variants." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle actuel ne propose aucune variante."
+          }
+        }
+      }
+    },
+    "This Copilot command only works in Copilot’s own terminal interface." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette commande Copilot ne fonctionne que dans l’interface de terminal de Copilot."
           }
         }
       }
@@ -916,12 +3919,583 @@
         }
       }
     },
+    "This item is no longer available. Close the panel and open it again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet élément n’est plus disponible. Fermez le panneau et rouvrez-le."
+          }
+        }
+      }
+    },
+    "This message and everything after it leave the agent’s context, and their file changes are undone. Redo brings them back until you send a new message." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce message et tout ce qui suit sortent du contexte de l’agent, et leurs modifications de fichiers sont annulées. Rétablir les ramène tant que vous n’envoyez pas de nouveau message."
+          }
+        }
+      }
+    },
+    "This panel is no longer open." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce panneau n’est plus ouvert."
+          }
+        }
+      }
+    },
+    "This session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session"
+          }
+        }
+      }
+    },
+    "This Session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session"
+          }
+        }
+      }
+    },
+    "This session has not changed any file." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session n’a modifié aucun fichier."
+          }
+        }
+      }
+    },
+    "Thread" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fil"
+          }
+        }
+      }
+    },
+    "Thread Name" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du fil"
+          }
+        }
+      }
+    },
+    "Thread renamed to “%@”." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fil renommé en « %@ »."
+          }
+        }
+      }
+    },
+    "Timeline" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chronologie"
+          }
+        }
+      }
+    },
+    "Timeout: %lld s" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délai : %lld s"
+          }
+        }
+      }
+    },
+    "title" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "titre"
+          }
+        }
+      }
+    },
+    "Title" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titre"
+          }
+        }
+      }
+    },
+    "Token budget reached" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget de tokens atteint"
+          }
+        }
+      }
+    },
+    "Tokens Used" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens utilisés"
+          }
+        }
+      }
+    },
+    "Tool calls" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appels d’outils"
+          }
+        }
+      }
+    },
+    "Turn apps on or off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer ou désactiver les apps"
+          }
+        }
+      }
+    },
+    "Turn experimental features on or off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer ou désactiver les fonctions expérimentales"
+          }
+        }
+      }
+    },
+    "Turn skills on or off and use them" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer, désactiver et utiliser les skills"
+          }
+        }
+      }
+    },
+    "Turned Off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivés"
+          }
+        }
+      }
+    },
+    "Turning a skill off applies to this session only." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver un skill ne vaut que pour cette session."
+          }
+        }
+      }
+    },
+    "Ultra" : {
+      "comment" : "Reasoning effort level above Max",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultra"
+          }
+        }
+      }
+    },
+    "Uncommitted Changes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifications non commitées"
+          }
+        }
+      }
+    },
+    "Undid “%@”." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » annulé."
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        }
+      }
+    },
+    "Undo the previous message" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler le message précédent"
+          }
+        }
+      }
+    },
+    "Undo to Here" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler jusqu’ici"
+          }
+        }
+      }
+    },
+    "undone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "annulé"
+          }
+        }
+      }
+    },
+    "Undone messages stay out of the agent’s context. Sending a new message makes it permanent; Redo brings them back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les messages annulés restent hors du contexte de l’agent. Envoyer un nouveau message rend l’annulation définitive ; Rétablir les ramène."
+          }
+        }
+      }
+    },
     "Unsaved changes" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifications non enregistrées"
+          }
+        }
+      }
+    },
+    "Untitled session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session sans titre"
+          }
+        }
+      }
+    },
+    "Update %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour %@"
+          }
+        }
+      }
+    },
+    "update available" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mise à jour disponible"
+          }
+        }
+      }
+    },
+    "updating" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mise à jour en cours"
+          }
+        }
+      }
+    },
+    "Usage" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisation"
+          }
+        }
+      }
+    },
+    "Usage by Category" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisation par catégorie"
+          }
+        }
+      }
+    },
+    "Usage limit reached" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite d’utilisation atteinte"
+          }
+        }
+      }
+    },
+    "Usage statistics" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiques d’utilisation"
+          }
+        }
+      }
+    },
+    "Use" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser"
+          }
+        }
+      }
+    },
+    "Use %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser %@"
+          }
+        }
+      }
+    },
+    "Use Skill" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser le skill"
+          }
+        }
+      }
+    },
+    "Use the %@ agent to: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise l’agent %1$@ pour : %2$@"
+          }
+        }
+      }
+    },
+    "User" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisateur"
+          }
+        }
+      }
+    },
+    "user" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "utilisateur"
+          }
+        }
+      }
+    },
+    "variants" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "variantes"
+          }
+        }
+      }
+    },
+    "Variants" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variantes"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        }
+      }
+    },
+    "View installed plugins" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les plugins installés"
+          }
+        }
+      }
+    },
+    "View lifecycle hooks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les hooks de cycle de vie"
+          }
+        }
+      }
+    },
+    "View status" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir l’état"
+          }
+        }
+      }
+    },
+    "View usage and limits" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir l’utilisation et les limites"
+          }
+        }
+      }
+    },
+    "Wall duration" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durée réelle"
+          }
+        }
+      }
+    },
+    "Weekly" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hebdomadaire"
+          }
+        }
+      }
+    },
+    "Weekly Limit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite hebdomadaire"
+          }
+        }
+      }
+    },
+    "What should %@ do?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que doit faire %@ ?"
+          }
+        }
+      }
+    },
+    "What should the agent do?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que doit faire l’agent ?"
+          }
+        }
+      }
+    },
+    "Working directory" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier de travail"
+          }
+        }
+      }
+    },
+    "Workspace Directories" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers de travail"
           }
         }
       }
@@ -7492,6 +11066,16 @@
         }
       }
     },
+    "The agent did not answer %@ in time." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent n’a pas répondu à %@ à temps."
+          }
+        }
+      }
+    },
     "The agent in this terminal is working. Wait for it with heka terminal wait, or run again with --force to stop it." : {
       "localizations" : {
         "fr" : {
@@ -7508,6 +11092,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’agent exécute des commandes et modifie des fichiers sans confirmation. À réserver aux worktrees isolés."
+          }
+        }
+      }
+    },
+    "The agent sent an unreadable message." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent a envoyé un message illisible."
           }
         }
       }
@@ -7750,6 +11344,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’organisation du Mac est en lecture seule."
+          }
+        }
+      }
+    },
+    "The OpenCode server did not start." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur OpenCode n’a pas démarré."
+          }
+        }
+      }
+    },
+    "The OpenCode server refused Heka’s password." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur OpenCode a refusé le mot de passe de Heka."
           }
         }
       }
@@ -8074,6 +11688,16 @@
         }
       }
     },
+    "This Claude Code session has already started." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session Claude Code a déjà démarré."
+          }
+        }
+      }
+    },
     "This conversation is already open" : {
       "localizations" : {
         "fr" : {
@@ -8100,6 +11724,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette conversation vient d’être reprise dans un autre terminal."
+          }
+        }
+      }
+    },
+    "This Copilot session has already started." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session Copilot a déjà démarré."
+          }
+        }
+      }
+    },
+    "This Copilot session is already open in another Copilot process (PID %@). Close it there first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session Copilot est déjà ouverte dans un autre processus Copilot (PID %@). Ferme-la d’abord dans ce processus."
+          }
+        }
+      }
+    },
+    "This Copilot session is also open in another Copilot process." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session Copilot est aussi ouverte dans un autre processus Copilot."
           }
         }
       }
@@ -8184,6 +11838,36 @@
         }
       }
     },
+    "This OpenCode server" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce serveur OpenCode"
+          }
+        }
+      }
+    },
+    "This OpenCode session has already started." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session OpenCode a déjà démarré."
+          }
+        }
+      }
+    },
+    "This OpenCode session was deleted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session OpenCode a été supprimée."
+          }
+        }
+      }
+    },
     "This organization uses a newer version of Heka." : {
       "localizations" : {
         "fr" : {
@@ -8220,6 +11904,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette branche distante n’est pas disponible sur le Mac."
+          }
+        }
+      }
+    },
+    "This request needs a decision, not an answer." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette demande attend une décision, pas une réponse."
           }
         }
       }
@@ -8645,6 +12339,16 @@
         }
       }
     },
+    "Use %@ from %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser %1$@ de %2$@"
+          }
+        }
+      }
+    },
     "Use a skill" : {
       "localizations" : {
         "fr" : {
@@ -8874,6 +12578,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jaune"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "comment" : "Answer to an OpenCode yes or no question",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui"
           }
         }
       }
@@ -9504,16 +13219,6 @@
         }
       }
     },
-    "heka — organize the terminals and worktrees of the running app\n\nheka list\nheka project add /path/to/project\nheka terminal create [--name NAME] [--project UUID] [--worktree UUID] [-- COMMAND ARGUMENTS…]\nheka worktree create --branch BRANCH [--name NAME] [--project UUID] [--group UUID|NAME] [-- COMMAND ARGUMENTS…]\nheka worktree delete --worktree UUID [--delete-branch [--force-branch]] [--force]\nheka terminal send --terminal UUID [--enter] (-- TEXT… | --stdin)\nheka terminal send --terminal UUID --key KEY [--key KEY…]\nheka terminal read --terminal UUID [--lines N | --reply | --messages N]\nheka terminal wait --terminal UUID [--idle SECONDS | --exit] [--timeout SECONDS]\nheka terminal close --terminal UUID [--force]\nheka group create --name NAME [--project UUID] [--worktree UUID…]\nheka group add --group UUID|NAME --worktree UUID [--worktree UUID…]\nheka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]\nheka group delete --group UUID|NAME\n\nFrom a Heka terminal, the project and worktree are implicit.\nElsewhere, they are inferred from the current folder if it belongs to a project open in Heka.\nChild commands are passed as arguments, without shell interpretation.\nExamples:\n  heka terminal create --name Review -- claude \"Review the changes\"\n  heka worktree create --branch feature/tests -- codex \"Add the tests\"\nEach creation returns the identifiers and path as JSON.\nAn existing branch is opened as is; otherwise it is created from the project’s HEAD.\nworktree delete closes its terminals and erases its folder; by default, the branch and its commits stay in the repository.\nWith --delete-branch, the branch is deleted too if it’s merged into the repository’s main branch; otherwise nothing is removed. Add --force-branch to delete it even if it isn’t, losing its unmerged commits.\nThe repository’s main branch and a branch checked out elsewhere are never deleted.\nWithout --force, a worktree with uncommitted changes or untracked files, or with an agent working in another terminal, is kept; --force never deletes an unmerged branch.\nA project’s main folder can’t be deleted. From its own worktree, the command replies once everything is checked, then closes the current terminal and deletes the worktree.\nterminal send types TEXT into another terminal, or the standard input with --stdin. With --enter, the text is submitted as one message, like pressing Return; --enter alone just presses Return.\n--key presses keys one after the other, in order: enter, escape, tab, shift-tab, backspace, delete, space, up, down, left, right, home, end, page-up, page-down, ctrl-a … ctrl-z.\nterminal read prints the last lines of a terminal (50 by default, 10,000 at most) as output.\nFor Claude, Codex, Copilot and OpenCode, --reply prints instead the agent’s answer to the last message as output, and --messages N the last N messages of its conversation (200 at most) as messages.\nterminal wait returns once the terminal has printed nothing for --idle SECONDS (5 by default), or once its command has exited with --exit. It gives up after --timeout SECONDS (120 by default, 3,600 at most) with ok: false.\nTheir replies include running, exitCode and, for a recognized agent, agent and status (working, ready or waitingForInput).\nterminal close stops the terminal’s processes and removes it. Without --force, it refuses while its agent is working. The current terminal closes itself after the reply.\nThe current terminal can’t send to or wait for itself.\nworktree create --group puts the new worktree in that group of its project; a group given by name is created if it doesn’t exist.\ngroup create makes a worktree group in the project of --project, of the given worktrees, or the current one, and moves the given worktrees into it. If the project already has a group with that name, it is reused.\nA group given by name is looked up in the project of the given worktrees, or the current one; a group UUID is found in any project. A project’s main folder can’t be grouped.\ngroup delete removes only the group: its worktrees stay, outside any group. Replies include groupID." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "heka — organiser les terminaux et worktrees de l’application ouverte\n\nheka list\nheka project add /chemin/du/projet\nheka terminal create [--name NOM] [--project UUID] [--worktree UUID] [-- COMMANDE ARGUMENTS…]\nheka worktree create --branch BRANCHE [--name NOM] [--project UUID] [--group UUID|NOM] [-- COMMANDE ARGUMENTS…]\nheka worktree delete --worktree UUID [--delete-branch [--force-branch]] [--force]\nheka terminal send --terminal UUID [--enter] (-- TEXTE… | --stdin)\nheka terminal send --terminal UUID --key TOUCHE [--key TOUCHE…]\nheka terminal read --terminal UUID [--lines N | --reply | --messages N]\nheka terminal wait --terminal UUID [--idle SECONDES | --exit] [--timeout SECONDES]\nheka terminal close --terminal UUID [--force]\nheka group create --name NOM [--project UUID] [--worktree UUID…]\nheka group add --group UUID|NOM --worktree UUID [--worktree UUID…]\nheka group remove --group UUID|NOM --worktree UUID [--worktree UUID…]\nheka group delete --group UUID|NOM\n\nDepuis un terminal Heka, le projet et le worktree sont implicites.\nAilleurs, ils sont déduits du dossier courant s’il appartient à un projet ouvert dans Heka.\nLes commandes enfant sont passées comme arguments, sans interprétation shell.\nExemples :\n  heka terminal create --name Review -- claude \"Relis les modifications\"\n  heka worktree create --branch feature/tests -- codex \"Ajoute les tests\"\nChaque création renvoie les identifiants et le chemin au format JSON.\nUne branche existante est ouverte telle quelle ; sinon elle est créée depuis le HEAD du projet.\nworktree delete ferme ses terminaux et efface son dossier ; par défaut, la branche et ses commits restent dans le dépôt.\nAvec --delete-branch, la branche est aussi supprimée si elle est fusionnée dans la branche principale du dépôt ; sinon, rien n’est supprimé. Ajoutez --force-branch pour la supprimer même si elle ne l’est pas, en perdant ses commits non fusionnés.\nLa branche principale du dépôt et une branche utilisée ailleurs ne sont jamais supprimées.\nSans --force, un worktree avec des modifications non commitées ou des fichiers non suivis, ou dont un agent travaille dans un autre terminal, est conservé ; --force ne supprime jamais une branche non fusionnée.\nLe dossier principal d’un projet ne peut pas être supprimé. Depuis son propre worktree, la commande répond une fois tout vérifié, puis ferme le terminal courant et supprime le worktree.\nterminal send tape TEXTE dans un autre terminal, ou l’entrée standard avec --stdin. Avec --enter, le texte est envoyé en un seul message, comme avec la touche Retour ; --enter seul appuie juste sur Retour.\n--key appuie sur les touches l’une après l’autre, dans l’ordre : enter, escape, tab, shift-tab, backspace, delete, space, up, down, left, right, home, end, page-up, page-down, ctrl-a … ctrl-z.\nterminal read renvoie dans output les dernières lignes d’un terminal (50 par défaut, 10 000 au maximum).\nPour Claude, Codex, Copilot et OpenCode, --reply renvoie plutôt dans output la réponse de l’agent au dernier message, et --messages N les N derniers messages de sa conversation (200 au maximum) dans messages.\nterminal wait rend la main quand le terminal n’a rien affiché pendant --idle SECONDES (5 par défaut), ou quand sa commande s’est terminée avec --exit. Il abandonne après --timeout SECONDES (120 par défaut, 3 600 au maximum) avec ok: false.\nLeurs réponses incluent running, exitCode et, pour un agent reconnu, agent et status (working, ready ou waitingForInput).\nterminal close arrête les processus du terminal et le retire. Sans --force, il refuse tant que son agent travaille. Le terminal courant se ferme lui-même après la réponse.\nLe terminal courant ne peut ni s’envoyer de texte ni s’attendre lui-même.\nworktree create --group range le nouveau worktree dans ce groupe de son projet ; un groupe donné par son nom est créé s’il n’existe pas.\ngroup create crée un groupe de worktrees dans le projet de --project, des worktrees donnés ou le projet courant, et y range les worktrees donnés. Si le projet a déjà un groupe de ce nom, il est réutilisé.\nUn groupe donné par son nom est cherché dans le projet des worktrees donnés, ou le projet courant ; l’UUID d’un groupe est trouvé dans n’importe quel projet. Le dossier principal d’un projet ne peut pas être groupé.\ngroup delete supprime seulement le groupe : ses worktrees restent, hors de tout groupe. Les réponses incluent groupID."
-          }
-        }
-      }
-    },
     "Couldn’t send the request to Heka: %@ If this command runs in a sandbox, run heka outside it." : {
       "localizations" : {
         "fr" : {
@@ -9640,6 +13345,1196 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Système suit l’apparence claire ou sombre de l’appareil. OLED est sombre avec un fond noir pur."
+          }
+        }
+      }
+    },
+    "%@ is not installed or not in your PATH." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas installé ou n’est pas dans ton PATH."
+          }
+        }
+      }
+    },
+    "%@ is working or waiting for your answer in Chat. Wait for the turn to end or interrupt it, then continue in Terminal." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ travaille ou attend ta réponse dans le chat. Attends la fin du tour ou interromps-le, puis continue dans Terminal."
+          }
+        }
+      }
+    },
+    "%@ runs in Heka’s native runtime and appears in Chat. This terminal is a separate shell." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tourne dans le runtime natif de Heka et s’affiche dans le chat. Ce terminal est un shell distinct."
+          }
+        }
+      }
+    },
+    "Agents launched from Chat run in their own runtime instead of the terminal: Chat shows their tools and asks for approvals on the Mac and on paired devices. Agents started by hand in Terminal keep working as before." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les agents lancés depuis le chat tournent dans leur propre runtime plutôt que dans le terminal : le chat affiche leurs outils et demande les approbations sur le Mac et sur les appareils jumelés. Les agents lancés à la main dans Terminal fonctionnent comme avant."
+          }
+        }
+      }
+    },
+    "Allow Once" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser une fois"
+          }
+        }
+      }
+    },
+    "Allow for This Session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser pour cette session"
+          }
+        }
+      }
+    },
+    "An agent is already running in this terminal." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agent tourne déjà dans ce terminal."
+          }
+        }
+      }
+    },
+    "Available once the agent’s turn has ended" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible une fois le tour de l’agent terminé"
+          }
+        }
+      }
+    },
+    "Changes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifications"
+          }
+        }
+      }
+    },
+    "Continue in Terminal" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer dans Terminal"
+          }
+        }
+      }
+    },
+    "Couldn’t prepare the agent’s terminal." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de préparer le terminal de l’agent."
+          }
+        }
+      }
+    },
+    "Deny" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refuser"
+          }
+        }
+      }
+    },
+    "Deny and Interrupt" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refuser et interrompre"
+          }
+        }
+      }
+    },
+    "Messages, tools and approval requests from this session will appear here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les messages, les outils et les demandes d’approbation de cette session apparaîtront ici."
+          }
+        }
+      }
+    },
+    "Native Runtime (Experimental)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runtime natif (expérimental)"
+          }
+        }
+      }
+    },
+    "Send Answer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer la réponse"
+          }
+        }
+      }
+    },
+    "Stop the native session and resume the conversation in this terminal" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la session native et reprendre la conversation dans ce terminal"
+          }
+        }
+      }
+    },
+    "The agent couldn’t finish its turn." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent n’a pas pu terminer son tour."
+          }
+        }
+      }
+    },
+    "The agent is already working on a turn." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent travaille déjà sur un tour."
+          }
+        }
+      }
+    },
+    "The agent is still working after %lld seconds." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent travaille encore après %lld secondes."
+          }
+        }
+      }
+    },
+    "The agent session has not started." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La session de l’agent n’a pas démarré."
+          }
+        }
+      }
+    },
+    "The agent stopped." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent s’est arrêté."
+          }
+        }
+      }
+    },
+    "The terminal isn’t at the shell prompt. Finish the current command before continuing in Terminal." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le terminal n’est pas à l’invite du shell. Termine la commande en cours avant de continuer dans Terminal."
+          }
+        }
+      }
+    },
+    "This answer isn’t offered for this request." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette réponse n’est pas proposée pour cette demande."
+          }
+        }
+      }
+    },
+    "This conversation is already open in Heka’s native runtime." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette conversation est déjà ouverte dans le runtime natif de Heka."
+          }
+        }
+      }
+    },
+    "This request has already been answered." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette demande a déjà reçu une réponse."
+          }
+        }
+      }
+    },
+    "This session no longer runs in Heka’s native runtime." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session ne tourne plus dans le runtime natif de Heka."
+          }
+        }
+      }
+    },
+    "This terminal runs a native agent session: only the enter, escape, ctrl-c, backspace, space and tab keys apply to it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce terminal exécute une session d’agent native : seules les touches enter, escape, ctrl-c, backspace, space et tab s’y appliquent."
+          }
+        }
+      }
+    },
+    "This version is not supported: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version n’est pas prise en charge : %@"
+          }
+        }
+      }
+    },
+    "Turn interrupted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tour interrompu."
+          }
+        }
+      }
+    },
+    "Your answer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta réponse"
+          }
+        }
+      }
+    },
+    "heka — organize the terminals and worktrees of the running app\n\nheka list\nheka project add /path/to/project\nheka terminal create [--name NAME] [--project UUID] [--worktree UUID] [-- COMMAND ARGUMENTS…]\nheka worktree create --branch BRANCH [--name NAME] [--project UUID] [--group UUID|NAME] [-- COMMAND ARGUMENTS…]\nheka worktree delete --worktree UUID [--delete-branch [--force-branch]] [--force]\nheka terminal send --terminal UUID [--enter] (-- TEXT… | --stdin)\nheka terminal send --terminal UUID --key KEY [--key KEY…]\nheka terminal read --terminal UUID [--lines N | --reply | --messages N]\nheka terminal wait --terminal UUID [--idle SECONDS | --exit] [--timeout SECONDS]\nheka terminal close --terminal UUID [--force]\nheka group create --name NAME [--project UUID] [--worktree UUID…]\nheka group add --group UUID|NAME --worktree UUID [--worktree UUID…]\nheka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]\nheka group delete --group UUID|NAME\n\nFrom a Heka terminal, the project and worktree are implicit.\nElsewhere, they are inferred from the current folder if it belongs to a project open in Heka.\nChild commands are passed as arguments, without shell interpretation.\nExamples:\n  heka terminal create --name Review -- claude \"Review the changes\"\n  heka worktree create --branch feature/tests -- codex \"Add the tests\"\nEach creation returns the identifiers and path as JSON.\nAn existing branch is opened as is; otherwise it is created from the project’s HEAD.\nworktree delete closes its terminals and erases its folder; by default, the branch and its commits stay in the repository.\nWith --delete-branch, the branch is deleted too if it’s merged into the repository’s main branch; otherwise nothing is removed. Add --force-branch to delete it even if it isn’t, losing its unmerged commits.\nThe repository’s main branch and a branch checked out elsewhere are never deleted.\nWithout --force, a worktree with uncommitted changes or untracked files, or with an agent working in another terminal, is kept; --force never deletes an unmerged branch.\nA project’s main folder can’t be deleted. From its own worktree, the command replies once everything is checked, then closes the current terminal and deletes the worktree.\nterminal send types TEXT into another terminal, or the standard input with --stdin. With --enter, the text is submitted as one message, like pressing Return; --enter alone just presses Return.\n--key presses keys one after the other, in order: enter, escape, tab, shift-tab, backspace, delete, space, up, down, left, right, home, end, page-up, page-down, ctrl-a … ctrl-z.\nterminal read prints the last lines of a terminal (50 by default, 10,000 at most) as output.\nFor Claude, Codex, Copilot and OpenCode, --reply prints instead the agent’s answer to the last message as output, and --messages N the last N messages of its conversation (200 at most) as messages.\nterminal wait returns once the terminal has printed nothing for --idle SECONDS (5 by default), or once its command has exited with --exit. It gives up after --timeout SECONDS (120 by default, 3,600 at most) with ok: false.\nTheir replies include running, exitCode and, for a recognized agent, agent and status (working, ready or waitingForInput).\nFor an agent in Heka’s native runtime, text sent without --enter is kept as a draft and --enter (or --key enter) sends the draft and the text as one chat message; nothing reaches the shell. --key escape or ctrl-c interrupts its turn, backspace, space and tab edit the draft, other keys are refused. terminal wait returns once its turn has ended (completed, failed or interrupted) or it asks for an approval, then, with --idle SECONDS, once the runtime has reported nothing for that long; --exit keeps its meaning. Its replies add native, turn (running, idle or awaitingApproval), outcome, turnError and approval. A slash command that the agent shows as a menu in its own interface (/skills, /mcp…) opens a panel in Heka’s Chat instead of starting a turn: the reply then adds panel, its title, and the user works in it from the app.\nterminal close stops the terminal’s processes and removes it. Without --force, it refuses while its agent is working. The current terminal closes itself after the reply.\nThe current terminal can’t send to or wait for itself.\nworktree create --group puts the new worktree in that group of its project; a group given by name is created if it doesn’t exist.\ngroup create makes a worktree group in the project of --project, of the given worktrees, or the current one, and moves the given worktrees into it. If the project already has a group with that name, it is reused.\nA group given by name is looked up in the project of the given worktrees, or the current one; a group UUID is found in any project. A project’s main folder can’t be grouped.\ngroup delete removes only the group: its worktrees stay, outside any group. Replies include groupID." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heka — organiser les terminaux et worktrees de l’application ouverte\n\nheka list\nheka project add /chemin/du/projet\nheka terminal create [--name NOM] [--project UUID] [--worktree UUID] [-- COMMANDE ARGUMENTS…]\nheka worktree create --branch BRANCHE [--name NOM] [--project UUID] [--group UUID|NOM] [-- COMMANDE ARGUMENTS…]\nheka worktree delete --worktree UUID [--delete-branch [--force-branch]] [--force]\nheka terminal send --terminal UUID [--enter] (-- TEXTE… | --stdin)\nheka terminal send --terminal UUID --key TOUCHE [--key TOUCHE…]\nheka terminal read --terminal UUID [--lines N | --reply | --messages N]\nheka terminal wait --terminal UUID [--idle SECONDES | --exit] [--timeout SECONDES]\nheka terminal close --terminal UUID [--force]\nheka group create --name NOM [--project UUID] [--worktree UUID…]\nheka group add --group UUID|NOM --worktree UUID [--worktree UUID…]\nheka group remove --group UUID|NOM --worktree UUID [--worktree UUID…]\nheka group delete --group UUID|NOM\n\nDepuis un terminal Heka, le projet et le worktree sont implicites.\nAilleurs, ils sont déduits du dossier courant s’il appartient à un projet ouvert dans Heka.\nLes commandes enfant sont passées comme arguments, sans interprétation shell.\nExemples :\n  heka terminal create --name Review -- claude \"Relis les modifications\"\n  heka worktree create --branch feature/tests -- codex \"Ajoute les tests\"\nChaque création renvoie les identifiants et le chemin au format JSON.\nUne branche existante est ouverte telle quelle ; sinon elle est créée depuis le HEAD du projet.\nworktree delete ferme ses terminaux et efface son dossier ; par défaut, la branche et ses commits restent dans le dépôt.\nAvec --delete-branch, la branche est aussi supprimée si elle est fusionnée dans la branche principale du dépôt ; sinon, rien n’est supprimé. Ajoutez --force-branch pour la supprimer même si elle ne l’est pas, en perdant ses commits non fusionnés.\nLa branche principale du dépôt et une branche utilisée ailleurs ne sont jamais supprimées.\nSans --force, un worktree avec des modifications non commitées ou des fichiers non suivis, ou dont un agent travaille dans un autre terminal, est conservé ; --force ne supprime jamais une branche non fusionnée.\nLe dossier principal d’un projet ne peut pas être supprimé. Depuis son propre worktree, la commande répond une fois tout vérifié, puis ferme le terminal courant et supprime le worktree.\nterminal send tape TEXTE dans un autre terminal, ou l’entrée standard avec --stdin. Avec --enter, le texte est envoyé en un seul message, comme avec la touche Retour ; --enter seul appuie juste sur Retour.\n--key appuie sur les touches l’une après l’autre, dans l’ordre : enter, escape, tab, shift-tab, backspace, delete, space, up, down, left, right, home, end, page-up, page-down, ctrl-a … ctrl-z.\nterminal read renvoie dans output les dernières lignes d’un terminal (50 par défaut, 10 000 au maximum).\nPour Claude, Codex, Copilot et OpenCode, --reply renvoie plutôt dans output la réponse de l’agent au dernier message, et --messages N les N derniers messages de sa conversation (200 au maximum) dans messages.\nterminal wait rend la main quand le terminal n’a rien affiché pendant --idle SECONDES (5 par défaut), ou quand sa commande s’est terminée avec --exit. Il abandonne après --timeout SECONDES (120 par défaut, 3 600 au maximum) avec ok: false.\nLeurs réponses incluent running, exitCode et, pour un agent reconnu, agent et status (working, ready ou waitingForInput).\nPour un agent dans le runtime natif de Heka, le texte envoyé sans --enter est gardé comme brouillon et --enter (ou --key enter) envoie le brouillon et le texte en un seul message de chat ; rien n’atteint le shell. --key escape ou ctrl-c interrompt son tour, backspace, space et tab modifient le brouillon, les autres touches sont refusées. terminal wait rend la main quand son tour est fini (terminé, échoué ou interrompu) ou qu’il demande une approbation, puis, avec --idle SECONDES, quand le runtime n’a rien signalé pendant cette durée ; --exit garde son sens. Ses réponses ajoutent native, turn (running, idle ou awaitingApproval), outcome, turnError et approval. Une commande slash que l’agent affiche comme un menu dans sa propre interface (/skills, /mcp…) ouvre un panneau dans le Chat de Heka au lieu de lancer un tour : la réponse ajoute alors panel, son titre, et l’utilisateur s’en sert depuis l’app.\nterminal close arrête les processus du terminal et le retire. Sans --force, il refuse tant que son agent travaille. Le terminal courant se ferme lui-même après la réponse.\nLe terminal courant ne peut ni s’envoyer de texte ni s’attendre lui-même.\nworktree create --group range le nouveau worktree dans ce groupe de son projet ; un groupe donné par son nom est créé s’il n’existe pas.\ngroup create crée un groupe de worktrees dans le projet de --project, des worktrees donnés ou le projet courant, et y range les worktrees donnés. Si le projet a déjà un groupe de ce nom, il est réutilisé.\nUn groupe donné par son nom est cherché dans le projet des worktrees donnés, ou le projet courant ; l’UUID d’un groupe est trouvé dans n’importe quel projet. Le dossier principal d’un projet ne peut pas être groupé.\ngroup delete supprime seulement le groupe : ses worktrees restent, hors de tout groupe. Les réponses incluent groupID."
+          }
+        }
+      }
+    },
+    "%@ of %@ used · %lld%% left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@ utilisées · %3$lld %% restantes"
+          }
+        }
+      }
+    },
+    "%lld of %lld tokens (%lld%%)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld tokens sur %2$lld (%3$lld %%)"
+          }
+        }
+      }
+    },
+    "%lld requests · %lld in · %lld out" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld requêtes · %2$lld en entrée · %3$lld en sortie"
+          }
+        }
+      }
+    },
+    "%lld tokens" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tokens"
+          }
+        }
+      }
+    },
+    "+%lld −%lld in %lld files" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$lld −%2$lld dans %3$lld fichiers"
+          }
+        }
+      }
+    },
+    "API time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps d’API"
+          }
+        }
+      }
+    },
+    "Add Marketplace" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une marketplace"
+          }
+        }
+      }
+    },
+    "Add Marketplace…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une marketplace…"
+          }
+        }
+      }
+    },
+    "Add Skill" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un skill"
+          }
+        }
+      }
+    },
+    "Add Skill…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un skill…"
+          }
+        }
+      }
+    },
+    "Allow all" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout autoriser"
+          }
+        }
+      }
+    },
+    "Allow all tools" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser tous les outils"
+          }
+        }
+      }
+    },
+    "Allowed Directories" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers autorisés"
+          }
+        }
+      }
+    },
+    "Approved This Session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approuvés pour cette session"
+          }
+        }
+      }
+    },
+    "Arguments" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arguments"
+          }
+        }
+      }
+    },
+    "Assisted" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assisté"
+          }
+        }
+      }
+    },
+    "Available in %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponibles dans %@"
+          }
+        }
+      }
+    },
+    "Breakdown" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répartition"
+          }
+        }
+      }
+    },
+    "Browse" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parcourir"
+          }
+        }
+      }
+    },
+    "Cancel Task" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler la tâche"
+          }
+        }
+      }
+    },
+    "Compaction threshold" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuil de compaction"
+          }
+        }
+      }
+    },
+    "Completions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complétions"
+          }
+        }
+      }
+    },
+    "Context" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contexte"
+          }
+        }
+      }
+    },
+    "Context Window" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtre de contexte"
+          }
+        }
+      }
+    },
+    "Context information is not available yet. Send a message first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les informations de contexte ne sont pas encore disponibles. Envoyez d’abord un message."
+          }
+        }
+      }
+    },
+    "Conversation" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation"
+          }
+        }
+      }
+    },
+    "Copilot doesn’t support this action." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copilot ne prend pas en charge cette action."
+          }
+        }
+      }
+    },
+    "Copilot will ask again for every tool and path approved during this session." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copilot redemandera l’autorisation pour chaque outil et chemin approuvé pendant cette session."
+          }
+        }
+      }
+    },
+    "Enter a value first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez d’abord une valeur."
+          }
+        }
+      }
+    },
+    "File, URL or directory" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier, URL ou dossier"
+          }
+        }
+      }
+    },
+    "GitHub Copilot without a custom agent" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot sans agent personnalisé"
+          }
+        }
+      }
+    },
+    "Heka asks you to approve each request. Change the policy from Copilot’s own terminal interface." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka vous demande d’approuver chaque requête. Modifiez la politique depuis l’interface de terminal de Copilot."
+          }
+        }
+      }
+    },
+    "Hide Marketplace" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la marketplace"
+          }
+        }
+      }
+    },
+    "Install Plugin" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer un plugin"
+          }
+        }
+      }
+    },
+    "Install Plugin…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer un plugin…"
+          }
+        }
+      }
+    },
+    "Instructions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions"
+          }
+        }
+      }
+    },
+    "Language Servers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveurs de langage"
+          }
+        }
+      }
+    },
+    "MCP tools" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outils MCP"
+          }
+        }
+      }
+    },
+    "Manual approval" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approbation manuelle"
+          }
+        }
+      }
+    },
+    "Marketplaces" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marketplaces"
+          }
+        }
+      }
+    },
+    "Models" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèles"
+          }
+        }
+      }
+    },
+    "No MCP servers configured." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun serveur MCP configuré."
+          }
+        }
+      }
+    },
+    "No background tasks or scheduled prompts." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune tâche en arrière-plan ni requête programmée."
+          }
+        }
+      }
+    },
+    "No custom agents found. Add them to .github/agents or ~/.copilot/agents." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun agent personnalisé. Ajoutez-en dans .github/agents ou ~/.copilot/agents."
+          }
+        }
+      }
+    },
+    "No custom instructions loaded." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune instruction personnalisée chargée."
+          }
+        }
+      }
+    },
+    "No language servers configured." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun serveur de langage configuré."
+          }
+        }
+      }
+    },
+    "No models are available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun modèle disponible."
+          }
+        }
+      }
+    },
+    "No plugins installed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun plugin installé."
+          }
+        }
+      }
+    },
+    "No skills found." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun skill trouvé."
+          }
+        }
+      }
+    },
+    "No tools." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun outil."
+          }
+        }
+      }
+    },
+    "Not removed: these plugins depend on it: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non supprimée : ces plugins en dépendent : %@"
+          }
+        }
+      }
+    },
+    "Not started" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non démarré"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé"
+          }
+        }
+      }
+    },
+    "Once · runs %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois · exécution %@"
+          }
+        }
+      }
+    },
+    "Personal" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnels"
+          }
+        }
+      }
+    },
+    "Plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
+          }
+        }
+      }
+    },
+    "Plan: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forfait : %@"
+          }
+        }
+      }
+    },
+    "Policy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique"
+          }
+        }
+      }
+    },
+    "Premium requests" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requêtes premium"
+          }
+        }
+      }
+    },
+    "Quota" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quota"
+          }
+        }
+      }
+    },
+    "Recurring · next run %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récurrente · prochaine exécution %@"
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recharger"
+          }
+        }
+      }
+    },
+    "Remove the marketplace %@?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer la marketplace %@ ?"
+          }
+        }
+      }
+    },
+    "Rename Session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer la session"
+          }
+        }
+      }
+    },
+    "Requests" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requêtes"
+          }
+        }
+      }
+    },
+    "Reserved buffer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réserve"
+          }
+        }
+      }
+    },
+    "Reset Session Approvals" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser les approbations de la session"
+          }
+        }
+      }
+    },
+    "Restart" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarrer"
+          }
+        }
+      }
+    },
+    "Run With Arguments…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter avec des arguments…"
+          }
+        }
+      }
+    },
+    "Scheduled Prompts" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requêtes programmées"
+          }
+        }
+      }
+    },
+    "Session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        }
+      }
+    },
+    "Shell" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell"
+          }
+        }
+      }
+    },
+    "Show Tools" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les outils"
+          }
+        }
+      }
+    },
+    "System prompt" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt système"
+          }
+        }
+      }
+    },
+    "Tasks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tâches"
+          }
+        }
+      }
+    },
+    "This Copilot command opens a panel in the chat." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette commande Copilot ouvre un panneau dans la conversation."
+          }
+        }
+      }
+    },
+    "This marketplace has no plugins." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette marketplace ne propose aucun plugin."
+          }
+        }
+      }
+    },
+    "Tool definitions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définitions des outils"
+          }
+        }
+      }
+    },
+    "Total" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
+          }
+        }
+      }
+    },
+    "Uninstall the plugin %@?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désinstaller le plugin %@ ?"
+          }
+        }
+      }
+    },
+    "Unlimited" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Illimité"
+          }
+        }
+      }
+    },
+    "Untitled" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans titre"
+          }
+        }
+      }
+    },
+    "default" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "par défaut"
+          }
+        }
+      }
+    },
+    "installed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "installé"
+          }
+        }
+      }
+    },
+    "managed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "géré"
+          }
+        }
+      }
+    },
+    "primary" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "principal"
           }
         }
       }

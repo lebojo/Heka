@@ -7,7 +7,7 @@ struct MarkdownPreview: View {
 
     var body: some View {
         ScrollView {
-            SessionMarkdown(text: renderedText ?? text)
+            SessionMarkdown(text: renderedText ?? text, style: .body)
                 .frame(maxWidth: Dimension.Chat.readableWidth, alignment: .leading)
                 .padding(Spacing.xl)
                 .frame(maxWidth: .infinity)

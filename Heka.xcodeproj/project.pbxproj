@@ -288,6 +288,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphone*]" = (
 					"Onboarding*.swift",
+					"*Runtime*.swift",
 					AgentProcess.swift,
 					AgentSessionLocator.swift,
 					SessionDatabase.swift,
@@ -475,6 +476,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphone*]" = (
 					"Onboarding*.swift",
+					"*Runtime*.swift",
 					AgentProcess.swift,
 					AgentSessionLocator.swift,
 					SessionDatabase.swift,

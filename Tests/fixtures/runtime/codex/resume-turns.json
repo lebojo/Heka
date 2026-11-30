@@ -1,0 +1,59 @@
+{
+ "data": [
+  {
+   "id": "01a223b7-aca0-70d2-a4ca-be324a0a6909",
+   "rootTurnId": "01a223b7-aca0-70d2-a4ca-be324a0a6909",
+   "items": [
+    {
+     "type": "userMessage",
+     "id": "01a223b7-b620-7611-9ecf-e4d9519b3e20",
+     "clientId": null,
+     "content": [
+      {
+       "type": "text",
+       "text": "Run the shell command `pwd`, then reply with the single word ok.",
+       "text_elements": []
+      }
+     ]
+    },
+    {
+     "type": "commandExecution",
+     "id": "exec-00a9b113-a76c-4c47-be60-86d7d1f63d3c",
+     "pluginId": null,
+     "scriptPath": null,
+     "command": "/bin/zsh -lc pwd",
+     "cwd": "/tmp/heka-fixture",
+     "processId": "16348",
+     "source": "unifiedExecStartup",
+     "status": "completed",
+     "commandActions": [
+      {
+       "type": "unknown",
+       "command": "pwd"
+      }
+     ],
+     "aggregatedOutput": "/tmp/heka-fixture\n",
+     "exitCode": 0,
+     "durationMs": 0
+    },
+    {
+     "type": "agentMessage",
+     "id": "msg_07ca8914577bd9bc016b0b311788bc87d2b60447f447c047e9",
+     "text": "ok",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null
+    }
+   ],
+   "itemsView": "full",
+   "status": "completed",
+   "error": null,
+   "startedAt": 1795895569,
+   "completedAt": 1795895575,
+   "durationMs": 6101
+  }
+ ],
+ "nextCursor": null,
+ "backwardsCursor": "{\"requestedThreadId\":\"01a223b7-ac25-7532-b083-979bc78d3c72\",\"rolloutOrdinal\":1,\"includeAnchor\":true,\"scope\":{\"kind\":\"turns\"}}"
+}

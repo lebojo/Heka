@@ -11,6 +11,7 @@ import Observation
     var branchesByPath: [String: GitBranch] = [:]
     var agentStatuses: [UUID: AgentStatus] = [:]
     var runningAgents: [UUID: ConversationAgent] = [:]
+    var liveNativeConversationIDs: Set<String> = []
 
     func readBranches(of projects: [Project]) {
         let repositories = projects.flatMap(\.worktrees).map(\.path).compactMap { path in GitRepository.containing(path).map { (path, $0.branch) } }

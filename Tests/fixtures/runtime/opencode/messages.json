@@ -1,0 +1,834 @@
+{
+    "data": [
+        {
+            "id": "msg_223db6012001HOeZ4sW2J3YlP6",
+            "time": {
+                "created": 1795897909337
+            },
+            "text": "Think briefly, then create an empty file named x using a shell command, then edit file x to contain hello using your edit tool. Then reply done.",
+            "type": "user"
+        },
+        {
+            "id": "msg_223db6097001yDCKuPt9tW2gAj",
+            "time": {
+                "created": 1795897909414,
+                "firstToken": 1795897912325,
+                "streamed": 1795897913859,
+                "completed": 1795897930138
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "reasoning",
+                    "text": "The user wants me to create an empty file named x using a shell command, then edit it to contain \"hello\" using the edit tool. Editing an empty file with the edit tool is tricky \u2014 oldString must match exactly once, and an empty file has no content. The edit tool requires oldString to exist in the file. With an empty file, I can't match anything.\n\nHmm. Maybe the edit tool handles empty files by allowing empty oldString? Typically edit tools reject empty oldString. Let me think about how to do this. Maybe I can create the file with a newline or some placeholder, but the user said \"empty file\".\n\nLet me try: create empty file with shell, then edit with oldString \"\" -> \"hello\". If it fails, I'll need an alternative. Let's try it.\n\nActually, the instructions say \"Think briefly, then create...\" \u2014 so I should just do it.\n\nLet me run the shell command and then try the edit.",
+                    "native": {
+                        "reasoningField": "reasoning_content"
+                    },
+                    "time": {
+                        "created": 1795897912333,
+                        "completed": 1795897913830
+                    }
+                },
+                {
+                    "type": "tool",
+                    "id": "call-09f6b092-dacf-4cdd-9d96-8b8b54d37f64",
+                    "name": "shell",
+                    "executed": false,
+                    "state": {
+                        "status": "completed",
+                        "input": {
+                            "command": ": > x && ls -l x"
+                        },
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "-rw-r--r--@ 1 me  wheel  0 Nov 28 21:32 x\n"
+                            }
+                        ],
+                        "metadata": {
+                            "status": "completed",
+                            "truncated": false,
+                            "exit": 0
+                        }
+                    },
+                    "time": {
+                        "created": 1795897913808,
+                        "ran": 1795897913854,
+                        "completed": 1795897930082
+                    }
+                }
+            ],
+            "snapshot": {
+                "start": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+                "end": "5805b676e247eb9a8046ad0c4d249cd2fb2513df",
+                "files": [
+                    "x"
+                ]
+            },
+            "finish": "tool-calls",
+            "rawFinish": "tool_calls",
+            "cost": 0,
+            "tokens": {
+                "input": 9887,
+                "output": 45,
+                "reasoning": 200,
+                "cache": {
+                    "read": 2816,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223dbb1a600135pCFu8x1bz8g0",
+            "time": {
+                "created": 1795897930154,
+                "firstToken": 1795897930819,
+                "streamed": 1795897931730,
+                "completed": 1795897931745
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "reasoning",
+                    "text": "Now edit x. Empty file \u2014 try oldString \"\" newString \"hello\". That likely fails since oldString must be non-empty and occur uniquely. Let me just try.\n\nActually the tool description says oldString must occur exactly once and values must differ. Empty oldString probably errors. But worth trying. If it fails, I'd have to write content another way... but user asked to use edit tool. Let's try.",
+                    "native": {
+                        "reasoningField": "reasoning_content"
+                    },
+                    "time": {
+                        "created": 1795897930820,
+                        "completed": 1795897931728
+                    }
+                },
+                {
+                    "type": "tool",
+                    "id": "call-51a21e2c-1291-48d7-b553-a914f59f62fb",
+                    "name": "edit",
+                    "executed": false,
+                    "state": {
+                        "status": "error",
+                        "input": {
+                            "path": "x",
+                            "oldString": "",
+                            "newString": "hello"
+                        },
+                        "error": {
+                            "type": "tool.execution",
+                            "message": "oldString must not be empty. Use write to create or overwrite a file."
+                        }
+                    },
+                    "time": {
+                        "created": 1795897931727,
+                        "ran": 1795897931729,
+                        "completed": 1795897931735
+                    }
+                }
+            ],
+            "snapshot": {
+                "start": "5805b676e247eb9a8046ad0c4d249cd2fb2513df",
+                "end": "5805b676e247eb9a8046ad0c4d249cd2fb2513df",
+                "files": []
+            },
+            "finish": "tool-calls",
+            "rawFinish": "tool_calls",
+            "cost": 0,
+            "tokens": {
+                "input": 54,
+                "output": 70,
+                "reasoning": 86,
+                "cache": {
+                    "read": 12928,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223dbb7e7001LesG8RrPJ1gDmy",
+            "time": {
+                "created": 1795897931754,
+                "firstToken": 1795897932490,
+                "streamed": 1795897935341,
+                "completed": 1795897936488
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "reasoning",
+                    "text": "The edit tool refuses an empty oldString. So I can't edit a truly empty file with it. Options: write a placeholder via shell then edit it \u2014 but that would mean the file wasn't empty at edit time, though it was created empty. The user's intent is just the workflow. I'll create the file empty (done), then put a placeholder newline? Then edit newline -> hello. But then file isn't empty at edit time.\n\nAlternative: use shell to put a single newline, then edit. Hmm, honesty matters. Better approach: create empty file, then use edit with oldString being... nothing available. So the honest path: tell the user the edit tool cannot edit an empty file, and do the closest thing \u2014 I'll seed the file with a newline via shell and then edit that. Or just use write.\n\nActually the cleanest compliant path: create empty file with shell, then write a single newline character to it (still \"empty-ish\"), then edit newline\u2192hello. But simpler: use write tool to create \"hello\"? The user explicitly asked to use edit tool.\n\nLet me try: shell appends a newline, then edit oldString \"\\n\" newString \"hello\". Actually a file containing just \"\\n\" \u2014 edit matching \"\\n\" is not empty. Let's try that and note it.\n\nHmm, but the file then has content. Alternatively I could try oldString as the file's... no.\n\nI'll do: shell `printf '\\n' > x`, then edit oldString \"\\n\" \u2192 \"hello\". Wait \u2014 but with trailing newline normalization the tool may match. Let's try.\n\nActually, maybe better to keep it truly minimal: write \"\" with write tool then... no, same issue.\n\nLet's just do it and explain honestly.",
+                    "native": {
+                        "reasoningField": "reasoning_content"
+                    },
+                    "time": {
+                        "created": 1795897932493,
+                        "completed": 1795897935317
+                    }
+                },
+                {
+                    "type": "tool",
+                    "id": "call-15ccfc35-b49b-4d76-bd56-4c4631dd0ac8",
+                    "name": "shell",
+                    "executed": false,
+                    "state": {
+                        "status": "completed",
+                        "input": {
+                            "command": "printf '\\n' > x && od -c x"
+                        },
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "0000000   \\n                                                            \n0000001\n"
+                            }
+                        ],
+                        "metadata": {
+                            "status": "completed",
+                            "truncated": false,
+                            "exit": 0
+                        }
+                    },
+                    "time": {
+                        "created": 1795897935302,
+                        "ran": 1795897935329,
+                        "completed": 1795897936254
+                    }
+                }
+            ],
+            "snapshot": {
+                "start": "5805b676e247eb9a8046ad0c4d249cd2fb2513df",
+                "end": "fb10a365d4c607b0fbccf73ec7c195ef559ba6ee",
+                "files": [
+                    "x"
+                ]
+            },
+            "finish": "tool-calls",
+            "rawFinish": "tool_calls",
+            "cost": 0,
+            "tokens": {
+                "input": 126,
+                "output": 48,
+                "reasoning": 374,
+                "cache": {
+                    "read": 13056,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223dbca980017zi51Y5M8kJEG9",
+            "time": {
+                "created": 1795897936553,
+                "firstToken": 1795897937433,
+                "streamed": 1795897937456,
+                "completed": 1795897942711
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "tool",
+                    "id": "call-c4daa1c9-25f0-4ba1-bd16-aa4072e6fa5e",
+                    "name": "edit",
+                    "executed": false,
+                    "state": {
+                        "status": "completed",
+                        "input": {
+                            "newString": "hello",
+                            "oldString": "\n",
+                            "path": "x"
+                        },
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Edited x (1 replacement)"
+                            }
+                        ],
+                        "metadata": {
+                            "files": [
+                                {
+                                    "file": "x",
+                                    "patch": "Index: x\n===================================================================\n--- x\n+++ x\n@@ -1,1 +1,1 @@\n-\n+hello\n\\ No newline at end of file\n",
+                                    "status": "modified",
+                                    "additions": 1,
+                                    "deletions": 1
+                                }
+                            ],
+                            "truncated": false
+                        }
+                    },
+                    "time": {
+                        "created": 1795897937435,
+                        "ran": 1795897937452,
+                        "completed": 1795897942629
+                    }
+                }
+            ],
+            "snapshot": {
+                "start": "fb10a365d4c607b0fbccf73ec7c195ef559ba6ee",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": [
+                    "x"
+                ]
+            },
+            "finish": "tool-calls",
+            "rawFinish": "tool_calls",
+            "cost": 0,
+            "tokens": {
+                "input": 59,
+                "output": 71,
+                "reasoning": 0,
+                "cache": {
+                    "read": 13568,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223dbe2cb001HCJhQQq7rpwkSH",
+            "time": {
+                "created": 1795897942740,
+                "firstToken": 1795897943526,
+                "streamed": 1795897943540,
+                "completed": 1795897948753
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "tool",
+                    "id": "call-656bca07-3f4b-45a9-b419-01a80f55af6d",
+                    "name": "shell",
+                    "executed": false,
+                    "state": {
+                        "status": "completed",
+                        "input": {
+                            "command": "od -c x; cat x"
+                        },
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "0000000    h   e   l   l   o                                            \n0000005\nhello"
+                            }
+                        ],
+                        "metadata": {
+                            "status": "completed",
+                            "truncated": false,
+                            "exit": 0
+                        }
+                    },
+                    "time": {
+                        "created": 1795897943527,
+                        "ran": 1795897943538,
+                        "completed": 1795897948731
+                    }
+                }
+            ],
+            "snapshot": {
+                "start": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": []
+            },
+            "finish": "tool-calls",
+            "rawFinish": "tool_calls",
+            "cost": 0,
+            "tokens": {
+                "input": 146,
+                "output": 44,
+                "reasoning": 0,
+                "cache": {
+                    "read": 13568,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223dbfa5c001CcaO19ACPRv3Bs",
+            "time": {
+                "created": 1795897948769,
+                "firstToken": 1795897949698,
+                "streamed": 1795897950312,
+                "completed": 1795897950326
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Done \u2014 `x` contains `hello`.\n\nOne note: the edit tool rejects an empty `oldString`, so it can't target a zero-byte file directly. I created `x` empty with the shell, seeded a single newline, then used `edit` to replace that newline with `hello`. If you need the edit-tool step to work on a truly empty file, `write` is the only option."
+                }
+            ],
+            "snapshot": {
+                "start": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": []
+            },
+            "finish": "stop",
+            "rawFinish": "stop",
+            "cost": 0,
+            "tokens": {
+                "input": 93,
+                "output": 90,
+                "reasoning": 0,
+                "cache": {
+                    "read": 13696,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223dc0087001CYARMzd92STnso",
+            "time": {
+                "created": 1795897950343
+            },
+            "type": "idle",
+            "outcome": "succeeded"
+        },
+        {
+            "id": "msg_223dc904f001ch5ETYf5ZiMXXl",
+            "time": {
+                "created": 1795897987217
+            },
+            "text": "Use your question tool to ask me whether I prefer red or blue (two options). After my answer, reply with the colour only.",
+            "type": "user"
+        },
+        {
+            "id": "msg_223dc90a80014XsxybasULtvD3",
+            "time": {
+                "created": 1795897987251,
+                "firstToken": 1795897990522,
+                "streamed": 1795897990592,
+                "completed": 1795898017088
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "tool",
+                    "id": "call-0a9e5210-6f01-45b7-aa74-79f6c99878de",
+                    "name": "question",
+                    "executed": false,
+                    "state": {
+                        "status": "completed",
+                        "input": {
+                            "questions": [
+                                {
+                                    "question": "Which colour do you prefer?",
+                                    "header": "Colour preference",
+                                    "options": [
+                                        {
+                                            "label": "Red",
+                                            "description": "Choose red"
+                                        },
+                                        {
+                                            "label": "Blue",
+                                            "description": "Choose blue"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "User has answered your questions: \"Which colour do you prefer?\"=\"Blue\". You can now continue with the user's answers in mind."
+                            }
+                        ],
+                        "metadata": {
+                            "answers": [
+                                [
+                                    "Blue"
+                                ]
+                            ],
+                            "truncated": false
+                        }
+                    },
+                    "time": {
+                        "created": 1795897990529,
+                        "ran": 1795897990546,
+                        "completed": 1795898016974
+                    }
+                }
+            ],
+            "snapshot": {
+                "start": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": []
+            },
+            "finish": "tool-calls",
+            "rawFinish": "tool_calls",
+            "cost": 0,
+            "tokens": {
+                "input": 85,
+                "output": 88,
+                "reasoning": 0,
+                "cache": {
+                    "read": 13824,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223dd059f001tW5D5jGIVR1mlK",
+            "time": {
+                "created": 1795898017209,
+                "firstToken": 1795898030117,
+                "streamed": 1795898030130,
+                "completed": 1795898030153
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Blue"
+                }
+            ],
+            "snapshot": {
+                "start": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": []
+            },
+            "finish": "stop",
+            "rawFinish": "stop",
+            "cost": 0,
+            "tokens": {
+                "input": 83,
+                "output": 3,
+                "reasoning": 0,
+                "cache": {
+                    "read": 13952,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223dd3852001RUcxXg1qMCKC8Q",
+            "time": {
+                "created": 1795898030162
+            },
+            "type": "idle",
+            "outcome": "succeeded"
+        },
+        {
+            "id": "msg_223dd98ff001Hj5tsBxuHtDFsu",
+            "time": {
+                "created": 1795898054923
+            },
+            "text": "Think carefully about 17*23 without tools, then answer with the number.",
+            "type": "user"
+        },
+        {
+            "id": "msg_223dd9910001cdE9rn83vfjPHj",
+            "time": {
+                "created": 1795898054931,
+                "firstToken": 1795898059952,
+                "streamed": 1795898060074,
+                "completed": 1795898060080
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "reasoning",
+                    "text": "17*23 = 17*20 + 17*3 = 340 + 51 = 391.",
+                    "native": {
+                        "reasoningField": "reasoning_content"
+                    },
+                    "time": {
+                        "created": 1795898059953,
+                        "completed": 1795898060072
+                    }
+                },
+                {
+                    "type": "text",
+                    "text": "391"
+                }
+            ],
+            "snapshot": {
+                "start": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": []
+            },
+            "finish": "stop",
+            "rawFinish": "stop",
+            "cost": 0,
+            "tokens": {
+                "input": 105,
+                "output": 3,
+                "reasoning": 23,
+                "cache": {
+                    "read": 13952,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223ddad33001pEkYDY4iT75U6X",
+            "time": {
+                "created": 1795898060083
+            },
+            "type": "idle",
+            "outcome": "succeeded"
+        },
+        {
+            "id": "msg_223ddebe9001ImTqmHOzGP3QFi",
+            "metadata": {
+                "notice": "instructions",
+                "instructionSources": [
+                    "core/codemode",
+                    "core/skill-guidance"
+                ]
+            },
+            "time": {
+                "created": 1795898076137
+            },
+            "type": "system",
+            "text": "The Code Mode tool catalog has changed.\n\nThe following tool namespaces are no longer available and must not be used: `browser`.\n\nThe following skill IDs are no longer available and must not be used: browser.",
+            "description": "Instructions updated: core/codemode, core/skill-guidance"
+        },
+        {
+            "id": "msg_223ddebbb001M5WHDYTbkMf7AB",
+            "time": {
+                "created": 1795898076141
+            },
+            "text": "Run the shell command: sleep 30",
+            "type": "user"
+        },
+        {
+            "id": "msg_223ddebfa001kfly9LcbGQNll3",
+            "time": {
+                "created": 1795898076163,
+                "firstToken": 1795898078509,
+                "streamed": 1795898078525,
+                "completed": 1795898084162
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "tool",
+                    "id": "call-f610eb29-5fe1-436a-a824-03af85b8b984",
+                    "name": "shell",
+                    "executed": false,
+                    "state": {
+                        "status": "error",
+                        "input": {
+                            "command": "sleep 30",
+                            "timeout": 60000
+                        },
+                        "error": {
+                            "type": "tool.execution",
+                            "message": "Command interrupted by the user before it started."
+                        }
+                    },
+                    "time": {
+                        "created": 1795898078513,
+                        "ran": 1795898078522,
+                        "completed": 1795898084149
+                    }
+                }
+            ],
+            "snapshot": {
+                "start": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": []
+            },
+            "finish": "error",
+            "rawFinish": "tool_calls",
+            "cost": 0,
+            "tokens": {
+                "input": 67,
+                "output": 58,
+                "reasoning": 0,
+                "cache": {
+                    "read": 14080,
+                    "write": 0
+                }
+            },
+            "error": {
+                "type": "aborted",
+                "message": "Step interrupted"
+            }
+        },
+        {
+            "id": "msg_223de0b45001oGMDexyNq3Q7w5",
+            "time": {
+                "created": 1795898084165
+            },
+            "type": "idle",
+            "outcome": "interrupted"
+        },
+        {
+            "id": "msg_223df1bec0012ohPMTV3kTkpmO",
+            "time": {
+                "created": 1795898154064
+            },
+            "text": "Run the shell command: echo one",
+            "type": "user"
+        },
+        {
+            "id": "msg_223df1c73001oQVme3UhocRN9z",
+            "time": {
+                "created": 1795898154114,
+                "firstToken": 1795898155493,
+                "streamed": 1795898155504,
+                "completed": 1795898162207
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "tool",
+                    "id": "call-d0336708-7333-4737-9ee8-927220f6fa3f",
+                    "name": "shell",
+                    "executed": false,
+                    "state": {
+                        "status": "completed",
+                        "input": {
+                            "command": "echo one"
+                        },
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "one\n"
+                            }
+                        ],
+                        "metadata": {
+                            "status": "completed",
+                            "truncated": false,
+                            "exit": 0
+                        }
+                    },
+                    "time": {
+                        "created": 1795898155498,
+                        "ran": 1795898155503,
+                        "completed": 1795898162184
+                    }
+                }
+            ],
+            "snapshot": {
+                "start": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": []
+            },
+            "finish": "tool-calls",
+            "rawFinish": "tool_calls",
+            "cost": 0,
+            "tokens": {
+                "input": 168,
+                "output": 39,
+                "reasoning": 0,
+                "cache": {
+                    "read": 14080,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223df3c31001bheJyZ7U787aAP",
+            "time": {
+                "created": 1795898162231,
+                "firstToken": 1795898163212,
+                "streamed": 1795898163242,
+                "completed": 1795898163282
+            },
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "id": "deepseek-v4.1-flash-free",
+                "providerID": "opencode",
+                "variant": "default"
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "one"
+                }
+            ],
+            "snapshot": {
+                "start": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "end": "2e4ba6a73c4476b0d49115fe8c7d60c2840e08ff",
+                "files": []
+            },
+            "finish": "stop",
+            "rawFinish": "stop",
+            "cost": 0,
+            "tokens": {
+                "input": 92,
+                "output": 3,
+                "reasoning": 0,
+                "cache": {
+                    "read": 14208,
+                    "write": 0
+                }
+            }
+        },
+        {
+            "id": "msg_223df4065001V4IiFvCFZ2cb9U",
+            "time": {
+                "created": 1795898163301
+            },
+            "type": "idle",
+            "outcome": "succeeded"
+        }
+    ],
+    "cursor": {
+        "previous": "eyJpZCI6Im1zZ18yMjNkYjYwMTIwMDFIT2VaNHNXMkozWWxQNiIsIm9yZGVyIjoiYXNjIiwiZGlyZWN0aW9uIjoicHJldmlvdXMifQ",
+        "next": "eyJpZCI6Im1zZ18yMjNkZjQwNjUwMDFWNElpRnZDRloyY2I5VSIsIm9yZGVyIjoiYXNjIiwiZGlyZWN0aW9uIjoibmV4dCJ9"
+    }
+}

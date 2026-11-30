@@ -1,0 +1,415 @@
+import Foundation
+
+actor ClaudeRuntime: AgentRuntime {
+    nonisolated let provider = SessionChatSource.claude
+    nonisolated let capabilities: AgentRuntimeCapabilities = [.steer, .sessionApproval, .questions]
+    nonisolated let events: AsyncStream<AgentRuntimeEvent>
+    private let continuation: AsyncStream<AgentRuntimeEvent>.Continuation
+    private let executableName: String
+    private let initializeTimeout: Duration
+    private var process: RuntimeProcess?
+    private var mapper = ClaudeRuntimeMapper()
+    private var decoder = RuntimeFrameDecoder(framing: .lines)
+    private var initialization: CheckedContinuation<Void, Error>?
+    private var controls: [String: CheckedContinuation<RuntimeJSON?, Error>] = [:]
+    private var models: [NativeAgentModel] = []
+    private var commands: [NativeAgentCommand] = []
+    private var chosenModel: String?
+    private var reportedOptions: NativeAgentOptions?
+    private var directory = ""
+    private var configDirectory = ClaudeRuntimeHistory.configDirectory(environment: [:])
+    private var initialized: RuntimeJSON?
+    private var outputStyle: String?
+    private var skillOverrides: [String: String] = [:]
+    private var skillItems: [String: AgentPanel.Item] = [:]
+    private var backgroundTasks: [RuntimeJSON] = []
+    private var taskOutputs: [String: String] = [:]
+    private var held: [AgentRuntimeEvent]? = []
+    private var nextRequest = 1
+    private var stopping = false
+    private var stopped = false
+    private var exited = false
+
+    static let initializeRequest = "req_1"
+
+    init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60)) {
+        self.executableName = executableName
+        self.initializeTimeout = initializeTimeout
+        (events, continuation) = AsyncStream<AgentRuntimeEvent>.makeStream(bufferingPolicy: .unbounded)
+    }
+
+    static func arguments(for request: AgentRuntimeStart, sessionID: String) -> [String] {
+        var arguments = ["--output-format", "stream-json", "--verbose", "--input-format", "stream-json",
+                         "--permission-prompt-tool", "stdio", "--include-partial-messages"]
+        arguments += request.resume == nil ? ["--session-id", sessionID] : ["--resume", sessionID]
+        if request.skipsPermissions { arguments += ["--permission-mode", "bypassPermissions"] }
+        if let model = request.model, !model.isEmpty, ![AgentModel.automatic.rawValue, ClaudeRuntimeOptions.defaultModel].contains(model) {
+            arguments += ["--model", model]
+        }
+        if let effort = request.effort, !effort.isEmpty { arguments += ["--effort", effort] }
+        return arguments
+    }
+
+    static let environment = ["CLAUDE_CODE_ENTRYPOINT": "sdk-ts", "NODE_OPTIONS": ""]
+
+    func start(_ request: AgentRuntimeStart) async throws -> String {
+        guard process == nil else { throw AgentRuntimeError.protocolError(String(localized: "This Claude Code session has already started.")) }
+        try ensureNotStopped()
+        let executable = try await RuntimeExecutable.resolve(executableName)
+        try ensureNotStopped()
+        let sessionID = request.resume ?? UUID().uuidString.lowercased()
+        directory = request.directory
+        configDirectory = ClaudeRuntimeHistory.configDirectory(environment: executable.environment())
+        let history = request.resume.map {
+            ClaudeRuntimeHistory.events(sessionID: $0, directory: request.directory,
+                                        configDirectory: ClaudeRuntimeHistory.configDirectory(environment: executable.environment()))
+        } ?? []
+        let process = try RuntimeProcess(executable: executable, arguments: Self.arguments(for: request, sessionID: sessionID),
+                                         directory: request.directory, environment: Self.environment)
+        self.process = process
+        chosenModel = request.model
+        mapper.adopt(sessionID: sessionID)
+        listen(to: process)
+        do {
+            try await initialize(process)
+            try ensureNotStopped()
+        } catch {
+            await process.stop()
+            throw error
+        }
+        continuation.yield(.sessionStarted(id: sessionID))
+        history.forEach { continuation.yield($0) }
+        await refreshOptions(on: process)
+        release()
+        return sessionID
+    }
+
+    func send(_ text: String) async throws {
+        let process = try runningProcess()
+        try write(ClaudeRuntimeMessage.user(text), to: process)
+        emit(mapper.beginTurn() + [.userMessage(id: UUID().uuidString, text: text)])
+    }
+
+    func interrupt() async throws {
+        let process = try runningProcess()
+        guard mapper.isTurnRunning else { return }
+        mapper.requestInterrupt()
+        try write(ClaudeRuntimeMessage.interrupt(requestID: requestID()), to: process)
+    }
+
+    func respond(to approvalID: String, with response: AgentApprovalResponse) async throws {
+        let process = try runningProcess()
+        let reply = try mapper.respond(to: approvalID, with: response)
+        try write(reply, to: process)
+        emit([.approvalResolved(id: approvalID)])
+    }
+
+    func setOptions(model: String?, effort: String?) async throws {
+        let process = try runningProcess()
+        if let model {
+            _ = try await control(ClaudeRuntimeMessage.setModel(model, requestID: requestID()), on: process)
+            chosenModel = model
+        }
+        if let effort {
+            _ = try await control(ClaudeRuntimeMessage.setEffort(effort, requestID: requestID()), on: process)
+        }
+        await refreshOptions(on: process)
+    }
+
+    nonisolated func terminal() async -> AgentRuntimeTerminal? { nil }
+
+    func stop() async {
+        stopped = true
+        guard let process, !exited else { return }
+        stopping = true
+        if mapper.isTurnRunning {
+            mapper.requestInterrupt()
+            try? write(ClaudeRuntimeMessage.interrupt(requestID: requestID()), to: process)
+            let deadline = ContinuousClock.now + .seconds(3)
+            while mapper.isTurnRunning, !exited, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        process.closeInput()
+        let deadline = ContinuousClock.now + .seconds(3)
+        while process.isRunning, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(50)) }
+        await process.stop()
+    }
+
+    func openPanel(_ invocation: RuntimeSlashInvocation) async throws -> AgentPanel? {
+        guard let kind = ClaudeRuntimePanelKind(invocation) else { return nil }
+        return try await panel(kind, on: try runningProcess())
+    }
+
+    func performPanel(_ request: AgentPanelRequest) async throws -> AgentPanelOutcome {
+        let action = try ClaudeRuntimePanelAction(request)
+        if let prompt = action.prompt { return .prompt(prompt) }
+        let process = try runningProcess()
+        let notice = try await perform(action, on: process)
+        guard let kind = ClaudeRuntimePanelKind(rawValue: request.panelID) else { return .close(notice: notice) }
+        var panel = try await panel(kind, on: process)
+        if let notice { panel.message = notice }
+        return .panel(panel)
+    }
+
+    private func panel(_ kind: ClaudeRuntimePanelKind, on process: RuntimeProcess) async throws -> AgentPanel {
+        switch kind {
+        case .mcp:
+            return ClaudeRuntimePanels.mcp(try await query(ClaudeRuntimeMessage.mcpStatus, on: process))
+        case .skills:
+            let context = try await query(ClaudeRuntimeMessage.contextSummary, on: process)
+            let settings = try? await query(ClaudeRuntimeMessage.settings, on: process)
+            let summaries = Dictionary(commands.map { ($0.name, $0.summary) }) { first, _ in first }
+            let panel = ClaudeRuntimePanels.skills(context: context, settings: settings, overrides: skillOverrides,
+                                                   summaries: summaries, remembered: skillItems)
+            for item in panel.sections.flatMap(\.items) where item.state == .on { skillItems[item.id] = item }
+            return panel
+        case .context:
+            return ClaudeRuntimeReports.context(try await query(ClaudeRuntimeMessage.fullContextUsage, on: process))
+        case .usage:
+            return ClaudeRuntimeReports.usage(try await query(ClaudeRuntimeMessage.usage, on: process))
+        case .permissions:
+            return ClaudeRuntimeReports.permissions(try await query(ClaudeRuntimeMessage.permissionRules, on: process))
+        case .hooks:
+            return ClaudeRuntimeReports.hooks(try await query(ClaudeRuntimeMessage.hooksListing, on: process))
+        case .memory:
+            let context = try await query(ClaudeRuntimeMessage.contextSummary, on: process)
+            let paths = (context?["memoryFiles"]?.array ?? []).compactMap { $0["path"]?.string }
+            let contents = Dictionary(paths.compactMap { path in ClaudeRuntimeDesktop.contents(of: path).map { (path, $0) } }) { first, _ in first }
+            return ClaudeRuntimePanels.memory(context, contents: contents)
+        case .agents:
+            let context = try? await query(ClaudeRuntimeMessage.contextSummary, on: process)
+            return ClaudeRuntimePanels.agents(initialized?["agents"]?.array ?? [], context: context)
+        case .outputStyle:
+            return ClaudeRuntimePanels.outputStyles(initialized?["available_output_styles"]?.array?.compactMap(\.string) ?? [], current: outputStyle)
+        case .status:
+            let settings = try? await query(ClaudeRuntimeMessage.settings, on: process)
+            let servers = try? await query(ClaudeRuntimeMessage.mcpStatus, on: process)
+            let status = ClaudeRuntimeReports.Status(version: initialized?["claude_code_version"]?.string, sessionID: mapper.sessionID,
+                                                     directory: directory, permissionMode: initialized?["current_permission_mode"]?.string,
+                                                     outputStyle: outputStyle)
+            return ClaudeRuntimeReports.status(status, settings: settings, servers: servers)
+        case .tasks:
+            return ClaudeRuntimePanels.tasks(backgroundTasks, outputs: taskOutputs)
+        }
+    }
+
+    private func perform(_ action: ClaudeRuntimePanelAction, on process: RuntimeProcess) async throws -> String? {
+        switch action {
+        case .setSkill(let name, let enabled):
+            var overrides = skillOverrides
+            overrides[name] = enabled ? "on" : "off"
+            _ = try await panelControl(action, overrides: overrides, on: process)
+            skillOverrides = overrides
+        case .selectStyle(let name):
+            _ = try await panelControl(action, on: process)
+            outputStyle = name
+        case .authenticateServer(let name):
+            let response = try await panelControl(action, on: process)
+            guard let link = response?["authUrl"]?.string, let url = URL(string: link) else { return nil }
+            await ClaudeRuntimeDesktop.open(url)
+            return String(localized: "Finish signing in to \(name) in your browser.")
+        case .showTaskOutput(let id):
+            let output = try await panelControl(action, on: process)?["output"]?.string ?? ""
+            taskOutputs[id] = output.isEmpty ? String(localized: "No output yet.") : output
+        case .openFile(let path):
+            await ClaudeRuntimeDesktop.open(URL(fileURLWithPath: path))
+        case .revealFile(let path):
+            await ClaudeRuntimeDesktop.reveal(URL(fileURLWithPath: path))
+        case .openUserMemory:
+            try await ClaudeRuntimeDesktop.openCreating(configDirectory.appendingPathComponent("CLAUDE.md"))
+        case .openProjectMemory:
+            try await ClaudeRuntimeDesktop.openCreating(URL(fileURLWithPath: directory).appendingPathComponent("CLAUDE.md"))
+        default:
+            _ = try await panelControl(action, on: process)
+        }
+        return nil
+    }
+
+    private func panelControl(_ action: ClaudeRuntimePanelAction, overrides: [String: String]? = nil, on process: RuntimeProcess) async throws -> RuntimeJSON? {
+        guard let request = ClaudeRuntimeMessage.panelRequest(action, skillOverrides: overrides ?? skillOverrides) else { return nil }
+        return try await query(request, on: process)
+    }
+
+    private func query(_ request: RuntimeJSON, on process: RuntimeProcess) async throws -> RuntimeJSON? {
+        try await control(ClaudeRuntimeMessage.control(request, requestID: requestID()), on: process)
+    }
+
+    private func initialize(_ process: RuntimeProcess) async throws {
+        let timeout = initializeTimeout
+        let watchdog = Task { [weak self] in
+            try await Task.sleep(for: timeout)
+            await self?.failInitialization(AgentRuntimeError.protocolError(String(localized: "Claude Code did not answer in time.")))
+        }
+        defer { watchdog.cancel() }
+        try await withCheckedThrowingContinuation { (waiter: CheckedContinuation<Void, Error>) in
+            initialization = waiter
+            do {
+                try write(ClaudeRuntimeMessage.initialize(requestID: Self.initializeRequest), to: process)
+            } catch {
+                failInitialization(error)
+            }
+        }
+    }
+
+    private func refreshOptions(on process: RuntimeProcess) async {
+        let settings = try? await control(ClaudeRuntimeMessage.getSettings(requestID: requestID()), on: process)
+        let options = ClaudeRuntimeOptions.options(models: models, commands: commands, chosen: chosenModel, settings: settings)
+        guard !options.models.isEmpty || !options.commands.isEmpty, options != reportedOptions else { return }
+        reportedOptions = options
+        emit([.nativeOptions(options)])
+    }
+
+    private func control(_ message: RuntimeJSON, on process: RuntimeProcess) async throws -> RuntimeJSON? {
+        guard !exited else { throw AgentRuntimeError.exited(process.termination?.diagnostic) }
+        guard let requestID = message["request_id"]?.string else { return nil }
+        return try await withCheckedThrowingContinuation { (waiter: CheckedContinuation<RuntimeJSON?, Error>) in
+            controls[requestID] = waiter
+            do {
+                try write(message, to: process)
+            } catch {
+                controls.removeValue(forKey: requestID)?.resume(throwing: error)
+            }
+        }
+    }
+
+    private func failInitialization(_ error: Error) {
+        initialization?.resume(throwing: error)
+        initialization = nil
+    }
+
+    private func listen(to process: RuntimeProcess) {
+        let output = process.output
+        Task { [weak self] in
+            for await chunk in output {
+                guard let self else { return }
+                await self.receive(chunk)
+            }
+            await self?.finish(process)
+        }
+    }
+
+    private func receive(_ chunk: Data) {
+        let frames: [Data]
+        do {
+            frames = try decoder.append(chunk)
+        } catch {
+            continuation.yield(.notice(String(localized: "Claude Code sent an unreadable message.")))
+            decoder = RuntimeFrameDecoder(framing: .lines)
+            return
+        }
+        for frame in frames {
+            guard let line = try? RuntimeJSON(data: frame) else { continue }
+            mapper.consume(line).forEach(handle)
+        }
+    }
+
+    private func handle(_ output: ClaudeRuntimeOutput) {
+        switch output {
+        case .event(let event):
+            emit([event])
+        case .controlResponse(let requestID, let error, let response) where requestID == Self.initializeRequest:
+            if let error { failInitialization(AgentRuntimeError.protocolError(error)) } else {
+                models = ClaudeRuntimeOptions.models(in: response)
+                commands = ClaudeRuntimePanelKind.marking(ClaudeRuntimeOptions.commands(in: response))
+                initialized = response
+                outputStyle = response?["output_style"]?.string
+                initialization?.resume()
+                initialization = nil
+            }
+        case .controlResponse(let requestID, let error, let response):
+            if let waiter = controls.removeValue(forKey: requestID) {
+                if let error { waiter.resume(throwing: AgentRuntimeError.protocolError(error)) } else { waiter.resume(returning: response) }
+            } else if let error {
+                emit([.notice(error)])
+            }
+        case .backgroundTasks(let tasks):
+            backgroundTasks = tasks
+            let running = Set(tasks.compactMap { $0["task_id"]?.string })
+            taskOutputs = taskOutputs.filter { running.contains($0.key) }
+        case .commandsChanged(let line):
+            commands = ClaudeRuntimePanelKind.marking(ClaudeRuntimeOptions.commands(in: line))
+            guard let process, held == nil, !exited else { return }
+            Task { await self.refreshOptions(on: process) }
+        case .unsupportedRequest(let requestID, let subtype):
+            guard let process else { return }
+            try? write(ClaudeRuntimeMessage.unsupported(requestID: requestID, subtype: subtype), to: process)
+        }
+    }
+
+    private func finish(_ process: RuntimeProcess) async {
+        let deadline = ContinuousClock.now + .seconds(2)
+        while process.termination == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
+        exited = true
+        let termination = process.termination
+        let diagnostic = termination.flatMap { $0.diagnostic.isEmpty ? nil : $0.diagnostic }
+        let failure = stopping || termination?.status == 0 ? nil
+            : diagnostic ?? String(localized: "Claude Code exited with status \(termination?.status ?? -1).")
+        failInitialization(AgentRuntimeError.exited(diagnostic))
+        let waiting = controls.values
+        controls = [:]
+        waiting.forEach { $0.resume(throwing: AgentRuntimeError.exited(diagnostic)) }
+        emit(mapper.processEnded(stopping: stopping, error: failure) + [.exited(error: failure)])
+        release()
+        continuation.finish()
+    }
+
+    private func emit(_ events: [AgentRuntimeEvent]) {
+        if held != nil { held?.append(contentsOf: events) } else { events.forEach { continuation.yield($0) } }
+    }
+
+    private func release() {
+        let waiting = held ?? []
+        held = nil
+        waiting.forEach { continuation.yield($0) }
+    }
+
+    private func ensureNotStopped() throws {
+        if stopped { throw AgentRuntimeError.exited(nil) }
+    }
+
+    private func runningProcess() throws -> RuntimeProcess {
+        guard let process, held == nil else { throw AgentRuntimeError.notStarted }
+        guard !exited else { throw AgentRuntimeError.exited(process.termination?.diagnostic) }
+        return process
+    }
+
+    private func requestID() -> String {
+        nextRequest += 1
+        return "req_\(nextRequest)"
+    }
+
+    private func write(_ message: RuntimeJSON, to process: RuntimeProcess) throws {
+        try process.write(RuntimeFraming.lines.encode(try message.data()))
+    }
+}
+
+enum ClaudeRuntimeMessage {
+    static func initialize(requestID: String) -> RuntimeJSON {
+        ["type": "control_request", "request_id": .string(requestID), "request": ["subtype": "initialize", "hooks": nil]]
+    }
+
+    static func user(_ text: String) -> RuntimeJSON {
+        ["type": "user", "session_id": "", "parent_tool_use_id": nil, "message": ["role": "user", "content": .string(text)]]
+    }
+
+    static func setModel(_ model: String, requestID: String) -> RuntimeJSON {
+        ["type": "control_request", "request_id": .string(requestID), "request": ["subtype": "set_model", "model": .string(model)]]
+    }
+
+    static func setEffort(_ effort: String, requestID: String) -> RuntimeJSON {
+        ["type": "control_request", "request_id": .string(requestID),
+         "request": ["subtype": "apply_flag_settings", "settings": ["effortLevel": .string(effort)]]]
+    }
+
+    static func getSettings(requestID: String) -> RuntimeJSON {
+        ["type": "control_request", "request_id": .string(requestID), "request": ["subtype": "get_settings"]]
+    }
+
+    static func interrupt(requestID: String) -> RuntimeJSON {
+        ["type": "control_request", "request_id": .string(requestID), "request": ["subtype": "interrupt"]]
+    }
+
+    static func unsupported(requestID: String, subtype: String) -> RuntimeJSON {
+        ["type": "control_response",
+         "response": ["subtype": "error", "request_id": .string(requestID), "error": .string("Heka does not support \(subtype) requests.")]]
+    }
+}

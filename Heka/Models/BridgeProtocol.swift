@@ -104,6 +104,12 @@ struct BridgeResponse: Codable, Sendable {
     var agent: ConversationAgent?
     var status: String?
     var messages: [SessionMessage]?
+    var native: Bool?
+    var turn: String?
+    var outcome: String?
+    var turnError: String?
+    var approval: String?
+    var panel: String?
 }
 
 extension BridgeResponse {
