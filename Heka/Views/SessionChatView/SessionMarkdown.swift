@@ -2,6 +2,8 @@ import SwiftUI
 import Textual
 
 struct SessionMarkdown: View {
+    @State private var isSelectionLayoutRefreshed = false
+
     let text: String
     let style: Style
 
@@ -26,6 +28,11 @@ struct SessionMarkdown: View {
             .textual.textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.openURL, webLinksOnly)
+            .offset(y: isSelectionLayoutRefreshed ? 0 : Dimension.Chat.selectionLayoutNudge)
+            .task(id: text) {
+                try? await Task.sleep(for: Motion.selectionLayoutRefresh)
+                isSelectionLayoutRefreshed.toggle()
+            }
     }
 }
 

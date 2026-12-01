@@ -9,6 +9,7 @@ enum Dimension {
         static let quotePopoverWidth: CGFloat = 360
         static let commandPopupMaxHeight: CGFloat = 260
         static let approvalDiffMaxHeight: CGFloat = 240
+        static let selectionLayoutNudge: CGFloat = 0.001
         static let reasoningVisibleLines: CGFloat = 5
         static let reasoningMaxHeight: CGFloat = bodyLineHeight * reasoningVisibleLines
         #if os(macOS)

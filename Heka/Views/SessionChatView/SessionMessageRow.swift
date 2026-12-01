@@ -29,6 +29,6 @@ struct SessionMessageRow: View, Equatable {
                 SessionOutputMessage(title: String(localized: "Session Output"), text: message.text)
             }
         }
-        .quotable(message, agent: agent)
+        .messageActions(message, agent: agent)
     }
 }
