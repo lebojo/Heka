@@ -65,6 +65,88 @@
         }
       }
     },
+    "%lld comments" : {
+      "comment" : "Accessibility label of a review thread; the variable is its number of comments.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comment"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comments"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commentaire"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commentaires"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld comments selected" : {
+      "comment" : "Footer of the review fix sheet; the variable is the number of selected review threads.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comment selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comments selected"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commentaire sélectionné"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commentaires sélectionnés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Checking out files…" : {
       "localizations" : {
         "fr" : {
@@ -1268,6 +1350,26 @@
         }
       }
     },
+    "Couldn’t load the review comments" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les commentaires de revue"
+          }
+        }
+      }
+    },
+    "Couldn’t load the review threads" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les fils de discussion"
+          }
+        }
+      }
+    },
     "Couldn’t check for updates" : {
       "localizations" : {
         "fr" : {
@@ -1438,6 +1540,16 @@
         }
       }
     },
+    "Deselect All" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout désélectionner"
+          }
+        }
+      }
+    },
     "Diff" : {
       "localizations" : {
         "fr" : {
@@ -1484,6 +1596,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignorer les modifications"
+          }
+        }
+      }
+    },
+    "Draft a reply with the default agent from the comment, its thread and the diff. You can edit it before posting." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rédige une réponse avec l’agent par défaut à partir du commentaire, de son fil et du diff. Vous pouvez la modifier avant de la publier."
+          }
+        }
+      }
+    },
+    "Drafting a reply…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rédaction d’une réponse…"
           }
         }
       }
@@ -1648,6 +1780,27 @@
         }
       }
     },
+    "Fix Review Comments" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger les commentaires de revue"
+          }
+        }
+      }
+    },
+    "Fix with %@…" : {
+      "comment" : "Button that sends the selected review comments to an agent; the variable is the default agent's name.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger avec %@…"
+          }
+        }
+      }
+    },
     "Folder" : {
       "localizations" : {
         "fr" : {
@@ -1674,6 +1827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’accès complet ne peut être choisi qu’au démarrage de la session. Les changements s’appliquent dès le prochain message."
+          }
+        }
+      }
+    },
+    "General comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commentaire général"
           }
         }
       }
@@ -1814,6 +1977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer les détails"
+          }
+        }
+      }
+    },
+    "Hide the thread" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer le fil"
           }
         }
       }
@@ -2650,6 +2823,16 @@
         }
       }
     },
+    "No review comments on this pull request." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun commentaire de revue sur cette pull request."
+          }
+        }
+      }
+    },
     "No repository was found at this address, or you don’t have access to it." : {
       "localizations" : {
         "fr" : {
@@ -2676,6 +2859,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun skill n’est installé."
+          }
+        }
+      }
+    },
+    "No threads on this merge request." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun fil de discussion sur cette merge request."
           }
         }
       }
@@ -2767,6 +2960,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre le choix du modèle de l’agent"
+          }
+        }
+      }
+    },
+    "Open the diff at this comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le diff à ce commentaire"
           }
         }
       }
@@ -2951,6 +3154,16 @@
         }
       }
     },
+    "Outdated" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsolète"
+          }
+        }
+      }
+    },
     "Other answer" : {
       "localizations" : {
         "fr" : {
@@ -3128,6 +3341,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plugins"
+          }
+        }
+      }
+    },
+    "Posting…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publication…"
           }
         }
       }
@@ -3362,6 +3585,36 @@
         }
       }
     },
+    "Reply" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre"
+          }
+        }
+      }
+    },
+    "Reply to comments from Heka on the Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondez aux commentaires depuis Heka sur le Mac."
+          }
+        }
+      }
+    },
+    "Reply with AI" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre avec l’IA"
+          }
+        }
+      }
+    },
     "repository" : {
       "localizations" : {
         "fr" : {
@@ -3398,6 +3651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "réinitialisation le %@"
+          }
+        }
+      }
+    },
+    "Resolved" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résolu"
           }
         }
       }
@@ -3452,6 +3715,28 @@
         }
       }
     },
+    "Review Comments · %lld" : {
+      "comment" : "Section title; the variable is the number of review threads.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commentaires de revue · %lld"
+          }
+        }
+      }
+    },
+    "Review Fixes" : {
+      "comment" : "Name of the terminal that fixes review comments.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrections de revue"
+          }
+        }
+      }
+    },
     "Review Instructions" : {
       "localizations" : {
         "fr" : {
@@ -3488,6 +3773,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Relire les modifications depuis une branche"
+          }
+        }
+      }
+    },
+    "Review Threads · %lld" : {
+      "comment" : "Section title; the variable is the number of review threads.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fils de discussion · %lld"
           }
         }
       }
@@ -3568,6 +3864,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistré dans les réglages locaux de ce projet (.claude/settings.local.json)."
+          }
+        }
+      }
+    },
+    "Select" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner"
+          }
+        }
+      }
+    },
+    "Select All" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout sélectionner"
+          }
+        }
+      }
+    },
+    "Select comments with their checkbox or ⌘-click, then send them to an agent" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez des commentaires avec leur case à cocher ou par ⌘-clic, puis envoyez-les à un agent"
+          }
+        }
+      }
+    },
+    "Send to %@" : {
+      "comment" : "Sends the review fix prompt; the variable is the agent's name.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer à %@"
+          }
+        }
+      }
+    },
+    "Sent with the selected review comments by “Fix with…” in the Checks inspector. The sheet lets you edit it and choose another agent before sending." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé avec les commentaires de revue sélectionnés par « Corriger avec… » dans l’inspecteur Checks. La fenêtre permet de le modifier et de choisir un autre agent avant l’envoi."
           }
         }
       }
@@ -3942,6 +4289,16 @@
         }
       }
     },
+    "Show the thread" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le fil"
+          }
+        }
+      }
+    },
     "Show the uncommitted changes" : {
       "localizations" : {
         "fr" : {
@@ -4222,6 +4579,26 @@
         }
       }
     },
+    "The agent receives each selected comment with its file and line. Edit the prompt before sending it, or change its default text in Settings → Prompts." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent reçoit chaque commentaire sélectionné avec son fichier et sa ligne. Modifiez le prompt avant de l’envoyer, ou changez son texte par défaut dans Réglages → Prompts."
+          }
+        }
+      }
+    },
+    "The agent returned an empty reply." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent a renvoyé une réponse vide."
+          }
+        }
+      }
+    },
     "The clone failed." : {
       "localizations" : {
         "fr" : {
@@ -4238,6 +4615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modèle actuel ne propose aucune variante."
+          }
+        }
+      }
+    },
+    "This comment isn’t attached to a file." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce commentaire n’est lié à aucun fichier."
           }
         }
       }

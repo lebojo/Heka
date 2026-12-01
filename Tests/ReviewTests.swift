@@ -1,0 +1,171 @@
+import Foundation
+
+enum ReviewTests {
+    static func run(root: URL) async throws {
+        try dates()
+        try threads()
+        try diffFocus()
+        try reviewBases()
+        try prompts()
+        try agentRequests()
+        try await replies(root: root)
+    }
+
+    private static func dates() throws {
+        let require = CoreTests.require
+        try require(ForgeDate.parse("2026-11-30T10:00:00Z") != nil && ForgeDate.parse("2026-11-30T10:00:00.250Z") != nil
+                    && ForgeDate.parse("0001-01-01T00:00:00Z") == nil && ForgeDate.parse("") == nil && ForgeDate.parse(nil) == nil,
+                    "Parse forge dates with or without fractions and ignore zero dates")
+        try require(ForgeDate.duration(from: "2026-11-30T10:00:00Z", to: "2026-11-30T11:02:03Z") == .seconds(3_723)
+                    && ForgeDate.duration(from: "2026-11-30T10:00:00Z", to: "2026-11-30T09:00:00Z") == nil
+                    && ForgeDate.duration(from: "2026-11-30T10:00:00Z", to: nil) == nil, "Measure check durations only when both ends are known")
+        let check = try JSONDecoder().decode(RemoteCheck.self, from: Data("""
+        {"name":"Build","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-11-30T10:00:00Z","completedAt":"2026-11-30T10:00:42Z"}
+        """.utf8))
+        let running = PipelineRun(databaseId: 1, displayTitle: "CI", workflowName: "Build", status: "in_progress", conclusion: "", headSha: "a", url: "u",
+                                  startedAt: "2026-11-30T10:00:00Z", updatedAt: "2026-11-30T10:00:10Z")
+        try require(check.duration == .seconds(42) && running.duration == nil, "Show the duration of finished checks and runs only")
+        print("PASS forge dates and check durations")
+    }
+
+    private static func threads() throws {
+        let require = CoreTests.require
+        let comment = ReviewComment(id: "1", author: "ana", body: "\n  First **line**  \nsecond", createdAt: nil, url: nil)
+        let open = ReviewThread(id: "a", path: "a.swift", line: 3, comments: [comment])
+        let resolved = ReviewThread(id: "b", path: "b.swift", line: nil, isResolved: true, comments: [comment])
+        let empty = ReviewThread(id: "c", path: nil, line: nil, comments: [])
+        let general = ReviewThread(id: "d", path: nil, line: nil, comments: [comment])
+        try require(ReviewThread.ordered([resolved, open, empty, general]).map(\.id) == ["a", "d", "b"],
+                    "Order threads unresolved first and drop empty ones")
+        try require(comment.excerpt == "First **line**" && String(comment.formattedBody.characters).contains("First line"),
+                    "Summarize a comment by its first line and render its Markdown")
+        try require(open.location == "a.swift:3" && resolved.location == "b.swift" && general.location == nil
+                    && open.change?.path == "a.swift" && general.change == nil, "Locate threads on their file and line")
+        let snapshot = RemoteSnapshot(repository: RemoteRepository(nameWithOwner: "o/r", url: "u", description: nil), changeRequest: nil, runs: [],
+                                      changeRequestError: nil, checksError: nil, reviewThreads: [open], reviewsError: nil)
+        let decoded = try JSONDecoder().decode(RemoteSnapshot.self, from: try JSONEncoder().encode(snapshot))
+        let legacy = try JSONDecoder().decode(RemoteSnapshot.self, from: Data("""
+        {"hosting":"github","repository":{"nameWithOwner":"o/r","url":"u"},"runs":[]}
+        """.utf8))
+        try require(decoded == snapshot && legacy.reviewThreads == nil && legacy.reviewsError == nil,
+                    "Review threads travel in the remote snapshot and stay optional for older peers")
+        print("PASS review threads")
+    }
+
+    private static func diffFocus() throws {
+        let require = CoreTests.require
+        let diff = GitDiff(path: "f", sections: [GitDiffSection(kind: .committed, patch: "@@ -1,4 +1,4 @@\n a\n-b\n+c\n d\n-e\n")])
+        guard let section = diff.onlySection, let added = diff.focus(on: 2, side: .new), let removed = diff.focus(on: 2, side: .old),
+              let context = diff.focus(on: 3, side: .new) else { throw WorkspaceError(message: "FAIL: review focus missing") }
+        let text = { (focus: DiffFocus) in section.lines.first { $0.id == focus.line }?.text }
+        try require(text(added) == "c" && text(removed) == "b" && text(context) == "d" && added.row == removed.row && added.section == .committed
+                    && added.target(in: .unified) == added.line && added.target(in: .split) == added.row,
+                    "Focus the commented line on its side, in the unified and the split layout")
+        try require(diff.focus(on: 4, side: .old).map(text) == "e" && diff.focus(on: 9, side: .new) == nil,
+                    "Focus removed lines and ignore lines outside the diff")
+        print("PASS diff focus on review comments")
+    }
+
+    private static func reviewBases() throws {
+        let require = CoreTests.require
+        var snapshot = LocalGitSnapshot(root: "/r", branch: GitBranch(name: "feature"), headSHA: "abc", changes: [])
+        snapshot.primaryRemote = "origin"
+        snapshot.pushRemote = "fork"
+        let request = changeRequest(base: "main")
+        try require(snapshot.reviewBases(for: request).map(\.reference) == ["refs/remotes/origin/main", "refs/remotes/fork/main", "refs/heads/main"],
+                    "Compare review comments with the base branch of each remote, then the local one")
+        snapshot.pushRemote = "origin"
+        try require(snapshot.reviewBases(for: request).map(\.reference) == ["refs/remotes/origin/main", "refs/heads/main"]
+                    && snapshot.reviewBases(for: changeRequest(base: "bad base")).isEmpty, "Skip duplicate remotes and invalid branch names")
+        print("PASS review comparison bases")
+    }
+
+    private static func prompts() throws {
+        let require = CoreTests.require
+        let first = ReviewThread(id: "a", path: "a.swift", line: 3, comments: [
+            ReviewComment(id: "1", author: "ana", body: "Rename this\nplease", createdAt: nil, url: "https://example.com/1"),
+            ReviewComment(id: "2", author: "bob", body: "Agreed", createdAt: nil, url: nil)])
+        let second = ReviewThread(id: "b", path: "b.swift", line: 7, side: .old, isOutdated: true, comments: [
+            ReviewComment(id: "3", author: "cy", body: "Why?", createdAt: nil, url: nil)])
+        let general = ReviewThread(id: "c", path: nil, line: nil, comments: [ReviewComment(id: "4", author: "cy", body: "LGTM", createdAt: nil, url: nil)])
+        let fix = ReviewPrompt.fix([first, second, general], template: "  Fix these.\n")
+        try require(fix.hasPrefix("Fix these.\n\n## 1. `a.swift:3`\n\n**@ana** (https://example.com/1):\n> Rename this\n> please\n\n**@bob**:\n> Agreed")
+                    && fix.contains("## 2. `b.swift:7` (removed line) (outdated)") && fix.contains("## 3. General comment\n\n**@cy**:\n> LGTM"),
+                    "The fix prompt lists every selected comment with its file and line")
+        try require(AgentPrompts.defaultReviewFix.contains("multiple agents in parallel"), "The default fix prompt suggests parallel agents")
+        let reply = ReviewPrompt.reply(to: first, diff: String(repeating: "x", count: ReviewPrompt.diffLimit + 10))
+        try require(reply.contains("Do not modify any file") && reply.contains("## Thread on `a.swift:3`") && reply.contains("> Agreed")
+                    && reply.contains("```diff\n") && reply.hasSuffix("\n[…]\n```"), "The reply prompt grounds the draft in the thread and a bounded diff")
+        try require(!ReviewPrompt.reply(to: general, diff: nil).contains("```diff"), "A general comment's reply prompt has no diff")
+        print("PASS review prompts")
+    }
+
+    private static func agentRequests() throws {
+        let require = CoreTests.require
+        var launch = AgentLaunch()
+        launch.skipsPermissions = true
+        let request = AgentRequest.reviewFix(prompt: "Fix it", agent: .codex)
+        try require(request.prompt(from: AgentPrompts()) == "Fix it" && request.launch(from: launch).agent == .codex
+                    && request.launch(from: launch).skipsPermissions && AgentRequest.commit.launch(from: launch) == launch,
+                    "Sending review comments runs the chosen agent with the default launch options")
+        let prompts = try JSONDecoder().decode(AgentPrompts.self, from: Data(#"{"commit":"c"}"#.utf8))
+        var edited = AgentPrompts()
+        edited.reviewFix = "Mine"
+        let roundTrip = try JSONDecoder().decode(AgentPrompts.self, from: try JSONEncoder().encode(edited))
+        try require(prompts.commit == "c" && prompts.reviewFix == AgentPrompts.defaultReviewFix && roundTrip.reviewFix == "Mine",
+                    "Saved prompts keep an edited review fix prompt and default the missing one")
+        try require(ConversationAgent.allCases.allSatisfy { $0.draftCommand("P").first == $0.rawValue && $0.draftCommand("P").contains("P") }
+                    && ConversationAgent.claude.draftCommand("P") == ["claude", "-p", "--disallowedTools", "Edit,Write,NotebookEdit", "--no-session-persistence", "P"],
+                    "Draft replies with a one-shot command of each agent")
+        print("PASS review fix requests")
+    }
+
+    private static func replies(root: URL) async throws {
+        let require = CoreTests.require
+        let fake = root.appendingPathComponent("fake-review-cli")
+        let script = #"""
+        #!/usr/bin/python3
+        import sys,json,pathlib
+        args=sys.argv[1:]
+        with open(pathlib.Path(__file__).with_suffix('.calls'),'a') as f: f.write(json.dumps(args)+'\n')
+        if args[:2] == ['api','graphql'] and any(a.startswith('query=mutation') for a in args):
+            print(json.dumps({'data':{'addPullRequestReviewThreadReply':{'comment':{'id':'C9'}}}}))
+        elif args[:2] == ['api','graphql']:
+            print(json.dumps({'data':{'repository':{'pullRequest':{'reviewThreads':{'nodes':[]}}}}}))
+        elif args[:3] == ['api','-X','POST']:
+            print(json.dumps({'id':9}))
+        else: sys.exit(2)
+        """#
+        try script.write(to: fake, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path)
+        let thread = ReviewThread(id: "PRRT_1", path: "a.swift", line: 3, comments: [])
+        let repository = RemoteRepository(nameWithOwner: "fixture/app", url: "https://github.com/fixture/app", description: nil)
+        let enterprise = RemoteRepository(nameWithOwner: "fixture/app", url: "https://ghe.example.com/fixture/app", description: nil)
+        let github = RemoteSnapshot(repository: repository, changeRequest: changeRequest(base: "main"), runs: [], changeRequestError: nil, checksError: nil)
+        let gitlab = RemoteSnapshot(hosting: .gitlab, repository: repository, changeRequest: changeRequest(base: "main"), runs: [],
+                                    changeRequestError: nil, checksError: nil)
+        try await ReviewService.reply("Thanks!\nDone", to: thread, in: github, at: root.path, executable: fake)
+        try await ReviewService.reply("Fixed", to: ReviewThread(id: "abc 1", path: nil, line: nil, comments: []), in: gitlab, at: root.path, executable: fake)
+        _ = try await ReviewService.githubThreads(number: 42, repository: enterprise, at: root.path, executable: fake)
+        let calls = try String(contentsOf: fake.deletingPathExtension().appendingPathExtension("calls"), encoding: .utf8).split(separator: "\n")
+            .map { try JSONDecoder().decode([String].self, from: Data($0.utf8)) }
+        try require(calls.count == 3 && calls[0].contains("thread=PRRT_1") && calls[0].contains("body=Thanks!\nDone")
+                    && calls[0].contains("query=" + GitHubReviewThreads.replyMutation) && !calls[0].contains("--hostname"),
+                    "Reply to a GitHub thread with the GraphQL mutation")
+        try require(calls[1] == ["api", "-X", "POST", "projects/:id/merge_requests/42/discussions/abc%201/notes", "-f", "body=Fixed"],
+                    "Reply to a GitLab discussion with a new note")
+        try require(calls[2].contains("--hostname") && calls[2].contains("ghe.example.com") && calls[2].contains("number=42"),
+                    "Query GitHub Enterprise threads on their host")
+        let detached = RemoteSnapshot(repository: repository, changeRequest: nil, runs: [], changeRequestError: nil, checksError: nil)
+        do {
+            try await ReviewService.reply("x", to: thread, in: detached, at: root.path, executable: fake)
+            throw WorkspaceError(message: "FAIL: reply without a pull request")
+        } catch is ReadCommandError {}
+        print("PASS review replies on GitHub and GitLab")
+    }
+
+    private static func changeRequest(base: String) -> ChangeRequest {
+        ChangeRequest(number: 42, title: "PR", url: "https://github.com/fixture/app/pull/42", state: "OPEN", isDraft: false, headRefName: "feature",
+                      headRefOid: "abc", baseRefName: base, reviewDecision: nil, statusCheckRollup: nil)
+    }
+}

@@ -48,6 +48,16 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
         return launchCommand(skippingPermissions: skippingPermissions) + promptArguments
     }
 
+    func draftCommand(_ prompt: String) -> [String] {
+        let arguments = switch self {
+        case .claude: ["-p", "--disallowedTools", "Edit,Write,NotebookEdit", "--no-session-persistence", prompt]
+        case .codex: ["exec", "--ephemeral", "--sandbox", "read-only", prompt]
+        case .copilot: ["-p", prompt, "-s"]
+        case .openCode: ["run", "--archived", "--agent", "plan", prompt]
+        }
+        return [rawValue] + arguments
+    }
+
     func prompt(_ text: String, attaching images: [URL]) -> String {
         let references = images.map(imageReference)
         return (references + [text]).filter { !$0.isEmpty }.joined(separator: " ")

@@ -50,6 +50,12 @@ import AppKit
     func perform(_ action: GitAction, at root: String) async throws { try await InspectorService.perform(action, at: root) }
     func runAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) {
         store.runAgent(prompt: request.prompt(from: settings.prompts), name: name, projectID: worktree.projectID, worktreeID: worktree.worktreeID,
-                       launch: settings.agentLaunch)
+                       launch: request.launch(from: settings.agentLaunch))
+    }
+    func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at root: String) async throws {
+        try await ReviewService.reply(body, to: thread, in: remote, at: root)
+    }
+    func draftReply(_ prompt: String, at root: String) async throws -> String {
+        try await ReviewService.draft(prompt, agent: settings.agentLaunch.agent, at: root)
     }
 }

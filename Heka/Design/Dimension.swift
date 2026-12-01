@@ -66,6 +66,11 @@ enum Dimension {
         static let width: CGFloat = 440
     }
 
+    enum ReviewFixSheet {
+        static let width: CGFloat = 560
+        static let promptHeight: CGFloat = 260
+    }
+
     enum ImportSheet {
         static let width: CGFloat = 480
         static let listHeight: CGFloat = 300
@@ -103,6 +108,7 @@ enum Dimension {
         static let idealWidth: CGFloat = 1000
         static let idealHeight: CGFloat = 640
         static let markerWidth: CGFloat = 14
+        static let reviewMaxHeight: CGFloat = 180
     }
 
     enum FloatingTerminal {

@@ -11,9 +11,15 @@ struct AgentPrompts: Codable, Hashable, Sendable {
     Read the commits and the diff, then write a clear title and a description that follows the conventions of \
     this repository. Push the branch first if it has no upstream. Use `gh` for GitHub or `glab` for GitLab.
     """
+    static let defaultReviewFix = """
+    Fix the following review comments. Use multiple agents in parallel where the changes are independent. \
+    Read each comment with its file and line, check whether it still applies, make the change in the style of the \
+    surrounding code, then run the relevant tests. Commit the fixes, but do not push and do not reply to the comments.
+    """
 
     var commit = Self.defaultCommit
     var changeRequest = Self.defaultChangeRequest
+    var reviewFix = Self.defaultReviewFix
 
     init() {}
 
@@ -21,5 +27,6 @@ struct AgentPrompts: Codable, Hashable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         commit = try container.decodeIfPresent(String.self, forKey: .commit) ?? Self.defaultCommit
         changeRequest = try container.decodeIfPresent(String.self, forKey: .changeRequest) ?? Self.defaultChangeRequest
+        reviewFix = try container.decodeIfPresent(String.self, forKey: .reviewFix) ?? Self.defaultReviewFix
     }
 }

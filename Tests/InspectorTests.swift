@@ -228,7 +228,14 @@ enum InspectorTests {
                 print('error connecting to api.github.com',file=sys.stderr);sys.exit(1)
             print(json.dumps({'number':42,'title':'A test PR','url':'https://github.com/fixture/app/pull/42','state':'OPEN','isDraft':False,'headRefName':args[2],'headRefOid':'remote-sha','baseRefName':'main','reviewDecision':'','statusCheckRollup':[{'name':'Build','status':'COMPLETED','conclusion':'SUCCESS','detailsUrl':'https://github.com/fixture/app/actions/runs/1'},{'context':'External','state':'PENDING','targetUrl':''}]}))
         elif args[:2] == ['run','list']:
-            print(json.dumps([{'databaseId':1,'displayTitle':'CI','workflowName':'Build','status':'completed','conclusion':'success','headSha':args[args.index('--commit')+1],'url':'https://github.com/fixture/app/actions/runs/1'}]))
+            print(json.dumps([{'databaseId':1,'displayTitle':'CI','workflowName':'Build','status':'completed','conclusion':'success','headSha':args[args.index('--commit')+1],'url':'https://github.com/fixture/app/actions/runs/1','startedAt':'2026-11-30T10:00:00Z','updatedAt':'2026-11-30T10:01:30Z'}]))
+        elif args[:2] == ['api','graphql']:
+            comment=lambda i,a,b: {'id':i,'author':a and {'login':a},'body':b,'createdAt':'2026-11-30T10:00:00Z','url':'https://github.com/fixture/app/pull/42#'+i}
+            print(json.dumps({'data':{'repository':{'pullRequest':{'reviewThreads':{'nodes':[
+                {'id':'T1','isResolved':True,'isOutdated':False,'path':'a.swift','line':3,'originalLine':3,'diffSide':'RIGHT','comments':{'nodes':[comment('C1','ana','Fixed?')]}},
+                None,
+                {'id':'T2','isResolved':False,'isOutdated':True,'path':'b.swift','line':None,'originalLine':7,'diffSide':'LEFT','comments':{'nodes':[comment('C2','bob','Why remove this?'),comment('C3',None,'Unused')]}},
+                {'id':'T3','isResolved':False,'isOutdated':False,'path':'c.swift','line':1,'originalLine':1,'diffSide':'RIGHT','comments':{'nodes':[]}}]}}}}}))
         else: sys.exit(2)
         """#
         try script.write(to: fake, atomically: true, encoding: .utf8)
@@ -241,6 +248,13 @@ enum InspectorTests {
         try require(offline.changeRequestError?.contains("connecting") == true, "Network failure is not reported as no PR")
         let calls = try String(contentsOf: fake.withExtension("calls"), encoding: .utf8)
         try require(calls.contains("--commit") && calls.contains("local-sha"), "gh Actions query filters current commit")
+        try require(remote.reviewThreads?.map(\.id) == ["T2", "T1"] && remote.reviewsError == nil && remote.runs.first?.duration == .seconds(90),
+                    "Fetch the pull request's review threads, unresolved first, and the run durations")
+        let outdated = remote.reviewThreads?.first
+        try require(outdated?.line == 7 && outdated?.side == .old && outdated?.isOutdated == true && outdated?.comments.map(\.author) == ["bob", "ghost"]
+                    && outdated?.latest?.body == "Unused" && outdated?.location == "b.swift:7", "Map outdated threads to their original line and side")
+        try require(noPR.reviewThreads == nil && offline.reviewThreads == nil && !calls.contains("--hostname"),
+                    "Review threads are only fetched for a pull request, on github.com without a hostname")
         print("PASS gh JSON decoding, commit filtering, no PR and network failures")
 
         let hosts = ["git@gitlab.com:group/app.git", "https://gitlab.example.org/group/app", "ssh://git@gitlab.internal:2222/app.git",
@@ -271,7 +285,16 @@ enum InspectorTests {
         elif endpoint=='projects/:id/merge_requests/7':
             print(json.dumps({'iid':7,'title':'A test MR','web_url':'https://gitlab.com/fixture/app/-/merge_requests/7','state':'opened','draft':True,'source_branch':'feature/test','target_branch':'main','sha':'remote-sha','head_pipeline':{'id':99,'project_id':5}}))
         elif endpoint.startswith('projects/5/pipelines/99/jobs'):
-            print(json.dumps([{'name':'unit','stage':'test','status':'failed','web_url':'https://gitlab.com/fixture/app/-/jobs/1'},{'name':'lint','stage':'test','status':'running','web_url':None}]))
+            print(json.dumps([{'name':'unit','stage':'test','status':'failed','web_url':'https://gitlab.com/fixture/app/-/jobs/1','started_at':'2026-11-30T10:00:00.000Z','finished_at':'2026-11-30T10:00:05.500Z'},{'name':'lint','stage':'test','status':'running','web_url':None}]))
+        elif endpoint.startswith('projects/:id/merge_requests/7/discussions'):
+            print(json.dumps([
+                {'id':'d1','notes':[{'id':1,'body':'Rename this','author':{'username':'ana'},'created_at':'2026-11-30T10:00:00.000Z','system':False,'resolvable':True,'resolved':False,
+                                     'position':{'new_path':'src/a.rb','old_path':'src/a.rb','new_line':None,'old_line':4}},
+                                    {'id':2,'body':'Done','author':{'username':'bob'},'system':False,'resolvable':True,'resolved':False}]},
+                {'id':'d2','notes':[{'id':3,'body':'changed the description','author':{'username':'ana'},'system':True}]},
+                {'id':'d3','notes':[{'id':4,'body':'LGTM','author':{'username':'cy'},'system':False,'resolvable':False}]},
+                {'id':'d4','notes':[{'id':5,'body':'Typo','author':{'username':'cy'},'system':False,'resolvable':True,'resolved':True,
+                                     'position':{'new_path':'README.md','old_path':'README.md','new_line':2,'old_line':2}}]}]))
         elif endpoint.startswith('projects/:id/pipelines?sha='):
             print(json.dumps([{'id':99,'iid':12,'ref':'feature/test','status':'success','sha':endpoint.split('sha=')[1].split('&')[0],'web_url':'https://gitlab.com/fixture/app/-/pipelines/99'}]))
         else: sys.exit(2)
@@ -283,8 +306,15 @@ enum InspectorTests {
         try require(gitlab.hosting == .gitlab && gitlab.repository.nameWithOwner == "fixture/app" && gitlab.repository.description == nil, "Decode the GitLab project")
         try require(gitlab.changeRequest?.number == 7 && gitlab.changeRequest?.isDraft == true && gitlab.changeRequest?.state == "OPEN"
                     && gitlab.changeRequest?.headRefOid == "remote-sha", "Prefer the open merge request of the branch")
-        try require(checks.map(\.title) == ["test · unit", "test · lint"] && checks.map(\.result) == ["FAILURE", "running"], "Map pipeline jobs to checks")
+        try require(checks.map(\.title) == ["test · unit", "test · lint"] && checks.map(\.result) == ["FAILURE", "running"]
+                    && checks.first?.duration == .seconds(6) && checks.last?.duration == nil, "Map pipeline jobs to checks with their duration")
         try require(gitlab.runs.first?.headSha == "local-sha" && gitlab.runs.first?.result == "SUCCESS" && gitlab.runs.first?.workflowName == "Pipeline #12", "Decode commit pipelines")
+        let discussions = gitlab.reviewThreads ?? []
+        try require(discussions.map(\.id) == ["d1", "d3", "d4"] && gitlab.reviewsError == nil, "List merge request discussions without system notes, resolved last")
+        try require(discussions[0].path == "src/a.rb" && discussions[0].line == 4 && discussions[0].side == .old && discussions[0].comments.count == 2
+                    && discussions[0].opener?.url == "https://gitlab.com/fixture/app/-/merge_requests/7#note_1" && discussions[0].opener?.createdAt != nil
+                    && discussions[1].path == nil && discussions[1].location == nil && discussions[2].isResolved && discussions[2].side == .new,
+                    "Map GitLab discussion positions, notes and resolution")
         let noMR = try await InspectorService.gitlab(at: repository.path, branch: GitBranch(name: "none", isDetached: false), headSHA: nil, executable: fakeGlab)
         try require(noMR.changeRequest == nil && noMR.changeRequestError == nil, "No merge request is a valid empty state")
         let offlineMR = try await InspectorService.gitlab(at: repository.path, branch: GitBranch(name: "offline", isDetached: false), headSHA: nil, executable: fakeGlab)

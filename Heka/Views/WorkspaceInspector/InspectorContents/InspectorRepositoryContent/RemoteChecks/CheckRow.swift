@@ -4,6 +4,7 @@ struct CheckRow: View {
     let title: String
     let result: String
     let url: String?
+    let duration: Duration?
 
     private var status: (symbol: String, color: Color, title: String) {
         switch result.uppercased() {
@@ -15,14 +16,27 @@ struct CheckRow: View {
         }
     }
 
+    private var durationText: String? {
+        duration?.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2))
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
+        HStack(spacing: Spacing.s) {
             Image(systemName: status.symbol).foregroundStyle(status.color)
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                .accessibilityLabel(status.title)
+            Group {
                 if let url, let destination = URL(string: url) { Link(title, destination: destination) }
                 else { Text(title) }
-                Text(status.title).font(.caption).foregroundStyle(Color.textSecondary)
-            }.font(.callout)
-        }.padding(.vertical, Spacing.xxs)
+            }
+            .lineLimit(1).truncationMode(.middle)
+            .layoutPriority(1)
+            Spacer(minLength: Spacing.xs)
+            Text(status.title).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
+            if let durationText {
+                Text(durationText).font(.captionMono).foregroundStyle(Color.textSecondary).lineLimit(1).fixedSize()
+            }
+        }
+        .font(.callout)
+        .help([title, status.title, durationText].compactMap { $0 }.joined(separator: " · "))
     }
 }

@@ -5,6 +5,7 @@ import Observation
     enum Request: Equatable, Sendable {
         case file(URL)
         case diff(GitChange, scope: GitChangeScope = .unstaged, root: String)
+        case review(ReviewThread, bases: [ComparisonBranch], root: String)
     }
 
     var current: InspectorPreview?
@@ -19,6 +20,10 @@ import Observation
         submit(.diff(change, scope: scope, root: root))
     }
 
+    func review(_ thread: ReviewThread, against bases: [ComparisonBranch], at root: String) {
+        submit(.review(thread, bases: bases, root: root))
+    }
+
     func load(readFile: @Sendable (URL) async throws -> TextContent,
               readDiff: @Sendable (GitChange, GitChangeScope, String) async throws -> GitDiff) async {
         guard let request else { return }
@@ -28,6 +33,9 @@ import Observation
             case .diff(let change, let scope, let root):
                 let diff = try await readDiff(change, scope, root)
                 current = .diff(DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile)))
+            case .review(let thread, let bases, let root):
+                let diff = try await reviewDiff(of: thread, against: bases, at: root, readDiff: readDiff)
+                current = .diff(DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), review: thread))
             }
         }
         catch is CancellationError { return }
@@ -50,6 +58,18 @@ import Observation
         catch is CancellationError { throw CancellationError() }
         catch CocoaError.fileReadNoSuchFile { return .unsupported }
         catch { return .failed(error.localizedDescription) }
+    }
+
+    private func reviewDiff(of thread: ReviewThread, against bases: [ComparisonBranch], at root: String,
+                            readDiff: @Sendable (GitChange, GitChangeScope, String) async throws -> GitDiff) async throws -> GitDiff {
+        guard let change = thread.change else { throw WorkspaceError(message: String(localized: "This comment isn’t attached to a file.")) }
+        var firstError: (any Error)?
+        for base in bases {
+            do { return try await readDiff(change, .branch(base), root) }
+            catch is CancellationError { throw CancellationError() }
+            catch { firstError = firstError ?? error }
+        }
+        throw firstError ?? WorkspaceError(message: String(localized: "Choose a branch to compare with."))
     }
 
     private func submit(_ request: Request) {
