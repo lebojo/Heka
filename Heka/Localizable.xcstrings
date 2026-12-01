@@ -290,6 +290,47 @@
         }
       }
     },
+    "%lld new" : {
+      "comment" : "Accessibility value of the Jump to Latest button: items added to the chat since the user scrolled up",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new items"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nouvel élément"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nouveaux éléments"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld skills loaded · %@" : {
       "localizations" : {
         "fr" : {
@@ -7490,6 +7531,16 @@
         }
       }
     },
+    "Copy Message" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le message"
+          }
+        }
+      }
+    },
     "Copy the pairing code shown on the Mac in Settings → Mobile Control." : {
       "localizations" : {
         "fr" : {
@@ -9023,12 +9074,12 @@
         }
       }
     },
-    "Latest Messages" : {
+    "Jump to Latest" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Derniers messages"
+            "value" : "Aller au plus récent"
           }
         }
       }

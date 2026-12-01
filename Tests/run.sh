@@ -60,8 +60,8 @@ xcrun swiftc "${swift_flags[@]}" \
   Heka/Core/Session/CopilotChatDecoder.swift Heka/Core/Session/ChatJournalReader.swift Heka/Services/FileSystemWatcher.swift \
   Heka/Platforms/macOS/AgentJournalMonitor.swift Heka/Platforms/macOS/OpenCodeChatReader.swift Heka/Services/SessionDatabase.swift Heka/Services/AgentSessionLocator.swift Heka/Models/AgentConversation.swift Heka/Models/AgentStatus.swift Heka/Models/Subagent.swift Heka/Models/ChatActivity.swift Heka/Core/Session/SessionCodeTokens.swift Heka/Core/Session/SessionCodeBlockHint.swift Heka/Models/Data/SlashCommand.swift Heka/Core/Session/SlashCommandMatcher.swift Heka/Core/Session/SlashCommandDiscovery.swift "Heka/Extensions/SessionChatSource+AgentOptions.swift" Heka/Core/Session/SessionTaskList.swift Heka/Platforms/macOS/ClaudeSettings.swift Heka/Services/ConversationTranscripts.swift Heka/Core/Session/SessionChannel.swift Heka/Models/SessionChat.swift Heka/Models/PendingChatMessage.swift Heka/Models/ChatDraft.swift Heka/Models/ChatDrafts.swift Heka/Models/ChatPaste.swift Heka/Extensions/ChatDraft+Pastes.swift Heka/Core/Session/ComposerImageStore.swift \
   Heka/Models/ChatQuote.swift "Heka/Extensions/SessionMessage+Quote.swift" "Heka/Extensions/ChatDraft+Prompt.swift" "Heka/Extensions/ChatDrafts+Quotes.swift" \
-  Heka/Models/Data/AgentApproval.swift Heka/Models/Data/AgentPanel.swift Heka/Models/Data/NativeAgentOptions.swift Heka/Models/Data/AgentTurn.swift \
-  Tests/AgentChatSupportTests.swift Tests/ChatQuoteTests.swift Tests/ChatJournalTests.swift -o "$claude_binary"
+  Heka/Models/Data/AgentApproval.swift Heka/Models/Data/AgentPanel.swift Heka/Models/Data/NativeAgentOptions.swift Heka/Models/Data/AgentTurn.swift Heka/Models/ScrollFollow.swift \
+  Tests/AgentChatSupportTests.swift Tests/ChatQuoteTests.swift Tests/ChatJournalTests.swift Tests/ScrollFollowTests.swift -o "$claude_binary"
 "$claude_binary"
 
 copilot_runtime_binary="$(mktemp -t heka-copilot-runtime-tests)"

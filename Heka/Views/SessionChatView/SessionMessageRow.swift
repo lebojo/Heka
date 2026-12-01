@@ -16,7 +16,7 @@ struct SessionMessageRow: View, Equatable {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             case .reasoning:
-                SessionMarkdown(text: message.text, style: .reasoning)
+                SessionReasoningMessage(text: message.text)
             case .commandResult:
                 SessionCommandResultMessage(message: message)
             case .tool:
@@ -29,6 +29,6 @@ struct SessionMessageRow: View, Equatable {
                 SessionOutputMessage(title: String(localized: "Session Output"), text: message.text)
             }
         }
-        .quotable(message, agent: agent)
+        .messageActions(message, agent: agent)
     }
 }
