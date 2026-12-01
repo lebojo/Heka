@@ -2,6 +2,16 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "“%@” already exists in %@ and isn’t empty. Choose another name or folder." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » existe déjà dans %2$@ et n’est pas vide. Choisissez un autre nom ou un autre dossier."
+          }
+        }
+      }
+    },
     " M " : {
       "shouldTranslate" : false
     },
@@ -54,6 +64,119 @@
           }
         }
       }
+    },
+    "Checking out files…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extraction des fichiers…"
+          }
+        }
+      }
+    },
+    "Clone" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner"
+          }
+        }
+      }
+    },
+    "Clone Git Repository…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner un dépôt Git…"
+          }
+        }
+      }
+    },
+    "Clone Git Repository" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner un dépôt Git"
+          }
+        }
+      }
+    },
+    "Clone stopped. The partial folder was removed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonage arrêté. Le dossier partiel a été supprimé."
+          }
+        }
+      }
+    },
+    "Couldn’t reach the server. Check the address and your connection." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le serveur. Vérifiez l’adresse et votre connexion."
+          }
+        }
+      }
+    },
+    "Downloads a remote repository to your Mac and adds it as a project." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharge un dépôt distant sur votre Mac et l’ajoute comme projet."
+          }
+        }
+      }
+    },
+    "Enter a folder name without “/”." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un nom de dossier sans « / »."
+          }
+        }
+      }
+    },
+    "Enter a Git URL, for example https://github.com/owner/repository.git or git@github.com:owner/repository.git, or the path of a local repository." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez une URL Git, par exemple https://github.com/owner/repository.git ou git@github.com:owner/repository.git, ou le chemin d’un dépôt local."
+          }
+        }
+      }
+    },
+    "Folder Name" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du dossier"
+          }
+        }
+      }
+    },
+    "Git couldn’t sign in to the server. Check that you have access to this repository and that your SSH key or credentials work with git in Terminal." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git n’a pas pu s’authentifier auprès du serveur. Vérifiez que vous avez accès à ce dépôt et que votre clé SSH ou vos identifiants fonctionnent avec git dans le Terminal."
+          }
+        }
+      }
+    },
+    "https://github.com/owner/repository.git" : {
+      "shouldTranslate" : false
     },
     "%lld days" : {
       "localizations" : {
@@ -201,6 +324,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "--lines doit être un nombre entier de 1 à %lld."
+          }
+        }
+      }
+    },
+    "Location" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emplacement"
           }
         }
       }
@@ -2397,6 +2530,16 @@
         }
       }
     },
+    "No repository was found at this address, or you don’t have access to it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun dépôt n’a été trouvé à cette adresse, ou vous n’y avez pas accès."
+          }
+        }
+      }
+    },
     "No skills are available in this folder." : {
       "localizations" : {
         "fr" : {
@@ -2849,6 +2992,16 @@
         }
       }
     },
+    "Preparing the repository…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du dépôt…"
+          }
+        }
+      }
+    },
     "Preview" : {
       "localizations" : {
         "fr" : {
@@ -2935,6 +3088,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tokens de raisonnement"
+          }
+        }
+      }
+    },
+    "Receiving objects…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réception des objets…"
           }
         }
       }
@@ -3059,6 +3222,26 @@
         }
       }
     },
+    "repository" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dépôt"
+          }
+        }
+      }
+    },
+    "Repository URL" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL du dépôt"
+          }
+        }
+      }
+    },
     "Resets %@" : {
       "localizations" : {
         "fr" : {
@@ -3075,6 +3258,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "réinitialisation le %@"
+          }
+        }
+      }
+    },
+    "Resolving deltas…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résolution des deltas…"
           }
         }
       }
@@ -3889,12 +4082,42 @@
         }
       }
     },
+    "The clone failed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le clonage a échoué."
+          }
+        }
+      }
+    },
     "The current model does not support any variants." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modèle actuel ne propose aucune variante."
+          }
+        }
+      }
+    },
+    "The destination folder no longer exists: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier de destination n’existe plus : %@"
+          }
+        }
+      }
+    },
+    "The repository was cloned to %@, but it couldn’t be added: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dépôt a été cloné dans %1$@, mais il n’a pas pu être ajouté : %2$@"
           }
         }
       }

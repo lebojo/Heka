@@ -62,6 +62,9 @@ struct ContentView: View {
         .sheet(isPresented: Bindable(floating).isPresented) {
             FloatingTerminalView()
         }
+        .sheet(isPresented: Bindable(presentation).isCloningRepository) {
+            RepositoryCloneSheet()
+        }
         .sheet(item: $store.pendingImport, onDismiss: store.showNextImport) { plan in
             RepositoryImportSheet(store: store, plan: plan)
         }

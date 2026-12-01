@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor @Observable final class WorkspacePresentation {
     var sheet: WorkspaceSheet?
     var removal: Removal?
+    var isCloningRepository = false
 }
 
 extension FocusedValues {

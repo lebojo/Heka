@@ -10,6 +10,7 @@ struct SidebarAddMenu: View {
             Button("Add Project…", systemImage: "folder.badge.plus") { store.chooseProjects() }
                 .keyboardShortcut(.addProject)
             Button("Import Folder…", systemImage: "square.and.arrow.down") { store.chooseFolder() }
+            Button("Clone Git Repository…", systemImage: "square.and.arrow.down.on.square") { presentation.isCloningRepository = true }
             Divider()
             Button("New Virtual Folder…", systemImage: "folder.badge.plus") { presentation.sheet = .folder(parentID: nil) }
         } label: {
