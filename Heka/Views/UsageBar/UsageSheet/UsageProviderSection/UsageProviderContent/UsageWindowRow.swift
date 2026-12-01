@@ -15,7 +15,7 @@ struct UsageWindowRow: View {
             }
             UsageGauge(fraction: window.fraction, level: window.level)
             HStack(alignment: .firstTextBaseline) {
-                Text(window.kind.detail)
+                Text(window.amount?.text ?? window.kind.detail).monospacedDigit()
                 Spacer()
                 if let countdown = window.resetText(from: now), let date = window.resetDateText(from: now) {
                     Text("Resets in \(countdown) (\(date))").monospacedDigit()

@@ -16,7 +16,7 @@ struct UsageBarRow: View {
     }
 
     private var accessibilityText: String {
-        let parts = windows.map { String(localized: "\($0.kind.title): \($0.percentText) used") }
+        let parts = windows.isEmpty ? [state.usage?.compactSummary].compactMap { $0 } : windows.map { String(localized: "\($0.kind.title): \($0.percentText) used") }
         let reset = countdown.map { ", " + String(localized: "resets in \($0)") } ?? ""
         return "\(provider.title), " + parts.joined(separator: ", ") + reset
     }
@@ -38,9 +38,13 @@ struct UsageBarRow: View {
                 }
             }
             .font(.s)
-            HStack(spacing: Spacing.m) {
-                ForEach(windows) { window in
-                    UsageCompactMeter(window: window)
+            if windows.isEmpty, let summary = state.usage?.compactSummary {
+                Text(summary).font(.xs).foregroundStyle(Color.textSecondary)
+            } else {
+                HStack(spacing: Spacing.m) {
+                    ForEach(windows) { window in
+                        UsageCompactMeter(window: window)
+                    }
                 }
             }
         }

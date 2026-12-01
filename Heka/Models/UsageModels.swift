@@ -1,30 +1,32 @@
 import Foundation
 
 enum UsageProvider: String, CaseIterable, Identifiable, Sendable {
-    case claude, codex
+    case claude, codex, copilot
+    case openCode = "opencode"
     var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .claude: "Claude"
-        case .codex: "Codex"
-        }
-    }
+    var title: String { agent.title }
     var agent: ConversationAgent {
         switch self {
         case .claude: .claude
         case .codex: .codex
+        case .copilot: .copilot
+        case .openCode: .openCode
         }
     }
     var signInHint: String {
         switch self {
         case .claude: String(localized: "Open Claude Code in a terminal to sign in with your Claude subscription.")
         case .codex: String(localized: "Run “codex login” in a terminal to sign in with your ChatGPT account.")
+        case .copilot: String(localized: "Run “gh auth login” in a terminal: Heka reads Copilot usage with your GitHub CLI account.")
+        case .openCode: String(localized: "Open OpenCode in a terminal to set it up.")
         }
     }
     var signInCommand: [String] {
         switch self {
         case .claude: ["claude"]
         case .codex: ["codex", "login"]
+        case .copilot: ["gh", "auth", "login"]
+        case .openCode: ["opencode"]
         }
     }
 }
@@ -34,6 +36,10 @@ enum UsageWindowKind: Hashable, Sendable {
     case weekly
     case weeklyModel(String)
     case monthlySpend
+    case monthlyQuota(String)
+    case rolling
+    case monthly
+    case budget(String, id: String)
 
     var title: String {
         switch self {
@@ -41,6 +47,10 @@ enum UsageWindowKind: Hashable, Sendable {
         case .weekly: String(localized: "Week")
         case .weeklyModel(let model): String(localized: "Week · \(model)")
         case .monthlySpend: String(localized: "Monthly Credits")
+        case .monthlyQuota(let name): name
+        case .rolling: String(localized: "Rolling")
+        case .monthly: String(localized: "Month")
+        case .budget(let scope, _): String(localized: "Budget · \(scope)")
         }
     }
     var shortTitle: String {
@@ -48,7 +58,9 @@ enum UsageWindowKind: Hashable, Sendable {
         case .session: title
         case .weekly: String(localized: "7d")
         case .weeklyModel(let model): String(localized: "7d · \(model)")
-        case .monthlySpend: String(localized: "Month")
+        case .monthlySpend, .monthlyQuota, .monthly: String(localized: "Month")
+        case .rolling: String(localized: "Rolling")
+        case .budget: String(localized: "Budget")
         }
     }
     var detail: String {
@@ -57,11 +69,17 @@ enum UsageWindowKind: Hashable, Sendable {
         case .weekly: String(localized: "All models combined, over 7 days")
         case .weeklyModel(let model): String(localized: "\(model)-specific limit, over 7 days")
         case .monthlySpend: String(localized: "Extra usage billed beyond your plan")
+        case .monthlyQuota: String(localized: "Monthly allowance of your plan")
+        case .rolling: String(localized: "Rolling window of your plan")
+        case .monthly: String(localized: "Over the current month")
+        case .budget: String(localized: "Spending budget set in OpenCode Console")
         }
     }
     var isSession: Bool {
-        if case .session = self { return true }
-        return false
+        switch self {
+        case .session, .rolling: true
+        default: false
+        }
     }
 }
 
@@ -69,6 +87,7 @@ struct UsageWindow: Identifiable, Equatable, Sendable {
     let kind: UsageWindowKind
     let usedPercent: Double
     let resetsAt: Date?
+    var amount: UsageAmount? = nil
     var id: UsageWindowKind { kind }
     var fraction: Double { min(1, max(0, usedPercent / 100)) }
     var remainingPercent: Double { max(0, 100 - usedPercent) }
@@ -79,6 +98,78 @@ enum UsageLevel: Sendable {
     case comfortable, warning, critical
     init(usedPercent: Double) {
         self = usedPercent >= 90 ? .critical : (usedPercent >= 70 ? .warning : .comfortable)
+    }
+}
+
+struct UsageAmount: Equatable, Sendable {
+    enum Unit: Equatable, Sendable {
+        case requests, credits
+        case currency(String)
+    }
+    let used: Double
+    let limit: Double
+    let unit: Unit
+}
+
+enum UsageFact: Identifiable, Equatable, Sendable {
+    case unlimited(String)
+    case overage(isPermitted: Bool, count: Double)
+
+    var id: String {
+        switch self {
+        case .unlimited(let name): "unlimited-" + name
+        case .overage: "overage"
+        }
+    }
+}
+
+struct UsageTokens: Equatable, Sendable {
+    var input = 0
+    var output = 0
+    var reasoning = 0
+    var cacheRead = 0
+    var cacheWrite = 0
+
+    var total: Int { input + output + reasoning + cacheRead + cacheWrite }
+
+    static func + (lhs: UsageTokens, rhs: UsageTokens) -> UsageTokens {
+        UsageTokens(input: lhs.input + rhs.input, output: lhs.output + rhs.output, reasoning: lhs.reasoning + rhs.reasoning,
+                    cacheRead: lhs.cacheRead + rhs.cacheRead, cacheWrite: lhs.cacheWrite + rhs.cacheWrite)
+    }
+}
+
+struct UsageBreakdownItem: Identifiable, Equatable, Sendable {
+    let id: String
+    let title: String
+    let date: Date?
+    let tokens: UsageTokens
+    let requests: Int?
+    let premiumRequests: Double?
+    let cost: Double?
+}
+
+struct UsageBreakdown: Equatable, Sendable {
+    enum Kind: Equatable, Sendable {
+        case copilotModels(since: Date)
+        case openCodeSessions
+    }
+    let kind: Kind
+    let items: [UsageBreakdownItem]
+}
+
+enum UsageGap: Hashable, Sendable {
+    case copilotQuota
+    case copilotModels
+    case openCodeLimits
+    case openCodeSessions
+
+    var message: String {
+        switch self {
+        case .copilotQuota: String(localized: "GitHub reports no Copilot quota for this account.")
+        case .copilotModels: String(localized: "No Copilot CLI usage recorded on this Mac since the last reset. GitHub does not report usage per model.")
+        case .openCodeLimits: String(localized: "OpenCode reports no plan limits. Sign in to OpenCode Console in OpenCode’s terminal to see them.")
+        case .openCodeSessions: String(localized: "OpenCode has not recorded any token usage yet.")
+        }
     }
 }
 
@@ -95,6 +186,9 @@ struct ProviderUsage: Equatable, Sendable {
     let windows: [UsageWindow]
     let spend: UsageSpend?
     let updatedAt: Date
+    var facts: [UsageFact] = []
+    var breakdown: UsageBreakdown? = nil
+    var gaps: [UsageGap] = []
 
     var session: UsageWindow? { windows.first { $0.kind.isSession } }
     var weekly: UsageWindow? { windows.first { $0.kind == .weekly } }
@@ -171,12 +265,12 @@ extension ProviderUsage {
         key.split(separator: "_").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
     }
 
-    private static func planName(_ plan: String) -> String {
+    static func planName(_ plan: String) -> String {
         plan.prefix(1).uppercased() + plan.dropFirst()
     }
 }
 
-private struct UsageTimestamp: Decodable {
+struct UsageTimestamp: Decodable {
     let date: Date?
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
