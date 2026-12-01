@@ -12,12 +12,23 @@ struct LocalSessionContent: View {
     let isFocused: Bool
     let focus: () -> Void
 
+    private var relaunch: RuntimeRelaunch { session.runtimeRelaunch }
+
+    private var relaunchableAgent: ConversationAgent? {
+        relaunch.agent.flatMap { settings.agentLaunch.usesNativeRuntime(for: $0) ? $0 : nil }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if displayMode == .chat, session.hasChatAgent {
                 LocalSessionChat(session: session)
                     .simultaneousGesture(TapGesture().onEnded { focus() })
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
+                if let relaunchableAgent {
+                    RuntimeRelaunchBar(agent: relaunchableAgent, relaunch: relaunch, isBusy: !(session.agentStatus?.acceptsCommands ?? true)) {
+                        relaunchWithRuntime()
+                    }
+                }
             } else {
                 NativeTerminalView(session: session, appearance: settings.terminal, isFocused: isFocused) { focus() }
                     .id(ObjectIdentifier(session))
@@ -54,6 +65,14 @@ struct LocalSessionContent: View {
         focus()
         Task {
             do { try await session.continueInTerminal() }
+            catch { launchError = error.localizedDescription }
+        }
+    }
+
+    private func relaunchWithRuntime() {
+        focus()
+        Task {
+            do { try await session.relaunchWithRuntime() }
             catch { launchError = error.localizedDescription }
         }
     }

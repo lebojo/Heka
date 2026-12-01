@@ -1092,6 +1092,31 @@ import Foundation
         try require(cleared.transcriptPath == nil, "A new session does not inherit the previous journal")
         print("PASS agent process detection and conversation titles")
 
+        let terminalClaude = AgentProcess(agent: .claude, startedAt: launched, directory: "/p/sub", sessionID: "s1", skipsPermissions: true)
+        let chosen = AgentOptions(model: .opus, effort: .high)
+        try require(RuntimeRelaunch(process: terminalClaude, options: chosen, isNative: false, hasExited: false)
+                    == .ready(AgentResume(agent: .claude, sessionID: "s1", skipsPermissions: true, isNative: true, model: "opus", effort: "high"), directory: "/p/sub"),
+                    "A terminal Claude relaunches natively with its conversation, folder, permissions, model and effort")
+        try require(RuntimeRelaunch(process: terminalClaude, options: AgentOptions(), isNative: false, hasExited: false)
+                    == .ready(AgentResume(agent: .claude, sessionID: "s1", skipsPermissions: true, isNative: true), directory: "/p/sub"),
+                    "Default model and effort let the runtime choose")
+        let terminalCodex = AgentProcess(agent: .codex, startedAt: launched, directory: "/p", sessionID: "c1")
+        try require(RuntimeRelaunch(process: terminalCodex, options: chosen, isNative: false, hasExited: false)
+                    == .ready(AgentResume(agent: .codex, sessionID: "c1", isNative: true), directory: "/p"),
+                    "Claude model names are never passed to another provider")
+        let unknownSession = AgentProcess(agent: .codex, startedAt: launched, directory: "/p", sessionID: nil)
+        try require(RuntimeRelaunch(process: unknownSession, options: AgentOptions(), isNative: false, hasExited: false) == .pending(.codex),
+                    "A terminal agent whose conversation isn't found yet can't be relaunched")
+        try require(RuntimeRelaunch(process: terminalClaude, options: chosen, isNative: true, hasExited: false) == .unavailable
+                    && RuntimeRelaunch(process: nil, options: chosen, isNative: true, hasExited: false) == .unavailable
+                    && RuntimeRelaunch(process: nil, options: chosen, isNative: false, hasExited: false) == .unavailable
+                    && RuntimeRelaunch(process: terminalClaude, options: chosen, isNative: false, hasExited: true) == .unavailable,
+                    "Native sessions, plain shells and ended terminals offer no relaunch")
+        let relaunching = RuntimeRelaunch(process: nil, options: chosen, isNative: true, hasExited: false, relaunching: .claude)
+        try require(relaunching == .relaunching(.claude) && relaunching.agent == .claude && relaunching.isRelaunching && !relaunching.isReady,
+                    "A relaunch in progress keeps its agent while the terminal process is replaced")
+        print("PASS relaunch a terminal agent with the native runtime")
+
         let now = Date()
         try require(AgentStatus(claudeStatus: "busy") == .working && AgentStatus(claudeStatus: "shell") == .working
                     && AgentStatus(claudeStatus: "idle") == .ready && AgentStatus(claudeStatus: "waiting") == .waitingForInput

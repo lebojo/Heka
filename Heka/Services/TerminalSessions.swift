@@ -39,6 +39,7 @@ import Observation
     private(set) var subagents: [Subagent] = []
     private(set) var native: AgentRuntimeSession?
     private(set) var nativeExitNotice: String?
+    private(set) var relaunchingAgent: ConversationAgent?
     @ObservationIgnored private(set) var hadAgent = false
     @ObservationIgnored private(set) var hasStarted = false
     @ObservationIgnored var resume: AgentResume?
@@ -86,7 +87,11 @@ import Observation
     }
 
     var isNative: Bool { native != nil }
-    var hasChatAgent: Bool { agent != nil || native != nil }
+    var hasChatAgent: Bool { agent != nil || native != nil || relaunchingAgent != nil }
+
+    var runtimeRelaunch: RuntimeRelaunch {
+        RuntimeRelaunch(process: agent, options: transcript.options, isNative: isNative, hasExited: hasExited, relaunching: relaunchingAgent)
+    }
 
     var hasEndedAgent: Bool {
         guard hasStarted else { return false }
@@ -376,9 +381,9 @@ import Observation
 
 extension TerminalSession {
     func startNative(_ runtime: any AgentRuntime, agent: ConversationAgent, resuming sessionID: String? = nil, prompt: String? = nil,
-                     skippingPermissions: Bool = false, model: String? = nil, effort: String? = nil) async throws {
+                     skippingPermissions: Bool = false, model: String? = nil, effort: String? = nil, directory: String? = nil) async throws {
         guard native == nil, !hasExited else { throw WorkspaceError(message: String(localized: "An agent is already running in this terminal.")) }
-        let session = AgentRuntimeSession(agent: agent, runtime: runtime, directory: path)
+        let session = AgentRuntimeSession(agent: agent, runtime: runtime, directory: directory ?? path)
         session.changed = { [weak self] session in self?.nativeChanged(session) }
         native = session
         journalMonitor.attach(nil)
@@ -443,12 +448,67 @@ extension TerminalSession {
         }
         isLaunchingAgent = true
         defer { isLaunchingAgent = false }
-        let resume = native.resume?.inTerminal
+        try await resumeInTerminal(native.resume?.inTerminal)
+    }
+
+    func relaunchWithRuntime() async throws {
+        guard case .ready(let resume, let directory) = runtimeRelaunch, !isLaunchingAgent else { return }
+        guard agentStatus?.acceptsCommands ?? true else {
+            throw WorkspaceError(message: String(localized: "\(resume.agent.title) is working or waiting for your answer. Wait for the turn to end or interrupt it, then relaunch it with the SDK."))
+        }
+        guard let runtime = owner?.nativeRuntime(for: resume.agent) else {
+            throw WorkspaceError(message: String(localized: "Turn on \(resume.agent.title) in Settings → Agents → Native Runtime to relaunch it with the SDK."))
+        }
+        isLaunchingAgent = true
+        relaunchingAgent = resume.agent
+        defer {
+            isLaunchingAgent = false
+            relaunchingAgent = nil
+        }
+        try await stopForegroundAgent()
+        do {
+            try await startNative(runtime, agent: resume.agent, resuming: resume.sessionID, skippingPermissions: resume.skipsPermissions,
+                                  model: resume.model, effort: resume.effort, directory: directory)
+        } catch {
+            try? await resumeInTerminal(resume.inTerminal)
+            throw error
+        }
+    }
+
+    private func resumeInTerminal(_ resume: AgentResume?) async throws {
         await endNative()
-        guard let resume, let command = resume.command else { return }
+        guard let resume, let command = resume.command, isShellInForeground else { return }
         self.resume = resume
         try await send(Data(("\u{15}" + command.joined(separator: " ") + "\r").utf8), from: .local)
         try await waitForForegroundCommand()
+    }
+
+    private func stopForegroundAgent() async throws {
+        for _ in 0..<3 where !isShellInForeground && !hasExited {
+            deliver([3][...], from: .local)
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        if try await waitForShell(upTo: .seconds(3)) { return }
+        signalForegroundGroup(SIGTERM)
+        if try await waitForShell(upTo: .seconds(2)) { return }
+        signalForegroundGroup(SIGKILL)
+        guard try await waitForShell(upTo: .seconds(1)) else {
+            throw WorkspaceError(message: String(localized: "The agent didn’t stop in the terminal, so it wasn’t relaunched."))
+        }
+    }
+
+    private func waitForShell(upTo limit: Duration) async throws -> Bool {
+        let deadline = ContinuousClock.now + limit
+        while !isShellInForeground, !hasExited, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return isShellInForeground
+    }
+
+    private func signalForegroundGroup(_ signal: Int32) {
+        let group = tcgetpgrp(view.process.childfd)
+        guard group > 0, group != view.process.shellPid else { return }
+        kill(-group, signal)
     }
 
     private func endNative(notice: String? = nil) async {

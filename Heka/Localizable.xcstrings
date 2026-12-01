@@ -14738,6 +14738,96 @@
           }
         }
       }
+    },
+    "%@ is working or waiting for your answer. Wait for the turn to end or interrupt it, then relaunch it with the SDK." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ travaille ou attend ta réponse. Attends la fin du tour ou interromps-le, puis relance-le avec le SDK."
+          }
+        }
+      }
+    },
+    "Turn on %@ in Settings → Agents → Native Runtime to relaunch it with the SDK." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active %@ dans Réglages → Agents → Runtime natif pour le relancer avec le SDK."
+          }
+        }
+      }
+    },
+    "The agent didn’t stop in the terminal, so it wasn’t relaunched." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent ne s’est pas arrêté dans le terminal : il n’a pas été relancé."
+          }
+        }
+      }
+    },
+    "Running in the terminal, not on the native runtime" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lancé dans le terminal, hors du runtime natif"
+          }
+        }
+      }
+    },
+    "%@ was started in the terminal. Chat follows its conversation, but approvals and interactive menus stay in Terminal, and paired devices can’t answer them. Relaunch it with the SDK to run it on Heka’s native runtime." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a été lancé dans le terminal. Le chat suit sa conversation, mais les autorisations et les menus interactifs restent dans Terminal, et les appareils jumelés ne peuvent pas y répondre. Relance-le avec le SDK pour l’exécuter dans le runtime natif de Heka."
+          }
+        }
+      }
+    },
+    "Relaunch with SDK" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relancer avec le SDK"
+          }
+        }
+      }
+    },
+    "Relaunching with the SDK" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relance avec le SDK"
+          }
+        }
+      }
+    },
+    "Available once Heka has found this conversation" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible une fois la conversation trouvée par Heka"
+          }
+        }
+      }
+    },
+    "Stop the agent in the terminal and resume the conversation on Heka’s native runtime" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l’agent dans le terminal et reprendre la conversation dans le runtime natif de Heka"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
