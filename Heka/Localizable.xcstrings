@@ -96,6 +96,47 @@
         }
       }
     },
+    "%lld comments selected" : {
+      "comment" : "Footer of the review fix sheet; the variable is the number of selected review threads.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comment selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comments selected"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commentaire sélectionné"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commentaires sélectionnés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld days" : {
       "localizations" : {
         "fr" : {
@@ -1326,6 +1367,16 @@
         }
       }
     },
+    "Deselect All" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout désélectionner"
+          }
+        }
+      }
+    },
     "Diff" : {
       "localizations" : {
         "fr" : {
@@ -1512,6 +1563,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminez la connexion à %@ dans votre navigateur."
+          }
+        }
+      }
+    },
+    "Fix Review Comments" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger les commentaires de revue"
+          }
+        }
+      }
+    },
+    "Fix with %@…" : {
+      "comment" : "Button that sends the selected review comments to an agent; the variable is the default agent's name.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger avec %@…"
           }
         }
       }
@@ -3261,6 +3333,17 @@
         }
       }
     },
+    "Review Fixes" : {
+      "comment" : "Name of the terminal that fixes review comments.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrections de revue"
+          }
+        }
+      }
+    },
     "Review Instructions" : {
       "localizations" : {
         "fr" : {
@@ -3388,6 +3471,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistré dans les réglages locaux de ce projet (.claude/settings.local.json)."
+          }
+        }
+      }
+    },
+    "Select" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner"
+          }
+        }
+      }
+    },
+    "Select All" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout sélectionner"
+          }
+        }
+      }
+    },
+    "Select comments with their checkbox or ⌘-click, then send them to an agent" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez des commentaires avec leur case à cocher ou par ⌘-clic, puis envoyez-les à un agent"
+          }
+        }
+      }
+    },
+    "Send to %@" : {
+      "comment" : "Sends the review fix prompt; the variable is the agent's name.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer à %@"
+          }
+        }
+      }
+    },
+    "Sent with the selected review comments by “Fix with…” in the Checks inspector. The sheet lets you edit it and choose another agent before sending." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé avec les commentaires de revue sélectionnés par « Corriger avec… » dans l’inspecteur Checks. La fenêtre permet de le modifier et de choisir un autre agent avant l’envoi."
           }
         }
       }
@@ -4048,6 +4182,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’agent ne propose pas le modèle %@."
+          }
+        }
+      }
+    },
+    "The agent receives each selected comment with its file and line. Edit the prompt before sending it, or change its default text in Settings → Prompts." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent reçoit chaque commentaire sélectionné avec son fichier et sa ligne. Modifiez le prompt avant de l’envoyer, ou changez son texte par défaut dans Réglages → Prompts."
           }
         }
       }

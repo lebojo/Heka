@@ -3,6 +3,7 @@ import SwiftUI
 struct RemoteChecks: View {
     let model: InspectorStore
     let local: LocalGitSnapshot
+    let source: any InspectorSource
 
     private var headSHA: String? { local.headSHA }
 
@@ -12,7 +13,7 @@ struct RemoteChecks: View {
             if let pr = remote.changeRequest, remote.reviewThreads != nil || remote.reviewsError != nil {
                 Divider()
                 ReviewThreadList(hosting: remote.hosting, threads: remote.reviewThreads ?? [], error: remote.reviewsError,
-                                 root: local.root, bases: local.reviewBases(for: pr))
+                                 root: local.root, bases: local.reviewBases(for: pr), source: source)
             }
             if let pr = remote.changeRequest, let checks = pr.statusCheckRollup, !checks.isEmpty {
                 Divider()

@@ -22,7 +22,7 @@ struct InspectorRepositoryContent: View {
                             BranchComparisonSection(base: Bindable(model).comparisonBase, root: local.root, headSHA: headSHA, refresh: refresh, source: source)
                         }
                     } else {
-                        RemoteChecks(model: model, local: local)
+                        RemoteChecks(model: model, local: local, source: source)
                     }
                 } else if let error = model.localError {
                     InspectorNotice(title: "Git Unavailable", error: error, symbol: "folder.badge.questionmark")
