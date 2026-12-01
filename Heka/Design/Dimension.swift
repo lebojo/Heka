@@ -114,5 +114,6 @@ enum Dimension {
 
     enum Usage {
         static let percentMinWidth: CGFloat = 30
+        static let sheetContentMaxHeight: CGFloat = 560
     }
 }

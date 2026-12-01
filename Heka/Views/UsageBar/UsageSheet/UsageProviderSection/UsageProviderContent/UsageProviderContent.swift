@@ -24,14 +24,23 @@ struct UsageProviderContent: View {
                 UsageSignInButton(provider: provider)
             }
         case .loaded(let usage), .failed(_, .some(let usage)):
-            if usage.windows.isEmpty {
+            if usage.windows.isEmpty && usage.facts.isEmpty && usage.gaps.isEmpty {
                 Text("No limits reported for this account.").font(.callout).foregroundStyle(Color.textSecondary)
             }
             ForEach(usage.windows) { window in
                 UsageWindowRow(window: window, now: now)
             }
+            ForEach(usage.facts) { fact in
+                UsageFactRow(fact: fact)
+            }
             if let spend = usage.spend {
                 UsageSpendRow(spend: spend)
+            }
+            if let breakdown = usage.breakdown {
+                UsageBreakdownList(breakdown: breakdown)
+            }
+            ForEach(usage.gaps, id: \.self) { gap in
+                UsageGapRow(gap: gap)
             }
         case .failed(_, nil):
             EmptyView()

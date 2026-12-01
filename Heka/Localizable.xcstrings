@@ -14738,6 +14738,346 @@
           }
         }
       }
+    },
+    "Run “gh auth login” in a terminal: Heka reads Copilot usage with your GitHub CLI account." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lance « gh auth login » dans un terminal : Heka lit l’usage de Copilot avec ton compte GitHub CLI."
+          }
+        }
+      }
+    },
+    "Open OpenCode in a terminal to set it up." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre OpenCode dans un terminal pour le configurer."
+          }
+        }
+      }
+    },
+    "Budget · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget · %@"
+          }
+        }
+      }
+    },
+    "Budget" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget"
+          }
+        }
+      }
+    },
+    "Monthly allowance of your plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quota mensuel de ton forfait"
+          }
+        }
+      }
+    },
+    "Rolling window of your plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtre glissante de ton forfait"
+          }
+        }
+      }
+    },
+    "Over the current month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le mois en cours"
+          }
+        }
+      }
+    },
+    "Spending budget set in OpenCode Console" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget de dépenses défini dans OpenCode Console"
+          }
+        }
+      }
+    },
+    "GitHub reports no Copilot quota for this account." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ne communique aucun quota Copilot pour ce compte."
+          }
+        }
+      }
+    },
+    "No Copilot CLI usage recorded on this Mac since the last reset. GitHub does not report usage per model." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun usage de Copilot CLI enregistré sur ce Mac depuis la dernière réinitialisation. GitHub ne communique pas l’usage par modèle."
+          }
+        }
+      }
+    },
+    "OpenCode reports no plan limits. Sign in to OpenCode Console in OpenCode’s terminal to see them." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode ne communique aucune limite de forfait. Connecte-toi à OpenCode Console dans le terminal d’OpenCode pour les voir."
+          }
+        }
+      }
+    },
+    "OpenCode has not recorded any token usage yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode n’a encore enregistré aucun usage de tokens."
+          }
+        }
+      }
+    },
+    "Premium Requests" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requêtes premium"
+          }
+        }
+      }
+    },
+    "GitHub sign-in expired. Run “gh auth login” in a terminal to renew it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion GitHub a expiré. Lance « gh auth login » dans un terminal pour la renouveler."
+          }
+        }
+      }
+    },
+    "This GitHub account has no Copilot access." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte GitHub n’a pas accès à Copilot."
+          }
+        }
+      }
+    },
+    "%@ of %@ requests" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@ requêtes"
+          }
+        }
+      }
+    },
+    "%@ of %@ credits" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@ crédits"
+          }
+        }
+      }
+    },
+    "Additional Premium Requests" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requêtes premium supplémentaires"
+          }
+        }
+      }
+    },
+    "Allowed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisées"
+          }
+        }
+      }
+    },
+    "Not allowed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non autorisées"
+          }
+        }
+      }
+    },
+    "Premium requests stop once the allowance is used up." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les requêtes premium s’arrêtent une fois le quota épuisé."
+          }
+        }
+      }
+    },
+    "%@ billed beyond the allowance this period." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ facturées au-delà du quota sur cette période."
+          }
+        }
+      }
+    },
+    "Billed once the allowance is used up." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facturées une fois le quota épuisé."
+          }
+        }
+      }
+    },
+    "Recent Sessions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions récentes"
+          }
+        }
+      }
+    },
+    "Copilot CLI on this Mac since %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copilot CLI sur ce Mac depuis le %@"
+          }
+        }
+      }
+    },
+    "Tokens used by each OpenCode session" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens utilisés par chaque session OpenCode"
+          }
+        }
+      }
+    },
+    "In %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrée %@"
+          }
+        }
+      }
+    },
+    "Out %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortie %@"
+          }
+        }
+      }
+    },
+    "Reasoning %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raisonnement %@"
+          }
+        }
+      }
+    },
+    "Cache %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache %@"
+          }
+        }
+      }
+    },
+    "%lld requests" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld requêtes"
+          }
+        }
+      }
+    },
+    "%@ premium" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ premium"
+          }
+        }
+      }
+    },
+    "Last session: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière session : %@"
+          }
+        }
+      }
+    },
+    "No limits reported" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune limite communiquée"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

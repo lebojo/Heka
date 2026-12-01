@@ -75,7 +75,7 @@ enum UsageTests {
             case .claude:
                 if failing.value { throw UsageError(message: "Trop de requêtes.") }
                 return claude
-            case .codex: return nil
+            case .codex, .copilot, .openCode: return nil
             }
         }
         await store.refresh()
@@ -125,16 +125,112 @@ enum UsageTests {
         let queriedBeforeInstall = await queried.values
         try require(installed.connectedProviders.isEmpty && !installed.isSignedOutEverywhere && queriedBeforeInstall.isEmpty,
                     "Without any installed agent, no usage is fetched or shown")
-        await installed.setInstalled([.codex, .copilot])
+        await installed.setInstalled([.codex, .openCode])
         let queriedAfterInstall = await queried.values
-        try require(installed.providers == [.codex] && installed.connectedProviders == [.codex] && queriedAfterInstall == [.codex],
+        try require(installed.providers == [.codex, .openCode] && installed.connectedProviders == [.codex, .openCode]
+                        && Set(queriedAfterInstall) == [.codex, .openCode] && queriedAfterInstall.count == 2,
                     "Only installed agents get a usage row, fetched as soon as they are detected")
         await installed.refresh()
         let queriedAfterRefresh = await queried.values
-        try require(queriedAfterRefresh == [.codex, .codex], "Refreshing skips agents that aren’t installed")
+        try require(queriedAfterRefresh.count == 4 && !queriedAfterRefresh.contains(.claude) && !queriedAfterRefresh.contains(.copilot),
+                    "Refreshing skips agents that aren’t installed")
         await installed.setInstalled([])
         try require(installed.connectedProviders.isEmpty, "An uninstalled agent leaves the usage bar")
         print("PASS usage follows installed agents")
+
+        try copilot(now: now)
+        try openCode(now: now)
+    }
+
+    private static func copilot(now: Date) throws {
+        let require = CoreTests.require
+        let copilotJSON = """
+        {"copilot_plan":"business","quota_reset_date":"2027-02-01","quota_reset_date_utc":"2027-02-01T00:00:00.000Z",
+         "quota_snapshots":{
+          "chat":{"unlimited":true,"percent_remaining":100,"entitlement":0,"remaining":0},
+          "completions":{"unlimited":true,"percent_remaining":100},
+          "premium_interactions":{"unlimited":false,"entitlement":30000,"remaining":28572,"quota_remaining":28572.9,"percent_remaining":95.2,
+                                  "overage_permitted":true,"overage_count":0,"token_based_billing":true}}}
+        """
+        let log = """
+        {"type":"session.start","data":{},"timestamp":"2027-01-10T09:00:00.000Z"}
+        {"type":"session.usage_record","timestamp":"2027-01-10T09:00:05.000Z","data":{"usage":{"model":"claude-sonnet-5.5","modelDisplayName":"Claude Sonnet 5.5","cost":1.0,"inputTokens":24529,"outputTokens":313,"cacheReadTokens":0,"cacheWriteTokens":24525,"reasoningTokens":122}}}
+        not json "session.usage_record"
+        {"type":"session.usage_record","timestamp":"2027-01-11T09:00:05.000Z","data":{"usage":{"model":"claude-sonnet-5.5","modelDisplayName":"Claude Sonnet 5.5","cost":1.0,"inputTokens":100,"outputTokens":10,"cacheReadTokens":50}}}
+        {"type":"session.usage_record","timestamp":"2027-01-11T10:00:05.000Z","data":{"usage":{"model":"gpt-6-mini","cost":0,"inputTokens":40,"outputTokens":4}}}
+        {"type":"session.usage_record","timestamp":"2026-12-20T10:00:05.000Z","data":{"usage":{"model":"gpt-6-mini","cost":0,"inputTokens":999,"outputTokens":999}}}
+        """
+        let records = CopilotUsageRecord.records(inLog: Data(log.utf8))
+        try require(records.count == 4 && records[0].tokens == UsageTokens(input: 4, output: 313, cacheWrite: 24525),
+                    "Copilot usage records are read from the session log, cache tokens apart from the input")
+        let midJanuary = try Date("2027-01-15T00:00:00Z", strategy: .iso8601)
+        let january = try Date("2027-01-01T00:00:00Z", strategy: .iso8601)
+        let february = try Date("2027-02-01T00:00:00Z", strategy: .iso8601)
+        let usage = try ProviderUsage.copilot(from: Data(copilotJSON.utf8), records: records, now: midJanuary)
+        let premium = usage.windows.first
+        try require(usage.plan == "Business" && usage.windows.count == 1 && premium?.kind == .monthlyQuota("Premium Requests"),
+                    "Only the limited Copilot quota becomes a window")
+        try require(abs((premium?.usedPercent ?? 0) - 4.8) < 0.001 && premium?.resetsAt == february,
+                    "Copilot premium usage and reset come from the quota snapshot")
+        try require(premium?.amount?.unit == .credits && premium?.amount?.limit == 30000 && abs((premium?.amount?.used ?? 0) - 1427.1) < 0.001,
+                    "Token-based Copilot billing is counted in credits")
+        try require(usage.facts == [.overage(isPermitted: true, count: 0), .unlimited("Chat"), .unlimited("Completions")],
+                    "Unlimited quotas and the overage policy are reported as facts")
+        let models = usage.breakdown?.items ?? []
+        try require(usage.breakdown?.kind == .copilotModels(since: january),
+                    "The model breakdown starts with the current quota period")
+        try require(models.map(\.id) == ["claude-sonnet-5.5", "gpt-6-mini"] && models.first?.requests == 2 && models.first?.premiumRequests == 2
+                        && models.first?.title == "Claude Sonnet 5.5" && models.last?.tokens.total == 44,
+                    "Copilot records are grouped per model, without the previous period")
+        try require(usage.gaps.isEmpty, "Nothing is missing when GitHub and the logs report usage")
+
+        let empty = try ProviderUsage.copilot(from: Data(#"{"copilot_plan":"individual_pro","quota_snapshots":{}}"#.utf8), records: [], now: midJanuary)
+        try require(empty.plan == "Pro+" && empty.windows.isEmpty && empty.gaps == [.copilotQuota, .copilotModels],
+                    "Missing Copilot quota and model usage are stated, not shown as zero")
+        let classic = try ProviderUsage.copilot(from: Data(#"{"quota_snapshots":{"premium_interactions":{"entitlement":300,"remaining":-20,"percent_remaining":0,"overage_permitted":false,"overage_count":20}}}"#.utf8),
+                                                records: [], now: midJanuary)
+        try require(classic.windows.first?.usedPercent == 100 && classic.windows.first?.amount == UsageAmount(used: 300, limit: 300, unit: .requests)
+                        && classic.facts == [.overage(isPermitted: false, count: 20)],
+                    "Request-based Copilot billing counts requests and caps the usage at the allowance")
+        try require(ProviderUsage.periodStart(resetsAt: nil, now: midJanuary) == january,
+                    "Without a reset date, the period starts with the calendar month")
+        print("PASS Copilot usage parsing")
+    }
+
+    private static func openCode(now: Date) throws {
+        let require = CoreTests.require
+        let sessions = """
+        {"data":[
+          {"id":"ses_empty","cost":0,"tokens":{"input":0,"output":0,"reasoning":0,"cache":{"read":0,"write":0}},"time":{"created":1795970423881,"updated":1795970423881}},
+          {"id":"ses_old","title":"Old","cost":0,"tokens":{"input":10,"output":5,"reasoning":0,"cache":{"read":0,"write":0}},"time":{"created":1795000000000,"updated":1795000000000}},
+          {"id":"ses_new","title":"  ","cost":0.42,"tokens":{"input":12296,"output":170,"reasoning":744,"cache":{"read":281088,"write":0}},"time":{"created":1795900970473,"updated":1795901300665}}
+        ],"cursor":{}}
+        """
+        let signedOut = try ProviderUsage.openCode(sessions: Data(sessions.utf8), limits: Data(#"{"location":{"directory":"/"},"data":null}"#.utf8), now: now)
+        try require(signedOut.windows.isEmpty && signedOut.gaps == [.openCodeLimits] && signedOut.plan == nil,
+                    "Without OpenCode Console, the missing limits are stated")
+        let items = signedOut.breakdown?.items ?? []
+        try require(items.map(\.id) == ["ses_new", "ses_old"], "OpenCode sessions without tokens are skipped, newest first")
+        try require(items.first?.title == "Untitled session" && items.first?.cost == 0.42 && items.first?.tokens.total == 294_298
+                        && items.last?.cost == nil && items.first?.date == Date(timeIntervalSince1970: 1_795_901_300.665),
+                    "OpenCode session tokens, cost and update time are kept; a zero cost is not shown")
+
+        let limits = """
+        {"data":{"go":{"rolling":{"percent":12.5,"resetsAt":1800003600000,"limited":false},"weekly":{"percent":40},"monthly":{"percent":101}},
+                 "budgets":[{"id":"b1","limit":20,"spent":5,"coverage":"all","models":[]},{"id":"b2","limit":0,"spent":1}]}}
+        """
+        let console = try ProviderUsage.openCode(sessions: Data(#"{"data":[]}"#.utf8), limits: Data(limits.utf8), now: now)
+        try require(console.plan == "Go" && console.windows.map(\.kind) == [.rolling, .weekly, .monthly, .budget("All models")],
+                    "OpenCode Go windows and budgets become usage windows")
+        try require(console.session?.usedPercent == 12.5 && console.session?.resetsAt == Date(timeIntervalSince1970: 1_800_003_600)
+                        && console.windows[2].usedPercent == 100,
+                    "OpenCode Go percentages are clamped and resets read in milliseconds")
+        try require(console.windows.last?.amount == UsageAmount(used: 5, limit: 20, unit: .currency("USD")) && console.windows.last?.usedPercent == 25,
+                    "OpenCode budgets show their spend")
+        try require(console.gaps == [.openCodeSessions] && console.breakdown == nil, "No OpenCode token usage is stated, not shown as zero")
+        let unreachable = try ProviderUsage.openCode(sessions: Data(#"{"data":[]}"#.utf8), limits: nil, now: now)
+        try require(unreachable.gaps == [.openCodeLimits, .openCodeSessions], "Unavailable OpenCode limits are stated")
+        print("PASS OpenCode usage parsing")
     }
 
     private actor Recorder {

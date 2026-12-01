@@ -16,9 +16,16 @@ struct UsageSheet: View {
                         .help("Refresh")
                         .accessibilityLabel("Refresh Usage")
                 }
-                ForEach(usage.providers) { provider in
-                    UsageProviderSection(provider: provider, state: usage.state(for: provider), now: context.date)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.xl) {
+                        ForEach(usage.providers) { provider in
+                            UsageProviderSection(provider: provider, state: usage.state(for: provider), now: context.date)
+                        }
+                    }
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: Dimension.Usage.sheetContentMaxHeight)
+                .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     if let lastRefresh = usage.lastRefresh {
                         Text("Updated \(lastRefresh.formatted(.relative(presentation: .named)))")
