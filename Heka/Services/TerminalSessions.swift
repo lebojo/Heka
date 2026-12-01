@@ -90,7 +90,8 @@ import Observation
     var hasChatAgent: Bool { agent != nil || native != nil || relaunchingAgent != nil }
 
     var runtimeRelaunch: RuntimeRelaunch {
-        RuntimeRelaunch(process: agent, options: transcript.options, isNative: isNative, hasExited: hasExited, relaunching: relaunchingAgent)
+        RuntimeRelaunch(process: agent, options: transcript.options, isNative: isNative, hasExited: hasExited,
+                        returnsToShell: sessionShell != .none, relaunching: relaunchingAgent)
     }
 
     var hasEndedAgent: Bool {
@@ -177,6 +178,7 @@ import Observation
             try await native.type(text, submitting: submitting)
             return
         }
+        try ensureNotRelaunching()
         guard submitting else {
             try await send(pasted(text), from: origin)
             return
@@ -204,6 +206,11 @@ import Observation
         return await journal.makeReader()(journal.url).messages
     }
 
+    private func ensureNotRelaunching() throws {
+        guard let relaunchingAgent else { return }
+        throw WorkspaceError(message: String(localized: "\(relaunchingAgent.title) is being relaunched with the SDK. Send your message once it has restarted."))
+    }
+
     private func pasted(_ text: String) -> Data {
         guard text.contains(where: \.isNewline), view.usesBracketedPaste else { return Data(text.utf8) }
         return Data(("\u{1b}[200~" + text + "\u{1b}[201~").utf8)
@@ -214,6 +221,7 @@ import Observation
             try await native.send(command.text)
             return
         }
+        try ensureNotRelaunching()
         guard agent != nil else { throw WorkspaceError(message: String(localized: "No agent is running in this terminal.")) }
         try await send(command.input, message: command.text, from: origin)
     }
@@ -466,6 +474,7 @@ extension TerminalSession {
             relaunchingAgent = nil
         }
         try await stopForegroundAgent()
+        if agent != nil { agent = nil }
         do {
             try await startNative(runtime, agent: resume.agent, resuming: resume.sessionID, skippingPermissions: resume.skipsPermissions,
                                   model: resume.model, effort: resume.effort, directory: directory)
@@ -758,6 +767,8 @@ extension TerminalSession {
                     return
                 }
                 resume = found
+            } else if session.relaunchingAgent != nil {
+                return
             } else if session.hasEndedAgent {
                 resume = nil
             } else { return }

@@ -1110,8 +1110,9 @@ import Foundation
         try require(RuntimeRelaunch(process: terminalClaude, options: chosen, isNative: true, hasExited: false) == .unavailable
                     && RuntimeRelaunch(process: nil, options: chosen, isNative: true, hasExited: false) == .unavailable
                     && RuntimeRelaunch(process: nil, options: chosen, isNative: false, hasExited: false) == .unavailable
-                    && RuntimeRelaunch(process: terminalClaude, options: chosen, isNative: false, hasExited: true) == .unavailable,
-                    "Native sessions, plain shells and ended terminals offer no relaunch")
+                    && RuntimeRelaunch(process: terminalClaude, options: chosen, isNative: false, hasExited: true) == .unavailable
+                    && RuntimeRelaunch(process: terminalClaude, options: chosen, isNative: false, hasExited: false, returnsToShell: false) == .unavailable,
+                    "Native sessions, plain shells, ended terminals and terminals that close with their agent offer no relaunch")
         let relaunching = RuntimeRelaunch(process: nil, options: chosen, isNative: true, hasExited: false, relaunching: .claude)
         try require(relaunching == .relaunching(.claude) && relaunching.agent == .claude && relaunching.isRelaunching && !relaunching.isReady,
                     "A relaunch in progress keeps its agent while the terminal process is replaced")

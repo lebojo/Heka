@@ -14789,6 +14789,16 @@
         }
       }
     },
+    "%@ is being relaunched with the SDK. Send your message once it has restarted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est en cours de relance avec le SDK. Envoie ton message une fois qu’il a redémarré."
+          }
+        }
+      }
+    },
     "Relaunch with SDK" : {
       "localizations" : {
         "fr" : {

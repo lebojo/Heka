@@ -6,12 +6,13 @@ enum RuntimeRelaunch: Equatable, Sendable {
     case ready(AgentResume, directory: String)
     case relaunching(ConversationAgent)
 
-    init(process: AgentProcess?, options: AgentOptions, isNative: Bool, hasExited: Bool, relaunching: ConversationAgent? = nil) {
+    init(process: AgentProcess?, options: AgentOptions, isNative: Bool, hasExited: Bool, returnsToShell: Bool = true,
+         relaunching: ConversationAgent? = nil) {
         if let relaunching {
             self = .relaunching(relaunching)
             return
         }
-        guard let process, !isNative, !hasExited else {
+        guard let process, !isNative, !hasExited, returnsToShell else {
             self = .unavailable
             return
         }
