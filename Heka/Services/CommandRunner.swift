@@ -49,7 +49,8 @@ enum CommandRunner {
 
     static func output(_ executable: URL, _ arguments: [String], at path: String,
                        timeout: TimeInterval, limit: Int, readOnly: Bool, overflow: OutputOverflow = .stop,
-                       gitConfiguration: [String: String] = [:]) async throws -> Output {
+                       gitConfiguration: [String: String] = [:],
+                       observingErrors errorObserver: @escaping @Sendable (Data) -> Void = { _ in }) async throws -> Output {
         let job = Job()
         let id = UUID()
         registry.add(job, id: id)
@@ -57,7 +58,7 @@ enum CommandRunner {
         return try await withTaskCancellationHandler {
             try Task.checkCancellation()
             return try await execute(job, executable: executable, arguments: arguments, at: path, timeout: timeout, limit: limit,
-                                     readOnly: readOnly, overflow: overflow, gitConfiguration: gitConfiguration)
+                                     readOnly: readOnly, overflow: overflow, gitConfiguration: gitConfiguration, errorObserver: errorObserver)
         } onCancel: { job.stop(.cancelled) }
     }
 
@@ -79,7 +80,8 @@ enum CommandRunner {
 
     @concurrent private static func execute(_ job: Job, executable: URL, arguments: [String], at path: String,
                                             timeout: TimeInterval, limit: Int, readOnly: Bool, overflow: OutputOverflow,
-                                            gitConfiguration: [String: String]) async throws -> Output {
+                                            gitConfiguration: [String: String],
+                                            errorObserver: @escaping @Sendable (Data) -> Void) async throws -> Output {
         let outPipe = try CapturePipe()
         let errPipe: CapturePipe
         do { errPipe = try CapturePipe() } catch { outPipe.close(); throw error }
@@ -97,7 +99,8 @@ enum CommandRunner {
         let keepsTail = overflow == .discard
         let output = OSAllocatedUnfairLock(initialState: Capture(capacity: keepsTail ? diagnosticSize : limit + 1, keepsTail: keepsTail))
         let errors = OSAllocatedUnfairLock(initialState: Capture(capacity: diagnosticSize, keepsTail: keepsTail))
-        let outSource = capture(outPipe.readEnd, into: output, on: queue), errSource = capture(errPipe.readEnd, into: errors, on: queue)
+        let outSource = capture(outPipe.readEnd, into: output, on: queue)
+        let errSource = capture(errPipe.readEnd, into: errors, on: queue, observer: errorObserver)
         let timer = DispatchSource.makeTimerSource(queue: queue)
         let deadline = DispatchTime.now() + timeout
         let diagnosticLimit = Self.diagnosticLimit
@@ -118,7 +121,7 @@ enum CommandRunner {
         timer.cancel()
         queue.sync {
             drainRemaining(outSource, descriptor: outPipe.readEnd, into: output)
-            drainRemaining(errSource, descriptor: errPipe.readEnd, into: errors)
+            drainRemaining(errSource, descriptor: errPipe.readEnd, into: errors, observer: errorObserver)
             outSource.cancel()
             errSource.cancel()
         }
@@ -139,30 +142,34 @@ enum CommandRunner {
         return String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private static func capture(_ descriptor: Int32, into capture: OSAllocatedUnfairLock<Capture>, on queue: DispatchQueue) -> DispatchSourceRead {
+    private static func capture(_ descriptor: Int32, into capture: OSAllocatedUnfairLock<Capture>, on queue: DispatchQueue,
+                                observer: @escaping @Sendable (Data) -> Void = { _ in }) -> DispatchSourceRead {
         let source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
         source.setEventHandler {
-            if readChunk(from: descriptor, into: capture) == .end { source.cancel() }
+            if readChunk(from: descriptor, into: capture, observer: observer) == .end { source.cancel() }
         }
         source.setCancelHandler { Darwin.close(descriptor) }
         source.resume()
         return source
     }
 
-    private static func drainRemaining(_ source: DispatchSourceRead, descriptor: Int32, into capture: OSAllocatedUnfairLock<Capture>) {
+    private static func drainRemaining(_ source: DispatchSourceRead, descriptor: Int32, into capture: OSAllocatedUnfairLock<Capture>,
+                                       observer: @Sendable (Data) -> Void = { _ in }) {
         guard !source.isCancelled else { return }
         var reads = 0
-        while reads < 16, readChunk(from: descriptor, into: capture) == .data { reads += 1 }
+        while reads < 16, readChunk(from: descriptor, into: capture, observer: observer) == .data { reads += 1 }
     }
 
     private enum ChunkRead { case data, empty, end }
 
-    private static func readChunk(from descriptor: Int32, into capture: OSAllocatedUnfairLock<Capture>) -> ChunkRead {
+    private static func readChunk(from descriptor: Int32, into capture: OSAllocatedUnfairLock<Capture>,
+                                  observer: @Sendable (Data) -> Void = { _ in }) -> ChunkRead {
         var buffer = [UInt8](repeating: 0, count: 65_536)
         let count = read(descriptor, &buffer, buffer.count)
         if count > 0 {
             let chunk = buffer[..<count]
             capture.withLock { $0.append(chunk) }
+            observer(Data(chunk))
             return .data
         }
         return count < 0 && (errno == EAGAIN || errno == EINTR) ? .empty : .end
