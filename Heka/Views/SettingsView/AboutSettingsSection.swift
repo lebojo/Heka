@@ -14,7 +14,12 @@ struct AboutSettingsSection: View {
             }
             .foregroundStyle(Color.textPrimary)
         } footer: {
-            Text("Version \(version)")
+            HStack(spacing: Spacing.m) {
+                Text("Version \(version)")
+                #if os(macOS)
+                AppUpdateBanner()
+                #endif
+            }
         }
     }
 }

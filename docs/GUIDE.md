@@ -172,6 +172,12 @@ The app bundles the same file and compares the `metadata.version` field: Setting
 
 Communication uses a request mailbox per app instance in `~/Library/Application Support/Heka/Instances/<pid>` (readable and writable only by your user), with no network port and no Node/Python dependency. The command runs the same native executable, in CLI mode. The mailbox stays outside the temporary folder that agent sandboxes such as Codex's `workspace-write` let commands write to, so a sandboxed agent can't drive Heka: it must run `heka` outside its sandbox, with your approval. Folders left by an instance that crashed are removed at the next launch.
 
+## Updates
+
+Heka checks GitHub for a new release on its own: at launch, then at most once a day while it runs. It reads the latest published release of `lebojo/Heka` (pre-releases are ignored) and sends nothing else. When a newer version is out, a system notification says so once per version; clicking it opens the release page, where `Heka.zip` can be downloaded. **Settings → General** also shows **Update available** next to the version number until you install it. Nothing is shown when Heka is up to date. macOS asks for permission the first time Heka wants to post a notification; if you decline, only the Settings link remains.
+
+**Heka → Check for Updates…** checks right away and tells you whether a new version is available. A failed automatic check (offline, GitHub limit reached) is retried an hour later.
+
 ## Data and lifetime
 
 | Data | Location |

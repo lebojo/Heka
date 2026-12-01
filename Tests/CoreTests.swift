@@ -596,6 +596,7 @@ import Foundation
         try await UsageTests.run()
         try SettingsTests.run()
         try ShortcutTests.run()
+        try await AppUpdateTests.run()
         print("All core tests passed.")
     }
 

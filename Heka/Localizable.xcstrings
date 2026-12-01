@@ -735,6 +735,16 @@
         }
       }
     },
+    "Check for Updates…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher des mises à jour…"
+          }
+        }
+      }
+    },
     "Choose the model and reasoning effort" : {
       "localizations" : {
         "fr" : {
@@ -1101,6 +1111,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coût"
+          }
+        }
+      }
+    },
+    "Couldn’t check for updates" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de rechercher des mises à jour"
           }
         }
       }
@@ -1485,6 +1505,16 @@
         }
       }
     },
+    "GitHub answered with status %lld." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub a répondu avec le statut %lld."
+          }
+        }
+      }
+    },
     "GitHub Copilot CLI %@ uses protocol %@, Heka needs protocol %lld. Update Copilot with `copilot update`." : {
       "localizations" : {
         "fr" : {
@@ -1561,6 +1591,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accorder plus d’autorisations ?"
+          }
+        }
+      }
+    },
+    "Heka %@ is available" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka %@ est disponible"
+          }
+        }
+      }
+    },
+    "Heka %@ is the latest version." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka %@ est la dernière version."
           }
         }
       }
@@ -1821,6 +1871,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à un message"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
           }
         }
       }
@@ -2504,6 +2564,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre le choix du modèle de l’agent"
+          }
+        }
+      }
+    },
+    "Open the Heka %@ release to download it" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la version Heka %@ pour la télécharger"
           }
         }
       }
@@ -4250,6 +4320,16 @@
         }
       }
     },
+    "Update available: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour disponible : %@"
+          }
+        }
+      }
+    },
     "updating" : {
       "localizations" : {
         "fr" : {
@@ -4410,6 +4490,16 @@
         }
       }
     },
+    "View Release" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la version"
+          }
+        }
+      }
+    },
     "View status" : {
       "localizations" : {
         "fr" : {
@@ -4506,6 +4596,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos modifications seront perdues si vous ne les enregistrez pas."
+          }
+        }
+      }
+    },
+    "You’re up to date" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka est à jour"
+          }
+        }
+      }
+    },
+    "You’re using version %@. Open the release to download the update." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous utilisez la version %@. Ouvrez la page de la version pour télécharger la mise à jour."
           }
         }
       }

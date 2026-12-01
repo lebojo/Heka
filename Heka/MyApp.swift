@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UserNotifications
 
 @main enum HekaEntry {
     static func main() {
@@ -100,6 +101,10 @@ import AppKit
         return false
     }
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = self
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { await ComposerImageStore.pruneExpired() }
     }
@@ -132,6 +137,7 @@ struct HekaApplication: App {
     @State private var gitActionQueues = GitActionQueues()
     @State private var chatDrafts = ChatDrafts()
     @State private var unsavedEdits = UnsavedEdits()
+    @State private var updates = AppUpdates(feed: AppUpdateGitHubFeed(), notifier: AppUpdateNotifier())
 
     init() {
         let store = WorkspaceStore()
@@ -160,6 +166,7 @@ struct HekaApplication: App {
         .defaultSize(width: Dimension.Window.defaultWidth, height: Dimension.Window.defaultHeight)
         .windowToolbarStyle(.unified)
         .commands {
+            AppUpdateCommands(updates: updates)
             CommandGroup(replacing: .newItem) {
                 Button("Add Project…") { store.chooseProjects() }.keyboardShortcut(.addProject).disabled(!store.canImport)
                 Button("Import Folder…") { store.chooseFolder() }.keyboardShortcut(.importFolder).disabled(!store.canImport)
@@ -186,6 +193,7 @@ struct HekaApplication: App {
             SettingsView()
                 .environment(settings)
                 .environment(host)
+                .environment(updates)
         }
     }
 
@@ -205,5 +213,6 @@ struct HekaApplication: App {
             catch { store.errorMessage = error.localizedDescription }
         }
         store.restoreSessions()
+        if !WorkspaceDisk.usesTestState { updates.startMonitoring() }
     }
 }
