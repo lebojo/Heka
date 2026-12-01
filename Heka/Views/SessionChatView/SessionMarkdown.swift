@@ -31,6 +31,7 @@ struct SessionMarkdown: View {
             .offset(y: isSelectionLayoutRefreshed ? 0 : Dimension.Chat.selectionLayoutNudge)
             .task(id: text) {
                 try? await Task.sleep(for: Motion.selectionLayoutRefresh)
+                guard !Task.isCancelled else { return }
                 isSelectionLayoutRefreshed.toggle()
             }
     }

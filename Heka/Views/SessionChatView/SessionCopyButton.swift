@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SessionCopyButton: View {
     @State private var didCopy = false
+    @State private var copyCount = 0
 
     let text: String
 
@@ -11,9 +12,10 @@ struct SessionCopyButton: View {
         Button(title, systemImage: didCopy ? "checkmark" : "doc.on.doc", action: copy)
             .contentTransition(.symbolEffect(.replace))
             .help("Copy Message")
-            .task(id: didCopy) {
+            .task(id: copyCount) {
                 guard didCopy else { return }
                 try? await Task.sleep(for: Motion.copyFeedback)
+                guard !Task.isCancelled else { return }
                 didCopy = false
             }
     }
@@ -21,5 +23,6 @@ struct SessionCopyButton: View {
     private func copy() {
         PlatformClipboard.copy(text)
         didCopy = true
+        copyCount += 1
     }
 }

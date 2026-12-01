@@ -14,6 +14,12 @@ struct ScrollFollow: Equatable, Sendable {
         func isResized(from previous: Metrics) -> Bool {
             abs(contentHeight - previous.contentHeight) > 0.5 || abs(viewportHeight - previous.viewportHeight) > 0.5
         }
+
+        func isScrolledUp(from previous: Metrics) -> Bool {
+            if abs(viewportHeight - previous.viewportHeight) > 0.5 { return false }
+            if abs(contentHeight - previous.contentHeight) > 0.5 { return distanceFromTop < previous.distanceFromTop - 0.5 }
+            return distanceFromBottom > previous.distanceFromBottom + 0.5
+        }
     }
 
     static let bottomTolerance: CGFloat = 24
@@ -30,7 +36,7 @@ struct ScrollFollow: Equatable, Sendable {
             return false
         }
         let isResized = previous.map(new.isResized) ?? true
-        let scrolledUp = previous.map { !isResized && new.distanceFromBottom > $0.distanceFromBottom + 0.5 } ?? false
+        let scrolledUp = previous.map { new.isScrolledUp(from: $0) } ?? false
         if isUserScrolling || scrolledUp {
             pause(at: itemCount)
             return false

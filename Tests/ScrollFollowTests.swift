@@ -38,6 +38,16 @@ extension ChatJournalTests {
         wheel.resume()
         try require(wheel.isFollowing && wheel.unseenCount(of: 9) == 0, "Jumping to the latest content resumes following")
 
+        var streaming = ScrollFollow()
+        _ = streaming.observe(metrics(content: 1000, offset: 600), isUserScrolling: false)
+        try require(!streaming.observe(metrics(content: 1300, offset: 550), isUserScrolling: false, itemCount: 4) && !streaming.isFollowing,
+                    "Scrolling up while content streams pauses even without a reported scroll phase")
+
+        var composer = ScrollFollow()
+        _ = composer.observe(metrics(content: 1000, offset: 600), isUserScrolling: false)
+        try require(composer.observe(metrics(content: 1000, viewport: 340, offset: 600), isUserScrolling: false) && composer.isFollowing,
+                    "A taller composer shrinking the viewport keeps following")
+
         var block = ScrollFollow()
         _ = block.observe(metrics(content: 40, viewport: 40, offset: 0), isUserScrolling: false)
         try require(block.isFollowing && !(block.metrics?.isOverflowing ?? true), "A short thinking block does not overflow")
