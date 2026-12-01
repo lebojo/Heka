@@ -9,6 +9,11 @@ struct SessionQuestionMessage: View {
             ForEach(questions) { question in
                 SessionQuestionContent(question: question)
             }
+            if message.isAwaitingAnswer {
+                Label("Answer in Terminal.", systemImage: "terminal")
+                    .font(Font.caption)
+                    .foregroundStyle(Color.textSecondary)
+            }
             if let answer = message.questionAnswer {
                 Divider()
                 Text(verbatim: answer).textSelection(.enabled)

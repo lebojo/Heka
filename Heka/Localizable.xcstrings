@@ -445,6 +445,16 @@
         }
       }
     },
+    "Answer in Terminal." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponds dans Terminal."
+          }
+        }
+      }
+    },
     "Answered from the session’s context, without adding to the conversation" : {
       "localizations" : {
         "fr" : {
@@ -2243,6 +2253,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun agent n’est disponible."
+          }
+        }
+      }
+    },
+    "No answer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de réponse"
           }
         }
       }
