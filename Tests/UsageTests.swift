@@ -220,7 +220,7 @@ enum UsageTests {
                  "budgets":[{"id":"b1","limit":20,"spent":5,"coverage":"all","models":[]},{"id":"b2","limit":0,"spent":1}]}}
         """
         let console = try ProviderUsage.openCode(sessions: Data(#"{"data":[]}"#.utf8), limits: Data(limits.utf8), now: now)
-        try require(console.plan == "Go" && console.windows.map(\.kind) == [.rolling, .weekly, .monthly, .budget("All models")],
+        try require(console.plan == "Go" && console.windows.map(\.kind) == [.rolling, .weekly, .monthly, .budget("All models", id: "b1")],
                     "OpenCode Go windows and budgets become usage windows")
         try require(console.session?.usedPercent == 12.5 && console.session?.resetsAt == Date(timeIntervalSince1970: 1_800_003_600)
                         && console.windows[2].usedPercent == 100,

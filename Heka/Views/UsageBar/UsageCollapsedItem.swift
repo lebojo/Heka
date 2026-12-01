@@ -23,6 +23,6 @@ struct UsageCollapsedItem: View {
         }
         .font(.s.weight(.medium))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(window.map { "\(provider.title), " + String(localized: "\($0.kind.title): \($0.percentText) used") } ?? "\(provider.title), " + String(localized: "usage unavailable"))
+        .accessibilityLabel(window.map { "\(provider.title), " + String(localized: "\($0.kind.title): \($0.percentText) used") } ?? "\(provider.title), " + (state.usage?.compactSummary ?? String(localized: "usage unavailable")))
     }
 }

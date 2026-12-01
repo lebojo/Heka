@@ -13,7 +13,7 @@ extension ProviderUsage {
         let console = limits.flatMap { try? JSONDecoder().decode(OpenCodeLimitsPayload.self, from: $0) }?.data
         let go = console?.go
         let windows = [go?.rolling?.window(.rolling), go?.weekly?.window(.weekly), go?.monthly?.window(.monthly)].compactMap { $0 }
-            + (console?.budgets ?? []).compactMap(\.window)
+            + (console?.budgets ?? []).enumerated().compactMap { $1.window(fallbackID: String($0)) }
         var gaps: [UsageGap] = []
         if console == nil { gaps.append(.openCodeLimits) }
         if items.isEmpty { gaps.append(.openCodeSessions) }
@@ -91,12 +91,12 @@ private struct OpenCodeBudgetPayload: Decodable {
     let coverage: String?
     let models: [Model]?
 
-    var window: UsageWindow? {
+    func window(fallbackID: String) -> UsageWindow? {
         guard let limit, limit > 0, limit.isFinite else { return nil }
         let spent = max(0, spent.flatMap { $0.isFinite ? $0 : nil } ?? 0)
         let names = (models ?? []).compactMap(\.name).joined(separator: ", ")
         let scope = coverage == "all" || names.isEmpty ? String(localized: "All models") : names
-        return UsageWindow(kind: .budget(scope), usedPercent: min(999, spent / limit * 100), resetsAt: nil,
+        return UsageWindow(kind: .budget(scope, id: id ?? fallbackID), usedPercent: min(999, spent / limit * 100), resetsAt: nil,
                            amount: UsageAmount(used: spent, limit: limit, unit: .currency("USD")))
     }
 }

@@ -39,7 +39,7 @@ enum UsageWindowKind: Hashable, Sendable {
     case monthlyQuota(String)
     case rolling
     case monthly
-    case budget(String)
+    case budget(String, id: String)
 
     var title: String {
         switch self {
@@ -50,7 +50,7 @@ enum UsageWindowKind: Hashable, Sendable {
         case .monthlyQuota(let name): name
         case .rolling: String(localized: "Rolling")
         case .monthly: String(localized: "Month")
-        case .budget(let scope): String(localized: "Budget · \(scope)")
+        case .budget(let scope, _): String(localized: "Budget · \(scope)")
         }
     }
     var shortTitle: String {

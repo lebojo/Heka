@@ -54,7 +54,7 @@ extension ProviderUsage {
 
     private static func modelBreakdown(_ records: [CopilotUsageRecord], since: Date) -> UsageBreakdown? {
         let items = Dictionary(grouping: records, by: \.model).map { model, records in
-            UsageBreakdownItem(id: model, title: records.last?.title ?? model, date: records.map(\.date).max(),
+            UsageBreakdownItem(id: model, title: records.max { $0.date < $1.date }?.title ?? model, date: records.map(\.date).max(),
                                tokens: records.reduce(UsageTokens()) { $0 + $1.tokens }, requests: records.count,
                                premiumRequests: records.reduce(0) { $0 + $1.premiumRequests }, cost: nil)
         }
