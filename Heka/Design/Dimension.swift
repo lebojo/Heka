@@ -82,7 +82,7 @@ enum Dimension {
 
     enum Onboarding {
         static let width: CGFloat = 560
-        static let height: CGFloat = 520
+        static let height: CGFloat = 600
         static let appIconSize: CGFloat = 96
         static let iconWidth: CGFloat = 32
     }

@@ -725,6 +725,16 @@
         }
       }
     },
+    "Chat runs %@ inside Heka and shows its tools and approvals." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Chat exécute %@ dans Heka et affiche ses outils et ses approbations."
+          }
+        }
+      }
+    },
     "Check for Updates" : {
       "localizations" : {
         "fr" : {
@@ -1435,6 +1445,16 @@
         }
       }
     },
+    "Experimental: this may change between versions. Agents started by hand in Terminal keep working as before. You can change it later in Settings → Agents." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expérimental : peut changer d’une version à l’autre. Les agents lancés à la main dans le Terminal fonctionnent comme avant. Vous pourrez modifier ce choix dans Réglages → Agents."
+          }
+        }
+      }
+    },
     "Failed to connect" : {
       "localizations" : {
         "fr" : {
@@ -1831,6 +1851,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importer la configuration de Claude Code"
+          }
+        }
+      }
+    },
+    "Incomplete installation" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation incomplète"
           }
         }
       }
@@ -4210,6 +4240,16 @@
         }
       }
     },
+    "Unavailable" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indisponible"
+          }
+        }
+      }
+    },
     "Uncommitted Changes" : {
       "localizations" : {
         "fr" : {
@@ -4320,6 +4360,26 @@
         }
       }
     },
+    "Update available" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour disponible"
+          }
+        }
+      }
+    },
+    "Update failed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la mise à jour"
+          }
+        }
+      }
+    },
     "Update available: %@" : {
       "localizations" : {
         "fr" : {
@@ -4336,6 +4396,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "mise à jour en cours"
+          }
+        }
+      }
+    },
+    "Updating…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour…"
           }
         }
       }

@@ -19,6 +19,12 @@ enum OnboardingLaunch: Equatable, Sendable {
         release(of: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
     }
 
+    static func updateReminder(pending: [String], acknowledged: String) -> String? {
+        let skipped = Set(acknowledged.components(separatedBy: ", "))
+        guard !pending.isEmpty, !Set(pending).isSubset(of: skipped) else { return nil }
+        return pending.sorted().joined(separator: ", ")
+    }
+
     static func release(of version: String) -> String {
         let components = version.split(separator: "-").first.map { $0.split(separator: ".").map(String.init) } ?? []
         guard let major = components.first.flatMap(Int.init) else { return "" }

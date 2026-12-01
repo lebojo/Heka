@@ -4,6 +4,7 @@ struct OnboardingSetupPage: View {
     @Environment(InstalledAgents.self) private var installedAgents
 
     @State private var check = OnboardingSetupCheck()
+    @State private var components = OnboardingComponentsCheck()
     @State private var hasCheckedAgents = false
 
     private let gitHubURL = URL(string: "https://cli.github.com")!
@@ -22,6 +23,11 @@ struct OnboardingSetupPage: View {
         VStack(alignment: .leading, spacing: 18) {
             OnboardingPageHeader(title: "Setup Check", subtitle: "Some features rely on tools installed on your Mac. Nothing here is required to continue.")
             Form {
+                Section("heka Command") {
+                    ForEach(OnboardingComponent.allCases) { component in
+                        OnboardingComponentRow(check: components, component: component)
+                    }
+                }
                 Section("GitHub") {
                     OnboardingCheckRow(title: "GitHub CLI", status: gitHubStatus,
                                        accessory: OnboardingGitHubInstallActions(check: check, webURL: gitHubURL))
@@ -39,11 +45,24 @@ struct OnboardingSetupPage: View {
                                            accessory: OnboardingInstallLink(url: agentFixURL(agent)))
                     }
                 }
+                if !AgentRuntimes.supported.isEmpty {
+                    Section {
+                        ForEach(AgentRuntimes.supported) { agent in
+                            OnboardingRuntimeToggle(agent: agent)
+                        }
+                    } header: {
+                        Text("Native Runtime (Experimental)")
+                    } footer: {
+                        Text("Experimental: this may change between versions. Agents started by hand in Terminal keep working as before. You can change it later in Settings → Agents.")
+                            .font(.caption)
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                }
             }
             .formStyle(.grouped)
-            .scrollDisabled(true)
         }
         .task { await check.refresh() }
+        .task { await components.refresh() }
         .task(checkAgents)
     }
 
