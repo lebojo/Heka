@@ -10,7 +10,7 @@ struct SessionQuestionContent: View {
             }
             Text(verbatim: question.question).font(Font.chatQuestion)
             ForEach(question.choices) { option in
-                SessionQuestionChoice(option: option, symbol: question.choiceSymbol)
+                SessionQuestionChoice(option: option, symbol: question.choiceSymbol, isSelected: false)
             }
         }
         .textSelection(.enabled)

@@ -34,7 +34,7 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
     var detail: String?
 
     var userQuestions: [SessionUserQuestion] {
-        guard kind == .tool, title == "AskUserQuestion", let detail,
+        guard kind == .tool, let title, Self.questionTools.contains(title), let detail,
               let data = detail.data(using: .utf8),
               let request = try? JSONDecoder().decode(SessionUserQuestion.Request.self, from: data) else { return [] }
         return request.questions
@@ -54,7 +54,11 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
         }
     }
 
+    static let questionTools: Set<String> = ["AskUserQuestion", "question"]
+
     var displayedToolState: ToolState { toolState ?? .running }
+
+    var isAwaitingAnswer: Bool { displayedToolState == .running }
 
     var questionAnswer: String? {
         toolState != .running && text != detail ? text : nil
@@ -88,6 +92,19 @@ struct SessionUserQuestion: Decodable, Equatable, Identifiable, Sendable {
     let question: String
     let multiSelect: Bool?
     let options: [Option]?
+
+    private enum CodingKeys: String, CodingKey {
+        case header, question, multiSelect, multiple, options
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        header = try container.decodeIfPresent(String.self, forKey: .header)
+        question = try container.decode(String.self, forKey: .question)
+        multiSelect = try container.decodeIfPresent(Bool.self, forKey: .multiSelect)
+            ?? container.decodeIfPresent(Bool.self, forKey: .multiple)
+        options = try container.decodeIfPresent([Option].self, forKey: .options)
+    }
 
     var id: String { question }
     var heading: String? { header?.isEmpty == false ? header : nil }

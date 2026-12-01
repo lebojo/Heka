@@ -224,6 +224,29 @@ extension ChatJournalTests {
         try require(modern.map(\.kind) == [.input, .assistant, .tool, .tool], "OpenCode v2 reads user text and ordered assistant parts")
         try require(modern[2].toolState == .failed && modern[2].text == "Failed" && modern[3].text == "let x = 1",
                     "OpenCode v2 tool errors and content arrays")
+        try execute("""
+            INSERT INTO session_v2 VALUES('ses_question', '/modern', 1003000, NULL, NULL);
+            INSERT INTO session_message VALUES('qa', 'ses_question', 'assistant', 1, '{}');
+            INSERT INTO session_part(message_id, session_id, ordinal, data) VALUES('qa', 'ses_question', 0, '{"type":"tool","id":"q1","name":"question","state":{"status":"running","input":{"questions":[{"header":"Stack","question":"Which stack?","multiple":false,"options":[{"label":"Swift","value":"swift","description":"Native"},{"label":"Web","value":"web","description":""}]},{"header":"Checks","question":"Which checks?","multiple":true,"options":[{"label":"Lint","description":"Run the linter"}]}]}}}');
+            INSERT INTO session_part(message_id, session_id, ordinal, data) VALUES('qa', 'ses_question', 1, '{"type":"tool","id":"q2","name":"question","state":{"status":"completed","input":{"questions":[{"header":"Stack","question":"Which stack?","options":[{"label":"Swift","description":""}]},{"header":"","question":"Which checks?","multiple":true,"options":[{"label":"Lint","description":""}]}]},"content":[{"type":"text","text":"User has answered your questions"}],"metadata":{"answers":[["Swift"],["Lint","Perf"]]}}}');
+            INSERT INTO session_part(message_id, session_id, ordinal, data) VALUES('qa', 'ses_question', 2, '{"type":"tool","id":"q3","name":"question","state":{"status":"error","input":{"questions":[{"header":"Stack","question":"Which stack?","options":[]}]},"error":{"message":"The user dismissed this question"}}}');
+            INSERT INTO session_part(message_id, session_id, ordinal, data) VALUES('qa', 'ses_question', 3, '{"type":"tool","id":"q4","name":"question","state":{"status":"error","input":{},"error":{"message":"Invalid arguments"}}}');
+            """, in: database)
+        let asked = await OpenCodeChatReader(sessionID: "ses_question").read(url)
+        guard asked.count == 4, case .question(let pendingQuestions) = asked[0].presentation else {
+            throw NSError(domain: "OpenCode questions are question cards: \(asked)", code: 1)
+        }
+        try require(pendingQuestions.map(\.question) == ["Which stack?", "Which checks?"] && pendingQuestions.map(\.multiSelect) == [false, true]
+                    && pendingQuestions[0].choices.map(\.detail) == ["Native", nil] && asked[0].isAwaitingAnswer && asked[0].questionAnswer == nil,
+                    "A pending OpenCode question shows its questions, choices and selection mode instead of raw JSON")
+        try require(asked[1].questionAnswer == "Stack: Swift\nWhich checks?: Lint, Perf" && asked[1].toolState == .completed,
+                    "An answered OpenCode question shows the answers of each question")
+        try require(asked[2].questionAnswer == "The user dismissed this question" && asked[2].toolState == .failed,
+                    "A dismissed OpenCode question shows why it ended")
+        try require(asked[3].presentation == .tool, "A question call without questions stays an ordinary tool")
+        try require(OpenCodeChatReader.answers(in: ["metadata": ["answers": [[String]]()]]) == nil
+                    && OpenCodeChatReader.answers(in: ["metadata": ["answers": [[]]]]) == String(localized: "No answer"),
+                    "Missing and empty answers")
         let big = String(repeating: "x", count: 1_100_000)
         try execute("""
             INSERT INTO session_v2 VALUES('ses_inline', '/modern', 1002000, NULL, NULL);

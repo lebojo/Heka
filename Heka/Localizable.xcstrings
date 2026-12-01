@@ -445,6 +445,16 @@
         }
       }
     },
+    "Answer in Terminal." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponds dans Terminal."
+          }
+        }
+      }
+    },
     "Answered from the session’s context, without adding to the conversation" : {
       "localizations" : {
         "fr" : {
@@ -1341,6 +1351,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignorer les modifications"
+          }
+        }
+      }
+    },
+    "Dismiss Question" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer la question"
           }
         }
       }
@@ -2337,6 +2357,16 @@
         }
       }
     },
+    "No answer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de réponse"
+          }
+        }
+      }
+    },
     "No apps are connected." : {
       "localizations" : {
         "fr" : {
@@ -2774,6 +2804,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres"
+          }
+        }
+      }
+    },
+    "Other answer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre réponse"
           }
         }
       }

@@ -22,6 +22,7 @@ enum OpenCodeRuntimeTests {
         try ignoresOtherSessions()
         try reconciles()
         try buildsReplies()
+        try mapsQuestionForms()
         try parsesServerOutput()
         try mapsOptions()
         try OpenCodeRuntimePanelTests.run(fixtures: fixtures.appendingPathComponent("panels"))
@@ -136,6 +137,8 @@ enum OpenCodeRuntimeTests {
                     && question.detail == "Colour preference" && question.choices == ["Red", "Blue"] && question.allowsFreeform
                     && question.decisions == [.cancel], "Question maps the single form field: \(question)")
         try require(question.toolCallID == "call-0a9e5210-6f01-45b7-aa74-79f6c99878de", "Question links to its tool")
+        try require(question.detail(of: "Red") == "Choose red" && question.detail(of: "Blue") == "Choose blue" && !question.allowsSeveralChoices,
+                    "Recorded question keeps its option descriptions")
 
         let generic = requested.first { $0.kind == .permission }
         try require(generic?.title.contains("question") == true, "Other actions are generic permissions")
@@ -233,7 +236,9 @@ enum OpenCodeRuntimeTests {
         try require(rules == [["action": "shell", "resource": "*", "effect": "ask"], ["action": "shell", "resource": "ls *", "effect": "allow"]],
                     "Session approval appends allow rules after the ask rule")
         let field = OpenCodeRuntimeFormField(key: "k", kind: .multiselect, options: [.init(value: "a", label: "Alpha"), .init(value: "b", label: "Beta")])
-        try require(field.value(for: "Alpha, Beta") == ["a", "b"], "Multiselect answers map labels to values")
+        try require(field.value(for: "Alpha\nBeta") == ["a", "b"], "Multiselect answers map one label per line to values")
+        let commas = OpenCodeRuntimeFormField(key: "k", kind: .multiselect, options: [.init(value: "Red, warm", label: "Red, warm")])
+        try require(commas.value(for: "Red, warm\nTeal") == ["Red, warm", "Teal"], "Labels with commas and custom answers stay whole")
         try require(OpenCodeRuntimeFormField(key: "k", kind: .string, options: [.init(value: "r", label: "Red")]).value(for: "Red") == "r", "Choices answer with their value")
         try require(OpenCodeRuntimeFormField(key: "k", kind: .integer).value(for: "42") == 42, "Numbers are numbers")
         try require(OpenCodeRuntimeFormField(key: "k", kind: .boolean).value(for: "no") == false, "Booleans parse")
@@ -245,6 +250,47 @@ enum OpenCodeRuntimeTests {
         try require(OpenCodeRuntimeApprovalPolicy.openCodeDefaults.rules == nil, "Default policy keeps OpenCode's rules")
         try require(OpenCodeRuntimeApprovalPolicy.openCodeDefaults.rules(skippingPermissions: true) == [["action": "*", "resource": "*", "effect": "allow"]],
                     "Skipping permissions allows every action")
+    }
+
+    static func mapsQuestionForms() throws {
+        let form: RuntimeJSON = ["id": "frm_q", "sessionID": .string(session), "title": "Questions",
+                                 "metadata": ["kind": "question", "tool": ["messageID": "msg_1", "id": "call_q"]], "fields": [
+            ["key": "q0", "title": "Stack", "description": "Which stack?", "type": "string", "custom": true,
+             "options": [["value": "Swift", "label": "Swift", "description": "Native"], ["value": "Web", "label": "Web", "description": ""]]],
+            ["key": "q1", "title": "Checks", "description": "Which checks?", "type": "multiselect", "custom": true,
+             "options": [["value": "Lint", "label": "Lint", "description": "Run the linter"], ["value": "Tests, unit", "label": "Tests, unit"]]],
+        ]]
+        let approvals = OpenCodeRuntimeApprovals.form(form).map(\.0)
+        try require(approvals.map(\.id) == ["frm_q#q0", "frm_q#q1"], "Each question of the tool is a card: \(approvals.map(\.id))")
+        let single = approvals[0], multiple = approvals[1]
+        try require(single.title == "Which stack?" && single.detail == "Stack" && single.choices == ["Swift", "Web"]
+                    && !single.allowsSeveralChoices && single.toolCallID == "call_q", "Single choice question: \(single)")
+        try require(single.detail(of: "Swift") == "Native" && single.detail(of: "Web") == nil, "Option descriptions are kept, empty ones dropped")
+        try require(multiple.allowsSeveralChoices && multiple.allowsFreeform && multiple.detail(of: "Lint") == "Run the linter",
+                    "Multiselect fields allow several choices: \(multiple)")
+        try require(multiple.accepts(.answer("Lint\nTests, unit")) && single.accepts(.answer("Swift")), "Offered choices are accepted")
+        try require(single.accepts(.decision(.cancel)) && !single.accepts(.decision(.allowOnce)), "Questions can only be dismissed")
+        let strict = AgentApproval(id: "s", kind: .question, title: "?", choices: ["A", "B"], isMultipleChoice: true)
+        try require(strict.accepts(.answer("A\nB")) && !strict.accepts(.answer("A\nC")) && !strict.accepts(.answer("\n")),
+                    "Without a custom answer, every line must be an offered choice")
+        try require(!AgentApproval(id: "o", kind: .question, title: "?", choices: ["A", "B"]).accepts(.answer("A\nB")),
+                    "Single choice questions take one choice")
+        try require(AgentApproval.answer(picking: ["Lint", "Tests, unit"], adding: "  Perf  ") == "Lint\nTests, unit\nPerf"
+                    && AgentApproval.answer(picking: [], adding: " ") == "", "Picked choices and the custom answer are one per line")
+        var mapper = OpenCodeRuntimeMapper(sessionID: session)
+        _ = mapper.reconcile(permissions: [], forms: [form])
+        guard case .form(_, let first)? = mapper.takePending("frm_q#q0") else { throw Failure(message: "First question is pending") }
+        try require(mapper.answer("frm_q", field: first, with: first.value(for: "Swift")) == nil, "The form waits for its other question")
+        guard case .form(_, let second)? = mapper.takePending("frm_q#q1") else { throw Failure(message: "Second question is pending") }
+        let reply = mapper.answer("frm_q", field: second, with: second.value(for: AgentApproval.answer(picking: ["Lint", "Tests, unit"], adding: "Perf")))
+        try require(reply == ["q0": "Swift", "q1": ["Lint", "Tests, unit", "Perf"]], "The form reply answers every question: \(String(describing: reply))")
+        let wire = try JSONDecoder().decode(AgentApproval.self, from: JSONEncoder().encode(multiple))
+        try require(wire == multiple, "Choice details and multiple selection survive the remote protocol")
+        var legacy = try JSONSerialization.jsonObject(with: JSONEncoder().encode(multiple)) as? [String: Any] ?? [:]
+        legacy["choiceDetails"] = nil
+        legacy["isMultipleChoice"] = nil
+        let older = try JSONDecoder().decode(AgentApproval.self, from: JSONSerialization.data(withJSONObject: legacy))
+        try require(!older.allowsSeveralChoices && older.choiceDetails == nil, "Approvals from a Mac without these fields still decode")
     }
 
     static func parsesServerOutput() throws {

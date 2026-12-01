@@ -8,7 +8,7 @@ struct SessionApprovalDecisions: View {
 
     private var buttons: some View {
         ForEach(approval.shownDecisions, id: \.self) { decision in
-            SessionApprovalButton(approval: approval, response: .decision(decision), title: decision.title,
+            SessionApprovalButton(approval: approval, response: .decision(decision), title: approval.title(for: decision),
                                   role: decision.role, isPrimary: decision.isPrimary)
         }
     }

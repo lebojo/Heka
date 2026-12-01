@@ -89,6 +89,19 @@ actor OpenCodeChatReader {
         return (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? Value
     }
 
+    static let questionTool = "question"
+
+    static func answers(in state: [String: Any]) -> String? {
+        guard let answers = (state["metadata"] as? [String: Any])?["answers"] as? [[String]], !answers.isEmpty else { return nil }
+        let questions = (state["input"] as? [String: Any])?["questions"] as? [[String: Any]] ?? []
+        return answers.enumerated().map { index, picks in
+            let answer = picks.isEmpty ? String(localized: "No answer") : picks.joined(separator: ", ")
+            guard answers.count > 1, index < questions.count else { return answer }
+            let label = (questions[index]["header"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? questions[index]["question"] as? String
+            return label.map { "\($0): \(answer)" } ?? answer
+        }.joined(separator: "\n")
+    }
+
     private static func consume(_ part: [String: Any], id: String, role: String, log: inout ChatMessageLog) {
         switch part["type"] as? String {
         case "text" where part["synthetic"] as? Bool != true && part["ignored"] as? Bool != true:
@@ -96,11 +109,13 @@ actor OpenCodeChatReader {
         case "tool" where role == "assistant":
             let state = part["state"] as? [String: Any] ?? [:]
             let input = state["input"] as? [String: Any] ?? [:]
-            log.startTool(id, name: part["name"] as? String ?? part["tool"] as? String ?? String(localized: "Tool"),
-                          detail: ChatMessageLog.summary(of: input))
+            let name = part["name"] as? String ?? part["tool"] as? String ?? String(localized: "Tool")
+            let isQuestion = name == Self.questionTool && input["questions"] is [[String: Any]]
+            log.startTool(id, name: name, detail: isQuestion ? ChatMessageLog.json(input) : ChatMessageLog.summary(of: input))
             switch state["status"] as? String {
             case "completed":
-                log.finishTool(id, output: state["output"] as? String ?? ChatMessageLog.text(state["content"]), failed: false)
+                let answers = isQuestion ? Self.answers(in: state) : nil
+                log.finishTool(id, output: answers ?? state["output"] as? String ?? ChatMessageLog.text(state["content"]), failed: false)
             case "error":
                 let error = state["error"] as? String ?? (state["error"] as? [String: Any])?["message"] as? String
                 log.finishTool(id, output: error ?? ChatMessageLog.text(state["content"]), failed: true)
