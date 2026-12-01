@@ -17,7 +17,7 @@ xcrun swiftc "${swift_flags[@]}" \
   Heka/Models/UsageModels.swift Heka/Models/UsageStore.swift Heka/Services/UsageService.swift \
   Heka/Models/AgentConversation.swift Heka/Models/AgentLaunch.swift Heka/Models/TerminalTheme.swift Heka/Models/Removal.swift Heka/Models/RemovalConfirmations.swift Heka/Models/TerminalAppearance.swift \
   Heka/Models/InstallationStatus.swift Heka/Models/TerminalLink.swift "Heka/Extensions/String+BracketedPaste.swift" Heka/Platforms/macOS/TerminalKeyRoute.swift Heka/Services/AgentSkillInstaller.swift Heka/Services/CommandLineInstaller.swift Heka/Services/AgentUIMigration.swift Heka/Services/LoginShell.swift \
-  Heka/Services/AgentProcess.swift Heka/Services/AgentSessionLocator.swift Heka/Services/SessionDatabase.swift Heka/Services/ConversationTranscripts.swift Heka/Models/AgentStatus.swift \
+  Heka/Services/AgentProcess.swift Heka/Services/AgentSessionLocator.swift Heka/Services/SessionDatabase.swift Heka/Services/ConversationTranscripts.swift Heka/Models/AgentStatus.swift Heka/Models/RuntimeRelaunch.swift \
   Heka/Services/ClaudeSubagents.swift Heka/Models/Subagent.swift "Heka/Extensions/String+HomeAbbreviation.swift" \
   Heka/Models/KeyCombination.swift Heka/Models/ShortcutAction.swift Heka/Models/ShortcutStore.swift Heka/Models/HexColor.swift Heka/Models/BorderBeamAppearance.swift Heka/Models/ChatTheme.swift "Heka/Extensions/Optional+Selection.swift" Heka/Models/OnboardingStep.swift Heka/Models/OnboardingLaunch.swift \
   Heka/Models/AppUpdateVersion.swift Heka/Models/Data/AppUpdateRelease.swift Heka/Models/AppUpdateCheck.swift Heka/Models/AppUpdateFeed.swift Heka/Models/AppUpdateNotifying.swift Heka/Models/AppUpdates.swift \
