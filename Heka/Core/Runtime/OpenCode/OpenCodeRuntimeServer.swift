@@ -109,14 +109,12 @@ actor OpenCodeRuntimeServer {
         stream?.cancel()
         stream = nil
         isStreaming = false
-        guard process != nil else { return }
-        let delay = idleShutdown
-        shutdown?.cancel()
-        shutdown = Task {
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
-            await stopIdleProcess()
-        }
+        scheduleShutdown()
+    }
+
+    func releaseWhenIdle() {
+        guard subscribers.isEmpty else { return }
+        scheduleShutdown()
     }
 
     func request(_ method: String, _ path: String, query: [URLQueryItem] = [], body: RuntimeJSON? = nil) async throws -> RuntimeJSON {
@@ -137,6 +135,17 @@ actor OpenCodeRuntimeServer {
         shutdown?.cancel()
         shutdown = nil
         await stopIdleProcess()
+    }
+
+    private func scheduleShutdown() {
+        guard process != nil else { return }
+        let delay = idleShutdown
+        shutdown?.cancel()
+        shutdown = Task {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await stopIdleProcess()
+        }
     }
 
     private func stopIdleProcess() async {
