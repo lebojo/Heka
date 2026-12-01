@@ -45,6 +45,19 @@ struct OnboardingSetupPage: View {
                                            accessory: OnboardingInstallLink(url: agentFixURL(agent)))
                     }
                 }
+                if !AgentRuntimes.supported.isEmpty {
+                    Section {
+                        ForEach(AgentRuntimes.supported) { agent in
+                            OnboardingRuntimeToggle(agent: agent)
+                        }
+                    } header: {
+                        Text("Native Runtime (Experimental)")
+                    } footer: {
+                        Text("Experimental: this may change between versions. Agents started by hand in Terminal keep working as before. You can change it later in Settings → Agents.")
+                            .font(.caption)
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                }
             }
             .formStyle(.grouped)
         }

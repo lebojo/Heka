@@ -725,6 +725,16 @@
         }
       }
     },
+    "Chat runs %@ inside Heka and shows its tools and approvals." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Chat exécute %@ dans Heka et affiche ses outils et ses approbations."
+          }
+        }
+      }
+    },
     "Check for Updates" : {
       "localizations" : {
         "fr" : {
@@ -1411,6 +1421,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fonctions expérimentales"
+          }
+        }
+      }
+    },
+    "Experimental: this may change between versions. Agents started by hand in Terminal keep working as before. You can change it later in Settings → Agents." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expérimental : peut changer d’une version à l’autre. Les agents lancés à la main dans le Terminal fonctionnent comme avant. Vous pourrez modifier ce choix dans Réglages → Agents."
           }
         }
       }
