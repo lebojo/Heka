@@ -43,7 +43,7 @@ struct OpenCodeRuntimeFormField: Equatable, Sendable {
     }
 
     private func optionValue(for answer: String) -> String {
-        options.first { $0.label == answer || $0.value == answer }?.value ?? answer
+        options.first { $0.label.trimmingCharacters(in: .whitespacesAndNewlines) == answer || $0.value == answer }?.value ?? answer
     }
 }
 

@@ -110,7 +110,7 @@ actor OpenCodeChatReader {
             let state = part["state"] as? [String: Any] ?? [:]
             let input = state["input"] as? [String: Any] ?? [:]
             let name = part["name"] as? String ?? part["tool"] as? String ?? String(localized: "Tool")
-            let isQuestion = name == Self.questionTool
+            let isQuestion = name == Self.questionTool && input["questions"] is [[String: Any]]
             log.startTool(id, name: name, detail: isQuestion ? ChatMessageLog.json(input) : ChatMessageLog.summary(of: input))
             switch state["status"] as? String {
             case "completed":

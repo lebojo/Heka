@@ -39,7 +39,7 @@ struct AgentApproval: Identifiable, Codable, Equatable, Sendable {
 
     static func answer(picking choices: [String], adding custom: String) -> String {
         let custom = custom.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (choices + (custom.isEmpty ? [] : [custom])).joined(separator: "\n")
+        return (choices + (custom.isEmpty || choices.contains(custom) ? [] : [custom])).joined(separator: "\n")
     }
 
     static func picks(in answer: String) -> [String] {
@@ -48,7 +48,8 @@ struct AgentApproval: Identifiable, Codable, Equatable, Sendable {
 
     private func isSeveralChoices(_ answer: String) -> Bool {
         let picks = Self.picks(in: answer)
-        return allowsSeveralChoices && !picks.isEmpty && picks.allSatisfy(choices.contains)
+        let offered = Set(choices.map { $0.trimmingCharacters(in: .whitespaces) })
+        return allowsSeveralChoices && !picks.isEmpty && picks.allSatisfy(offered.contains)
     }
 }
 
