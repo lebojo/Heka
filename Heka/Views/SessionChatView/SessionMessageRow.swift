@@ -16,7 +16,7 @@ struct SessionMessageRow: View, Equatable {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             case .reasoning:
-                SessionMarkdown(text: message.text, style: .reasoning)
+                SessionReasoningMessage(text: message.text)
             case .commandResult:
                 SessionCommandResultMessage(message: message)
             case .tool:
