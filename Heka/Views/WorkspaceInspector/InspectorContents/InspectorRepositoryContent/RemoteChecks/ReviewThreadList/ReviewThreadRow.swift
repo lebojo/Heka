@@ -35,7 +35,7 @@ struct ReviewThreadRow: View {
                 .accessibilityLabel(isExpanded ? "Hide the thread" : "Show the thread")
             }
             if isExpanded {
-                ReviewThreadDetail(thread: thread)
+                ReviewThreadDetail(thread: thread, root: root, bases: bases, source: source)
             }
         }
         .padding(Spacing.xs)

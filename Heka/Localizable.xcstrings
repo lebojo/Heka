@@ -1427,6 +1427,26 @@
         }
       }
     },
+    "Draft a reply with the default agent from the comment, its thread and the diff. You can edit it before posting." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rédige une réponse avec l’agent par défaut à partir du commentaire, de son fil et du diff. Vous pouvez la modifier avant de la publier."
+          }
+        }
+      }
+    },
+    "Drafting a reply…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rédaction d’une réponse…"
+          }
+        }
+      }
+    },
     "Edit a file" : {
       "localizations" : {
         "fr" : {
@@ -3042,6 +3062,16 @@
         }
       }
     },
+    "Posting…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publication…"
+          }
+        }
+      }
+    },
     "Preview" : {
       "localizations" : {
         "fr" : {
@@ -3248,6 +3278,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rendu"
+          }
+        }
+      }
+    },
+    "Reply" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre"
+          }
+        }
+      }
+    },
+    "Reply to comments from Heka on the Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondez aux commentaires depuis Heka sur le Mac."
+          }
+        }
+      }
+    },
+    "Reply with AI" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre avec l’IA"
           }
         }
       }
