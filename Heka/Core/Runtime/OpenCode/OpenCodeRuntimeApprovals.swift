@@ -8,6 +8,7 @@ struct OpenCodeRuntimeFormField: Equatable, Sendable {
     struct Option: Equatable, Sendable {
         let value: String
         let label: String
+        var detail: String?
     }
 
     let key: String
@@ -22,6 +23,11 @@ struct OpenCodeRuntimeFormField: Equatable, Sendable {
         kind == .boolean ? [Self.yes, Self.no] : options.map(\.label)
     }
 
+    var choiceDetails: [String: String]? {
+        let details = options.compactMap { option in option.detail.flatMap { $0.isEmpty ? nil : (option.label, $0) } }
+        return details.isEmpty ? nil : Dictionary(details, uniquingKeysWith: { first, _ in first })
+    }
+
     func value(for answer: String) -> RuntimeJSON {
         let answer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
@@ -30,8 +36,7 @@ struct OpenCodeRuntimeFormField: Equatable, Sendable {
         case .number, .integer:
             return Double(answer).map(RuntimeJSON.number) ?? .string(answer)
         case .multiselect:
-            let picks = answer.split { $0 == "," || $0.isNewline }.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            return .array(picks.map { .string(optionValue(for: $0)) })
+            return .array(AgentApproval.picks(in: answer).map { .string(optionValue(for: $0)) })
         case .string, .other:
             return .string(optionValue(for: answer))
         }
@@ -96,7 +101,8 @@ enum OpenCodeRuntimeApprovals {
             let header = raw["description"] == nil ? nil : raw["title"]?.string
             let freeform = raw["custom"]?.bool ?? (field.kind != .boolean && field.options.isEmpty)
             let approval = AgentApproval(id: id, kind: .question, title: question, detail: header, choices: field.choices,
-                                         allowsFreeform: freeform, decisions: [.cancel], toolCallID: toolCallID)
+                                         allowsFreeform: freeform, decisions: [.cancel], toolCallID: toolCallID,
+                                         choiceDetails: field.choiceDetails, isMultipleChoice: field.kind == .multiselect ? true : nil)
             return (approval, .form(id: formID, field: field))
         }
     }
@@ -106,7 +112,7 @@ enum OpenCodeRuntimeApprovals {
         let kind = raw["type"]?.string.flatMap(OpenCodeRuntimeFormField.Kind.init(rawValue:)) ?? .other
         let options = (raw["options"]?.array ?? []).compactMap { option -> OpenCodeRuntimeFormField.Option? in
             guard let value = option["value"]?.string else { return nil }
-            return .init(value: value, label: option["label"]?.string ?? value)
+            return .init(value: value, label: option["label"]?.string ?? value, detail: option["description"]?.string)
         }
         return OpenCodeRuntimeFormField(key: key, kind: kind, options: options, defaultValue: raw["default"])
     }

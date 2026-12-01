@@ -35,4 +35,8 @@ extension AgentApproval {
     var shownDecisions: [Decision] {
         decisions.isEmpty && kind != .question ? [.allowOnce, .deny] : decisions
     }
+
+    func title(for decision: Decision) -> String {
+        kind == .question && decision == .cancel ? String(localized: "Dismiss Question") : decision.title
+    }
 }

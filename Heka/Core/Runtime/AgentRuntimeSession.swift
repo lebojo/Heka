@@ -217,10 +217,6 @@ import Observation
     }
 
     private static func validate(_ response: AgentApprovalResponse, for approval: AgentApproval) throws {
-        let isValid = switch response {
-        case .decision(let decision): approval.decisions.isEmpty || approval.decisions.contains(decision)
-        case .answer(let text): approval.kind == .question && (approval.allowsFreeform || approval.choices.contains(text))
-        }
-        guard isValid else { throw AgentRuntimeError.protocolError(String(localized: "This answer isn’t offered for this request.")) }
+        guard approval.accepts(response) else { throw AgentRuntimeError.protocolError(String(localized: "This answer isn’t offered for this request.")) }
     }
 }

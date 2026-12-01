@@ -1325,6 +1325,16 @@
         }
       }
     },
+    "Dismiss Question" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer la question"
+          }
+        }
+      }
+    },
     "Edit a file" : {
       "localizations" : {
         "fr" : {
@@ -2694,6 +2704,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres"
+          }
+        }
+      }
+    },
+    "Other answer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre réponse"
           }
         }
       }
