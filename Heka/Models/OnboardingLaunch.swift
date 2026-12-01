@@ -20,8 +20,9 @@ enum OnboardingLaunch: Equatable, Sendable {
     }
 
     static func updateReminder(pending: [String], acknowledged: String) -> String? {
-        let reminder = pending.sorted().joined(separator: ", ")
-        return reminder.isEmpty || reminder == acknowledged ? nil : reminder
+        let skipped = Set(acknowledged.components(separatedBy: ", "))
+        guard !pending.isEmpty, !Set(pending).isSubset(of: skipped) else { return nil }
+        return pending.sorted().joined(separator: ", ")
     }
 
     static func release(of version: String) -> String {

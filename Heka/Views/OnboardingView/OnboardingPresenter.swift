@@ -37,8 +37,9 @@ struct OnboardingPresenter: ViewModifier {
         let components = OnboardingComponentsCheck()
         await components.refresh()
         guard let reminder = OnboardingLaunch.updateReminder(pending: components.pendingUpdates, acknowledged: acknowledgedUpdates) else { return }
+        guard isCompleted, presentedStep == nil || presentedStep == .setup else { return }
         pendingUpdates = reminder
-        if isCompleted, presentedStep == nil { presentedStep = .setup }
+        if presentedStep == nil { presentedStep = .setup }
     }
 
     private func presentReplay() {

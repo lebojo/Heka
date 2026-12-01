@@ -6,7 +6,7 @@ import Observation
     private(set) var installations: [OnboardingComponent: OnboardingSetupCheck.Installation] = [:]
     @ObservationIgnored private var installers: [OnboardingComponent: any Installer] = [:]
 
-    var pendingUpdates: [String] { installers.values.compactMap(\.pendingUpdate) }
+    private(set) var pendingUpdates: [String] = []
 
     func status(of component: OnboardingComponent) -> InstallationStatus? { statuses[component] }
 
@@ -21,6 +21,7 @@ import Observation
             if installers[component] == nil { await load(component) }
             if let installer = installers[component] { statuses[component] = await Self.status(of: installer) }
         }
+        pendingUpdates = await Self.pendingUpdates(of: Array(installers.values))
     }
 
     func install(_ component: OnboardingComponent) async {
@@ -45,6 +46,10 @@ import Observation
 
     @concurrent private static func status(of installer: any Installer) async -> InstallationStatus {
         installer.status
+    }
+
+    @concurrent private static func pendingUpdates(of installers: [any Installer]) async -> [String] {
+        installers.compactMap(\.pendingUpdate)
     }
 
     @concurrent private static func install(_ installer: any Installer) async throws {

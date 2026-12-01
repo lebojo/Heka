@@ -182,6 +182,8 @@ enum SettingsTests {
         try CoreTests.require(OnboardingLaunch.updateReminder(pending: ["skill 9"], acknowledged: "skill 9") == nil
                                 && OnboardingLaunch.updateReminder(pending: ["skill 10"], acknowledged: "skill 9") == "skill 10",
                               "A skipped update stays dismissed until the app bundles a newer one")
+        try CoreTests.require(OnboardingLaunch.updateReminder(pending: ["skill 9"], acknowledged: "command 1.0 (1), skill 9") == nil,
+                              "Updating one component doesn't bring back a skipped update of the other")
         try CoreTests.require(BundleVersion(marketing: "0.9.2", build: "1") < BundleVersion(marketing: "0.13.1", build: "1")
                                 && BundleVersion(marketing: "0.13.1", build: "2") < BundleVersion(marketing: "0.13.1", build: "10")
                                 && !(BundleVersion(marketing: "1.0", build: "1") < BundleVersion(marketing: "0.13.1", build: "9")),
