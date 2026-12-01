@@ -197,7 +197,7 @@ enum InspectorService {
 
     @concurrent static func gitlab(at path: String, branch: GitBranch?, headSHA: String?, executable override: URL? = nil) async throws -> RemoteSnapshot {
         guard let glab = override ?? ReadCommand.executable("glab") else {
-            throw ReadCommandError(message: String(localized: "GitLab CLI isn’t installed. Install glab, then run glab auth login in a terminal."))
+            throw ReadCommandError(message: String(localized: GitHosting.gitlab.missingCLIMessage))
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -230,13 +230,20 @@ enum InspectorService {
             } catch is CancellationError { throw CancellationError() }
             catch { checksError = error.localizedDescription }
         }
+        var reviewThreads: [ReviewThread]?
+        var reviewsError: String?
+        if let changeRequest {
+            do { reviewThreads = try await ReviewService.gitlabThreads(of: changeRequest, at: path, executable: glab) }
+            catch is CancellationError { throw CancellationError() }
+            catch { reviewsError = error.localizedDescription }
+        }
         return RemoteSnapshot(hosting: .gitlab, repository: repository, changeRequest: changeRequest, runs: runs,
-                              changeRequestError: changeRequestError, checksError: checksError)
+                              changeRequestError: changeRequestError, checksError: checksError, reviewThreads: reviewThreads, reviewsError: reviewsError)
     }
 
     @concurrent static func github(at path: String, branch: GitBranch?, headSHA: String?, executable override: URL? = nil) async throws -> RemoteSnapshot {
         guard let gh = override ?? ReadCommand.executable("gh") else {
-            throw ReadCommandError(message: String(localized: "GitHub CLI isn’t installed. Install gh, then run gh auth login in a terminal."))
+            throw ReadCommandError(message: String(localized: GitHosting.github.missingCLIMessage))
         }
         let decoder = JSONDecoder()
         let repoData = try await ReadCommand.run(gh, ["repo", "view", "--json", "nameWithOwner,url,description"], at: path)
@@ -260,11 +267,19 @@ enum InspectorService {
         if let headSHA {
             do {
                 let data = try await ReadCommand.run(gh, ["run", "list", "--repo", repository.url, "--commit", headSHA, "--limit", "10",
-                    "--json", "databaseId,displayTitle,workflowName,status,conclusion,headSha,url"], at: path)
+                    "--json", "databaseId,displayTitle,workflowName,status,conclusion,headSha,url,startedAt,updatedAt"], at: path)
                 runs = try decoder.decode([PipelineRun].self, from: data)
             } catch is CancellationError { throw CancellationError() }
             catch { checksError = error.localizedDescription }
         }
-        return RemoteSnapshot(repository: repository, changeRequest: pr, runs: runs, changeRequestError: prError, checksError: checksError)
+        var reviewThreads: [ReviewThread]?
+        var reviewsError: String?
+        if let pr {
+            do { reviewThreads = try await ReviewService.githubThreads(number: pr.number, repository: repository, at: path, executable: gh) }
+            catch is CancellationError { throw CancellationError() }
+            catch { reviewsError = error.localizedDescription }
+        }
+        return RemoteSnapshot(repository: repository, changeRequest: pr, runs: runs, changeRequestError: prError, checksError: checksError,
+                              reviewThreads: reviewThreads, reviewsError: reviewsError)
     }
 }

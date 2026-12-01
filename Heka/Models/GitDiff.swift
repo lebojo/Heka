@@ -47,6 +47,27 @@ struct GitDiff: Identifiable, Sendable {
         let highest = sections.flatMap(\.lines).map { max($0.oldNumber ?? 0, $0.newNumber ?? 0) }.max() ?? 0
         lineNumberDigits = max(3, String(highest).count)
     }
+
+    func focus(on number: Int, side: ReviewSide) -> DiffFocus? {
+        sections.lazy.compactMap { section in
+            section.lineID(at: number, side: side).flatMap { line in
+                section.rowID(containing: line).map { DiffFocus(section: section.kind, line: line, row: $0) }
+            }
+        }.first
+    }
+}
+
+struct DiffFocus: Equatable, Sendable {
+    let section: GitDiffSection.Kind
+    let line: Int
+    let row: Int
+
+    func target(in layout: DiffLayout) -> Int {
+        switch layout {
+        case .unified: line
+        case .split: row
+        }
+    }
 }
 
 struct GitDiffSection: Identifiable, Sendable {
@@ -87,6 +108,22 @@ struct GitDiffSection: Identifiable, Sendable {
         intraLineChanges = GitDiffRow.intraLineChanges(rows)
         additions = lines.count(where: { $0.kind == .addition })
         deletions = lines.count(where: { $0.kind == .deletion })
+    }
+
+    func lineID(at number: Int, side: ReviewSide) -> Int? {
+        lines.first { line in
+            switch side {
+            case .new: line.newNumber == number
+            case .old: line.oldNumber == number && line.kind != .addition
+            }
+        }?.id
+    }
+
+    func rowID(containing lineID: Int) -> Int? {
+        rows.first { row in
+            guard case .pair(let old, let new) = row.content else { return false }
+            return old?.id == lineID || new?.id == lineID
+        }?.id
     }
 
     func changes(in row: GitDiffRow) -> IntraLineDiff? {

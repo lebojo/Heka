@@ -339,6 +339,14 @@ struct LocalGitSnapshot: Codable, Equatable, Sendable {
                                            from: pushWebAddress)
     }
 
+    func reviewBases(for request: ChangeRequest) -> [ComparisonBranch] {
+        let remotes = [primaryRemote, pushRemote].compactMap { $0 }.reduce(into: [String]()) { names, name in
+            if !names.contains(name) { names.append(name) }
+        }
+        let references = remotes.map { "refs/remotes/\($0)/\(request.baseRefName)" } + ["refs/heads/" + request.baseRefName]
+        return references.map(ComparisonBranch.init(reference:)).filter(\.isBranchReference)
+    }
+
     func hostedName(of base: ComparisonBranch) -> String {
         base.hostedName(among: (remoteWebAddresses ?? [:]).keys)
     }
@@ -409,6 +417,34 @@ enum GitHosting: String, Codable, Sendable {
         }
     }
 
+    var missingCLIMessage: LocalizedStringResource {
+        switch self {
+        case .github: "GitHub CLI isn’t installed. Install gh, then run gh auth login in a terminal."
+        case .gitlab: "GitLab CLI isn’t installed. Install glab, then run glab auth login in a terminal."
+        }
+    }
+
+    func reviewThreadsTitle(count: Int) -> LocalizedStringResource {
+        switch self {
+        case .github: LocalizedStringResource("Review Comments · \(count)", comment: "Section title; the variable is the number of review threads.")
+        case .gitlab: LocalizedStringResource("Review Threads · \(count)", comment: "Section title; the variable is the number of review threads.")
+        }
+    }
+
+    var reviewsUnavailableTitle: LocalizedStringResource {
+        switch self {
+        case .github: "Couldn’t load the review comments"
+        case .gitlab: "Couldn’t load the review threads"
+        }
+    }
+
+    var noReviewThreadsMessage: LocalizedStringResource {
+        switch self {
+        case .github: "No review comments on this pull request."
+        case .gitlab: "No threads on this merge request."
+        }
+    }
+
     var changeRequestPrefix: String {
         switch self {
         case .github: "#"
@@ -474,7 +510,7 @@ struct RemoteRepository: Codable, Equatable, Sendable {
 
 struct RemoteCheck: Codable, Identifiable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
-        case name, context, status, conclusion, state, detailsUrl, targetUrl
+        case name, context, status, conclusion, state, detailsUrl, targetUrl, startedAt, completedAt
     }
 
     let name: String?
@@ -484,8 +520,11 @@ struct RemoteCheck: Codable, Identifiable, Equatable, Sendable {
     let state: String?
     let detailsUrl: String?
     let targetUrl: String?
+    var startedAt: String?
+    var completedAt: String?
     var occurrence = 0
     var title: String { name ?? context ?? "Check" }
+    var duration: Duration? { ForgeDate.duration(from: startedAt, to: completedAt) }
     var result: String { conclusion.flatMap { $0.isEmpty ? nil : $0 } ?? state ?? status ?? "PENDING" }
     var url: String? { detailsUrl ?? targetUrl }
     var id: String { "\(title)\u{0}\(url ?? "")\u{0}\(occurrence)" }
@@ -540,8 +579,11 @@ struct PipelineRun: Codable, Identifiable, Equatable, Sendable {
     let conclusion: String
     let headSha: String
     let url: String
+    var startedAt: String?
+    var updatedAt: String?
     var id: Int { databaseId }
     var result: String { conclusion.isEmpty ? status : conclusion }
+    var duration: Duration? { conclusion.isEmpty ? nil : ForgeDate.duration(from: startedAt, to: updatedAt) }
 }
 
 struct RemoteSnapshot: Codable, Equatable, Sendable {
@@ -551,6 +593,8 @@ struct RemoteSnapshot: Codable, Equatable, Sendable {
     let runs: [PipelineRun]
     let changeRequestError: String?
     let checksError: String?
+    var reviewThreads: [ReviewThread]?
+    var reviewsError: String?
 }
 
 struct TextContent: Sendable {
@@ -595,6 +639,7 @@ enum DiffRendering: Sendable {
 struct DiffPreview: Identifiable {
     let diff: GitDiff
     let rendering: DiffRendering
+    var review: ReviewThread?
 
     var id: UUID { diff.id }
 }
@@ -657,10 +702,13 @@ struct GitLabPipeline: Decodable, Sendable {
     let status: String
     let sha: String
     let webUrl: String
+    var createdAt: String?
+    var updatedAt: String?
 
     var run: PipelineRun {
         PipelineRun(databaseId: id, displayTitle: ref ?? "Pipeline", workflowName: name ?? "Pipeline #\(iid ?? id)",
-                    status: status, conclusion: GitLabStatus.conclusion(of: status), headSha: sha, url: webUrl)
+                    status: status, conclusion: GitLabStatus.conclusion(of: status), headSha: sha, url: webUrl,
+                    startedAt: createdAt, updatedAt: updatedAt)
     }
 }
 
@@ -669,10 +717,13 @@ struct GitLabJob: Decodable, Sendable {
     let stage: String?
     let status: String
     let webUrl: String?
+    var startedAt: String?
+    var finishedAt: String?
 
     var check: RemoteCheck {
         RemoteCheck(name: stage.map { "\($0) · \(name)" } ?? name, context: nil, status: status,
-                    conclusion: GitLabStatus.conclusion(of: status), state: nil, detailsUrl: webUrl, targetUrl: nil)
+                    conclusion: GitLabStatus.conclusion(of: status), state: nil, detailsUrl: webUrl, targetUrl: nil,
+                    startedAt: startedAt, completedAt: finishedAt)
     }
 }
 

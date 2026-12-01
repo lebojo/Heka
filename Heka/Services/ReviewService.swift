@@ -1,0 +1,54 @@
+import Foundation
+
+enum ReviewService {
+    @concurrent static func githubThreads(number: Int, repository: RemoteRepository, at path: String, executable gh: URL) async throws -> [ReviewThread] {
+        let parts = repository.nameWithOwner.split(separator: "/", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return [] }
+        let arguments = ["api", "graphql"] + hostname(of: repository) + ["-f", "query=" + GitHubReviewThreads.query, "-f", "owner=" + parts[0],
+                                                                       "-f", "name=" + parts[1], "-F", "number=\(number)"]
+        let data = try await ReadCommand.run(gh, arguments, at: path)
+        return ReviewThread.ordered(try JSONDecoder().decode(GitHubReviewThreads.self, from: data).threads)
+    }
+
+    @concurrent static func gitlabThreads(of request: ChangeRequest, at path: String, executable glab: URL) async throws -> [ReviewThread] {
+        let data = try await ReadCommand.run(glab, ["api", "projects/:id/merge_requests/\(request.number)/discussions?per_page=100"], at: path)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let discussions = try decoder.decode([GitLabDiscussion].self, from: data)
+        return ReviewThread.ordered(discussions.compactMap { $0.reviewThread(changeRequestURL: request.url) })
+    }
+
+    @concurrent static func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at path: String,
+                                  executable override: URL? = nil) async throws {
+        guard let request = remote.changeRequest else { throw ReadCommandError(message: String(localized: remote.hosting.noChangeRequestMessage)) }
+        guard let cli = override ?? ReadCommand.executable(remote.hosting.cli) else {
+            throw ReadCommandError(message: String(localized: remote.hosting.missingCLIMessage))
+        }
+        let arguments = switch remote.hosting {
+        case .github:
+            ["api", "graphql"] + hostname(of: remote.repository)
+                + ["-f", "query=" + GitHubReviewThreads.replyMutation, "-f", "thread=" + thread.id, "-f", "body=" + body]
+        case .gitlab:
+            ["api", "-X", "POST", "projects/:id/merge_requests/\(request.number)/discussions/\(thread.id.percentEncodedQueryValue)/notes",
+             "-f", "body=" + body]
+        }
+        _ = try await CommandRunner.run(cli, arguments, at: path, timeout: 30, limit: 1_048_576, readOnly: false)
+    }
+
+    @concurrent static func draft(_ prompt: String, agent: ConversationAgent, at path: String) async throws -> String {
+        let marker = "HEKA-\(UUID().uuidString)"
+        let searchPath = await LoginShell.loadSearchPath()
+        let shell = LoginShell.running("printf '%s' \"$1\"; shift; exec \"$@\"", arguments: ["heka", marker] + agent.draftCommand(prompt),
+                                       searchPath: searchPath)
+        let data = try await CommandRunner.run(URL(fileURLWithPath: shell.executable), shell.arguments, at: path,
+                                               timeout: 300, limit: 262_144, readOnly: true)
+        let reply = LoginShell.value(after: marker, in: String(decoding: data, as: UTF8.self)) ?? ""
+        guard !reply.isEmpty else { throw ReadCommandError(message: String(localized: "The agent returned an empty reply.")) }
+        return reply
+    }
+
+    private static func hostname(of repository: RemoteRepository) -> [String] {
+        guard let host = URL(string: repository.url)?.host(), host.lowercased() != "github.com" else { return [] }
+        return ["--hostname", host]
+    }
+}

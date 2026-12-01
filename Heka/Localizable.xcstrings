@@ -55,6 +55,47 @@
         }
       }
     },
+    "%lld comments" : {
+      "comment" : "Accessibility label of a review thread; the variable is its number of comments.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comment"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comments"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commentaire"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commentaires"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld days" : {
       "localizations" : {
         "fr" : {
@@ -1105,6 +1146,26 @@
         }
       }
     },
+    "Couldn’t load the review comments" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les commentaires de revue"
+          }
+        }
+      }
+    },
+    "Couldn’t load the review threads" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les fils de discussion"
+          }
+        }
+      }
+    },
     "Couldn’t Save File" : {
       "localizations" : {
         "fr" : {
@@ -1485,6 +1546,16 @@
         }
       }
     },
+    "General comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commentaire général"
+          }
+        }
+      }
+    },
     "GitHub Copilot CLI %@ uses protocol %@, Heka needs protocol %lld. Update Copilot with `copilot update`." : {
       "localizations" : {
         "fr" : {
@@ -1591,6 +1662,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer les détails"
+          }
+        }
+      }
+    },
+    "Hide the thread" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer le fil"
           }
         }
       }
@@ -2397,6 +2478,16 @@
         }
       }
     },
+    "No review comments on this pull request." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun commentaire de revue sur cette pull request."
+          }
+        }
+      }
+    },
     "No skills are available in this folder." : {
       "localizations" : {
         "fr" : {
@@ -2413,6 +2504,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun skill n’est installé."
+          }
+        }
+      }
+    },
+    "No threads on this merge request." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun fil de discussion sur cette merge request."
           }
         }
       }
@@ -2504,6 +2605,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre le choix du modèle de l’agent"
+          }
+        }
+      }
+    },
+    "Open the diff at this comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le diff à ce commentaire"
           }
         }
       }
@@ -2674,6 +2785,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres"
+          }
+        }
+      }
+    },
+    "Outdated" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsolète"
           }
         }
       }
@@ -3079,6 +3200,16 @@
         }
       }
     },
+    "Resolved" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résolu"
+          }
+        }
+      }
+    },
     "Resume" : {
       "localizations" : {
         "fr" : {
@@ -3119,6 +3250,17 @@
         }
       }
     },
+    "Review Comments · %lld" : {
+      "comment" : "Section title; the variable is the number of review threads.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commentaires de revue · %lld"
+          }
+        }
+      }
+    },
     "Review Instructions" : {
       "localizations" : {
         "fr" : {
@@ -3155,6 +3297,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Relire les modifications depuis une branche"
+          }
+        }
+      }
+    },
+    "Review Threads · %lld" : {
+      "comment" : "Section title; the variable is the number of review threads.",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fils de discussion · %lld"
           }
         }
       }
@@ -3609,6 +3762,16 @@
         }
       }
     },
+    "Show the thread" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le fil"
+          }
+        }
+      }
+    },
     "Show the uncommitted changes" : {
       "localizations" : {
         "fr" : {
@@ -3889,12 +4052,32 @@
         }
       }
     },
+    "The agent returned an empty reply." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent a renvoyé une réponse vide."
+          }
+        }
+      }
+    },
     "The current model does not support any variants." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modèle actuel ne propose aucune variante."
+          }
+        }
+      }
+    },
+    "This comment isn’t attached to a file." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce commentaire n’est lié à aucun fichier."
           }
         }
       }

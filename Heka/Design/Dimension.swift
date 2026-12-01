@@ -103,6 +103,7 @@ enum Dimension {
         static let idealWidth: CGFloat = 1000
         static let idealHeight: CGFloat = 640
         static let markerWidth: CGFloat = 14
+        static let reviewMaxHeight: CGFloat = 180
     }
 
     enum FloatingTerminal {

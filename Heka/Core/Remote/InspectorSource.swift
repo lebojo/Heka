@@ -22,6 +22,8 @@ import Foundation
     func resume(_ conversation: AgentConversation, context: TerminalContext) async throws
     func perform(_ action: GitAction, at root: String) async throws
     func runAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree)
+    func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at root: String) async throws
+    func draftReply(_ prompt: String, at root: String) async throws -> String
 }
 
 extension InspectorSource {
@@ -35,4 +37,6 @@ extension InspectorSource {
     var gitActionQueues: GitActionQueues? { nil }
     func perform(_ action: GitAction, at root: String) async throws { throw CocoaError(.featureUnsupported) }
     func runAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) {}
+    func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at root: String) async throws { throw CocoaError(.featureUnsupported) }
+    func draftReply(_ prompt: String, at root: String) async throws -> String { throw CocoaError(.featureUnsupported) }
 }

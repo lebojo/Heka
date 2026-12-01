@@ -11,6 +11,10 @@ struct DiffPreviewSheet: View {
 
     private var diff: GitDiff { preview.diff }
     private var showsRendered: Bool { preview.rendering.isSupported && content == .rendered }
+    private var focus: DiffFocus? {
+        guard let review = preview.review, let line = review.line else { return nil }
+        return diff.focus(on: line, side: review.side)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,24 +50,36 @@ struct DiffPreviewSheet: View {
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }.padding()
             Divider()
+            if let review = preview.review {
+                DiffReviewBanner(thread: review)
+                Divider()
+            }
             if showsRendered {
                 DiffRenderedFile(rendering: preview.rendering)
             } else if diff.sections.isEmpty {
                 ContentUnavailableView("No Diff", systemImage: "doc.text.magnifyingglass",
                                        description: Text("No diff available for this file."))
             } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-                        ForEach(diff.sections) { section in
-                            Section {
-                                DiffSectionRows(section: section, layout: layout, digits: diff.lineNumberDigits,
-                                                highlightsChanges: highlightsChanges)
-                            } header: {
-                                DiffSectionHeader(section: section)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                            ForEach(diff.sections) { section in
+                                Section {
+                                    DiffSectionRows(section: section, layout: layout, digits: diff.lineNumberDigits,
+                                                    highlightsChanges: highlightsChanges,
+                                                    focus: focus.flatMap { $0.section == section.kind ? $0.target(in: layout) : nil })
+                                } header: {
+                                    DiffSectionHeader(section: section)
+                                }
                             }
-                        }
-                    }.textSelection(.enabled)
-                }.background(Color.surface)
+                        }.textSelection(.enabled)
+                    }
+                    .background(Color.surface)
+                    .task(id: layout) {
+                        guard let focus else { return }
+                        proxy.scrollTo(focus.target(in: layout), anchor: .center)
+                    }
+                }
             }
         }
         .previewSheetFrame(.diff)
