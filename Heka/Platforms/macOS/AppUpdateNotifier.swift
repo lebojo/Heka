@@ -11,7 +11,11 @@ struct AppUpdateNotifier: AppUpdateNotifying {
         content.title = String(localized: "Heka \(release.name) is available")
         content.body = String(localized: "You’re using version \(currentVersion). Open the release to download the update.")
         content.userInfo = [Self.urlKey: release.url.absoluteString]
-        let request = UNNotificationRequest(identifier: "update-\(release.tag)", content: content, trigger: nil)
+        let identifier = "update-\(release.tag)"
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        let superseded = await center.deliveredNotifications().map(\.request.identifier)
+            .filter { $0.hasPrefix("update-") && $0 != identifier }
+        center.removeDeliveredNotifications(withIdentifiers: superseded)
         do {
             try await center.add(request)
             return true
