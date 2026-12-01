@@ -1785,6 +1785,16 @@
         }
       }
     },
+    "Incomplete installation" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation incomplète"
+          }
+        }
+      }
+    },
     "Input tokens" : {
       "localizations" : {
         "fr" : {
@@ -4140,6 +4150,16 @@
         }
       }
     },
+    "Unavailable" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indisponible"
+          }
+        }
+      }
+    },
     "Uncommitted Changes" : {
       "localizations" : {
         "fr" : {
@@ -4250,12 +4270,42 @@
         }
       }
     },
+    "Update available" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour disponible"
+          }
+        }
+      }
+    },
+    "Update failed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la mise à jour"
+          }
+        }
+      }
+    },
     "updating" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "mise à jour en cours"
+          }
+        }
+      }
+    },
+    "Updating…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour…"
           }
         }
       }

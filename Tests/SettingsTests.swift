@@ -173,6 +173,21 @@ enum SettingsTests {
                               "The onboarding stays dismissed for the same release")
         print("PASS onboarding replay after updates")
 
+        try CoreTests.require(OnboardingLaunch.updateReminder(pending: [], acknowledged: "") == nil,
+                              "Nothing to update shows no reminder")
+        try CoreTests.require(OnboardingLaunch.updateReminder(pending: ["skill 9", "command 1.0 (1)"], acknowledged: "")
+                                == OnboardingLaunch.updateReminder(pending: ["command 1.0 (1)", "skill 9"], acknowledged: "")
+                                && OnboardingLaunch.updateReminder(pending: ["skill 9"], acknowledged: "") == "skill 9",
+                              "Outdated components remind the user, whatever their order")
+        try CoreTests.require(OnboardingLaunch.updateReminder(pending: ["skill 9"], acknowledged: "skill 9") == nil
+                                && OnboardingLaunch.updateReminder(pending: ["skill 10"], acknowledged: "skill 9") == "skill 10",
+                              "A skipped update stays dismissed until the app bundles a newer one")
+        try CoreTests.require(BundleVersion(marketing: "0.9.2", build: "1") < BundleVersion(marketing: "0.13.1", build: "1")
+                                && BundleVersion(marketing: "0.13.1", build: "2") < BundleVersion(marketing: "0.13.1", build: "10")
+                                && !(BundleVersion(marketing: "1.0", build: "1") < BundleVersion(marketing: "0.13.1", build: "9")),
+                              "Bundle versions compare numerically, then by build")
+        print("PASS component update reminders")
+
         try CoreTests.require(ChatTheme.allCases == [.system, .light, .dark, .oled], "The chat offers System, Light, Dark and OLED")
         try CoreTests.require(ChatTheme.system.prefersDark == nil, "The System chat theme follows the device appearance")
         try CoreTests.require(ChatTheme.light.prefersDark == false && ChatTheme.dark.prefersDark == true, "Light and Dark force their appearance")
@@ -206,8 +221,10 @@ enum SettingsTests {
         try installer.uninstall()
         try AgentSkillInstaller(content: skill(1), home: home).install()
         try CoreTests.require(installer.status == .outdated, "An older installed version is outdated")
+        try CoreTests.require(installer.pendingUpdate == "skill 2", "An older installed skill has a pending update")
         try installer.install()
         try CoreTests.require(installer.status == .installed && read(installer.claudeDirectory) == skill(2), "Updating replaces an older version")
+        try CoreTests.require(installer.pendingUpdate == nil, "An updated skill has nothing pending")
 
         try AgentSkillInstaller(content: skill(3), home: home).install()
         try CoreTests.require(installer.status == .installed, "A newer version installed elsewhere is up to date")
@@ -272,8 +289,22 @@ enum SettingsTests {
         try CoreTests.require((try? FileManager.default.destinationOfSymbolicLink(atPath: command.link.path)) == app.path, "The command links to the app executable")
         let moved = CommandLineInstaller(executable: home.appending(path: "Moved/Heka.app/Contents/MacOS/Heka"), directory: bin)
         try CoreTests.require(moved.status == .outdated, "A link to another Heka copy is outdated")
+        try CoreTests.require(moved.pendingUpdate == nil, "A link without readable versions isn't offered as an update")
+        let writeVersion = { (executable: URL, version: String, build: String) in
+            let contents = executable.deletingLastPathComponent().deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+            let info: NSDictionary = ["CFBundleShortVersionString": version, "CFBundleVersion": build]
+            try info.write(to: contents.appending(path: "Info.plist"))
+        }
+        try writeVersion(moved.executable, "0.13.1", "1")
+        try CoreTests.require(moved.pendingUpdate == "command 0.13.1 (1)", "A link to a missing Heka copy has a pending update")
+        try writeVersion(command.executable, "0.13.0", "4")
+        try CoreTests.require(moved.pendingUpdate == "command 0.13.1 (1)", "A link to an older Heka copy has a pending update")
+        try writeVersion(command.executable, "0.14.0", "1")
+        try CoreTests.require(moved.pendingUpdate == nil, "A link to a newer Heka copy isn't replaced automatically")
         try moved.install()
         try CoreTests.require(moved.status == .installed && command.status == .outdated, "Updating relinks to the running copy")
+        try CoreTests.require(moved.pendingUpdate == nil, "A relinked command has nothing pending")
         try moved.uninstall()
         try CoreTests.require(moved.status == .notInstalled, "Uninstalling removes the link")
         try Data("#!/bin/sh\n".utf8).write(to: command.link)

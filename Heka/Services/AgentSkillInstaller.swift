@@ -35,6 +35,10 @@ struct AgentSkillInstaller: Installer {
         return installed.count == versions.count && installed.allSatisfy({ $0 == newest }) ? .installed : .incomplete
     }
 
+    var pendingUpdate: String? {
+        status == .outdated ? "skill \(version)" : nil
+    }
+
     func install() throws {
         let newest = [installedContent(in: sharedDirectory), installedContent(in: claudeDirectory), content]
             .compactMap { $0 }

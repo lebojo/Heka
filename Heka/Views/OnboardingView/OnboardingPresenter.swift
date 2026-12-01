@@ -4,10 +4,12 @@ struct OnboardingPresenter: ViewModifier {
     @AppStorage(OnboardingKey.completed) private var isCompleted = false
     @AppStorage(OnboardingKey.completedRelease) private var completedRelease = ""
     @AppStorage(OnboardingKey.replayRequested) private var isReplayRequested = false
+    @AppStorage(OnboardingKey.acknowledgedUpdates) private var acknowledgedUpdates = ""
 
     @Environment(WorkspaceStore.self) private var store
 
     @State private var presentedStep: OnboardingStep?
+    @State private var pendingUpdates = ""
 
     func body(content: Content) -> some View {
         content
@@ -15,6 +17,7 @@ struct OnboardingPresenter: ViewModifier {
                 OnboardingView(step: step)
             }
             .onAppear(perform: presentOnLaunch)
+            .task(presentUpdates)
             .onChange(of: isReplayRequested, initial: true) { presentReplay() }
     }
 
@@ -30,6 +33,14 @@ struct OnboardingPresenter: ViewModifier {
         }
     }
 
+    private func presentUpdates() async {
+        let components = OnboardingComponentsCheck()
+        await components.refresh()
+        guard let reminder = OnboardingLaunch.updateReminder(pending: components.pendingUpdates, acknowledged: acknowledgedUpdates) else { return }
+        pendingUpdates = reminder
+        if isCompleted, presentedStep == nil { presentedStep = .setup }
+    }
+
     private func presentReplay() {
         guard isReplayRequested else { return }
         isReplayRequested = false
@@ -39,5 +50,6 @@ struct OnboardingPresenter: ViewModifier {
     private func markCompleted() {
         isCompleted = true
         completedRelease = OnboardingLaunch.currentRelease
+        if !pendingUpdates.isEmpty { acknowledgedUpdates = pendingUpdates }
     }
 }

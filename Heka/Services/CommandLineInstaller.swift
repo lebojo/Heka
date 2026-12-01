@@ -20,6 +20,13 @@ struct CommandLineInstaller: Installer {
         return destination.hasSuffix(Self.appExecutableSuffix) ? .outdated : .conflict
     }
 
+    var pendingUpdate: String? {
+        guard status == .outdated, let current = BundleVersion(executable: executable.path) else { return nil }
+        let linked = (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)).flatMap(BundleVersion.init(executable:))
+        guard linked.map({ $0 < current }) ?? true else { return nil }
+        return "command \(current)"
+    }
+
     func install() throws {
         let current = status
         guard current != .conflict else { throw WorkspaceError(message: String(localized: "\(link.path) already exists and doesn’t belong to Heka.")) }

@@ -2,6 +2,7 @@ import Foundation
 
 protocol Installer: Sendable {
     var status: InstallationStatus { get }
+    var pendingUpdate: String? { get }
     func install() throws
     func uninstall() throws
 }

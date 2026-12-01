@@ -161,6 +161,8 @@ To use `heka` from any terminal, click **Install** next to **Command in PATH** i
 
 To teach agents when and how to use these commands, install the `heka` skill from **Settings → Agents → heka command**. It is written to `~/.agents/skills/heka` (read by Codex) and linked from `~/.claude/skills/heka` (read by Claude Code, and by Copilot and OpenCode). Agents use it in Heka terminals (`HEKA_INSTANCE` set), and elsewhere only when you ask them to drive Heka.
 
+The **Setup Check** (Help → Show Welcome Tour) also lists the command and the skill, with an **Install**, **Repair** or **Update** button for each one. When the app bundles a newer skill than the installed one, or the command links to an older or missing copy of Heka, the Setup Check opens on its own at the next launch with **Update** buttons. Updating keeps your setup: the skill stays where it is (a real `~/.claude/skills/heka` folder keeps its other files) and is never downgraded. A failed update shows its error and can be retried. Once skipped, the Setup Check doesn't come back for the same versions.
+
 The skill lives in [`skills/heka`](../skills/heka/SKILL.md), so it can also be installed and updated without a new app release:
 
 ```sh

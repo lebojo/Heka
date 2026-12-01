@@ -19,6 +19,11 @@ enum OnboardingLaunch: Equatable, Sendable {
         release(of: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
     }
 
+    static func updateReminder(pending: [String], acknowledged: String) -> String? {
+        let reminder = pending.sorted().joined(separator: ", ")
+        return reminder.isEmpty || reminder == acknowledged ? nil : reminder
+    }
+
     static func release(of version: String) -> String {
         let components = version.split(separator: "-").first.map { $0.split(separator: ".").map(String.init) } ?? []
         guard let major = components.first.flatMap(Int.init) else { return "" }
