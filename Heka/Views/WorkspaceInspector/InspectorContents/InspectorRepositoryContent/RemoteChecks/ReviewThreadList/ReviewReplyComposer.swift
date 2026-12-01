@@ -32,7 +32,7 @@ struct ReviewReplyComposer: View {
                         ProgressView().controlSize(.small)
                         Text(phase.title).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
                         Spacer(minLength: Spacing.xs)
-                        Button("Stop") { self.phase = nil }
+                        if phase == .drafting { Button("Stop") { self.phase = nil } }
                     } else {
                         Button("Reply with AI", systemImage: "sparkles") { phase = .drafting }
                             .help("Draft a reply with the default agent from the comment, its thread and the diff. You can edit it before posting.")

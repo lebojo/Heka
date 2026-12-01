@@ -115,7 +115,7 @@ enum ReviewTests {
         try require(prompts.commit == "c" && prompts.reviewFix == AgentPrompts.defaultReviewFix && roundTrip.reviewFix == "Mine",
                     "Saved prompts keep an edited review fix prompt and default the missing one")
         try require(ConversationAgent.allCases.allSatisfy { $0.draftCommand("P").first == $0.rawValue && $0.draftCommand("P").contains("P") }
-                    && ConversationAgent.claude.draftCommand("P") == ["claude", "-p", "--no-session-persistence", "P"],
+                    && ConversationAgent.claude.draftCommand("P") == ["claude", "-p", "--disallowedTools", "Edit,Write,NotebookEdit", "--no-session-persistence", "P"],
                     "Draft replies with a one-shot command of each agent")
         print("PASS review fix requests")
     }

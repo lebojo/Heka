@@ -1,6 +1,9 @@
 import Foundation
 
 enum ReviewService {
+    private static let gitlabPageSize = 100
+    private static let gitlabPageLimit = 10
+
     @concurrent static func githubThreads(number: Int, repository: RemoteRepository, at path: String, executable gh: URL) async throws -> [ReviewThread] {
         let parts = repository.nameWithOwner.split(separator: "/", maxSplits: 1).map(String.init)
         guard parts.count == 2 else { return [] }
@@ -11,10 +14,15 @@ enum ReviewService {
     }
 
     @concurrent static func gitlabThreads(of request: ChangeRequest, at path: String, executable glab: URL) async throws -> [ReviewThread] {
-        let data = try await ReadCommand.run(glab, ["api", "projects/:id/merge_requests/\(request.number)/discussions?per_page=100"], at: path)
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let discussions = try decoder.decode([GitLabDiscussion].self, from: data)
+        var discussions: [GitLabDiscussion] = []
+        for page in 1...gitlabPageLimit {
+            let endpoint = "projects/:id/merge_requests/\(request.number)/discussions?per_page=\(gitlabPageSize)&page=\(page)"
+            let batch = try decoder.decode([GitLabDiscussion].self, from: try await ReadCommand.run(glab, ["api", endpoint], at: path))
+            discussions += batch
+            if batch.count < gitlabPageSize { break }
+        }
         return ReviewThread.ordered(discussions.compactMap { $0.reviewThread(changeRequestURL: request.url) })
     }
 
@@ -41,7 +49,7 @@ enum ReviewService {
         let shell = LoginShell.running("printf '%s' \"$1\"; shift; exec \"$@\"", arguments: ["heka", marker] + agent.draftCommand(prompt),
                                        searchPath: searchPath)
         let data = try await CommandRunner.run(URL(fileURLWithPath: shell.executable), shell.arguments, at: path,
-                                               timeout: 300, limit: 262_144, readOnly: true)
+                                               timeout: 300, limit: 262_144, readOnly: false)
         let reply = LoginShell.value(after: marker, in: String(decoding: data, as: UTF8.self)) ?? ""
         guard !reply.isEmpty else { throw ReadCommandError(message: String(localized: "The agent returned an empty reply.")) }
         return reply
