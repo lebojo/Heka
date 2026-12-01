@@ -22,7 +22,8 @@ xcrun swiftc "${swift_flags[@]}" \
   Heka/Services/ClaudeSubagents.swift Heka/Models/Subagent.swift "Heka/Extensions/String+HomeAbbreviation.swift" \
   Heka/Models/KeyCombination.swift Heka/Models/ShortcutAction.swift Heka/Models/ShortcutStore.swift Heka/Models/HexColor.swift Heka/Models/BorderBeamAppearance.swift Heka/Models/ChatTheme.swift "Heka/Extensions/Optional+Selection.swift" Heka/Models/OnboardingStep.swift Heka/Models/OnboardingLaunch.swift Heka/Models/BundleVersion.swift \
   Heka/Models/AppUpdateVersion.swift Heka/Models/Data/AppUpdateRelease.swift Heka/Models/AppUpdateCheck.swift Heka/Models/AppUpdateFeed.swift Heka/Models/AppUpdateNotifying.swift Heka/Models/AppUpdates.swift \
-  Tests/TerminalLayoutShape.swift Tests/ShortcutTests.swift Tests/RegressionTests.swift Tests/RefreshTests.swift Tests/InspectorTests.swift Tests/UsageTests.swift Tests/SettingsTests.swift Tests/AppUpdateTests.swift Tests/CoreTests.swift -o "$test_binary"
+  Heka/Models/RepositoryCloneRequest.swift Heka/Models/RepositoryCloneFailure.swift Heka/Models/RepositoryCloneProgress.swift Heka/Models/RepositoryCloneProgressReader.swift Heka/Services/RepositoryCloneService.swift \
+  Tests/TerminalLayoutShape.swift Tests/RepositoryCloneTests.swift Tests/ShortcutTests.swift Tests/RegressionTests.swift Tests/RefreshTests.swift Tests/InspectorTests.swift Tests/UsageTests.swift Tests/SettingsTests.swift Tests/AppUpdateTests.swift Tests/CoreTests.swift -o "$test_binary"
 "$test_binary"
 
 xcrun swiftc "${swift_flags[@]}" \

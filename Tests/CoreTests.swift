@@ -403,6 +403,7 @@ import Foundation
         let repository = importRoot.appendingPathComponent("API")
         _ = try await GitService.run(["init", "-b", "main"], at: repository.path)
         _ = try await GitService.run(["-c", "user.name=Heka Tests", "-c", "user.email=tests@example.invalid", "commit", "--allow-empty", "-m", "Fixture"], at: repository.path)
+        try await repositoryCloneTests(root: root, repository: repository)
         let gitProject = Project(url: repository, terminals: [TerminalRecord(name: "Terminal")])
         let worktree = try await GitService.createWorktree(project: gitProject, branch: "feature/agent-tests", root: root)
         let branch = try await GitService.run(["branch", "--show-current"], at: worktree.path)

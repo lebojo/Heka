@@ -13,6 +13,7 @@ struct WorkspaceWelcomeView: View {
             HStack(spacing: Spacing.l) {
                 Button("Add Project…") { store.chooseProjects() }.buttonStyle(.borderedProminent)
                 Button("Import Folder…") { store.chooseFolder() }
+                Button("Clone Git Repository…") { presentation.isCloningRepository = true }
             }
             .padding(.top, Spacing.s)
             .disabled(!store.canImport)

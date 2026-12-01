@@ -171,6 +171,7 @@ struct HekaApplication: App {
                 Button("Add Project…") { store.chooseProjects() }.keyboardShortcut(.addProject).disabled(!store.canImport)
                 Button("Import Folder…") { store.chooseFolder() }.keyboardShortcut(.importFolder).disabled(!store.canImport)
             }
+            RepositoryCloneCommand(isDisabled: !store.canImport)
             NewVirtualFolderCommand(isDisabled: !store.canImport)
             FloatingTerminalCommands(floating: floating)
             CommandGroup(replacing: .help) {
