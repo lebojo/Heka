@@ -127,7 +127,7 @@ private struct CopilotQuotaPayload: Decodable {
     func window(_ kind: UsageWindowKind, resetsAt: Date?) -> UsageWindow? {
         let left = quotaRemaining ?? remaining
         let limit = entitlement.flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
-        let used = limit.map { limit in min(limit, max(0, limit - (left ?? limit))) }
+        let used = limit.flatMap { limit in left.map { min(limit, max(0, limit - $0)) } }
         guard let percent = percentRemaining.map({ 100 - $0 }) ?? used.flatMap({ used in limit.map { used / $0 * 100 } }),
               percent.isFinite else { return nil }
         let amount = limit.flatMap { limit in used.map { UsageAmount(used: $0, limit: limit, unit: tokenBasedBilling == true ? .credits : .requests) } }

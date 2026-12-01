@@ -24,8 +24,14 @@ struct GitHubReviewThreads: Decodable, Sendable {
         let url: String?
     }
 
+    struct PageInfo: Decodable, Sendable {
+        let hasNextPage: Bool
+        let endCursor: String?
+    }
+
     struct Connection<Node: Decodable & Sendable>: Decodable, Sendable {
         let nodes: [Node?]
+        var pageInfo: PageInfo?
     }
 
     private struct Response: Decodable {
@@ -45,9 +51,10 @@ struct GitHubReviewThreads: Decodable, Sendable {
     }
 
     static let query = """
-    query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { \
-    reviewThreads(first: 100) { nodes { id isResolved isOutdated path line originalLine diffSide \
-    comments(first: 50) { nodes { id author { login } body createdAt url } } } } } } }
+    query($owner: String!, $name: String!, $number: Int!, $cursor: String) { repository(owner: $owner, name: $name) { \
+    pullRequest(number: $number) { reviewThreads(first: 100, after: $cursor) { pageInfo { hasNextPage endCursor } \
+    nodes { id isResolved isOutdated path line originalLine diffSide \
+    comments(first: 100) { nodes { id author { login } body createdAt url } } } } } } }
     """
 
     static let replyMutation = """
@@ -55,11 +62,13 @@ struct GitHubReviewThreads: Decodable, Sendable {
     """
 
     let threads: [ReviewThread]
+    let nextCursor: String?
 
     init(from decoder: any Decoder) throws {
         let response = try Response(from: decoder)
-        let nodes = response.data?.repository?.pullRequest?.reviewThreads.nodes ?? []
-        threads = nodes.compactMap { $0?.reviewThread }
+        let connection = response.data?.repository?.pullRequest?.reviewThreads
+        threads = (connection?.nodes ?? []).compactMap { $0?.reviewThread }
+        nextCursor = connection?.pageInfo.flatMap { $0.hasNextPage ? $0.endCursor : nil }
     }
 }
 

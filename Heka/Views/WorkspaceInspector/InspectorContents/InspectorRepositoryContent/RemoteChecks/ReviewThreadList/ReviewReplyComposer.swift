@@ -63,7 +63,7 @@ struct ReviewReplyComposer: View {
         do {
             switch phase {
             case .drafting: text = try await source.draftReply(ReviewPrompt.reply(to: thread, diff: await diff()), at: root)
-            case .posting: try await post()
+            case .posting: try await Task { try await post() }.value
             }
         } catch is CancellationError {
             return

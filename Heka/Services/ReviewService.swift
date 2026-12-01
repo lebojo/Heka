@@ -2,22 +2,30 @@ import Foundation
 
 enum ReviewService {
     private static let gitlabPageSize = 100
-    private static let gitlabPageLimit = 10
+    private static let pageLimit = 10
 
     @concurrent static func githubThreads(number: Int, repository: RemoteRepository, at path: String, executable gh: URL) async throws -> [ReviewThread] {
         let parts = repository.nameWithOwner.split(separator: "/", maxSplits: 1).map(String.init)
         guard parts.count == 2 else { return [] }
         let arguments = ["api", "graphql"] + hostname(of: repository) + ["-f", "query=" + GitHubReviewThreads.query, "-f", "owner=" + parts[0],
                                                                        "-f", "name=" + parts[1], "-F", "number=\(number)"]
-        let data = try await ReadCommand.run(gh, arguments, at: path)
-        return ReviewThread.ordered(try JSONDecoder().decode(GitHubReviewThreads.self, from: data).threads)
+        var threads: [ReviewThread] = []
+        var cursor: String?
+        for _ in 1...pageLimit {
+            let data = try await ReadCommand.run(gh, arguments + (cursor.map { ["-f", "cursor=" + $0] } ?? []), at: path)
+            let page = try JSONDecoder().decode(GitHubReviewThreads.self, from: data)
+            threads += page.threads
+            guard let next = page.nextCursor else { break }
+            cursor = next
+        }
+        return ReviewThread.ordered(threads)
     }
 
     @concurrent static func gitlabThreads(of request: ChangeRequest, at path: String, executable glab: URL) async throws -> [ReviewThread] {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         var discussions: [GitLabDiscussion] = []
-        for page in 1...gitlabPageLimit {
+        for page in 1...pageLimit {
             let endpoint = "projects/:id/merge_requests/\(request.number)/discussions?per_page=\(gitlabPageSize)&page=\(page)"
             let batch = try decoder.decode([GitLabDiscussion].self, from: try await ReadCommand.run(glab, ["api", endpoint], at: path))
             discussions += batch
