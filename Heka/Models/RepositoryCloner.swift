@@ -47,7 +47,10 @@ import Observation
             return
         }
         do {
-            try await store.addLocation(repository)
+            try await Task {
+                while store.isImporting { try await Task.sleep(for: .milliseconds(200)) }
+                try await store.addLocation(repository)
+            }.value
             clonedRepository = repository
         } catch {
             self.error = String(localized: "The repository was cloned to \(repository.path.abbreviatingHome), but it couldn’t be added: \(error.localizedDescription)")

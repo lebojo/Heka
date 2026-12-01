@@ -31,7 +31,7 @@ extension CoreTests {
         let valid = ["https://github.com/owner/repo.git", "http://host/repo", "ssh://git@host/repo.git", "git://host/repo",
                      "file:///tmp/repo", "git@github.com:owner/repo.git", "host:repo", "/Users/me/My Repo", "~/repo"]
         let invalid = ["", "   ", "repo", "-uhack", "ftp://host/repo", "https://", "https://host/a b", "owner/repo",
-                       "https://host/repo\nmore", "git@host"]
+                       "https://host/repo\nmore", "git@host", "https:/host/repo"]
         for source in valid { try require(RepositoryCloneRequest.isValidSource(source), "Accept the clone source \(source)") }
         for source in invalid { try require(!RepositoryCloneRequest.isValidSource(source), "Reject the clone source \(source.debugDescription)") }
         try require(RepositoryCloneRequest.isValidName("Heka") && RepositoryCloneRequest.isValidName(".config")

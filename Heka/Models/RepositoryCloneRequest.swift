@@ -31,7 +31,8 @@ struct RepositoryCloneRequest: Equatable, Sendable {
             let scheme = source[..<separator.lowerBound].lowercased()
             return schemes.contains(scheme) && separator.upperBound < source.endIndex
         }
-        return source.wholeMatch(of: #/([^@/\s]+@)?[^/:\s]+:\S+/#) != nil
+        guard let match = source.wholeMatch(of: #/(?:[^@/\s]+@)?([^/:\s]+):\S+/#) else { return false }
+        return !schemes.contains(match.output.1.lowercased())
     }
 
     static func isValidName(_ name: String) -> Bool {

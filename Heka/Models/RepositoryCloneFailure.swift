@@ -11,10 +11,10 @@ enum RepositoryCloneFailure: LocalizedError, Equatable, Sendable {
     case git(String)
 
     private static let authenticationMarkers = ["authentication failed", "could not read username", "could not read password",
-                                                "terminal prompts disabled", "permission denied", "host key verification failed",
+                                                "terminal prompts disabled", "permission denied (", "host key verification failed",
                                                 "returned error: 401", "returned error: 403", "invalid username or password"]
     private static let notFoundMarkers = ["repository not found", "does not appear to be a git repository", "does not exist",
-                                          "returned error: 404", "not found"]
+                                          "returned error: 404", "' not found"]
     private static let unreachableMarkers = ["could not resolve host", "could not resolve hostname", "failed to connect",
                                              "connection refused", "connection timed out", "operation timed out", "network is unreachable",
                                              "no route to host", "ssl certificate problem"]
