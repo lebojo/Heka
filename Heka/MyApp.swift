@@ -35,6 +35,7 @@ import UserNotifications
     var gitActionQueues: GitActionQueues?
     var openWorkspace: (() -> Void)?
     var unsavedEdits: UnsavedEdits?
+    var cloner: RepositoryCloner?
 
     private var finishingTermination = false
 
@@ -44,18 +45,20 @@ import UserNotifications
         guard let store else { return .terminateNow }
         let isRunningGitAction = gitActionQueues?.hasPendingAction == true
         let isChangingWorktrees = !store.busyProjects.isEmpty
-        if store.sessions.runningCount > 0 || isRunningGitAction || isChangingWorktrees {
+        let isCloning = cloner?.isCloning == true
+        if store.sessions.runningCount > 0 || isRunningGitAction || isChangingWorktrees || isCloning {
             let alert = NSAlert()
             alert.messageText = String(localized: "Quit Heka?")
             alert.informativeText = quitWarnings(isRunningGitAction: isRunningGitAction, isChangingWorktrees: isChangingWorktrees,
-                                                 hasRunningTerminals: store.sessions.runningCount > 0)
+                                                 isCloning: isCloning, hasRunningTerminals: store.sessions.runningCount > 0)
             alert.addButton(withTitle: String(localized: "Quit"))
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         }
-        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || isChangingWorktrees else { return .terminateNow }
+        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || isChangingWorktrees || isCloning else { return .terminateNow }
         finishingTermination = true
         Task { @MainActor in
+            await cloner?.stop(upTo: .seconds(30))
             await store.waitForGitOperations(upTo: .seconds(30))
             if store.sessions.runningCount > 0 {
                 await store.sessions.refreshAgents()
@@ -117,11 +120,12 @@ import UserNotifications
         host?.stop()
     }
 
-    private func quitWarnings(isRunningGitAction: Bool, isChangingWorktrees: Bool, hasRunningTerminals: Bool) -> String {
+    private func quitWarnings(isRunningGitAction: Bool, isChangingWorktrees: Bool, isCloning: Bool, hasRunningTerminals: Bool) -> String {
         let gitAction = isRunningGitAction ? String(localized: "A Git action is still running and will be interrupted.") : nil
+        let clone = isCloning ? String(localized: "A repository is being cloned: Heka stops it and removes the partial folder before quitting.") : nil
         let worktrees = isChangingWorktrees ? String(localized: "A worktree is being created or deleted: Heka waits up to 30 seconds for it to finish.") : nil
         let terminals = hasRunningTerminals ? String(localized: "Terminals and their processes will be stopped. Your project organization will be kept and agent sessions will resume the next time you open Heka.") : nil
-        return [gitAction, worktrees, terminals].compactMap { $0 }.joined(separator: " ")
+        return [gitAction, clone, worktrees, terminals].compactMap { $0 }.joined(separator: " ")
     }
 }
 
@@ -137,6 +141,7 @@ struct HekaApplication: App {
     @State private var gitActionQueues = GitActionQueues()
     @State private var chatDrafts = ChatDrafts()
     @State private var unsavedEdits = UnsavedEdits()
+    @State private var cloner = RepositoryCloner()
     @State private var updates = AppUpdates(feed: AppUpdateGitHubFeed(), notifier: AppUpdateNotifier())
 
     init() {
@@ -159,6 +164,7 @@ struct HekaApplication: App {
                 .environment(installedAgents)
                 .environment(chatDrafts)
                 .environment(unsavedEdits)
+                .environment(cloner)
                 .task(id: visibility.isVisible) { if visibility.isVisible { await installedAgents.refresh() } }
                 .task(id: installedAgents.agents) { await usage.setInstalled(installedAgents.agents) }
                 .onAppear(perform: startWorkspace)
@@ -204,6 +210,7 @@ struct HekaApplication: App {
         delegate.host = host
         delegate.gitActionQueues = gitActionQueues
         delegate.unsavedEdits = unsavedEdits
+        delegate.cloner = cloner
         host.configure(store: store, settings: settings, installedAgents: installedAgents)
         store.sessions.makeNativeRuntime = { [settings] agent in
             settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent) : nil

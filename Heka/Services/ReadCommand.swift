@@ -7,10 +7,16 @@ struct ReadCommandError: LocalizedError {
 }
 
 enum ReadCommand {
+    static var searchPath: String { searchDirectories.joined(separator: ":") }
+
+    private static var searchDirectories: [String] {
+        let inherited = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)
+        let common = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", NSHomeDirectory() + "/.local/bin"]
+        return inherited + common.filter { !inherited.contains($0) }
+    }
+
     static func executable(_ name: String) -> URL? {
-        let paths = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)
-            + ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", NSHomeDirectory() + "/.local/bin"]
-        return paths.map { URL(fileURLWithPath: $0).appendingPathComponent(name) }
+        searchDirectories.map { URL(fileURLWithPath: $0).appendingPathComponent(name) }
             .first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
 

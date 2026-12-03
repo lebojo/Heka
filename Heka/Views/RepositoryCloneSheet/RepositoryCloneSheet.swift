@@ -6,8 +6,8 @@ struct RepositoryCloneSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(WorkspaceStore.self) private var store
+    @Environment(RepositoryCloner.self) private var cloner
 
-    @State private var cloner = RepositoryCloner()
     @State private var source = ""
     @State private var name = ""
     @State private var parent: URL?
@@ -98,6 +98,7 @@ struct RepositoryCloneSheet: View {
             dismiss()
         }
         .onAppear {
+            cloner.reset()
             parent = RepositoryCloneRequest.defaultParent(remembered: rememberedParent)
             focused = true
         }

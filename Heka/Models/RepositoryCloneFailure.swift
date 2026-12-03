@@ -8,7 +8,10 @@ enum RepositoryCloneFailure: LocalizedError, Equatable, Sendable {
     case authentication(String)
     case repositoryNotFound(String)
     case unreachable(String)
+    case checkoutFailed(path: String, details: String)
     case git(String)
+
+    private static let checkoutMarker = "clone succeeded, but checkout failed"
 
     private static let authenticationMarkers = ["authentication failed", "could not read username", "could not read password",
                                                 "terminal prompts disabled", "permission denied (", "host key verification failed",
@@ -35,15 +38,24 @@ enum RepositoryCloneFailure: LocalizedError, Equatable, Sendable {
             Self.describe(String(localized: "No repository was found at this address, or you don’t have access to it."), details)
         case .unreachable(let details):
             Self.describe(String(localized: "Couldn’t reach the server. Check the address and your connection."), details)
+        case .checkoutFailed(let path, let details):
+            Self.describe(String(localized: "Git downloaded the repository to \(path) but couldn’t check out its files, so the folder was kept. This often happens when the repository uses Git LFS and git-lfs isn’t installed. Run git status in that folder to see what’s missing, then git restore --source=HEAD :/ to finish the checkout."), details)
         case .git(let details):
             Self.describe(String(localized: "The clone failed."), details)
         }
     }
 
-    init(gitOutput output: String) {
+    var keepsClone: Bool {
+        if case .checkoutFailed = self { true } else { false }
+    }
+
+    init(gitOutput output: String, destination: String) {
+        let lines = output.split(whereSeparator: \.isNewline)
         let details = Self.details(in: output)
         let lowered = details.lowercased()
-        if Self.authenticationMarkers.contains(where: lowered.contains) {
+        if let marker = lines.firstIndex(where: { $0.lowercased().contains(Self.checkoutMarker) }) {
+            self = .checkoutFailed(path: destination, details: Self.details(in: lines[..<marker].joined(separator: "\n")))
+        } else if Self.authenticationMarkers.contains(where: lowered.contains) {
             self = .authentication(details)
         } else if Self.unreachableMarkers.contains(where: lowered.contains) {
             self = .unreachable(details)
@@ -57,8 +69,16 @@ enum RepositoryCloneFailure: LocalizedError, Equatable, Sendable {
     static func details(in output: String) -> String {
         let lines = output.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !$0.hasPrefix("Cloning into") && RepositoryCloneProgress(line: $0) == nil }
+            .filter { !$0.isEmpty && !$0.hasPrefix("Cloning into") && RepositoryCloneProgress(line: $0) == nil && !isTransferSummary($0) }
         return lines.suffix(6).joined(separator: "\n")
+    }
+
+    private static func isTransferSummary(_ line: String) -> Bool {
+        let text = line.hasPrefix("remote: ") ? String(line.dropFirst(8)) : line
+        if text == "done." { return true }
+        if text.hasPrefix("Total "), text.dropFirst(6).first?.isNumber == true { return true }
+        guard let match = text.wholeMatch(of: #/([A-Za-z ]+?):\s+\d+, done\./#) else { return false }
+        return RepositoryCloneProgress.Phase(label: String(match.output.1)) != nil
     }
 
     private static func describe(_ summary: String, _ details: String) -> String {

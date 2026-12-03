@@ -6,6 +6,7 @@ extension CoreTests {
         try repositoryCloneProgressTests()
         try repositoryCloneFailureTests()
         try await repositoryCloneServiceTests(root: root, repository: repository)
+        try await repositoryCloneFilterTests(root: root)
     }
 
     private static func repositoryCloneRequestTests(root: URL) throws {
@@ -101,12 +102,36 @@ extension CoreTests {
             (progressNoise + "error: RPC failed; curl 92\nfatal: early EOF", { $0 == .git("error: RPC failed; curl 92\nfatal: early EOF") }),
         ]
         for (output, matches) in cases {
-            let failure = RepositoryCloneFailure(gitOutput: output)
-            try require(matches(failure), "Classify the clone failure: \(output)")
+            let failure = RepositoryCloneFailure(gitOutput: output, destination: "~/Developer/repo")
+            try require(matches(failure) && !failure.keepsClone, "Classify the clone failure: \(output)")
             try require(failure.localizedDescription.contains("fatal") || failure.localizedDescription.contains("Permission"),
                         "Keep Git’s own explanation in the message")
             try require(!failure.localizedDescription.contains("Receiving objects"), "Drop progress lines from the message")
         }
+
+        let transfer = "remote: Enumerating objects: 100, done.\nremote: Counting objects: 100, done.\n"
+            + "remote: Total 100 (delta 5), reused 90 (delta 2), pack-reused 0\nTotal 3 (delta 0), reused 0 (delta 0)\nfatal: early EOF"
+        try require(RepositoryCloneFailure.details(in: transfer) == "fatal: early EOF", "Drop Git’s transfer counts from the message")
+
+        let checkout = "Cloning into 'repo'...\ndone.\nerror: external filter 'git-lfs filter-process' failed\n"
+            + "fatal: model.bin: smudge filter lfs failed\nwarning: Clone succeeded, but checkout failed.\n"
+            + "You can inspect what was checked out with 'git status'\nand retry with 'git restore --source=HEAD :/'\n"
+        let checkoutFailure = RepositoryCloneFailure(gitOutput: checkout, destination: "~/Developer/repo")
+        try require(checkoutFailure == .checkoutFailed(path: "~/Developer/repo",
+                                                       details: "error: external filter 'git-lfs filter-process' failed\nfatal: model.bin: smudge filter lfs failed")
+                    && checkoutFailure.keepsClone, "Recognize a clone whose checkout failed, even when a filter reports a missing file")
+        try require(checkoutFailure.localizedDescription.contains("~/Developer/repo"), "Name the kept folder in the message")
+
+        var reader = RepositoryCloneProgressReader()
+        var stream = Data("Cloning into 'repo'...\n".utf8)
+        for count in 1...4052 { stream.append(Data("Receiving objects:  \(count * 100 / 9000)% (\(count)/9000)\r".utf8)) }
+        stream.append(Data("remote: Enumerating objects: 9000, done.\nerror: RPC failed; curl 18 transfer closed\nfetch-pack: unexpected disconnect\nfatal: early EOF\n".utf8))
+        let tail = String(decoding: stream.suffix(4096), as: UTF8.self)
+        try require(!tail.hasPrefix("Receiving objects"), "The fixture cuts a progress update at the start of the captured tail")
+        for start in stride(from: 0, to: stream.count, by: 1000) { _ = reader.read(stream.subdata(in: start..<min(start + 1000, stream.count))) }
+        try require(RepositoryCloneFailure(gitOutput: reader.output, destination: "~/repo")
+                    == .git("error: RPC failed; curl 18 transfer closed\nfetch-pack: unexpected disconnect\nfatal: early EOF"),
+                    "Explain a failure from complete standard error lines, without cut progress updates")
         print("PASS clone failure classification")
     }
 
@@ -173,5 +198,54 @@ extension CoreTests {
         } catch is RepositoryCloneFailure {}
         try require(!fm.fileExists(atPath: stalled.destination.path), "A clone that times out removes its partial folder")
         print("PASS clone service")
+    }
+
+    private static func repositoryCloneFilterTests(root: URL) async throws {
+        let fm = FileManager.default
+        let source = root.appendingPathComponent("clone-filtered")
+        let parent = root.appendingPathComponent("FilteredClones")
+        try fm.createDirectory(at: source, withIntermediateDirectories: true)
+        try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+        _ = try await GitService.run(["init", "-q"], at: source.path)
+        try Data("*.bin filter=probe\n".utf8).write(to: source.appendingPathComponent(".gitattributes"))
+        try Data("payload\n".utf8).write(to: source.appendingPathComponent("asset.bin"))
+        _ = try await GitService.run(["add", "."], at: source.path)
+        _ = try await GitService.run(["-c", "user.name=Heka Tests", "-c", "user.email=tests@example.invalid", "commit", "-q", "-m", "Filtered"],
+                                     at: source.path)
+
+        let configuration = root.appendingPathComponent("clone-gitconfig")
+        let searchPath = root.appendingPathComponent("clone-search-path.txt")
+        let inheritedPath = ProcessInfo.processInfo.environment["PATH"]
+        setenv("GIT_CONFIG_GLOBAL", configuration.path, 1)
+        setenv("GIT_CONFIG_NOSYSTEM", "1", 1)
+        setenv("PATH", "/usr/bin:/bin", 1)
+        defer {
+            unsetenv("GIT_CONFIG_GLOBAL")
+            unsetenv("GIT_CONFIG_NOSYSTEM")
+            if let inheritedPath { setenv("PATH", inheritedPath, 1) }
+        }
+
+        try Data("[filter \"probe\"]\n\tsmudge = printenv PATH > '\(searchPath.path)' && cat\n\trequired = true\n".utf8).write(to: configuration)
+        let filtered = try await RepositoryCloneService.clone(RepositoryCloneRequest(source: source.path, parent: parent, name: "Filtered")) { _ in }
+        let seenPath = try String(contentsOf: searchPath, encoding: .utf8)
+        try require(seenPath.contains("/opt/homebrew/bin") && seenPath.contains("/usr/local/bin")
+                    && fm.fileExists(atPath: filtered.appendingPathComponent("asset.bin").path),
+                    "Git filters such as git-lfs run with the usual tool folders on the search path")
+
+        try Data("[filter \"probe\"]\n\tsmudge = heka-missing-filter-command\n\trequired = true\n".utf8).write(to: configuration)
+        let broken = RepositoryCloneRequest(source: source.path, parent: parent, name: "Broken")
+        do {
+            _ = try await RepositoryCloneService.clone(broken) { _ in }
+            throw WorkspaceError(message: "FAIL: clone with a failing checkout succeeded")
+        } catch let failure as RepositoryCloneFailure {
+            guard case .checkoutFailed(let path, let details) = failure else {
+                throw WorkspaceError(message: "FAIL: failing checkout reported as \(failure)")
+            }
+            try require(path == broken.destination.path.abbreviatingHome && details.contains("smudge filter probe failed")
+                        && !details.contains("git restore"), "Report a failed checkout with Git’s reason")
+        }
+        try require(fm.fileExists(atPath: broken.destination.appendingPathComponent(".git").path),
+                    "A clone whose checkout failed keeps its downloaded repository")
+        print("PASS clone with Git filters")
     }
 }

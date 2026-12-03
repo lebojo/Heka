@@ -187,6 +187,16 @@
         }
       }
     },
+    "Git downloaded the repository to %@ but couldn’t check out its files, so the folder was kept. This often happens when the repository uses Git LFS and git-lfs isn’t installed. Run git status in that folder to see what’s missing, then git restore --source=HEAD :/ to finish the checkout." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git a téléchargé le dépôt dans %@ mais n’a pas pu extraire ses fichiers : le dossier a donc été conservé. Cela arrive souvent quand le dépôt utilise Git LFS et que git-lfs n’est pas installé. Lancez git status dans ce dossier pour voir ce qui manque, puis git restore --source=HEAD :/ pour terminer l’extraction."
+          }
+        }
+      }
+    },
     "Clone stopped. The partial folder was removed." : {
       "localizations" : {
         "fr" : {
@@ -6279,6 +6289,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le nom de branche est requis : --branch feature/ma-tache."
+          }
+        }
+      }
+    },
+    "A repository is being cloned: Heka stops it and removes the partial folder before quitting." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dépôt est en cours de clonage : Heka l’arrête et supprime le dossier partiel avant de quitter."
           }
         }
       }

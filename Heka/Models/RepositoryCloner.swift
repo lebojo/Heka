@@ -20,6 +20,7 @@ import Observation
         isCloning = true
         progress = nil
         error = nil
+        clonedRepository = nil
         task = Task {
             await run(request, store: store, generation: current)
             if generation == current {
@@ -31,6 +32,21 @@ import Observation
 
     func cancel() {
         task?.cancel()
+    }
+
+    func reset() {
+        guard !isCloning else { return }
+        progress = nil
+        error = nil
+        clonedRepository = nil
+    }
+
+    func stop(upTo limit: Duration) async {
+        cancel()
+        let deadline = ContinuousClock.now + limit
+        while isCloning, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
     }
 
     private func run(_ request: RepositoryCloneRequest, store: WorkspaceStore, generation: Int) async {
