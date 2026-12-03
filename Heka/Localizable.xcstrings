@@ -16031,6 +16031,16 @@
         }
       }
     },
+    "%@ isn’t the program in the foreground of the terminal, so it wasn’t relaunched. Bring it back to the foreground, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas le programme au premier plan du terminal : il n’a pas été relancé. Remets-le au premier plan, puis réessaie."
+          }
+        }
+      }
+    },
     "The agent didn’t stop in the terminal, so it wasn’t relaunched." : {
       "localizations" : {
         "fr" : {

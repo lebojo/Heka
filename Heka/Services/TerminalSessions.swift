@@ -154,6 +154,7 @@ import Observation
 
     func send(_ data: Data, message: String? = nil, from origin: InputOrigin) async throws {
         guard data.count <= 65_536 else { throw WorkspaceError(message: String(localized: "Message too long (64 KB maximum).")) }
+        if message != nil { try ensureNotRelaunching() }
         if let native, let message {
             try await native.send(message)
             return
@@ -467,13 +468,16 @@ extension TerminalSession {
         guard let runtime = owner?.nativeRuntime(for: resume.agent) else {
             throw WorkspaceError(message: String(localized: "Turn on \(resume.agent.title) in Settings → Agents → Native Runtime to relaunch it with the SDK."))
         }
+        guard let process = agent, let target = foregroundAgent(process) else {
+            throw WorkspaceError(message: String(localized: "\(resume.agent.title) isn’t the program in the foreground of the terminal, so it wasn’t relaunched. Bring it back to the foreground, then try again."))
+        }
         isLaunchingAgent = true
         relaunchingAgent = resume.agent
         defer {
             isLaunchingAgent = false
             relaunchingAgent = nil
         }
-        try await stopForegroundAgent()
+        try await stop(target, of: process)
         if agent != nil { agent = nil }
         do {
             try await startNative(runtime, agent: resume.agent, resuming: resume.sessionID, skippingPermissions: resume.skipsPermissions,
@@ -492,32 +496,43 @@ extension TerminalSession {
         try await waitForForegroundCommand()
     }
 
-    private func stopForegroundAgent() async throws {
-        for _ in 0..<3 where !isShellInForeground && !hasExited {
+    private func foregroundAgent(_ process: AgentProcess) -> ForegroundAgent? {
+        guard !hasExited else { return nil }
+        return ForegroundAgent(pid: process.pid, shellPID: view.process.shellPid, probe: probe(process))
+    }
+
+    private func probe(_ process: AgentProcess) -> ForegroundAgent.Probe {
+        let terminal = view.process.childfd
+        var attributes = termios()
+        let generatesSignals = tcgetattr(terminal, &attributes) != 0 || attributes.c_lflag & tcflag_t(ISIG) != 0
+        return ForegroundAgent.Probe(agentGroup: process.processGroup, foregroundGroup: tcgetpgrp(terminal), generatesSignals: generatesSignals)
+    }
+
+    private func stop(_ target: ForegroundAgent, of process: AgentProcess) async throws {
+        for _ in 0..<3 where !hasExited && target.acceptsInterrupt(probe(process)) {
             deliver([3][...], from: .local)
             try await Task.sleep(for: .milliseconds(250))
         }
-        if try await waitForShell(upTo: .seconds(3)) { return }
-        signalForegroundGroup(SIGTERM)
-        if try await waitForShell(upTo: .seconds(2)) { return }
-        signalForegroundGroup(SIGKILL)
-        guard try await waitForShell(upTo: .seconds(1)) else {
+        if try await waitForExit(of: target, process, upTo: .seconds(3)) { return }
+        signal(target, of: process, with: SIGTERM)
+        if try await waitForExit(of: target, process, upTo: .seconds(2)) { return }
+        signal(target, of: process, with: SIGKILL)
+        guard try await waitForExit(of: target, process, upTo: .seconds(1)) else {
             throw WorkspaceError(message: String(localized: "The agent didn’t stop in the terminal, so it wasn’t relaunched."))
         }
     }
 
-    private func waitForShell(upTo limit: Duration) async throws -> Bool {
+    private func waitForExit(of target: ForegroundAgent, _ process: AgentProcess, upTo limit: Duration) async throws -> Bool {
         let deadline = ContinuousClock.now + limit
-        while !isShellInForeground, !hasExited, ContinuousClock.now < deadline {
+        while target.isRunning(probe(process)), !hasExited, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }
-        return isShellInForeground
+        return !target.isRunning(probe(process))
     }
 
-    private func signalForegroundGroup(_ signal: Int32) {
-        let group = tcgetpgrp(view.process.childfd)
-        guard group > 0, group != view.process.shellPid else { return }
-        kill(-group, signal)
+    private func signal(_ target: ForegroundAgent, of process: AgentProcess, with signal: Int32) {
+        guard target.isRunning(probe(process)) else { return }
+        kill(-target.group, signal)
     }
 
     private func endNative(notice: String? = nil) async {
@@ -823,11 +838,16 @@ extension TerminalSession {
         if let runtime, let resume {
             Task {
                 try? await session.startNative(runtime, agent: resume.agent, resuming: resume.sessionID, skippingPermissions: resume.skipsPermissions,
-                                               model: resume.model, effort: resume.effort)
+                                               model: resume.model, effort: resume.effort, directory: resume.directory.flatMap(Self.existingDirectory))
             }
         }
         return session
     }
+    private static func existingDirectory(_ path: String) -> String? {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue ? path : nil
+    }
+
     func close(_ id: UUID) {
         guard let session = entries.removeValue(forKey: id) else { return }
         session.owner = nil

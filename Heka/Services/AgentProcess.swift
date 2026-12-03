@@ -10,6 +10,17 @@ struct AgentProcess: Equatable, Sendable {
     var claudeStatus: String? = nil
     var skipsPermissions = false
     var launchOptions = AgentOptionsReport()
+    var pid: Int32 = 0
+
+    var isRunning: Bool {
+        pid > 0 && Self.startDate(of: pid) == startedAt
+    }
+
+    var processGroup: Int32? {
+        guard isRunning else { return nil }
+        let group = getpgid(pid)
+        return group > 0 ? group : nil
+    }
 
     var resume: AgentResume? {
         guard let sessionID, AgentConversation.isValidSessionID(sessionID) else { return nil }
@@ -38,7 +49,7 @@ struct AgentProcess: Equatable, Sendable {
               sessionID == nil || sessionID == previous.sessionID else { return self }
         return AgentProcess(agent: agent, startedAt: startedAt, directory: directory, sessionID: previous.sessionID,
                             transcriptPath: previous.transcriptPath, claudeStatus: claudeStatus ?? previous.claudeStatus,
-                            skipsPermissions: skipsPermissions, launchOptions: launchOptions)
+                            skipsPermissions: skipsPermissions, launchOptions: launchOptions, pid: pid)
     }
 
     static func find(under shellPID: Int32, fallbackDirectory: String, previous: AgentProcess? = nil,
@@ -59,7 +70,8 @@ struct AgentProcess: Equatable, Sendable {
                 return AgentProcess(agent: agent, startedAt: startedAt, directory: directory,
                                     sessionID: session.id, transcriptPath: session.path, claudeStatus: session.status,
                                     skipsPermissions: agent.skipsPermissions(in: arguments),
-                                    launchOptions: agent == .claude ? AgentOptionsReport(launchArguments: arguments) : AgentOptionsReport())
+                                    launchOptions: agent == .claude ? AgentOptionsReport(launchArguments: arguments) : AgentOptionsReport(),
+                                    pid: pid)
             }
             pending += children(of: pid)
         }

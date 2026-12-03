@@ -41,7 +41,8 @@ import Observation
 
     var resume: AgentResume? {
         guard let sessionID, AgentConversation.isValidSessionID(sessionID) else { return nil }
-        return AgentResume(agent: agent, sessionID: sessionID, skipsPermissions: skipsPermissions, isNative: true, model: model, effort: effort)
+        return AgentResume(agent: agent, sessionID: sessionID, skipsPermissions: skipsPermissions, isNative: true, model: model, effort: effort,
+                           directory: directory)
     }
 
     func start(resuming sessionID: String? = nil, prompt: String? = nil, skippingPermissions: Bool = false,

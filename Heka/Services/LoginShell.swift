@@ -52,7 +52,7 @@ enum LoginShell {
 
     static func session(running command: [String], keepingShell: Bool, shell: String) -> Invocation {
         if command.isEmpty { return Invocation(executable: shell, arguments: ["-l"]) }
-        if keepingShell { return running("\"$@\"; exec \"$0\" -l", arguments: [shell] + command, shell: shell) }
+        if keepingShell { return running("trap : INT; \"$@\"; exec \"$0\" -l", arguments: [shell] + command, shell: shell) }
         return running("exec \"$@\"", arguments: ["heka"] + command, shell: shell)
     }
 

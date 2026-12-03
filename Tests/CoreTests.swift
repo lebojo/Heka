@@ -30,14 +30,14 @@ import Foundation
         try require(LoginShell.session(running: [], keepingShell: false, shell: "/opt/homebrew/bin/fish")
                     == LoginShell.Invocation(executable: "/opt/homebrew/bin/fish", arguments: ["-l"]), "A plain terminal starts the user's shell as a login shell")
         try require(LoginShell.session(running: ["claude", "--resume", "x"], keepingShell: true, shell: "/bin/bash")
-                    == LoginShell.Invocation(executable: "/bin/bash", arguments: ["-l", "-i", "-c", "\"$@\"; exec \"$0\" -l", "/bin/bash", "claude", "--resume", "x"]),
+                    == LoginShell.Invocation(executable: "/bin/bash", arguments: ["-l", "-i", "-c", "trap : INT; \"$@\"; exec \"$0\" -l", "/bin/bash", "claude", "--resume", "x"]),
                     "A POSIX shell runs a resumed command, then stays open")
         try require(LoginShell.session(running: ["codex"], keepingShell: false, shell: "/bin/zsh")
                     == LoginShell.Invocation(executable: "/bin/zsh", arguments: ["-l", "-i", "-c", "exec \"$@\"", "heka", "codex"]),
                     "A POSIX shell runs a command in place")
         for shell in ["/opt/homebrew/bin/fish", "/bin/tcsh", "/bin/csh", "/usr/local/bin/nu"] {
             try require(LoginShell.session(running: ["claude"], keepingShell: true, shell: shell)
-                        == LoginShell.Invocation(executable: LoginShell.scriptRunner, arguments: ["-l", "-i", "-c", "\"$@\"; exec \"$0\" -l", shell, "claude"]),
+                        == LoginShell.Invocation(executable: LoginShell.scriptRunner, arguments: ["-l", "-i", "-c", "trap : INT; \"$@\"; exec \"$0\" -l", shell, "claude"]),
                         "A non-POSIX shell (\(shell)) runs the command through zsh, then opens itself")
             try require(LoginShell.running("command -v claude", shell: shell).executable == LoginShell.scriptRunner, "Scripts never run in a non-POSIX shell")
         }
@@ -65,7 +65,7 @@ import Foundation
         try require(LoginShell.cachedSearchPath(shell: "/nonexistent/fish") == nil, "No PATH is cached before it was read")
         let resumed = LoginShell.SessionShell(command: ["claude", "--resume", "x"], keepingShell: true)
         try require(resumed == .afterCommand
-                    && !resumed.isRunning { ["/bin/zsh", "-l", "-i", "-c", "\"$@\"; exec \"$0\" -l", "/bin/zsh", "claude", "--resume", "x"] }
+                    && !resumed.isRunning { ["/bin/zsh", "-l", "-i", "-c", "trap : INT; \"$@\"; exec \"$0\" -l", "/bin/zsh", "claude", "--resume", "x"] }
                     && resumed.isRunning { ["/bin/zsh", "-l"] } && resumed.isRunning { ["/opt/homebrew/bin/fish", "-l"] }
                     && !resumed.isRunning { [] },
                     "A resumed session is at the shell prompt only once the resume command ended")
@@ -1087,6 +1087,11 @@ import Foundation
         try #"{"pid":\#(customChild),"sessionId":"custom-session"}"#.write(to: customConfig.appendingPathComponent("sessions/\(customChild).json"), atomically: true, encoding: .utf8)
         let custom = AgentProcess.find(under: customShell.processIdentifier, fallbackDirectory: "/", claudeConfig: fakeHome.appendingPathComponent(".claude"))
         try require(custom?.sessionID == "custom-session", "The CLAUDE_CONFIG_DIR of the running Claude process locates its session")
+        try require(custom?.pid == customChild && custom?.isRunning == true && custom?.processGroup == getpgid(customChild),
+                    "The detected agent keeps its process and group, to stop only it on a relaunch")
+        let reused = custom.map { AgentProcess(agent: $0.agent, startedAt: $0.startedAt.addingTimeInterval(-60), directory: $0.directory,
+                                               sessionID: $0.sessionID, pid: $0.pid) }
+        try require(reused?.isRunning == false && reused?.processGroup == nil, "A reused process identifier isn't taken for the agent")
         let launched = Date()
         let attached = AgentProcess(agent: .claude, startedAt: launched, directory: "/p", sessionID: "s", transcriptPath: "/p/s.jsonl")
         let missedRead = AgentProcess(agent: .claude, startedAt: launched, directory: "/p", sessionID: nil).keepingTranscript(of: attached)
@@ -1120,6 +1125,34 @@ import Foundation
         try require(relaunching == .relaunching(.claude) && relaunching.agent == .claude && relaunching.isRelaunching && !relaunching.isReady,
                     "A relaunch in progress keeps its agent while the terminal process is replaced")
         print("PASS relaunch a terminal agent with the native runtime")
+
+        let rawAgent = ForegroundAgent.Probe(agentGroup: 200, foregroundGroup: 200, generatesSignals: false)
+        let target = ForegroundAgent(pid: 201, shellPID: 100, probe: rawAgent)
+        try require(target == ForegroundAgent(pid: 201, shellPID: 100, probe: rawAgent) && target?.group == 200 && target?.pid == 201,
+                    "An agent whose process group owns the terminal can be stopped for a relaunch")
+        try require(ForegroundAgent(pid: 201, shellPID: 100, probe: .init(agentGroup: 200, foregroundGroup: 100, generatesSignals: false)) == nil,
+                    "A suspended agent, with the shell in the foreground, isn't relaunched")
+        try require(ForegroundAgent(pid: 201, shellPID: 100, probe: .init(agentGroup: 200, foregroundGroup: 300, generatesSignals: false)) == nil,
+                    "An agent behind another foreground program isn't relaunched")
+        try require(ForegroundAgent(pid: 201, shellPID: 100, probe: .init(agentGroup: 100, foregroundGroup: 100, generatesSignals: false)) == nil
+                    && ForegroundAgent(pid: 201, shellPID: 100, probe: .init(agentGroup: nil, foregroundGroup: 200, generatesSignals: false)) == nil
+                    && ForegroundAgent(pid: 0, shellPID: 100, probe: rawAgent) == nil,
+                    "An agent sharing the shell's group, or already gone, is never signalled")
+        if let target {
+            try require(target.acceptsInterrupt(rawAgent) && target.isRunning(rawAgent), "Ctrl-C goes to an agent reading raw keys")
+            let cooked = ForegroundAgent.Probe(agentGroup: 200, foregroundGroup: 200, generatesSignals: true)
+            try require(!target.acceptsInterrupt(cooked) && target.isRunning(cooked),
+                        "No Ctrl-C once the agent has left raw mode: it would be a SIGINT that also ends a restored terminal")
+            let exited = ForegroundAgent.Probe(agentGroup: nil, foregroundGroup: 300, generatesSignals: false)
+            try require(!target.acceptsInterrupt(exited) && !target.isRunning(exited),
+                        "Once the agent exits, a nested shell in the foreground gets neither Ctrl-C nor a signal")
+            let backgrounded = ForegroundAgent.Probe(agentGroup: 200, foregroundGroup: 100, generatesSignals: false)
+            try require(!target.acceptsInterrupt(backgrounded) && target.isRunning(backgrounded),
+                        "Ctrl-C goes only to the agent's group while it owns the terminal")
+            try require(!target.isRunning(.init(agentGroup: 999, foregroundGroup: 999, generatesSignals: false)),
+                        "A reused process identifier in another group isn't the agent")
+        }
+        print("PASS stop only the relaunched agent's process group")
 
         let now = Date()
         try require(AgentStatus(claudeStatus: "busy") == .working && AgentStatus(claudeStatus: "shell") == .working

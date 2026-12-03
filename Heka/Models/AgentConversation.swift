@@ -83,7 +83,7 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
 }
 
 struct AgentResume: Codable, Equatable, Sendable {
-    private enum CodingKeys: String, CodingKey { case agent, sessionID, skipsPermissions, isNative, model, effort }
+    private enum CodingKeys: String, CodingKey { case agent, sessionID, skipsPermissions, isNative, model, effort, directory }
 
     let agent: ConversationAgent
     let sessionID: String
@@ -91,6 +91,7 @@ struct AgentResume: Codable, Equatable, Sendable {
     var isNative = false
     var model: String?
     var effort: String?
+    var directory: String?
 
     var command: [String]? { agent.resumeCommand(sessionID: sessionID, skippingPermissions: skipsPermissions) }
 
@@ -99,6 +100,7 @@ struct AgentResume: Codable, Equatable, Sendable {
         resume.isNative = false
         resume.model = nil
         resume.effort = nil
+        resume.directory = nil
         return resume
     }
 }
@@ -112,6 +114,7 @@ extension AgentResume {
         isNative = try container.decodeIfPresent(Bool.self, forKey: .isNative) ?? false
         model = try container.decodeIfPresent(String.self, forKey: .model)
         effort = try container.decodeIfPresent(String.self, forKey: .effort)
+        directory = try container.decodeIfPresent(String.self, forKey: .directory)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -122,6 +125,7 @@ extension AgentResume {
         if isNative { try container.encode(isNative, forKey: .isNative) }
         try container.encodeIfPresent(model, forKey: .model)
         try container.encodeIfPresent(effort, forKey: .effort)
+        try container.encodeIfPresent(directory, forKey: .directory)
     }
 }
 

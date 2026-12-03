@@ -302,6 +302,13 @@ final class FakeRuntime: AgentRuntime {
         try require(!legacy.isNative && legacy.skipsPermissions, "A resume saved before native runtimes stays a terminal resume")
         try require(native.inTerminal.command == ["codex", "resume", "thread-1"] && !native.inTerminal.isNative,
                     "Continuing in Terminal uses the provider's resume command")
+        let relaunched = AgentResume(agent: .claude, sessionID: "abc", isNative: true, directory: "/repo/sub")
+        let decodedRelaunch = try JSONDecoder().decode(AgentResume.self, from: JSONEncoder().encode(relaunched))
+        try require(decodedRelaunch.directory == "/repo/sub",
+                    "A native resume keeps the folder its agent was relaunched from")
+        try require(legacy.directory == nil && relaunched.inTerminal.directory == nil
+                    && !String(decoding: plain, as: UTF8.self).contains("directory"),
+                    "Older resumes decode without a folder, and terminal resumes save none")
         var launch = AgentLaunch()
         try require(!launch.usesNativeRuntime(for: .codex), "Native runtimes are off by default")
         launch[nativeRuntime: .codex] = true
@@ -325,7 +332,7 @@ final class FakeRuntime: AgentRuntime {
         try require(runtime.calls.starts == [AgentRuntimeStart(directory: "/tmp/worktree")] && runtime.calls.sent == ["Hello"],
                     "Starting with a prompt starts the runtime in the worktree, then sends")
         try require(session.turn.state == .running, "The prompt is running until the runtime ends the turn")
-        try await eventually("session ID arrives") { session.resume == AgentResume(agent: .codex, sessionID: "thread-1", isNative: true) }
+        try await eventually("session ID arrives") { session.resume == AgentResume(agent: .codex, sessionID: "thread-1", isNative: true, directory: "/tmp/worktree") }
         let transcript = SessionTranscript()
         transcript.useRuntime(.codex, messages: session.transcript.messages, turn: session.turn, options: AgentOptions())
         try require(transcript.isNative && transcript.source == .codex && transcript.sent("x") == nil, "A runtime transcript never guesses sends from the screen")
