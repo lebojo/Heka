@@ -166,6 +166,7 @@ import Observation
             let transported = try RemoteReply.success(snapshot).decode(RemoteSnapshot.self)
             try require(transported == snapshot, "GitHub and GitLab reviews/checks survive mobile transport")
         }
+        try reviewSnapshotFitting()
         let tracked = LocalGitSnapshot(root: "/r", branch: GitBranch(name: "feature"), headSHA: "abc", changes: [],
                                        tracking: GitTracking(upstream: "origin/feature", ahead: 2, tracksSameBranch: true))
         let legacyTracking = Data(#"{"root":"/r","headSHA":"abc","changes":[],"omittedChanges":0,"tracking":{"upstream":"origin/feature","ahead":2}}"#.utf8)
@@ -424,5 +425,38 @@ import Observation
         try require(notified && values.terminalSummary(terminal)?.agent == .claude,
                     "A terminal observed before it has a summary is notified when its agent starts")
         print("PASS phone sidebar activity values")
+    }
+
+    static func reviewSnapshotFitting() throws {
+        func thread(_ index: Int, comments: Int, length: Int) -> ReviewThread {
+            ReviewThread(id: "T\(index)", path: "f.swift", line: index, comments: (0..<comments).map {
+                ReviewComment(id: "\(index)-\($0)", author: "ana", body: String(repeating: "x", count: length), createdAt: nil, url: nil)
+            })
+        }
+        func snapshot(_ threads: [ReviewThread]?) -> RemoteSnapshot {
+            RemoteSnapshot(repository: RemoteRepository(nameWithOwner: "o/r", url: "u", description: nil), changeRequest: nil, runs: [],
+                           changeRequestError: nil, checksError: nil, reviewThreads: threads)
+        }
+        let small = snapshot([thread(1, comments: 2, length: 10)])
+        let empty = snapshot(nil)
+        let smallReply = try RemoteReply.fitting(small).decode(RemoteSnapshot.self)
+        let emptyReply = try RemoteReply.fitting(empty).decode(RemoteSnapshot.self)
+        try require(smallReply == small && emptyReply == empty, "A snapshot that fits travels unchanged")
+        let many = snapshot((0..<400).map { thread($0, comments: 5, length: 2_000) })
+        let fitted = try RemoteReply.fitting(many)
+        let trimmed = try fitted.decode(RemoteSnapshot.self)
+        let kept = trimmed.reviewThreads ?? []
+        try require((fitted.payload?.count ?? .max) <= RemoteProtocol.maximumPayload && !kept.isEmpty
+                    && kept.count + (trimmed.omittedReviewThreads ?? 0) == 400 && kept.map(\.id) == many.reviewThreads?.prefix(kept.count).map(\.id)
+                    && trimmed.omittedReviewThreadsNotice != nil, "Too many review threads are trimmed from the end and counted")
+        let long = snapshot([thread(1, comments: 100, length: 60_000)])
+        let shortened = try RemoteReply.fitting(long).decode(RemoteSnapshot.self)
+        let body = shortened.reviewThreads?.first?.comments.first?.body ?? ""
+        try require(shortened.reviewThreads?.first?.comments.count == 100 && shortened.omittedReviewThreads == nil
+                    && body.count == RemoteSnapshot.fittedCommentLength + 1 && body.hasSuffix("…"),
+                    "Huge comments are shortened before whole threads are dropped")
+        let legacy = try JSONDecoder().decode(RemoteSnapshot.self, from: Data(#"{"hosting":"gitlab","repository":{"nameWithOwner":"o/r","url":"u"},"runs":[]}"#.utf8))
+        try require(legacy.omittedReviewThreads == nil && legacy.omittedReviewThreadsNotice == nil, "Older peers decode without the omitted count")
+        print("PASS remote snapshots fit their review threads in one frame")
     }
 }

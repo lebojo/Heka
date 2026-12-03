@@ -164,6 +164,12 @@ struct RemoteReply: Codable, Sendable {
         }
     }
 
+    static func fitting(_ remote: RemoteSnapshot) throws -> Self {
+        if let reply = try? success(remote) { return reply }
+        let shortened = remote.withShortenedComments
+        return try fitting(shortened.reviewThreads ?? []) { shortened.keeping(reviewThreads: $0, omitting: $1) }
+    }
+
     func decode<Value: Decodable>(_ type: Value.Type) throws -> Value {
         if let error { throw RemoteError(message: error) }
         guard let payload else { throw RemoteError(message: String(localized: "Empty response from the Mac.")) }

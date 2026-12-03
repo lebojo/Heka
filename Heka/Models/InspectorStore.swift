@@ -138,7 +138,7 @@ import Observation
                 local = snapshot
                 changeTrees = trees
                 localError = nil
-                if currentKey != oldKey { remoteDate = nil }
+                if currentKey != oldKey { remoteDate = nil; remote = remote?.reanchored(localHead: snapshot.headSHA) }
                 if branchKey != oldBranchKey { remote = nil; remoteError = nil; lacksChangeRequest = false }
                 if currentKey != remoteKey || remoteIsStale { trigger.yield(.changed) }
             } catch is CancellationError { break }

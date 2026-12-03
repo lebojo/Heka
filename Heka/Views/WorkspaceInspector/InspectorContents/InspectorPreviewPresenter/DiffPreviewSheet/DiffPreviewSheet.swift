@@ -12,7 +12,7 @@ struct DiffPreviewSheet: View {
     private var diff: GitDiff { preview.diff }
     private var showsRendered: Bool { preview.rendering.isSupported && content == .rendered }
     private var focus: DiffFocus? {
-        guard let review = preview.review, !review.isOutdated, let line = review.line else { return nil }
+        guard let review = preview.review, let line = review.focusLine else { return nil }
         return diff.focus(on: line, side: review.side)
     }
 

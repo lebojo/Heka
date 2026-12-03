@@ -7,6 +7,12 @@ struct DiffReviewBanner: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Text(thread.location ?? String(localized: "General comment"))
                 .font(.captionMono).foregroundStyle(Color.textSecondary).lineLimit(1).truncationMode(.middle)
+            if thread.isOnOtherCommit {
+                Label("This comment’s line refers to the remote commit, which differs from the local HEAD, so it isn’t highlighted.",
+                      systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(thread.comments) { comment in
                 ReviewCommentView(comment: comment)
             }

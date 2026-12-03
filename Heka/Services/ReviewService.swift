@@ -31,7 +31,7 @@ enum ReviewService {
             discussions += batch
             if batch.count < gitlabPageSize { break }
         }
-        return ReviewThread.ordered(discussions.compactMap { $0.reviewThread(changeRequestURL: request.url) })
+        return ReviewThread.ordered(discussions.compactMap { $0.reviewThread(of: request) })
     }
 
     @concurrent static func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at path: String,

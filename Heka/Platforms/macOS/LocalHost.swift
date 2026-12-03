@@ -507,7 +507,7 @@ import SystemConfiguration
             return try await Self.reply(fitting: local.changes, local.limited(to:omitting:))
         case .github(let id):
             let local = try await InspectorService.localGit(at: context(id).worktree.path, changesIn: [])
-            return try await .success(InspectorService.remote(for: local))
+            return try await Self.reply(fitting: InspectorService.remote(for: local))
         case .diff(let id, let change, let kinds):
             let local = try await InspectorService.localGit(at: context(id).worktree.path,
                                                             changesIn: change.paths)
@@ -525,13 +525,11 @@ import SystemConfiguration
             }
         case .comparisonDiff(let id, let base, let change):
             let root = try await comparableRoot(terminal: id, base: base)
-            let changes = try await InspectorService.comparedChanges(with: base, at: root,
-                                                                     paths: change.paths)
-            guard let actual = changes.first(where: { $0.path == change.path }) else {
+            guard let actual = try await InspectorService.comparedChange(change, with: base, at: root) else {
                 throw RemoteError(message: String(localized: "The file no longer differs from this branch."))
             }
             _ = try validatedURL(URL(fileURLWithPath: root).appendingPathComponent(actual.path).path, within: root)
-            return try await .success(RemoteDiff(InspectorService.comparisonDiff(actual, base: base, at: root)))
+            return try await .success(RemoteDiff(InspectorService.comparisonDiff(resolved: actual, base: base, at: root)))
         case .conversations(let id, let fresh):
             let path = try context(id).worktree.path
             let found = await ConversationIndex.load(at: path, fresh: fresh)
@@ -647,6 +645,10 @@ import SystemConfiguration
         fitting elements: [Element], limit: Int = .max, _ value: @Sendable ([Element], Int) -> Value
     ) async throws -> RemoteReply {
         try RemoteReply.fitting(elements, limit: limit, value)
+    }
+
+    @concurrent private nonisolated static func reply(fitting remote: RemoteSnapshot) async throws -> RemoteReply {
+        try RemoteReply.fitting(remote)
     }
 
     private func validatedRemote(_ remote: String?, of branch: String, in project: UUID) async throws -> String? {

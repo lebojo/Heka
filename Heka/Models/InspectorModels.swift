@@ -48,6 +48,11 @@ struct GitChange: Codable, Identifiable, Equatable, Sendable {
     var isStaged: Bool { !isUntracked && !isConflicted && indexStatus != " " }
     var isUnstaged: Bool { isUntracked || isConflicted || worktreeStatus != " " }
     var status: String { isUntracked ? "?" : [indexStatus, worktreeStatus].filter { $0 != " " }.joined() }
+    var mayHideRename: Bool { originalPath == nil && ["A", "D"].contains(indexStatus) }
+
+    static func matching(_ path: String, in changes: [GitChange]) -> GitChange? {
+        changes.first { $0.path == path } ?? changes.first { $0.originalPath == path }
+    }
 
     static func parseNameStatus(_ data: Data) -> [GitChange] {
         let fields = String(decoding: data, as: UTF8.self).components(separatedBy: "\0")
@@ -438,6 +443,15 @@ enum GitHosting: String, Codable, Sendable {
         }
     }
 
+    func omittedReviewThreadsNotice(count: Int) -> LocalizedStringResource {
+        switch self {
+        case .github: LocalizedStringResource("\(count) more review comments aren’t listed. Open the pull request to see them.",
+                                              comment: "Notice under a capped list of review threads; the variable is the number of threads not listed.")
+        case .gitlab: LocalizedStringResource("\(count) more threads aren’t listed. Open the merge request to see them.",
+                                              comment: "Notice under a capped list of review threads; the variable is the number of threads not listed.")
+        }
+    }
+
     var noReviewThreadsMessage: LocalizedStringResource {
         switch self {
         case .github: "No review comments on this pull request."
@@ -595,6 +609,33 @@ struct RemoteSnapshot: Codable, Equatable, Sendable {
     let checksError: String?
     var reviewThreads: [ReviewThread]?
     var reviewsError: String?
+    var omittedReviewThreads: Int?
+
+    static let fittedCommentLength = 4_000
+
+    var omittedReviewThreadsNotice: LocalizedStringResource? {
+        guard let omittedReviewThreads, omittedReviewThreads > 0 else { return nil }
+        return hosting.omittedReviewThreadsNotice(count: omittedReviewThreads)
+    }
+
+    var withShortenedComments: RemoteSnapshot {
+        var snapshot = self
+        snapshot.reviewThreads = reviewThreads?.map { $0.shortened(to: Self.fittedCommentLength) }
+        return snapshot
+    }
+
+    func reanchored(localHead: String?) -> RemoteSnapshot {
+        var snapshot = self
+        snapshot.reviewThreads = reviewThreads?.map { $0.reanchored(localHead: localHead) }
+        return snapshot
+    }
+
+    func keeping(reviewThreads kept: [ReviewThread], omitting omitted: Int) -> RemoteSnapshot {
+        var snapshot = self
+        snapshot.reviewThreads = reviewThreads.map { _ in kept }
+        snapshot.omittedReviewThreads = omitted > 0 ? omitted + (omittedReviewThreads ?? 0) : omittedReviewThreads
+        return snapshot
+    }
 }
 
 struct TextContent: Sendable {

@@ -158,7 +158,19 @@ enum InspectorService {
         return GitChange.parseNameStatus(try await ReadCommand.run(git, arguments, at: root, gitConfiguration: safety))
     }
 
+    @concurrent static func comparedChange(_ change: GitChange, with base: ComparisonBranch, at root: String) async throws -> GitChange? {
+        let listed = try await comparedChanges(with: base, at: root, paths: change.paths)
+        guard let found = GitChange.matching(change.path, in: listed) else { return nil }
+        guard found.mayHideRename else { return found }
+        return GitChange.matching(change.path, in: try await comparedChanges(with: base, at: root)) ?? found
+    }
+
     @concurrent static func comparisonDiff(_ change: GitChange, base: ComparisonBranch, at root: String) async throws -> GitDiff {
+        let resolved = change.originalPath == nil ? try await comparedChange(change, with: base, at: root) ?? change : change
+        return try await comparisonDiff(resolved: resolved, base: base, at: root)
+    }
+
+    @concurrent static func comparisonDiff(resolved change: GitChange, base: ComparisonBranch, at root: String) async throws -> GitDiff {
         let git = URL(fileURLWithPath: "/usr/bin/git")
         try validate(base)
         let arguments = diffFlags + ["--find-renames", base.reference + "...HEAD", "--"] + change.paths
@@ -233,7 +245,10 @@ enum InspectorService {
         var reviewThreads: [ReviewThread]?
         var reviewsError: String?
         if let changeRequest {
-            do { reviewThreads = try await ReviewService.gitlabThreads(of: changeRequest, at: path, executable: glab) }
+            do {
+                reviewThreads = try await ReviewService.gitlabThreads(of: changeRequest, at: path, executable: glab)
+                    .map { $0.anchored(at: changeRequest.headRefOid, localHead: headSHA) }
+            }
             catch is CancellationError { throw CancellationError() }
             catch { reviewsError = error.localizedDescription }
         }
@@ -275,7 +290,10 @@ enum InspectorService {
         var reviewThreads: [ReviewThread]?
         var reviewsError: String?
         if let pr {
-            do { reviewThreads = try await ReviewService.githubThreads(number: pr.number, repository: repository, at: path, executable: gh) }
+            do {
+                reviewThreads = try await ReviewService.githubThreads(number: pr.number, repository: repository, at: path, executable: gh)
+                    .map { $0.anchored(at: pr.headRefOid, localHead: headSHA) }
+            }
             catch is CancellationError { throw CancellationError() }
             catch { reviewsError = error.localizedDescription }
         }

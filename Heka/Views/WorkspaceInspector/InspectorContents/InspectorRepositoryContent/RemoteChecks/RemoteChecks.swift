@@ -14,6 +14,9 @@ struct RemoteChecks: View {
                 Divider()
                 ReviewThreadList(hosting: remote.hosting, threads: remote.reviewThreads ?? [], error: remote.reviewsError,
                                  root: local.root, bases: local.reviewBases(for: pr), review: review, source: source)
+                if let notice = remote.omittedReviewThreadsNotice {
+                    Text(notice).font(.caption).foregroundStyle(Color.textSecondary)
+                }
             }
             if let pr = remote.changeRequest, let checks = pr.statusCheckRollup, !checks.isEmpty {
                 Divider()

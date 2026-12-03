@@ -253,6 +253,8 @@ enum InspectorTests {
         let outdated = remote.reviewThreads?.first
         try require(outdated?.line == 7 && outdated?.side == .old && outdated?.isOutdated == true && outdated?.comments.map(\.author) == ["bob", "ghost"]
                     && outdated?.latest?.body == "Unused" && outdated?.location == "b.swift:7", "Map outdated threads to their original line and side")
+        try require(remote.reviewThreads?.allSatisfy { $0.anchor == ReviewAnchor(remoteHead: "remote-sha", localHead: "local-sha") } == true,
+                    "Review threads remember the pull request head and the local HEAD they were fetched for")
         try require(noPR.reviewThreads == nil && offline.reviewThreads == nil && !calls.contains("--hostname"),
                     "Review threads are only fetched for a pull request, on github.com without a hostname")
         print("PASS gh JSON decoding, commit filtering, no PR and network failures")
@@ -315,6 +317,8 @@ enum InspectorTests {
                     && discussions[0].opener?.url == "https://gitlab.com/fixture/app/-/merge_requests/7#note_1" && discussions[0].opener?.createdAt != nil
                     && discussions[1].path == nil && discussions[1].location == nil && discussions[2].isResolved && discussions[2].side == .new,
                     "Map GitLab discussion positions, notes and resolution")
+        try require(discussions.allSatisfy { $0.anchor == ReviewAnchor(remoteHead: "remote-sha", localHead: "local-sha") && !$0.isOutdated },
+                    "GitLab threads remember the merge request head and the local HEAD they were fetched for")
         let noMR = try await InspectorService.gitlab(at: repository.path, branch: GitBranch(name: "none", isDetached: false), headSHA: nil, executable: fakeGlab)
         try require(noMR.changeRequest == nil && noMR.changeRequestError == nil, "No merge request is a valid empty state")
         let offlineMR = try await InspectorService.gitlab(at: repository.path, branch: GitBranch(name: "offline", isDetached: false), headSHA: nil, executable: fakeGlab)
@@ -963,7 +967,41 @@ enum InspectorTests {
                 throw WorkspaceError(message: "FAIL: comparison base \(reference) accepted")
             } catch is ReadCommandError {}
         }
+        try await renamedComparison(root: root)
         print("PASS branch comparison lists and diffs changes against another branch")
+    }
+
+    private static func renamedComparison(root: URL) async throws {
+        let require = CoreTests.require
+        let repository = root.appendingPathComponent("rename repository")
+        try FileManager.default.createDirectory(at: repository, withIntermediateDirectories: true)
+        let commit = ["-c", "user.name=Heka Tests", "-c", "user.email=tests@example.invalid", "commit", "-q", "-m"]
+        let lines = (1...20).map { "line \($0)" }
+        _ = try await GitService.run(["init", "-b", "main"], at: repository.path)
+        try (lines.joined(separator: "\n") + "\n").write(to: repository.appendingPathComponent("old.txt"), atomically: true, encoding: .utf8)
+        _ = try await GitService.run(["add", "-A"], at: repository.path)
+        _ = try await GitService.run(commit + ["Base"], at: repository.path)
+        _ = try await GitService.run(["switch", "-q", "-c", "feature"], at: repository.path)
+        _ = try await GitService.run(["mv", "old.txt", "new.txt"], at: repository.path)
+        var edited = lines
+        edited[1] = "line two"
+        try (edited.joined(separator: "\n") + "\n").write(to: repository.appendingPathComponent("new.txt"), atomically: true, encoding: .utf8)
+        _ = try await GitService.run(["add", "-A"], at: repository.path)
+        _ = try await GitService.run(commit + ["Rename"], at: repository.path)
+
+        let main = ComparisonBranch(reference: "refs/heads/main")
+        let byNewPath = ReviewThread(id: "a", path: "new.txt", line: 2, side: .old, comments: [])
+        let byOldPath = ReviewThread(id: "b", path: "old.txt", line: 2, side: .old, comments: [])
+        guard let newChange = byNewPath.change, let oldChange = byOldPath.change else { fatalError("Missing thread changes") }
+        let resolved = try await InspectorService.comparedChange(newChange, with: main, at: repository.path)
+        let fromOld = try await InspectorService.comparedChange(oldChange, with: main, at: repository.path)
+        try require(resolved?.originalPath == "old.txt" && resolved?.path == "new.txt" && fromOld == resolved,
+                    "A review thread on a renamed file resolves to the rename, by its new or its old path")
+        let diff = try await InspectorService.comparisonDiff(newChange, base: main, at: repository.path)
+        let oldPathDiff = try await InspectorService.comparisonDiff(oldChange, base: main, at: repository.path)
+        try require(diff.path == "new.txt" && diff.onlySection?.additions == 1 && diff.onlySection?.deletions == 1
+                    && diff.focus(on: 2, side: .old) != nil && oldPathDiff.path == "new.txt" && oldPathDiff.onlySection?.additions == 1,
+                    "The diff of a renamed file shows only its edits, so removed lines can be focused")
     }
 
     private static func testChangeRequestPages() throws {

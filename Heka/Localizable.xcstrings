@@ -16059,6 +16059,98 @@
           }
         }
       }
+    },
+    "This comment’s line refers to the remote commit, which differs from the local HEAD, so it isn’t highlighted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ligne de ce commentaire se rapporte au commit distant, différent du HEAD local : elle n’est donc pas mise en évidence."
+          }
+        }
+      }
+    },
+    "%lld more review comments aren’t listed. Open the pull request to see them." : {
+      "comment" : "Notice under a capped list of review threads; the variable is the number of threads not listed.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more review comment isn’t listed. Open the pull request to see it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more review comments aren’t listed. Open the pull request to see them."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld autre commentaire de revue n’est pas listé. Ouvrez la pull request pour le voir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld autres commentaires de revue ne sont pas listés. Ouvrez la pull request pour les voir."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more threads aren’t listed. Open the merge request to see them." : {
+      "comment" : "Notice under a capped list of review threads; the variable is the number of threads not listed.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more thread isn’t listed. Open the merge request to see it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more threads aren’t listed. Open the merge request to see them."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld autre fil de discussion n’est pas listé. Ouvrez la merge request pour le voir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld autres fils de discussion ne sont pas listés. Ouvrez la merge request pour les voir."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

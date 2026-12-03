@@ -4,6 +4,9 @@ enum ReviewTests {
     static func run(root: URL) async throws {
         try dates()
         try threads()
+        try anchors()
+        try gitlabPositions()
+        try renamedPaths()
         try diffFocus()
         try reviewBases()
         try prompts()
@@ -51,6 +54,57 @@ enum ReviewTests {
         try require(decoded == snapshot && legacy.reviewThreads == nil && legacy.reviewsError == nil,
                     "Review threads travel in the remote snapshot and stay optional for older peers")
         print("PASS review threads")
+    }
+
+    private static func anchors() throws {
+        let require = CoreTests.require
+        let thread = ReviewThread(id: "a", path: "a.swift", line: 120, comments: [])
+        let checkedOut = thread.anchored(at: "abc", localHead: "abc")
+        let ahead = thread.anchored(at: "abc", localHead: "def")
+        var outdated = ahead
+        outdated.isOutdated = true
+        let general = ReviewThread(id: "b", path: nil, line: nil, comments: []).anchored(at: "abc", localHead: "def")
+        try require(checkedOut.focusLine == 120 && !checkedOut.isOnOtherCommit, "Focus the line when the local HEAD is the reviewed commit")
+        try require(ahead.focusLine == nil && ahead.isOnOtherCommit && thread.focusLine == nil
+                    && thread.anchored(at: "", localHead: "").focusLine == nil && thread.anchored(at: "abc", localHead: nil).isOnOtherCommit,
+                    "Never focus a line numbered on another commit or on an unknown one")
+        try require(outdated.focusLine == nil && !outdated.isOnOtherCommit && !general.isOnOtherCommit,
+                    "Outdated and general comments have no line to warn about")
+        let decoded = try JSONDecoder().decode(ReviewThread.self, from: try JSONEncoder().encode(ahead))
+        let legacy = try JSONDecoder().decode(ReviewThread.self, from: Data(#"{"id":"a","path":"a.swift","line":3,"side":"new","isResolved":false,"isOutdated":false,"comments":[]}"#.utf8))
+        try require(decoded == ahead && legacy.anchor == nil, "The anchor travels with the thread and stays optional for older peers")
+        try require(checkedOut.reanchored(localHead: "def").focusLine == nil && ahead.reanchored(localHead: "abc").focusLine == 120
+                    && thread.reanchored(localHead: "abc").anchor == nil,
+                    "A snapshot kept across a local commit follows the new HEAD")
+        print("PASS review anchors on the local HEAD")
+    }
+
+    private static func gitlabPositions() throws {
+        let require = CoreTests.require
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let discussions = try decoder.decode([GitLabDiscussion].self, from: Data("""
+        [{"id":"current","notes":[{"id":1,"body":"a","position":{"new_path":"a.rb","old_path":"a.rb","new_line":3,"old_line":null,"head_sha":"abc"}}]},
+         {"id":"old","notes":[{"id":2,"body":"b","position":{"new_path":"a.rb","old_path":"a.rb","new_line":3,"old_line":null,"head_sha":"older"}}]},
+         {"id":"unknown","notes":[{"id":3,"body":"c","position":{"new_path":"a.rb","old_path":"a.rb","new_line":3,"old_line":null}}]}]
+        """.utf8))
+        let threads = discussions.compactMap { $0.reviewThread(of: changeRequest(base: "main")) }
+        try require(threads.map(\.isOutdated) == [false, true, false], "A GitLab position on an older head than the merge request is outdated")
+        print("PASS GitLab discussion positions against the merge request head")
+    }
+
+    private static func renamedPaths() throws {
+        let require = CoreTests.require
+        let compared = GitChange.parseNameStatus(Data("R090\0old.swift\0new.swift\0A\0added.swift\0R100\0added.swift.orig\0moved.swift\0".utf8))
+        try require(GitChange.matching("new.swift", in: compared)?.originalPath == "old.swift"
+                    && GitChange.matching("old.swift", in: compared)?.path == "new.swift"
+                    && GitChange.matching("added.swift", in: compared)?.indexStatus == "A"
+                    && GitChange.matching("missing.swift", in: compared) == nil,
+                    "Resolve a thread's path to its renamed change, by its new or its old path")
+        try require(compared[1].mayHideRename && !compared[0].mayHideRename
+                    && !GitChange(path: "m", originalPath: nil, indexStatus: "M", worktreeStatus: " ").mayHideRename,
+                    "Only added or deleted paths can hide a rename outside the pathspec")
+        print("PASS renamed paths of review threads")
     }
 
     private static func diffFocus() throws {
