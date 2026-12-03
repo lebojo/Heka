@@ -194,7 +194,24 @@ enum UsageTests {
                     "Request-based Copilot billing counts requests and caps the usage at the allowance")
         try require(ProviderUsage.periodStart(resetsAt: nil, now: midJanuary) == january,
                     "Without a reset date, the period starts with the calendar month")
+        let periodStart = inTimeZone("America/Los_Angeles") { UsageBreakdown.periodStartText(january, locale: Locale(identifier: "en_US")) }
+        try require(periodStart == "Jan 1, 2027", "The Copilot period start is shown as its UTC day, west of UTC too")
         print("PASS Copilot usage parsing")
+
+        let limited = try ProviderUsage.copilot(from: Data(#"{"quota_snapshots":{"chat":{"entitlement":50,"remaining":10},"completions":{"entitlement":2000,"remaining":1800}}}"#.utf8),
+                                                records: [], now: midJanuary)
+        try require(limited.compactWindows.map(\.title) == ["Chat", "Completions"]
+                        && limited.compactWindows.map(\.window.usedPercent) == [80, 10],
+                    "Monthly quotas shown side by side are told apart by name")
+        try require(classic.compactWindows.map(\.title) == ["Month"], "A single monthly quota keeps its short title")
+        let budgets = ProviderUsage(provider: .openCode, plan: nil, windows: [
+            UsageWindow(kind: .budget("All models", id: "b1"), usedPercent: 10, resetsAt: nil),
+            UsageWindow(kind: .budget("Claude", id: "b2"), usedPercent: 20, resetsAt: nil),
+        ], spend: nil, updatedAt: now)
+        try require(budgets.compactWindows.map(\.title) == ["All models", "Claude"], "Budgets shown side by side are told apart by scope")
+        let claude = try ProviderUsage.claude(from: Data(#"{"five_hour":{"utilization":10},"seven_day":{"utilization":20}}"#.utf8))
+        try require(claude.compactWindows.map(\.title) == ["5h", "7d"], "Distinct windows keep their short titles")
+        print("PASS compact usage labels")
     }
 
     private static func openCode(now: Date) throws {
@@ -231,6 +248,19 @@ enum UsageTests {
         let unreachable = try ProviderUsage.openCode(sessions: Data(#"{"data":[]}"#.utf8), limits: nil, now: now)
         try require(unreachable.gaps == [.openCodeLimits, .openCodeSessions], "Unavailable OpenCode limits are stated")
         print("PASS OpenCode usage parsing")
+    }
+
+    private static func inTimeZone<Value>(_ identifier: String, _ body: () -> Value) -> Value {
+        let previous = getenv("TZ").map { String(cString: $0) }
+        setenv("TZ", identifier, 1)
+        tzset()
+        NSTimeZone.resetSystemTimeZone()
+        defer {
+            if let previous { setenv("TZ", previous, 1) } else { unsetenv("TZ") }
+            tzset()
+            NSTimeZone.resetSystemTimeZone()
+        }
+        return body()
     }
 
     private actor Recorder {

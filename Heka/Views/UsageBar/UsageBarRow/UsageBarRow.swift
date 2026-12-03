@@ -5,10 +5,8 @@ struct UsageBarRow: View {
     let state: UsageState
     let now: Date
 
-    private var windows: [UsageWindow] {
-        guard let usage = state.usage else { return [] }
-        let preferred = [usage.session, usage.weekly].compactMap { $0 }
-        return preferred.isEmpty ? Array(usage.windows.prefix(2)) : preferred
+    private var windows: [UsageCompactWindow] {
+        state.usage?.compactWindows ?? []
     }
 
     private var countdown: String? {
@@ -16,7 +14,7 @@ struct UsageBarRow: View {
     }
 
     private var accessibilityText: String {
-        let parts = windows.isEmpty ? [state.usage?.compactSummary].compactMap { $0 } : windows.map { String(localized: "\($0.kind.title): \($0.percentText) used") }
+        let parts = windows.isEmpty ? [state.usage?.compactSummary].compactMap { $0 } : windows.map { String(localized: "\($0.window.kind.title): \($0.window.percentText) used") }
         let reset = countdown.map { ", " + String(localized: "resets in \($0)") } ?? ""
         return "\(provider.title), " + parts.joined(separator: ", ") + reset
     }
@@ -42,8 +40,8 @@ struct UsageBarRow: View {
                 Text(summary).font(.xs).foregroundStyle(Color.textSecondary)
             } else {
                 HStack(spacing: Spacing.m) {
-                    ForEach(windows) { window in
-                        UsageCompactMeter(window: window)
+                    ForEach(windows) { compact in
+                        UsageCompactMeter(window: compact.window, title: compact.title)
                     }
                 }
             }

@@ -38,6 +38,7 @@ enum AppUpdateTests {
     @MainActor static func run() async throws {
         try versionTests()
         try releaseTests()
+        try bundleVersionTests()
         try await storeTests()
     }
 
@@ -74,6 +75,22 @@ enum AppUpdateTests {
                                 && !decoded.isNewer(than: ""),
                               "A release is an update only for an older, known version")
         print("PASS GitHub release decoding")
+    }
+
+    @MainActor private static func bundleVersionTests() throws {
+        try CoreTests.require(AppUpdates.releaseVersion(in: ["HekaReleaseTag": "0.14.0-beta.1", "CFBundleShortVersionString": "0.14.0"]) == "0.14.0-beta.1"
+                                && AppUpdates.releaseVersion(in: ["HekaReleaseTag": "v0.14.0", "CFBundleShortVersionString": "0.14.0"]) == "0.14.0",
+                              "A release build reports the full tag it was built from")
+        try CoreTests.require(AppUpdates.releaseVersion(in: ["HekaReleaseTag": "", "CFBundleShortVersionString": "0.14.0"]) == "0.14.0"
+                                && AppUpdates.releaseVersion(in: ["HekaReleaseTag": "$(HEKA_RELEASE_TAG)", "CFBundleShortVersionString": "0.14.0"]) == "0.14.0"
+                                && AppUpdates.releaseVersion(in: ["CFBundleShortVersionString": "0.14.0"]) == "0.14.0"
+                                && AppUpdates.releaseVersion(in: [:]) == "",
+                              "A local build without a release tag falls back to its marketing version")
+        let final = release("0.14.0")
+        try CoreTests.require(final.isNewer(than: AppUpdates.releaseVersion(in: ["HekaReleaseTag": "0.14.0-beta.2", "CFBundleShortVersionString": "0.14.0"]))
+                                && !release("0.13.1").isNewer(than: "0.14.0-beta.2") && !final.isNewer(than: "0.14.0"),
+                              "A beta build is offered its final release, not an older one")
+        print("PASS release tag in the bundle")
     }
 
     @MainActor private static func storeTests() async throws {
@@ -147,6 +164,12 @@ enum AppUpdateTests {
 
         clock.advance(hours: -48)
         try CoreTests.require(store.isCheckDue, "A clock moved backwards doesn't block checks")
+
+        await feed.publish(release("0.14.0"))
+        let beta = AppUpdates(currentVersion: "0.14.0-beta.1", feed: feed, notifier: notifier, defaults: defaults, now: { clock.date })
+        let betaCheck = await beta.checkNow()
+        try CoreTests.require(betaCheck == .available(release("0.14.0")) && beta.availableUpdate == release("0.14.0"),
+                              "A beta build finds the final release of its version")
         print("PASS automatic update checks")
     }
 }

@@ -17,6 +17,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>HekaReleaseTag</key>
+	<string>$(HEKA_RELEASE_TAG)</string>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>

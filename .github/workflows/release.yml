@@ -110,6 +110,7 @@ jobs:
             ARCHS="arm64 x86_64" \
             ONLY_ACTIVE_ARCH=NO \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            HEKA_RELEASE_TAG="$VERSION" \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
@@ -127,6 +128,11 @@ jobs:
           codesign -dv --verbose=4 Heka.app 2>&1 | grep -E 'Identifier|Authority|flags|TeamIdentifier'
           lipo -info Heka.app/Contents/MacOS/Heka
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Heka.app/Contents/Info.plist
+          RELEASE_TAG="$(/usr/libexec/PlistBuddy -c 'Print :HekaReleaseTag' Heka.app/Contents/Info.plist)"
+          if [ "$RELEASE_TAG" != "$VERSION" ]; then
+            echo "::error::Heka.app reports release $RELEASE_TAG instead of $VERSION"
+            exit 1
+          fi
 
       - name: Notarize
         env:

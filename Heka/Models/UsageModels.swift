@@ -63,6 +63,13 @@ enum UsageWindowKind: Hashable, Sendable {
         case .budget: String(localized: "Budget")
         }
     }
+    var distinctShortTitle: String {
+        switch self {
+        case .monthlyQuota(let name): name
+        case .budget(let scope, _): scope
+        default: title
+        }
+    }
     var detail: String {
         switch self {
         case .session(let minutes): minutes % 60 == 0 ? String(localized: "Rolling \(minutes / 60)-hour window") : String(localized: "Rolling \(minutes)-minute window")
@@ -92,6 +99,12 @@ struct UsageWindow: Identifiable, Equatable, Sendable {
     var fraction: Double { min(1, max(0, usedPercent / 100)) }
     var remainingPercent: Double { max(0, 100 - usedPercent) }
     var level: UsageLevel { UsageLevel(usedPercent: usedPercent) }
+}
+
+struct UsageCompactWindow: Identifiable, Equatable, Sendable {
+    let window: UsageWindow
+    let title: String
+    var id: UsageWindowKind { window.kind }
 }
 
 enum UsageLevel: Sendable {
@@ -155,6 +168,10 @@ struct UsageBreakdown: Equatable, Sendable {
     }
     let kind: Kind
     let items: [UsageBreakdownItem]
+
+    static func periodStartText(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, timeZone: .gmt))
+    }
 }
 
 enum UsageGap: Hashable, Sendable {
@@ -194,6 +211,15 @@ struct ProviderUsage: Equatable, Sendable {
     var weekly: UsageWindow? { windows.first { $0.kind == .weekly } }
     var mostConstrained: UsageWindow? { windows.max { $0.usedPercent < $1.usedPercent } }
     var headline: UsageWindow? { session ?? mostConstrained }
+
+    var compactWindows: [UsageCompactWindow] {
+        let preferred = [session, weekly].compactMap { $0 }
+        let shown = preferred.isEmpty ? Array(windows.prefix(2)) : preferred
+        return shown.map { window in
+            let isAmbiguous = shown.contains { $0.kind != window.kind && $0.kind.shortTitle == window.kind.shortTitle }
+            return UsageCompactWindow(window: window, title: isAmbiguous ? window.kind.distinctShortTitle : window.kind.shortTitle)
+        }
+    }
 }
 
 enum UsageState: Equatable, Sendable {

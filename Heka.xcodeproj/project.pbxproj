@@ -437,6 +437,7 @@
 					"*/Platforms/iOS/InfoPlist.xcstrings",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
+				HEKA_RELEASE_TAG = "";
 				"INFOPLIST_KEY_ITSAppUsesNonExemptEncryption[sdk=iphoneos*]" = NO;
 				"INFOPLIST_FILE[sdk=macosx*]" = "Configuration/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Heka;
@@ -636,6 +637,7 @@
 					"*/Platforms/iOS/InfoPlist.xcstrings",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
+				HEKA_RELEASE_TAG = "";
 				"INFOPLIST_KEY_ITSAppUsesNonExemptEncryption[sdk=iphoneos*]" = NO;
 				"INFOPLIST_FILE[sdk=macosx*]" = "Configuration/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Heka;

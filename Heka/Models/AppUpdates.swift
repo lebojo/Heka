@@ -12,7 +12,12 @@ import Observation
     static let pollInterval: Duration = .seconds(60 * 60)
 
     static var bundleVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        releaseVersion(in: Bundle.main.infoDictionary ?? [:])
+    }
+
+    static func releaseVersion(in info: [String: Any]) -> String {
+        if let tag = info["HekaReleaseTag"] as? String, let version = AppUpdateVersion(tag) { return version.description }
+        return info["CFBundleShortVersionString"] as? String ?? ""
     }
 
     let currentVersion: String

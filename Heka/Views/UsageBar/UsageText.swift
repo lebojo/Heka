@@ -51,7 +51,7 @@ extension UsageBreakdown {
     }
     var detail: String {
         switch kind {
-        case .copilotModels(let since): String(localized: "Copilot CLI on this Mac since \(since.formatted(date: .abbreviated, time: .omitted))")
+        case .copilotModels(let since): String(localized: "Copilot CLI on this Mac since \(UsageBreakdown.periodStartText(since))")
         case .openCodeSessions: String(localized: "Tokens used by each OpenCode session")
         }
     }
