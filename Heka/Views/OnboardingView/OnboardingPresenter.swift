@@ -10,10 +10,11 @@ struct OnboardingPresenter: ViewModifier {
 
     @State private var presentedStep: OnboardingStep?
     @State private var pendingUpdates = ""
+    @State private var wasDismissed = false
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $presentedStep, onDismiss: markCompleted) { step in
+            .sheet(item: $presentedStep, onDismiss: dismissed) { step in
                 OnboardingView(step: step)
             }
             .onAppear(perform: presentOnLaunch)
@@ -37,7 +38,7 @@ struct OnboardingPresenter: ViewModifier {
         let components = OnboardingComponentsCheck()
         await components.refresh()
         guard let reminder = OnboardingLaunch.updateReminder(pending: components.pendingUpdates, acknowledged: acknowledgedUpdates) else { return }
-        guard isCompleted, presentedStep == nil || presentedStep == .setup else { return }
+        guard OnboardingLaunch.remindsUpdates(isCompleted: isCompleted, presented: presentedStep, wasDismissed: wasDismissed) else { return }
         pendingUpdates = reminder
         if presentedStep == nil { presentedStep = .setup }
     }
@@ -46,6 +47,11 @@ struct OnboardingPresenter: ViewModifier {
         guard isReplayRequested else { return }
         isReplayRequested = false
         presentedStep = .welcome
+    }
+
+    private func dismissed() {
+        wasDismissed = true
+        markCompleted()
     }
 
     private func markCompleted() {

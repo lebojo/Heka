@@ -20,27 +20,32 @@ extension ChatJournalTests {
         try require(follow.observe(metrics(content: 1300, viewport: 350, offset: 930), isUserScrolling: false) == false && follow.isFollowing,
                     "Small differences within the tolerance count as the bottom")
 
+        func ids(_ range: ClosedRange<Int>) -> [String] { range.map { "message-\($0)" } }
+
         var reader = ScrollFollow()
         _ = reader.observe(metrics(content: 1000, offset: 600), isUserScrolling: false)
-        try require(!reader.observe(metrics(content: 1000, offset: 300), isUserScrolling: true, itemCount: 5) && !reader.isFollowing,
+        try require(!reader.observe(metrics(content: 1000, offset: 300), isUserScrolling: true, itemIDs: ids(1...5)) && !reader.isFollowing,
                     "Scrolling up pauses following")
-        try require(!reader.observe(metrics(content: 1600, offset: 300), isUserScrolling: false, itemCount: 7),
+        try require(!reader.observe(metrics(content: 1600, offset: 300), isUserScrolling: false, itemIDs: ids(1...7)),
                     "New content never pulls a paused reader down")
-        try require(reader.unseenCount(of: 7) == 2, "The pill counts items added since following paused")
-        try require(!reader.observe(metrics(content: 1600, offset: 1190), isUserScrolling: true, itemCount: 7) && reader.isFollowing,
+        try require(reader.unseenCount(of: ids(1...7)) == 2, "The pill counts items added since following paused")
+        try require(reader.unseenCount(of: ids(4...9)) == 4, "Trimming the oldest messages keeps counting the new ones")
+        try require(reader.unseenCount(of: ids(150...420)) == 271, "A long session whose history was capped still counts every new message")
+        try require(reader.unseenCount(of: ids(1...3) + ids(6...8)) == 3, "An answered approval leaving the list does not lower the count")
+        try require(!reader.observe(metrics(content: 1600, offset: 1190), isUserScrolling: true, itemIDs: ids(1...7)) && reader.isFollowing,
                     "Returning to the bottom resumes following")
-        try require(reader.unseenCount(of: 7) == 0, "Resuming clears the unseen count")
+        try require(reader.unseenCount(of: ids(1...7)) == 0, "Resuming clears the unseen count")
 
         var wheel = ScrollFollow()
         _ = wheel.observe(metrics(content: 1000, offset: 600), isUserScrolling: false)
-        _ = wheel.observe(metrics(content: 1000, offset: 560), isUserScrolling: false, itemCount: 3)
+        _ = wheel.observe(metrics(content: 1000, offset: 560), isUserScrolling: false, itemIDs: ids(1...3))
         try require(!wheel.isFollowing, "Moving up without a layout change pauses even without a reported scroll phase")
         wheel.resume()
-        try require(wheel.isFollowing && wheel.unseenCount(of: 9) == 0, "Jumping to the latest content resumes following")
+        try require(wheel.isFollowing && wheel.unseenCount(of: ids(1...9)) == 0, "Jumping to the latest content resumes following")
 
         var streaming = ScrollFollow()
         _ = streaming.observe(metrics(content: 1000, offset: 600), isUserScrolling: false)
-        try require(!streaming.observe(metrics(content: 1300, offset: 550), isUserScrolling: false, itemCount: 4) && !streaming.isFollowing,
+        try require(!streaming.observe(metrics(content: 1300, offset: 550), isUserScrolling: false, itemIDs: ids(1...4)) && !streaming.isFollowing,
                     "Scrolling up while content streams pauses even without a reported scroll phase")
 
         var composer = ScrollFollow()

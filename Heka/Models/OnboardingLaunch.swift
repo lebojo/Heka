@@ -25,6 +25,11 @@ enum OnboardingLaunch: Equatable, Sendable {
         return pending.sorted().joined(separator: ", ")
     }
 
+    static func remindsUpdates(isCompleted: Bool, presented: OnboardingStep?, wasDismissed: Bool) -> Bool {
+        guard isCompleted else { return false }
+        return presented == .setup || presented == nil && !wasDismissed
+    }
+
     static func release(of version: String) -> String {
         let components = version.split(separator: "-").first.map { $0.split(separator: ".").map(String.init) } ?? []
         guard let major = components.first.flatMap(Int.init) else { return "" }

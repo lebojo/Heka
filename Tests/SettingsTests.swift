@@ -184,6 +184,13 @@ enum SettingsTests {
                               "A skipped update stays dismissed until the app bundles a newer one")
         try CoreTests.require(OnboardingLaunch.updateReminder(pending: ["skill 9"], acknowledged: "command 1.0 (1), skill 9") == nil,
                               "Updating one component doesn't bring back a skipped update of the other")
+        try CoreTests.require(OnboardingLaunch.remindsUpdates(isCompleted: true, presented: nil, wasDismissed: false)
+                                && OnboardingLaunch.remindsUpdates(isCompleted: true, presented: .setup, wasDismissed: false),
+                              "Pending updates open the Setup Check, or are remembered by the one already open")
+        try CoreTests.require(!OnboardingLaunch.remindsUpdates(isCompleted: true, presented: nil, wasDismissed: true)
+                                && !OnboardingLaunch.remindsUpdates(isCompleted: true, presented: .welcome, wasDismissed: false)
+                                && !OnboardingLaunch.remindsUpdates(isCompleted: false, presented: nil, wasDismissed: false),
+                              "A Setup Check dismissed while the components were still being checked doesn't open again")
         try CoreTests.require(BundleVersion(marketing: "0.9.2", build: "1") < BundleVersion(marketing: "0.13.1", build: "1")
                                 && BundleVersion(marketing: "0.13.1", build: "2") < BundleVersion(marketing: "0.13.1", build: "10")
                                 && !(BundleVersion(marketing: "1.0", build: "1") < BundleVersion(marketing: "0.13.1", build: "9")),

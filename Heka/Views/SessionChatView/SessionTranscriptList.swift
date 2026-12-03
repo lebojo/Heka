@@ -21,7 +21,7 @@ struct SessionTranscriptList: View {
             : Text("Messages from this session will appear here. Interactive menus are available in Terminal.")
     }
 
-    private var itemCount: Int { items.count + approvals.count }
+    private var itemIDs: [String] { messages.map(\.id) + approvals.map(\.id) }
 
     var body: some View {
         ScrollView {
@@ -51,7 +51,7 @@ struct SessionTranscriptList: View {
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, phase in scrollPhase = phase }
         .onScrollGeometryChange(for: ScrollFollow.Metrics.self, of: ScrollFollow.Metrics.init) { _, metrics in
-            if follow.observe(metrics, isUserScrolling: scrollPhase.isUserDriven, itemCount: itemCount) {
+            if follow.observe(metrics, isUserScrolling: scrollPhase.isUserDriven, itemIDs: itemIDs) {
                 position.scrollTo(edge: .bottom)
             }
         }
@@ -60,7 +60,7 @@ struct SessionTranscriptList: View {
             if new > old { jumpToLatest() }
         }
         .overlay(alignment: .bottom) {
-            SessionJumpToLatestSlot(isVisible: !follow.isFollowing, unseenCount: follow.unseenCount(of: itemCount)) { jumpToLatest() }
+            SessionJumpToLatestSlot(isVisible: !follow.isFollowing, unseenCount: follow.unseenCount(of: itemIDs)) { jumpToLatest() }
         }
         .environment(expansion)
     }

@@ -239,6 +239,11 @@ enum OpenCodeRuntimeTests {
         try require(field.value(for: "Alpha\nBeta") == ["a", "b"], "Multiselect answers map one label per line to values")
         let commas = OpenCodeRuntimeFormField(key: "k", kind: .multiselect, options: [.init(value: "Red, warm", label: "Red, warm")])
         try require(commas.value(for: "Red, warm\nTeal") == ["Red, warm", "Teal"], "Labels with commas and custom answers stay whole")
+        let colors = OpenCodeRuntimeFormField(key: "k", kind: .multiselect, options: [.init(value: "a", label: "Alpha"), .init(value: "b", label: "Beta")])
+        try require(colors.value(for: "Alpha, Beta") == ["a", "b"], "A paired device that types the choices separated by commas still picks them")
+        try require(colors.value(for: "Alpha, Gamma") == ["Alpha, Gamma"], "A comma list with an unknown part stays one custom answer")
+        try require(colors.value(for: "Beta\nfirst line\n second line ") == ["b", "first line second line"],
+                    "A custom answer typed on several lines is one value")
         try require(OpenCodeRuntimeFormField(key: "k", kind: .string, options: [.init(value: "r", label: "Red")]).value(for: "Red") == "r", "Choices answer with their value")
         try require(OpenCodeRuntimeFormField(key: "k", kind: .integer).value(for: "42") == 42, "Numbers are numbers")
         try require(OpenCodeRuntimeFormField(key: "k", kind: .boolean).value(for: "no") == false, "Booleans parse")
@@ -273,9 +278,12 @@ enum OpenCodeRuntimeTests {
         let strict = AgentApproval(id: "s", kind: .question, title: "?", choices: ["A", "B"], isMultipleChoice: true)
         try require(strict.accepts(.answer("A\nB")) && !strict.accepts(.answer("A\nC")) && !strict.accepts(.answer("\n")),
                     "Without a custom answer, every line must be an offered choice")
+        try require(strict.accepts(.answer("A, B")) && !strict.accepts(.answer("A, C")),
+                    "Choices separated by commas from an older paired device are accepted")
         try require(!AgentApproval(id: "o", kind: .question, title: "?", choices: ["A", "B"]).accepts(.answer("A\nB")),
                     "Single choice questions take one choice")
-        try require(AgentApproval.answer(picking: ["Lint", "Tests, unit"], adding: "  Perf  ") == "Lint\nTests, unit\nPerf"
+        try require(AgentApproval.answer(picking: ["Lint"], adding: "Perf\n and\n\nsize ") == "Lint\nPerf and size"
+                    && AgentApproval.answer(picking: ["Lint", "Tests, unit"], adding: "  Perf  ") == "Lint\nTests, unit\nPerf"
                     && AgentApproval.answer(picking: [], adding: " ") == "", "Picked choices and the custom answer are one per line")
         var mapper = OpenCodeRuntimeMapper(sessionID: session)
         _ = mapper.reconcile(permissions: [], forms: [form])

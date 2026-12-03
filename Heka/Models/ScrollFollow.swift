@@ -26,9 +26,9 @@ struct ScrollFollow: Equatable, Sendable {
 
     private(set) var isFollowing = true
     private(set) var metrics: Metrics?
-    private var pausedItemCount: Int?
+    private var seenItemIDs: Set<String> = []
 
-    mutating func observe(_ new: Metrics, isUserScrolling: Bool, itemCount: Int = 0) -> Bool {
+    mutating func observe(_ new: Metrics, isUserScrolling: Bool, itemIDs: [String] = []) -> Bool {
         let previous = metrics
         metrics = new
         if new.isAtBottom {
@@ -38,7 +38,7 @@ struct ScrollFollow: Equatable, Sendable {
         let isResized = previous.map(new.isResized) ?? true
         let scrolledUp = previous.map { new.isScrolledUp(from: $0) } ?? false
         if isUserScrolling || scrolledUp {
-            pause(at: itemCount)
+            pause(seeing: itemIDs)
             return false
         }
         return isFollowing && isResized
@@ -46,16 +46,16 @@ struct ScrollFollow: Equatable, Sendable {
 
     mutating func resume() {
         isFollowing = true
-        pausedItemCount = nil
+        seenItemIDs = []
     }
 
-    func unseenCount(of itemCount: Int) -> Int {
-        max(0, itemCount - (pausedItemCount ?? itemCount))
+    func unseenCount(of itemIDs: [String]) -> Int {
+        isFollowing ? 0 : itemIDs.count { !seenItemIDs.contains($0) }
     }
 
-    private mutating func pause(at itemCount: Int) {
+    private mutating func pause(seeing itemIDs: [String]) {
         guard isFollowing else { return }
         isFollowing = false
-        pausedItemCount = itemCount
+        seenItemIDs = Set(itemIDs)
     }
 }

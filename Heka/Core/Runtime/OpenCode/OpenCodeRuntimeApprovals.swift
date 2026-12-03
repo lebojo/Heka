@@ -36,7 +36,7 @@ struct OpenCodeRuntimeFormField: Equatable, Sendable {
         case .number, .integer:
             return Double(answer).map(RuntimeJSON.number) ?? .string(answer)
         case .multiselect:
-            return .array(AgentApproval.picks(in: answer).map { .string(optionValue(for: $0)) })
+            return .array(AgentApproval.picks(in: answer, offering: options.flatMap { [$0.label, $0.value] }).map { .string(optionValue(for: $0)) })
         case .string, .other:
             return .string(optionValue(for: answer))
         }
