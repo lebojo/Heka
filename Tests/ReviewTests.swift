@@ -8,6 +8,7 @@ enum ReviewTests {
         try reviewBases()
         try prompts()
         try agentRequests()
+        try await sessions()
         try await replies(root: root)
     }
 
@@ -97,6 +98,11 @@ enum ReviewTests {
         try require(reply.contains("Do not modify any file") && reply.contains("## Thread on `a.swift:3`") && reply.contains("> Agreed")
                     && reply.contains("```diff\n") && reply.hasSuffix("\n[…]\n```"), "The reply prompt grounds the draft in the thread and a bounded diff")
         try require(!ReviewPrompt.reply(to: general, diff: nil).contains("```diff"), "A general comment's reply prompt has no diff")
+        let windows = ReviewThread(id: "e", path: "e.swift", line: 2, isResolved: true, comments: [
+            ReviewComment(id: "5", author: "di", body: "One\r\nTwo\r\n\r\nThree", createdAt: nil, url: nil)])
+        try require(ReviewPrompt.fix([windows], template: "Fix").contains("## 1. `e.swift:2` (resolved)\n\n**@di**:\n> One\n> Two\n> \n> Three")
+                    && !ReviewPrompt.fix([first], template: "Fix").contains("(resolved)"),
+                    "Quote every line of CRLF comments and mark resolved threads")
         print("PASS review prompts")
     }
 
@@ -118,6 +124,63 @@ enum ReviewTests {
                     && ConversationAgent.claude.draftCommand("P") == ["claude", "-p", "--disallowedTools", "Bash,Edit,Write,NotebookEdit,WebFetch", "--no-session-persistence", "P"],
                     "Draft replies with a one-shot command of each agent")
         print("PASS review fix requests")
+    }
+
+    @MainActor private static func sessions() async throws {
+        let require = CoreTests.require
+        let open = ReviewThread(id: "a", path: "a.swift", line: 1, comments: [])
+        let resolved = ReviewThread(id: "b", path: "b.swift", line: 2, isResolved: true, comments: [])
+        let review = ReviewSession()
+        review.toggleSelection(of: [open, resolved])
+        try require(review.selection == ["a"] && review.selectsAll(of: [open, resolved]), "Select All picks the unresolved threads only")
+        review.toggleSelection(of: [open, resolved])
+        try require(review.selection.isEmpty && !review.selectsAll(of: [resolved]), "Deselect All clears the selection")
+        let queues = GitActionQueues()
+        try require(queues.queue(at: "/r").review(on: "feature") === queues.queue(at: "/r").review(on: "feature")
+                    && queues.queue(at: "/r").review(on: "feature") !== queues.queue(at: "/r").review(on: "main")
+                    && queues.queue(at: "/r").review(on: "feature") !== queues.queue(at: "/s").review(on: "feature"),
+                    "Keep review state per worktree and branch")
+
+        var posts: [String] = []
+        let (gate, opener) = AsyncStream.makeStream(of: Void.self)
+        review[draft: "a"] = "  Thanks  "
+        review.postReply(to: "a") { body in
+            posts.append(body)
+            for await _ in gate { break }
+        }
+        review.postReply(to: "a") { posts.append($0) }
+        try require(review.phases["a"] == .posting && !review.canPost(to: "a"), "Refuse a second post while one is in flight")
+        opener.yield()
+        try await waitUntil({ review.phases["a"] == nil }, "Finish the post")
+        try require(posts == ["Thanks"] && review.drafts["a"] == nil && review.errors["a"] == nil, "Post a reply once and clear its draft")
+        review.postReply(to: "a") { posts.append($0) }
+        try require(review.phases["a"] == nil && posts == ["Thanks"], "Never post an empty reply")
+
+        review[draft: "a"] = "Again"
+        review.postReply(to: "a") { _ in throw WorkspaceError(message: "Offline") }
+        try await waitUntil({ review.phases["a"] == nil }, "Finish the failed post")
+        try require(review.drafts["a"] == "Again" && review.errors["a"] != nil, "Keep the reply and show the error when posting fails")
+
+        let (hold, holder) = AsyncStream.makeStream(of: Void.self)
+        review.draftReply(to: "b") {
+            for await _ in hold {}
+            return "Late"
+        }
+        try require(review.phases["b"] == .drafting, "Draft a reply")
+        review.stopDrafting("b")
+        try require(review.phases["b"] == nil, "Stop a draft at once")
+        review.draftReply(to: "b") { "Drafted" }
+        try await waitUntil({ review.phases["b"] == nil }, "Finish the new draft")
+        try await Task.sleep(for: .milliseconds(20))
+        try require(review.drafts["b"] == "Drafted" && review.errors["b"] == nil && review.phases["b"] == nil,
+                    "A stopped draft never overwrites the next one")
+        holder.finish()
+        print("PASS review session state and replies")
+    }
+
+    @MainActor private static func waitUntil(_ condition: () -> Bool, _ message: String) async throws {
+        for _ in 0..<400 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        try CoreTests.require(condition(), message)
     }
 
     private static func replies(root: URL) async throws {

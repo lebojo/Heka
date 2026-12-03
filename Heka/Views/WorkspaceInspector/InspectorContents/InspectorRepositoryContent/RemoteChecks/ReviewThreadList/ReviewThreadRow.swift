@@ -2,8 +2,7 @@ import SwiftUI
 
 struct ReviewThreadRow: View {
     @Environment(InspectorPreviews.self) private var previews
-
-    @State private var isExpanded = false
+    @Environment(ReviewSession.self) private var review
 
     @Binding var isSelected: Bool
 
@@ -11,6 +10,8 @@ struct ReviewThreadRow: View {
     let root: String
     let bases: [ComparisonBranch]
     let source: any InspectorSource
+
+    private var isExpanded: Bool { review.expanded.contains(thread.id) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -27,7 +28,7 @@ struct ReviewThreadRow: View {
                     .highPriorityGesture(TapGesture().modifiers(.command).onEnded { isSelected.toggle() },
                                          including: source.canWriteRepository ? .all : .subviews)
                     #endif
-                Button { isExpanded.toggle() } label: {
+                Button(action: toggleExpansion) {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                 }
                 .buttonStyle(.borderless)
@@ -43,7 +44,11 @@ struct ReviewThreadRow: View {
     }
 
     private func open() {
-        guard thread.change != nil else { return isExpanded.toggle() }
+        guard thread.change != nil else { return toggleExpansion() }
         previews.review(thread, against: bases, at: root)
+    }
+
+    private func toggleExpansion() {
+        review.expanded[contains: thread.id].toggle()
     }
 }

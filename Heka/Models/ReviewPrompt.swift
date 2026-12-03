@@ -25,15 +25,14 @@ enum ReviewPrompt {
     }
 
     static func heading(of thread: ReviewThread) -> String {
-        guard let location = thread.location else { return "General comment" }
-        let side = thread.side == .old ? " (removed line)" : ""
-        return "`\(location)`" + side + (thread.isOutdated ? " (outdated)" : "")
+        let place = thread.location.map { "`\($0)`" + (thread.side == .old ? " (removed line)" : "") } ?? "General comment"
+        return place + (thread.isOutdated ? " (outdated)" : "") + (thread.isResolved ? " (resolved)" : "")
     }
 
     private static func transcript(of thread: ReviewThread) -> String {
         thread.comments.map { comment in
             "**@\(comment.author)**" + (comment.url.map { " (\($0))" } ?? "") + ":\n"
-                + comment.body.split(separator: "\n", omittingEmptySubsequences: false).map { "> " + $0 }.joined(separator: "\n")
+                + comment.body.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map { "> " + $0 }.joined(separator: "\n")
         }.joined(separator: "\n\n")
     }
 }

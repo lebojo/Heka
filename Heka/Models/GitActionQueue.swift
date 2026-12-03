@@ -11,8 +11,16 @@ import Observation
     @ObservationIgnored private var waiting: [CheckedContinuation<Bool, Never>] = []
     @ObservationIgnored private var running: Task<Void, any Error>?
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var reviews: [String: ReviewSession] = [:]
 
     var isIdle: Bool { pendingAction == nil && commitTitle.isEmpty && commitMessage.isEmpty && failure == nil }
+
+    func review(on branch: String) -> ReviewSession {
+        if let review = reviews[branch] { return review }
+        let review = ReviewSession()
+        reviews[branch] = review
+        return review
+    }
 
     func perform(_ action: GitAction, run: @escaping Command) async -> Bool {
         let generation = generation

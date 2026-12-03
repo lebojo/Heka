@@ -46,6 +46,11 @@ import Observation
 
     var pendingAction: GitAction? { actions?.pendingAction }
 
+    var review: ReviewSession? {
+        guard let local else { return nil }
+        return actions?.review(on: local.branch?.name ?? "")
+    }
+
     var actionFailure: GitActionFailure? {
         get { actions?.failure }
         set { actions?.failure = newValue }
@@ -133,8 +138,8 @@ import Observation
                 local = snapshot
                 changeTrees = trees
                 localError = nil
-                if currentKey != oldKey { remote = nil; remoteError = nil; remoteDate = nil }
-                if branchKey != oldBranchKey { lacksChangeRequest = false }
+                if currentKey != oldKey { remoteDate = nil }
+                if branchKey != oldBranchKey { remote = nil; remoteError = nil; lacksChangeRequest = false }
                 if currentKey != remoteKey || remoteIsStale { trigger.yield(.changed) }
             } catch is CancellationError { break }
             catch {

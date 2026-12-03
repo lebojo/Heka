@@ -10,10 +10,10 @@ struct RemoteChecks: View {
     var body: some View {
         RemoteSummary(model: model)
         if let remote = model.remote {
-            if let pr = remote.changeRequest, remote.reviewThreads != nil || remote.reviewsError != nil {
+            if let pr = remote.changeRequest, remote.reviewThreads != nil || remote.reviewsError != nil, let review = model.review {
                 Divider()
                 ReviewThreadList(hosting: remote.hosting, threads: remote.reviewThreads ?? [], error: remote.reviewsError,
-                                 root: local.root, bases: local.reviewBases(for: pr), source: source)
+                                 root: local.root, bases: local.reviewBases(for: pr), review: review, source: source)
             }
             if let pr = remote.changeRequest, let checks = pr.statusCheckRollup, !checks.isEmpty {
                 Divider()
