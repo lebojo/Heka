@@ -18,6 +18,7 @@ enum AgentCLI {
     heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group delete --group UUID|NAME
+    Any command accepts --format toon|json before --.
 
     From a Heka terminal, the project and worktree are implicit.
     Elsewhere, they are inferred from the current folder if it belongs to a project open in Heka.
@@ -26,6 +27,7 @@ enum AgentCLI {
       heka terminal create --name Review -- claude "Review the changes"
       heka worktree create --branch feature/tests -- codex "Add the tests"
     Each creation returns the identifiers and path as JSON.
+    --format toon (or HEKA_FORMAT=toon) prints replies in TOON, a compact notation that costs fewer tokens than JSON on lists such as heka list; the flag wins over the variable. JSON stays the default, for scripts and jq.
     An existing branch is opened as is; otherwise it is created from the project’s HEAD.
     worktree delete closes its terminals and erases its folder; by default, the branch and its commits stay in the repository.
     With --delete-branch, the branch is deleted too if it’s merged into the repository’s main branch; otherwise nothing is removed. Add --force-branch to delete it even if it isn’t, losing its unmerged commits.
@@ -47,13 +49,20 @@ enum AgentCLI {
     group delete removes only the group: its worktrees stay, outside any group. Replies include groupID.
     """)
 
-    static func run(arguments: [String]) -> Int32 {
-        if arguments.isEmpty || arguments == ["--help"] || arguments == ["help"] {
+    static func run(arguments rawArguments: [String]) -> Int32 {
+        if isHelp(rawArguments) {
             print(help)
             return 0
         }
+        var format = AgentOutputFormat.json
         do {
             let environment = ProcessInfo.processInfo.environment
+            let (arguments, chosenFormat) = try AgentOutputFormat.extract(from: rawArguments, environment: environment)
+            format = chosenFormat
+            if isHelp(arguments) {
+                print(help)
+                return 0
+            }
             let directory = try instanceDirectory(environment: environment)
             var request = try parse(arguments, environment: environment, currentDirectory: FileManager.default.currentDirectoryPath)
             if request.action == "terminal.send", request.text == nil, arguments.contains("--stdin") { request.text = try standardInput() }
@@ -71,7 +80,7 @@ enum AgentCLI {
                 if FileManager.default.fileExists(atPath: responseURL.path) {
                     let data = try BridgeMailbox.contents(of: responseURL, as: .response)
                     let response = try JSONDecoder().decode(BridgeResponse.self, from: data)
-                    print(String(decoding: data, as: UTF8.self))
+                    print(format.render(data))
                     return response.ok ? 0 : 1
                 }
                 if !FileManager.default.fileExists(atPath: directory.path) {
@@ -82,9 +91,13 @@ enum AgentCLI {
             throw WorkspaceError(message: String(localized: "Heka didn’t respond within \(Int(request.responseTimeout)) seconds. The operation may still be running; check heka list before trying again."))
         } catch {
             let response = BridgeResponse(ok: false, message: error.localizedDescription)
-            if let data = try? JSONEncoder().encode(response) { print(String(decoding: data, as: UTF8.self)) }
+            if let data = try? JSONEncoder().encode(response) { print(format.render(data)) }
             return 1
         }
+    }
+
+    private static func isHelp(_ arguments: [String]) -> Bool {
+        arguments.isEmpty || arguments == ["--help"] || arguments == ["help"]
     }
 
     private static func send(_ request: BridgeRequest, to file: URL) throws {
