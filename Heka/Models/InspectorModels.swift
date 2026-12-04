@@ -487,6 +487,15 @@ enum GitHosting: String, Codable, Sendable {
         }
     }
 
+    func changeRequestUnknownHelp(reason: String?) -> LocalizedStringResource {
+        switch (self, reason) {
+        case (.github, let reason?): "Couldn’t check for an existing pull request: \(reason)"
+        case (.github, nil): "Checking for an existing pull request…"
+        case (.gitlab, let reason?): "Couldn’t check for an existing merge request: \(reason)"
+        case (.gitlab, nil): "Checking for an existing merge request…"
+        }
+    }
+
     var noChangeRequestMessage: LocalizedStringResource {
         switch self {
         case .github: "No pull request for this branch."
@@ -582,6 +591,26 @@ extension ChangeRequest {
                   baseRefName: try values.decode(String.self, forKey: .baseRefName),
                   reviewDecision: try values.decodeIfPresent(String.self, forKey: .reviewDecision),
                   statusCheckRollup: try values.decodeIfPresent([RemoteCheck].self, forKey: .statusCheckRollup).map(RemoteCheck.numbered))
+    }
+}
+
+enum ChangeRequestOffer: Equatable {
+    case create
+    case existing(ChangeRequest)
+    case unknown(reason: String?)
+
+    init(remote: RemoteSnapshot?, remoteError: String?, branch: String?) {
+        if let remote {
+            if let request = remote.changeRequest {
+                self = request.headRefName == branch && request.state == "OPEN" ? .existing(request) : .create
+            } else if let error = remote.changeRequestError {
+                self = .unknown(reason: error)
+            } else {
+                self = .create
+            }
+        } else {
+            self = .unknown(reason: remoteError)
+        }
     }
 }
 
