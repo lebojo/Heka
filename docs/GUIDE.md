@@ -127,6 +127,12 @@ heka terminal create --name "Review" -- claude "Review the changes"
 # New worktree and child agent on a new branch
 heka worktree create --branch feature/tests --name "Tests" -- codex "Add the tests"
 
+# Child agent on the native runtime, visible in Chat (the runtime must be on for that agent in Settings)
+heka agent create --agent claude --name "Review" --model MODEL --effort high -- "Review the changes"
+heka agent wait --terminal UUID
+heka agent read --terminal UUID --reply
+heka agent send --terminal UUID --enter -- "Fix the findings"
+
 # Plain terminal, without starting an agent
 heka terminal create --name "Shell"
 
@@ -153,6 +159,8 @@ heka terminal close --terminal UUID
 ```
 
 Commands return JSON with `ok`, `projectID`, `worktreeID`, `terminalID` and `path`. A failure returns a non-zero exit code. Programs after `--` receive their arguments verbatim, without shell interpolation. Creations requested by an agent do not change the terminal selected on screen.
+
+`agent create` starts a native runtime session, like the ones Chat starts: tools, approvals on the Mac and on paired devices, and the conversation in Chat, with no process nested in a terminal. `--agent` (`claude`, `codex`, `copilot` or `opencode`, case-insensitive) is required; the runtime must be on for that agent in Settings → Agents, otherwise the command fails and suggests `terminal create`. Permissions follow the user's "skip permissions" setting, and no option bypasses them. The prompt after `--`, or from `--stdin`, is sent once the agent has started, after `--model` and `--effort` are applied (an unknown model is refused when the runtime reports its models); the reply is that of `terminal create` plus `agent` and `sessionID`, and a failed start removes the terminal and returns `ok: false`. `agent send`, `read`, `wait` and `close` are `terminal send`, `read`, `wait` and `close`.
 
 `terminal send` types text into another terminal, as if on its keyboard, from the arguments after `--` or with `--stdin`; with `--enter` it is submitted as one message, multi-line text included (bracketed paste when the program supports it), and `--enter` alone presses Return. `--key` presses keys in order instead (`enter`, `escape`, `tab`, `shift-tab`, `backspace`, `delete`, `space`, arrows, `home`, `end`, `page-up`, `page-down`, `ctrl-a` … `ctrl-z`), following the terminal's cursor mode. `terminal read` returns the last `--lines` lines (50 by default, 10,000 at most) in `output`; for Claude, Codex, Copilot and OpenCode, `--reply` returns instead the agent's answer to the last message, read from its conversation on disk like the chat view, and `--messages N` its last N messages. `terminal close` stops a terminal's processes and removes it, and refuses while its agent is working unless `--force` is given. `terminal wait` returns once the terminal has printed nothing for `--idle` seconds (5 by default) or, with `--exit`, once its command has exited, and gives up after `--timeout` seconds (120 by default, 3,600 at most) with `ok: false`. Their replies add `running`, `exitCode` and, for a recognized agent, `agent` and `status` (`working`, `ready` or `waitingForInput`). A terminal can't send to or wait for itself. For a native runtime session (`native: true`), `send --enter` sends the text as a chat message, `--key escape` interrupts the turn, `read --reply` and `--messages` read the runtime's transcript, and `wait` without `--idle` or `--exit` returns once the turn has ended (completed, failed or interrupted) or the agent asks for an approval, instead of waiting for output silence; the reply adds `turn` (`running`, `idle` or `awaitingApproval`), `outcome`, `turnError` and the pending `approval` title. Explicit `--idle` and `--exit` keep their meaning. A message submitted to an agent this way appears in its chat view like one typed in the app.
 

@@ -14,6 +14,8 @@ enum AgentCLI {
     heka terminal read --terminal UUID [--lines N | --reply | --messages N]
     heka terminal wait --terminal UUID [--idle SECONDS | --exit] [--timeout SECONDS]
     heka terminal close --terminal UUID [--force]
+    heka agent create --agent claude|codex|copilot|opencode [--name NAME] [--model MODEL] [--effort EFFORT] [--project UUID] [--worktree UUID] [-- PROMPT… | --stdin]
+    heka agent send|read|wait|close …
     heka group create --name NAME [--project UUID] [--worktree UUID…]
     heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]
@@ -41,6 +43,7 @@ enum AgentCLI {
     For an agent in Heka’s native runtime, text sent without --enter is kept as a draft and --enter (or --key enter) sends the draft and the text as one chat message; nothing reaches the shell. --key escape or ctrl-c interrupts its turn, backspace, space and tab edit the draft, other keys are refused. terminal wait returns once its turn has ended (completed, failed or interrupted) or it asks for an approval, then, with --idle SECONDS, once the runtime has reported nothing for that long; --exit keeps its meaning. Its replies add native, turn (running, idle or awaitingApproval), outcome, turnError and approval. A slash command that the agent shows as a menu in its own interface (/skills, /mcp…) opens a panel in Heka’s Chat instead of starting a turn: the reply then adds panel, its title, and the user works in it from the app.
     terminal close stops the terminal’s processes and removes it. Without --force, it refuses while its agent is working. The current terminal closes itself after the reply.
     The current terminal can’t send to or wait for itself.
+    agent create starts an agent on Heka’s native runtime, like the ones started from Chat: tools, approvals on the Mac and on paired devices, and the conversation in Chat. The runtime must be on for that agent in Settings; otherwise, use terminal create. The prompt after -- (or the standard input) is sent once the agent has started; the reply adds agent and sessionID. agent send, read, wait and close are the terminal commands of the same names: use the terminalID of the reply.
     worktree create --group puts the new worktree in that group of its project; a group given by name is created if it doesn’t exist.
     group create makes a worktree group in the project of --project, of the given worktrees, or the current one, and moves the given worktrees into it. If the project already has a group with that name, it is reused.
     A group given by name is looked up in the project of the given worktrees, or the current one; a group UUID is found in any project. A project’s main folder can’t be grouped.
@@ -56,7 +59,7 @@ enum AgentCLI {
             let environment = ProcessInfo.processInfo.environment
             let directory = try instanceDirectory(environment: environment)
             var request = try parse(arguments, environment: environment, currentDirectory: FileManager.default.currentDirectoryPath)
-            if request.action == "terminal.send", request.text == nil, arguments.contains("--stdin") { request.text = try standardInput() }
+            if ["terminal.send", "agent.create"].contains(request.action), request.text == nil, arguments.contains("--stdin") { request.text = try standardInput() }
             request.callerProcessID = getpid()
             let requestURL = directory.appendingPathComponent("\(request.id.uuidString).request")
             let responseURL = directory.appendingPathComponent("\(request.id.uuidString).response")
@@ -151,8 +154,11 @@ enum AgentCLI {
             request.path = URL(fileURLWithPath: arguments[2]).standardizedFileURL.path
             return request
         }
-        if arguments.count >= 2, ["send", "read", "wait", "close"].contains(arguments[1]), arguments[0] == "terminal" {
-            return try parseTerminalCommand(arguments, into: request)
+        if arguments.count >= 2, ["send", "read", "wait", "close"].contains(arguments[1]), ["terminal", "agent"].contains(arguments[0]) {
+            return try parseTerminalCommand(["terminal"] + arguments.dropFirst(), into: request)
+        }
+        if arguments.count >= 2, arguments[0...1] == ["agent", "create"] {
+            return try parseAgentCreation(arguments, into: request)
         }
         if arguments.count >= 2, arguments[0] == "group", ["create", "add", "remove", "delete"].contains(arguments[1]) {
             return try parseGroupCommand(arguments, into: request)
@@ -195,6 +201,52 @@ enum AgentCLI {
             guard request.worktreeID != nil else {
                 throw WorkspaceError(message: String(localized: "Specify the worktree to delete: --worktree UUID (see heka list)."))
             }
+        }
+        return request
+    }
+
+    private static func parseAgentCreation(_ arguments: [String], into base: BridgeRequest) throws -> BridgeRequest {
+        var request = base
+        request.action = "agent.create"
+        let options = arguments.prefix { $0 != "--" }
+        let explicitlyTargetsProject = options.contains("--project")
+        if explicitlyTargetsProject { request.worktreeID = nil }
+        if options.contains("--worktree") && !explicitlyTargetsProject { request.projectID = nil }
+        var readsInput = false
+        var index = 2
+        while index < arguments.count {
+            let option = arguments[index]
+            if option == "--" {
+                request.text = arguments.dropFirst(index + 1).joined(separator: " ")
+                break
+            }
+            if option == "--stdin" { readsInput = true; index += 1; continue }
+            guard index + 1 < arguments.count else { throw WorkspaceError(message: String(localized: "Missing value for \(option).")) }
+            let value = arguments[index + 1]
+            switch option {
+            case "--agent":
+                guard let agent = ConversationAgent.allCases.first(where: { $0.rawValue == value.lowercased() }) else {
+                    throw WorkspaceError(message: String(localized: "Unknown agent: \(value). Use claude, codex, copilot or opencode."))
+                }
+                request.agent = agent
+            case "--name": request.name = value
+            case "--model": request.model = value
+            case "--effort": request.effort = value
+            case "--project":
+                guard let id = UUID(uuidString: value) else { throw WorkspaceError(message: String(localized: "Invalid project UUID.")) }
+                request.projectID = id
+            case "--worktree":
+                guard let id = UUID(uuidString: value) else { throw WorkspaceError(message: String(localized: "Invalid worktree UUID.")) }
+                request.worktreeID = id
+            default: throw WorkspaceError(message: String(localized: "Unknown option: \(option)"))
+            }
+            index += 2
+        }
+        guard request.agent != nil else {
+            throw WorkspaceError(message: String(localized: "Specify the agent: --agent claude, codex, copilot or opencode."))
+        }
+        if readsInput, request.text != nil {
+            throw WorkspaceError(message: String(localized: "Use either --stdin or text after --, not both."))
         }
         return request
     }

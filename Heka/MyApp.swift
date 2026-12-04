@@ -216,6 +216,7 @@ struct HekaApplication: App {
         store.sessions.makeNativeRuntime = { [settings] agent in
             settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent) : nil
         }
+        store.sessions.skipsNativePermissions = { [settings] in settings.agentLaunch.skipsPermissions }
         if delegate.closeCommand == nil { delegate.closeCommand = CloseTerminalCommand(store: store, floating: floating) }
         if delegate.bridge == nil {
             do { delegate.bridge = try AgentBridge(store: store) }
