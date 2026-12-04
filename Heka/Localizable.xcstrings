@@ -2,6 +2,66 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "Checking for an existing merge request…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche d’une merge request existante…"
+          }
+        }
+      }
+    },
+    "Checking for an existing pull request…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche d’une pull request existante…"
+          }
+        }
+      }
+    },
+    "Couldn’t check for an existing merge request: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier s’il existe déjà une merge request : %@"
+          }
+        }
+      }
+    },
+    "Couldn’t check for an existing pull request: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier s’il existe déjà une pull request : %@"
+          }
+        }
+      }
+    },
+    "Open the merge request in the browser" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la merge request dans le navigateur"
+          }
+        }
+      }
+    },
+    "Open the pull request in the browser" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la pull request dans le navigateur"
+          }
+        }
+      }
+    },
     "“%@” already exists in %@ and isn’t empty. Choose another name or folder." : {
       "localizations" : {
         "fr" : {

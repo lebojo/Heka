@@ -471,6 +471,29 @@ enum InspectorTests {
         recording[selecting: .newTerminal] = true
         recording[selecting: .splitRight] = false
         try require(recording == .newTerminal, "Starting to record a shortcut stops the other row, and a stale row cannot clear it")
+        let repository = RemoteRepository(nameWithOwner: "o/r", url: "u", description: nil)
+        func offer(_ state: String, draft: Bool = false, head: String = "feat", error: String? = nil, snapshot: Bool = true, remoteError: String? = nil) throws -> ChangeRequestOffer {
+            let pr = try JSONDecoder().decode(ChangeRequest.self, from: Data(#"{"number":7,"title":"T","url":"u","state":"\#(state)","isDraft":\#(draft),"headRefName":"\#(head)","headRefOid":"o","baseRefName":"main"}"#.utf8))
+            let remote = RemoteSnapshot(repository: repository, changeRequest: state.isEmpty ? nil : pr, runs: [], changeRequestError: error, checksError: nil)
+            return ChangeRequestOffer(remote: snapshot ? remote : nil, remoteError: remoteError, branch: "feat")
+        }
+        let openOffer = try offer("OPEN"), draftOffer = try offer("OPEN", draft: true)
+        guard case .existing(let open) = openOffer, case .existing(let draft) = draftOffer else {
+            throw NSError(domain: "An open or draft pull request is offered instead of creating one", code: 1)
+        }
+        try require(open.number == 7 && draft.isDraft, "The existing request keeps its number and draft state")
+        let merged = try offer("MERGED"), closed = try offer("CLOSED"), none = try offer(""), other = try offer("OPEN", head: "other")
+        try require(merged == .create && closed == .create && none == .create, "A merged, closed or missing request still offers to create one")
+        try require(other == .create, "An open request of another branch is not the branch's request")
+        let failed = try offer("", error: "offline"), missing = try offer("", snapshot: false, remoteError: "no gh"), loading = try offer("", snapshot: false)
+        try require(failed == .unknown(reason: "offline") && missing == .unknown(reason: "no gh") && loading == .unknown(reason: nil),
+                    "An unknown forge state keeps the create action with its reason")
+        let merge = GitLabMergeRequest(iid: 3, title: "T", webUrl: "u", state: "opened", draft: true, workInProgress: nil, sourceBranch: "feat", targetBranch: "main", sha: nil, headPipeline: nil)
+        let mergeRemote = RemoteSnapshot(hosting: .gitlab, repository: repository, changeRequest: merge.changeRequest(checks: nil), runs: [], changeRequestError: nil, checksError: nil)
+        guard case .existing(let gitlab) = ChangeRequestOffer(remote: mergeRemote, remoteError: nil, branch: "feat") else {
+            throw NSError(domain: "An open merge request is offered instead of creating one", code: 1)
+        }
+        try require(gitlab.isDraft && gitlab.state == "OPEN", "A GitLab merge request in draft is an open request")
         print("PASS preview lines, check identity and single shortcut recording")
     }
 
