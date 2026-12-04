@@ -94,6 +94,7 @@ extension OpenCodeRuntime {
             let list = try await call("GET", "/api/agent", query: location)
             guard (list["data"]?.array ?? []).contains(where: { $0["id"]?.string == item && $0["mode"]?.string != "subagent" }) else { throw Self.unknownItem }
             _ = try await call("POST", "/api/session/\(sessionID)/agent", body: ["agent": .string(item)])
+            adopt(mode: item)
         case (.models, "select"):
             let item = try require(request.itemID)
             guard current.choices.contains(where: { $0.id == item }) else { throw Self.unknownItem }
