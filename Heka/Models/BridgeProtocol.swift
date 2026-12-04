@@ -30,6 +30,7 @@ struct BridgeRequest: Codable, Sendable {
     var agent: ConversationAgent?
     var model: String?
     var effort: String?
+    var mode: String?
 
     static let longestResponseTimeout = TerminalWait.maximumTimeout + 30
 

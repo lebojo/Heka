@@ -21,7 +21,7 @@ enum ClaudeRuntimeOptions {
 
     static let bypassMode = "bypassPermissions"
 
-    static var modes: [NativeAgentMode] {
+    static func modes(allowingBypass: Bool) -> [NativeAgentMode] {
         [NativeAgentMode(id: "default", name: String(localized: "Ask", comment: "Claude Code mode that asks before editing files or running commands"),
                          summary: String(localized: "Asks before editing files or running commands.", comment: "Description of the Ask mode"),
                          systemImage: "hand.raised"),
@@ -34,6 +34,7 @@ enum ClaudeRuntimeOptions {
          NativeAgentMode(id: bypassMode, name: String(localized: "Bypass Permissions", comment: "Claude Code mode that never asks for permission"),
                          summary: String(localized: "Never asks. Only for a safe environment.", comment: "Description of the Bypass Permissions mode"),
                          systemImage: "exclamationmark.shield")]
+            .filter { allowingBypass || $0.id != bypassMode }
     }
 
     static func mode(in initialize: RuntimeJSON?) -> String? {
@@ -45,12 +46,12 @@ enum ClaudeRuntimeOptions {
     }
 
     static func options(models: [NativeAgentModel], commands: [NativeAgentCommand], chosen: String?, settings: RuntimeJSON?,
-                        mode: String? = nil) -> NativeAgentOptions {
+                        mode: String? = nil, allowsBypass: Bool = false) -> NativeAgentOptions {
         let effective = settings?["effective"]?["model"]?.string
         let known = Set(models.map(\.id))
         let model = chosen ?? effective.flatMap { known.contains($0) ? $0 : nil } ?? (known.contains(defaultModel) ? defaultModel : effective)
         let effort = settings?["applied"]?["effort"]?.string
-        return NativeAgentOptions(models: models, model: model, effort: effort, commands: commands, modes: modes, mode: mode)
+        return NativeAgentOptions(models: models, model: model, effort: effort, commands: commands, modes: modes(allowingBypass: allowsBypass), mode: mode)
     }
 
     private static let hiddenCommands: Set<String> = ["model", "effort", "config", "fast", "color", "heapdump"]

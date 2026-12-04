@@ -192,12 +192,12 @@ import Foundation
         do { _ = try AgentCLI.parse(["terminal", "create", "--project", "bad"], environment: env); throw WorkspaceError(message: "FAIL: invalid UUID accepted") }
         catch let error as WorkspaceError { try require(error.message.contains("Invalid"), "Reject bad IDs") }
         let childPrompt = "Fix $(x) `y`"
-        let childAgent = try AgentCLI.parse(["agent", "create", "--agent", "OpenCode", "--name", "Fixer", "--model", "m1", "--effort", "high", "--", "Fix", "$(x)", "`y`"], environment: env)
+        let childAgent = try AgentCLI.parse(["agent", "create", "--agent", "OpenCode", "--name", "Fixer", "--model", "m1", "--effort", "high", "--mode", "plan", "--", "Fix", "$(x)", "`y`"], environment: env)
         try require(childAgent.action == "agent.create" && childAgent.agent == .openCode && childAgent.name == "Fixer" && childAgent.model == "m1"
-                    && childAgent.effort == "high" && childAgent.text == childPrompt && childAgent.projectID == projectID && childAgent.worktreeID == worktreeID
+                    && childAgent.effort == "high" && childAgent.mode == "plan" && childAgent.text == childPrompt && childAgent.projectID == projectID && childAgent.worktreeID == worktreeID
                     && childAgent.responseTimeout == 120, "agent create parses every option and joins the prompt")
         let bareAgent = try AgentCLI.parse(["agent", "create", "--agent", "claude"], environment: env)
-        try require(bareAgent.agent == .claude && bareAgent.text == nil && bareAgent.model == nil && bareAgent.effort == nil, "agent create needs no prompt")
+        try require(bareAgent.agent == .claude && bareAgent.text == nil && bareAgent.model == nil && bareAgent.effort == nil && bareAgent.mode == nil, "agent create needs no prompt")
         let rawAgent = try AgentCLI.parse(["agent", "create", "--agent", "opencode", "--worktree", explicitID.uuidString], environment: env)
         try require(rawAgent.agent == .openCode && rawAgent.worktreeID == explicitID && rawAgent.projectID == nil, "agent create takes the raw value and --worktree alone")
         let projectAgent = try AgentCLI.parse(["agent", "create", "--agent", "codex", "--project", projectID.uuidString], environment: env)
@@ -206,7 +206,7 @@ import Foundation
         try require(stdinAgent.agent == .copilot && stdinAgent.text == nil, "agent create leaves --stdin to the command")
         for invalid in [["agent", "create"], ["agent", "create", "--agent", "gemini"], ["agent", "create", "--agent"], ["agent", "create", "--agent", "claude", "--project", "bad"],
                         ["agent", "create", "--agent", "claude", "--worktree", "bad"], ["agent", "create", "--agent", "claude", "--stdin", "--", "text"],
-                        ["agent", "create", "--agent", "claude", "--mode", "plan"], ["agent", "send"], ["agent", "delete"]] {
+                        ["agent", "create", "--agent", "claude", "--mode"], ["agent", "send"], ["agent", "delete"]] {
             do { _ = try AgentCLI.parse(invalid, environment: env); throw WorkspaceError(message: "FAIL: accepted \(invalid)") }
             catch let error as WorkspaceError { try require(!error.message.hasPrefix("FAIL"), "Reject \(invalid)") }
         }
@@ -215,7 +215,9 @@ import Foundation
             var viaAgent = try AgentCLI.parse(["agent", alias] + rest, environment: env)
             let viaTerminal = try AgentCLI.parse(["terminal", alias] + rest, environment: env)
             viaAgent.id = viaTerminal.id
-            let agentJSON = try JSONEncoder().encode(viaAgent), terminalJSON = try JSONEncoder().encode(viaTerminal)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            let agentJSON = try encoder.encode(viaAgent), terminalJSON = try encoder.encode(viaTerminal)
             try require(viaAgent.action == "terminal." + alias && agentJSON == terminalJSON, "agent \(alias) is terminal \(alias)")
         }
         let agentResponse = BridgeResponse(ok: true, terminalID: explicitID)

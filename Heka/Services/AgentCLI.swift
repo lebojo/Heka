@@ -14,7 +14,7 @@ enum AgentCLI {
     heka terminal read --terminal UUID [--lines N | --reply | --messages N]
     heka terminal wait --terminal UUID [--idle SECONDS | --exit] [--timeout SECONDS]
     heka terminal close --terminal UUID [--force]
-    heka agent create --agent claude|codex|copilot|opencode [--name NAME] [--model MODEL] [--effort EFFORT] [--project UUID] [--worktree UUID] [-- PROMPT… | --stdin]
+    heka agent create --agent claude|codex|copilot|opencode [--name NAME] [--model MODEL] [--effort EFFORT] [--mode MODE] [--project UUID] [--worktree UUID] [-- PROMPT… | --stdin]
     heka agent send|read|wait|close …
     heka group create --name NAME [--project UUID] [--worktree UUID…]
     heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
@@ -45,7 +45,7 @@ enum AgentCLI {
     For an agent in Heka’s native runtime, text sent without --enter is kept as a draft and --enter (or --key enter) sends the draft and the text as one chat message; nothing reaches the shell. --key escape or ctrl-c interrupts its turn, backspace, space and tab edit the draft, other keys are refused. terminal wait returns once its turn has ended (completed, failed or interrupted) or it asks for an approval, then, with --idle SECONDS, once the runtime has reported nothing for that long; --exit keeps its meaning. Its replies add native, turn (running, idle or awaitingApproval), outcome, turnError and approval. A slash command that the agent shows as a menu in its own interface (/skills, /mcp…) opens a panel in Heka’s Chat instead of starting a turn: the reply then adds panel, its title, and the user works in it from the app.
     terminal close stops the terminal’s processes and removes it. Without --force, it refuses while its agent is working. The current terminal closes itself after the reply.
     The current terminal can’t send to or wait for itself.
-    agent create starts an agent on Heka’s native runtime, like the ones started from Chat: tools, approvals on the Mac and on paired devices, and the conversation in Chat. The runtime must be on for that agent in Settings; otherwise, use terminal create. The prompt after -- (or the standard input) is sent once the agent has started; the reply adds agent and sessionID. agent send, read, wait and close are the terminal commands of the same names: use the terminalID of the reply.
+    agent create starts an agent on Heka’s native runtime, like the ones started from Chat: tools, approvals on the Mac and on paired devices, and the conversation in Chat. The runtime must be on for that agent in Settings; otherwise, use terminal create. --mode picks the agent’s mode, as in the Chat composer (Claude: default, acceptEdits, plan; Codex: readOnly, workspace; Copilot: interactive, plan, autopilot; OpenCode: its primary agents such as build and plan). The prompt after -- (or the standard input) is sent once the agent has started; the reply adds agent and sessionID. agent send, read, wait and close are the terminal commands of the same names: use the terminalID of the reply.
     worktree create --group puts the new worktree in that group of its project; a group given by name is created if it doesn’t exist.
     group create makes a worktree group in the project of --project, of the given worktrees, or the current one, and moves the given worktrees into it. If the project already has a group with that name, it is reused.
     A group given by name is looked up in the project of the given worktrees, or the current one; a group UUID is found in any project. A project’s main folder can’t be grouped.
@@ -245,6 +245,7 @@ enum AgentCLI {
             case "--name": request.name = value
             case "--model": request.model = value
             case "--effort": request.effort = value
+            case "--mode": request.mode = value
             case "--project":
                 guard let id = UUID(uuidString: value) else { throw WorkspaceError(message: String(localized: "Invalid project UUID.")) }
                 request.projectID = id

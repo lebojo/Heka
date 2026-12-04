@@ -202,6 +202,7 @@ import AppKit
                 try await session.startNative(runtime, agent: agent, skippingPermissions: skipsPermissions)
                 if let native = session.native {
                     try await native.setOptions(model: request.model, effort: request.effort)
+                    if let mode = request.mode { try await native.setMode(mode) }
                     if let prompt = request.text, !prompt.isEmpty { try await native.send(prompt) }
                 }
                 outcome = .success(())

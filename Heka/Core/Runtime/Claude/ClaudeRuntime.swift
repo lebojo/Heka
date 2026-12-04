@@ -16,6 +16,7 @@ actor ClaudeRuntime: AgentRuntime {
     private var commands: [NativeAgentCommand] = []
     private var chosenModel: String?
     private var permissionMode: String?
+    private var allowsBypass = false
     private var reportedOptions: NativeAgentOptions?
     private var directory = ""
     private var configDirectory = ClaudeRuntimeHistory.configDirectory(environment: [:])
@@ -42,12 +43,9 @@ actor ClaudeRuntime: AgentRuntime {
     static func arguments(for request: AgentRuntimeStart, sessionID: String) -> [String] {
         var arguments = ["--output-format", "stream-json", "--verbose", "--input-format", "stream-json",
                          "--permission-prompt-tool", "stdio", "--include-partial-messages"]
-        if let mode = request.mode ?? (request.skipsPermissions ? ClaudeRuntimeOptions.bypassMode : nil) {
-            arguments += ["--permission-mode", mode]
-            if mode != ClaudeRuntimeOptions.bypassMode { arguments.append("--allow-dangerously-skip-permissions") }
-        } else {
-            arguments.append("--allow-dangerously-skip-permissions")
-        }
+        let mode = request.mode ?? (request.skipsPermissions ? ClaudeRuntimeOptions.bypassMode : nil)
+        if let mode { arguments += ["--permission-mode", mode] }
+        if request.skipsPermissions, mode != ClaudeRuntimeOptions.bypassMode { arguments.append("--allow-dangerously-skip-permissions") }
         arguments += request.resume == nil ? ["--session-id", sessionID] : ["--resume", sessionID]
         if let model = request.model, !model.isEmpty, ![AgentModel.automatic.rawValue, ClaudeRuntimeOptions.defaultModel].contains(model) {
             arguments += ["--model", model]
@@ -75,6 +73,7 @@ actor ClaudeRuntime: AgentRuntime {
         self.process = process
         chosenModel = request.model
         permissionMode = request.mode ?? (request.skipsPermissions ? ClaudeRuntimeOptions.bypassMode : nil)
+        allowsBypass = request.skipsPermissions || permissionMode == ClaudeRuntimeOptions.bypassMode
         mapper.adopt(sessionID: sessionID)
         listen(to: process)
         do {
@@ -267,7 +266,7 @@ actor ClaudeRuntime: AgentRuntime {
     private func refreshOptions(on process: RuntimeProcess) async {
         let settings = try? await control(ClaudeRuntimeMessage.getSettings(requestID: requestID()), on: process)
         let options = ClaudeRuntimeOptions.options(models: models, commands: commands, chosen: chosenModel, settings: settings,
-                                                  mode: permissionMode)
+                                                  mode: permissionMode, allowsBypass: allowsBypass)
         guard !options.models.isEmpty || !options.commands.isEmpty, options != reportedOptions else { return }
         reportedOptions = options
         emit([.nativeOptions(options)])

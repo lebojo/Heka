@@ -248,16 +248,21 @@ extension ClaudeRuntimeTests {
         let modeMessage = ClaudeRuntimeMessage.setPermissionMode("plan", requestID: "r")
         try require(modeMessage == ["type": "control_request", "request_id": "r", "request": ["subtype": "set_permission_mode", "mode": "plan"]], "set_permission_mode shape")
         let planned = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp", mode: "plan"), sessionID: "s")
-        try require(planned.firstIndex(of: "--permission-mode").map { planned[$0 + 1] } == "plan" && planned.contains("--allow-dangerously-skip-permissions")
+        try require(planned.firstIndex(of: "--permission-mode").map { planned[$0 + 1] } == "plan" && !planned.contains("--allow-dangerously-skip-permissions")
                     && planned.suffix(2) == ["--session-id", "s"], "A saved mode launches the session in it")
         let bypassed = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp", mode: "bypassPermissions"), sessionID: "s")
         try require(bypassed.filter { $0 == "--permission-mode" }.count == 1 && !bypassed.contains("--allow-dangerously-skip-permissions"), "Bypass is launched once, without the opt-in flag")
         let plain = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp"), sessionID: "s")
-        try require(!plain.contains("--permission-mode") && plain.contains("--allow-dangerously-skip-permissions"), "A default launch lets the picker switch to bypass later")
+        try require(!plain.contains("--permission-mode") && !plain.contains("--allow-dangerously-skip-permissions"), "A default launch never opts into bypass")
         let skipped = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp", mode: "plan", skipsPermissions: true), sessionID: "s")
-        try require(skipped.firstIndex(of: "--permission-mode").map { skipped[$0 + 1] } == "plan", "An explicit mode wins over skipping permissions")
-        try require(ClaudeRuntimeOptions.modes.map(\.id) == ["default", "acceptEdits", "plan", "bypassPermissions"] && ClaudeRuntimeOptions.modes.allSatisfy { !$0.systemImage.isEmpty && !$0.summary.isEmpty },
+        try require(skipped.firstIndex(of: "--permission-mode").map { skipped[$0 + 1] } == "plan" && skipped.contains("--allow-dangerously-skip-permissions"),
+                    "An explicit mode wins over skipping permissions, which still allows switching to bypass")
+        let allModes = ClaudeRuntimeOptions.modes(allowingBypass: true)
+        try require(allModes.map(\.id) == ["default", "acceptEdits", "plan", "bypassPermissions"] && allModes.allSatisfy { !$0.systemImage.isEmpty && !$0.summary.isEmpty },
                     "Claude offers four modes with an icon and a summary")
+        try require(ClaudeRuntimeOptions.modes(allowingBypass: false).map(\.id) == ["default", "acceptEdits", "plan"]
+                    && !ClaudeRuntimeOptions.options(models: models, commands: [], chosen: nil, settings: nil).modes.contains { $0.id == "bypassPermissions" },
+                    "Bypass is offered only when the user allows skipping permissions")
         try require(ClaudeRuntimeOptions.mode(in: ["current_permission_mode": "manual"]) == "default" && ClaudeRuntimeOptions.mode(in: [:]) == nil, "The initialize response gives the current mode")
         try require(ClaudeRuntimeOptions.options(models: models, commands: [], chosen: nil, settings: nil, mode: "plan").mode == "plan", "Options carry the current mode")
         var modeMapper = ClaudeRuntimeMapper()
@@ -303,7 +308,7 @@ extension ClaudeRuntimeTests {
                     "Claude's own commands and the panel commands are reported: \(found.first?.commands.map(\.name) ?? [])")
         try require(found.first?.commands.filter(\.opensPanel).map(\.name).first == "mcp", "Panel commands are marked")
         try require(found.dropFirst().first?.model == "sonnet" && found.dropFirst().first?.effort == "high", "Switching applies model and effort: \(found)")
-        try require(found.first?.mode == "default" && found.first?.modes.map(\.id) == ["default", "acceptEdits", "plan", "bypassPermissions"], "Modes are reported after start: \(found)")
+        try require(found.first?.mode == "default" && found.first?.modes.map(\.id) == ["default", "acceptEdits", "plan"], "Modes are reported after start, without bypass unless allowed: \(found)")
         try require(found.last?.mode == "plan" && found.last?.model == "haiku", "The mode switch is reported and keeps the model: \(found)")
         try require(found.filter { $0.mode == "plan" }.count == 1, "A confirmed switch is reported once: \(found)")
         let requests = try String(contentsOf: folder.appending(path: "requests.log"), encoding: .utf8)
