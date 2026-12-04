@@ -14,6 +14,10 @@ enum ShortcutTests {
                                 && ShortcutAction.tabSelections.allSatisfy { $0.area == .terminal },
                               "Tab selection shortcuts default to ⌘1…⌘9 in the Terminal area")
 
+        try CoreTests.require(ShortcutAction.revealInSidebar.defaultCombination == KeyCombination("j") && ShortcutAction.revealInSidebar.area == .app
+                                && String(localized: ShortcutAction.revealInSidebar.title) == "Reveal in Sidebar",
+                              "Reveal in Sidebar defaults to ⌘J in the App area")
+
         let suite = "Heka.ShortcutTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }

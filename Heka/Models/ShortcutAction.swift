@@ -27,6 +27,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case importFolder
     case newVirtualFolder
     case floatingTerminal
+    case revealInSidebar
     case newTerminal
     case splitRight
     case splitDown
@@ -52,7 +53,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
 
     var area: ShortcutArea {
         switch self {
-        case .addProject, .importFolder, .newVirtualFolder, .floatingTerminal: .app
+        case .addProject, .importFolder, .newVirtualFolder, .floatingTerminal, .revealInSidebar: .app
         case .newTerminal, .splitRight, .splitDown, .previousTab, .nextTab,
              .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9: .terminal
         case .sendMessage: .chat
@@ -66,6 +67,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .importFolder: "Import Folder…"
         case .newVirtualFolder: "New Virtual Folder…"
         case .floatingTerminal: "Floating Terminal"
+        case .revealInSidebar: "Reveal in Sidebar"
         case .newTerminal: "New Terminal"
         case .splitRight: "Split Right"
         case .splitDown: "Split Down"
@@ -84,6 +86,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .importFolder: KeyCombination("o", modifiers: [.command, .shift])
         case .newVirtualFolder: KeyCombination("n", modifiers: [.command, .shift])
         case .floatingTerminal: KeyCombination("t", modifiers: [.command, .shift])
+        case .revealInSidebar: KeyCombination("j")
         case .newTerminal: KeyCombination("t")
         case .splitRight: KeyCombination("d")
         case .splitDown: KeyCombination("d", modifiers: [.command, .shift])

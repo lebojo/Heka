@@ -17,6 +17,8 @@ struct ForgottenWorktree: Sendable {
         }
     }
     private var collapsed: Set<UUID> = []
+    var revealRequest: SidebarReveal?
+    var highlightedBlockID: UUID?
     var selection: UUID? {
         didSet {
             let persisted = selectedSubagent?.terminalID ?? oldValue
@@ -144,6 +146,17 @@ struct ForgottenWorktree: Sendable {
     func setExpanded(_ id: UUID, _ expanded: Bool) {
         if expanded { collapsed.remove(id) } else { collapsed.insert(id) }
         save()
+    }
+
+    func revealSelectedTerminal() {
+        guard let terminalID = selectedContext?.terminal.id else { return }
+        let ancestors = SidebarReveal.collapsedAncestors(of: terminalID, in: projects, folders: folders)
+        if !collapsed.isDisjoint(with: ancestors) {
+            collapsed.subtract(ancestors)
+            save()
+        }
+        let blocks = selectedContext.flatMap { terminalBlocksByWorktree[$0.worktree.id] } ?? []
+        revealRequest = SidebarReveal(blockID: blocks.first { $0.contains(terminalID) }?.id ?? terminalID)
     }
 
     private func existingFolderID(_ id: UUID?) -> UUID? {
