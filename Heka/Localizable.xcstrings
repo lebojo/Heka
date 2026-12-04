@@ -10998,6 +10998,16 @@
         }
       }
     },
+    "Reveal in Sidebar" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans la barre latérale"
+          }
+        }
+      }
+    },
     "Review the changes" : {
       "localizations" : {
         "fr" : {

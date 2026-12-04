@@ -180,6 +180,7 @@ struct HekaApplication: App {
             RepositoryCloneCommand(isDisabled: !store.canImport)
             NewVirtualFolderCommand(isDisabled: !store.canImport)
             FloatingTerminalCommands(floating: floating)
+            RevealInSidebarCommand(store: store)
             CommandGroup(replacing: .help) {
                 OnboardingReplayButton()
                 Button("Agent Commands") {
