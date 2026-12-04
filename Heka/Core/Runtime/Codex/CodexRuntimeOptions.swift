@@ -16,6 +16,12 @@ enum CodexRuntimeOptions {
         }
     }
 
+    static func modes(current: CodexRuntimePermissions) -> [NativeAgentMode] {
+        CodexRuntimePermissions.allCases.filter { $0 != .fullAccess || current == .fullAccess }.map {
+            NativeAgentMode(id: $0.rawValue, name: $0.title, summary: $0.summary, systemImage: $0.systemImage)
+        }
+    }
+
     static func skills(in list: RuntimeJSON) -> [CodexRuntimeSkill] {
         var names = Set<String>()
         return (list["data"]?.array ?? []).flatMap { $0["skills"]?.array ?? [] }.compactMap { skill in

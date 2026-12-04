@@ -500,6 +500,13 @@ extension ChatJournalTests {
             optionRequests.append((model, effort))
         }
 
+        var modeRequests: [String] = []
+
+        func setAgentMode(_ mode: String) async throws {
+            if fails { throw NSError(domain: "busy", code: 1) }
+            modeRequests.append(mode)
+        }
+
         var panelRequests: [AgentPanelRequest] = []
         var closedPanels: [String] = []
 

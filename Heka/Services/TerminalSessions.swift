@@ -390,7 +390,7 @@ import Observation
 
 extension TerminalSession {
     func startNative(_ runtime: any AgentRuntime, agent: ConversationAgent, resuming sessionID: String? = nil, prompt: String? = nil,
-                     skippingPermissions: Bool = false, model: String? = nil, effort: String? = nil, directory: String? = nil) async throws {
+                     skippingPermissions: Bool = false, model: String? = nil, effort: String? = nil, mode: String? = nil, directory: String? = nil) async throws {
         guard native == nil, !hasExited else { throw WorkspaceError(message: String(localized: "An agent is already running in this terminal.")) }
         let session = AgentRuntimeSession(agent: agent, runtime: runtime, directory: directory ?? path)
         session.changed = { [weak self] session in self?.nativeChanged(session) }
@@ -398,7 +398,7 @@ extension TerminalSession {
         journalMonitor.attach(nil)
         nativeChanged(session)
         do {
-            try await session.start(resuming: sessionID, prompt: prompt, skippingPermissions: skippingPermissions, model: model, effort: effort)
+            try await session.start(resuming: sessionID, prompt: prompt, skippingPermissions: skippingPermissions, model: model, effort: effort, mode: mode)
         } catch {
             if sessionID == nil, !session.isStarted { await endNative() }
             throw error
@@ -421,6 +421,11 @@ extension TerminalSession {
     func setAgentOptions(model: String?, effort: String?) async throws {
         guard let native else { throw WorkspaceError(message: String(localized: "No agent is running in this terminal.")) }
         try await native.setOptions(model: model, effort: effort)
+    }
+
+    func setAgentMode(_ mode: String) async throws {
+        guard let native else { throw WorkspaceError(message: String(localized: "No agent is running in this terminal.")) }
+        try await native.setMode(mode)
     }
 
     func performPanel(_ request: AgentPanelRequest) async throws {
@@ -481,7 +486,7 @@ extension TerminalSession {
         if agent != nil { agent = nil }
         do {
             try await startNative(runtime, agent: resume.agent, resuming: resume.sessionID, skippingPermissions: resume.skipsPermissions,
-                                  model: resume.model, effort: resume.effort, directory: directory)
+                                  model: resume.model, effort: resume.effort, mode: resume.mode, directory: directory)
         } catch {
             try? await resumeInTerminal(resume.inTerminal)
             throw error
@@ -840,7 +845,7 @@ extension TerminalSession {
         if let runtime, let resume {
             Task {
                 try? await session.startNative(runtime, agent: resume.agent, resuming: resume.sessionID, skippingPermissions: resume.skipsPermissions,
-                                               model: resume.model, effort: resume.effort, directory: resume.directory.flatMap(Self.existingDirectory))
+                                               model: resume.model, effort: resume.effort, mode: resume.mode, directory: resume.directory.flatMap(Self.existingDirectory))
             }
         }
         return session

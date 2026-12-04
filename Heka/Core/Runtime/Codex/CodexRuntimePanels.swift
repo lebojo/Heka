@@ -69,6 +69,14 @@ enum CodexRuntimePermissions: String, CaseIterable, Sendable {
         }
     }
 
+    var systemImage: String {
+        switch self {
+        case .readOnly: "eye"
+        case .workspace: "square.and.pencil"
+        case .fullAccess: "exclamationmark.shield"
+        }
+    }
+
     var summary: String {
         switch self {
         case .readOnly: String(localized: "Codex can read files and asks before editing or running commands.")

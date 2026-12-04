@@ -217,6 +217,54 @@
         }
       }
     },
+    "Accept Edits" : {
+      "comment" : "Claude Code mode that edits files without asking",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepter les modifications"
+          }
+        }
+      }
+    },
+    "Asks before editing files or running commands." : {
+      "comment" : "Description of the Ask mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande avant de modifier des fichiers ou d’exécuter des commandes."
+          }
+        }
+      }
+    },
+    "Autopilot" : {
+      "comment" : "Copilot mode where the agent works on its own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilote automatique"
+          }
+        }
+      }
+    },
+    "Bypass Permissions" : {
+      "comment" : "Claude Code mode that never asks for permission",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer les permissions"
+          }
+        }
+      }
+    },
     "Checking out files…" : {
       "localizations" : {
         "fr" : {
@@ -253,6 +301,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cloner un dépôt Git"
+          }
+        }
+      }
+    },
+    "Edits files without asking, still asks before commands." : {
+      "comment" : "Description of the Accept Edits mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifie les fichiers sans demander, mais demande avant les commandes."
+          }
+        }
+      }
+    },
+    "Explores and proposes a plan, without editing anything." : {
+      "comment" : "Description of the Plan mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore et propose un plan, sans rien modifier."
+          }
+        }
+      }
+    },
+    "Full access can only be chosen when the session starts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès complet ne peut être choisi qu’au démarrage de la session."
           }
         }
       }
@@ -527,6 +610,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "--lines doit être un nombre entier de 1 à %lld."
+          }
+        }
+      }
+    },
+    "Interactive" : {
+      "comment" : "Copilot mode where the agent works with you",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interactif"
           }
         }
       }
@@ -839,7 +934,8 @@
             "value" : "Demander"
           }
         }
-      }
+      },
+      "comment" : "Claude Code mode that asks before editing files or running commands"
     },
     "Ask a one-shot question answered from the session’s context. It doesn’t add to the conversation, but its tokens count toward the session." : {
       "localizations" : {
@@ -2694,6 +2790,18 @@
         }
       }
     },
+    "Mode" : {
+      "comment" : "Menu that picks the agent's mode in the chat composer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode"
+          }
+        }
+      }
+    },
     "Monthly" : {
       "localizations" : {
         "fr" : {
@@ -2760,6 +2868,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connexion requise"
+          }
+        }
+      }
+    },
+    "Never asks. Only for a safe environment." : {
+      "comment" : "Description of the Bypass Permissions mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne demande jamais. Réservé à un environnement sûr."
           }
         }
       }
@@ -4701,6 +4821,17 @@
         }
       }
     },
+    "The agent doesn’t offer the mode %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent ne propose pas le mode %@."
+          }
+        }
+      }
+    },
     "The agent doesn’t offer the model %@." : {
       "localizations" : {
         "fr" : {
@@ -4747,6 +4878,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modèle actuel ne propose aucune variante."
+          }
+        }
+      }
+    },
+    "This agent has no modes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet agent n’a pas de modes."
           }
         }
       }
@@ -5439,6 +5581,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dossier de travail"
+          }
+        }
+      }
+    },
+    "Works on its own until the task is done." : {
+      "comment" : "Description of the Autopilot mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travaille seul jusqu’à la fin de la tâche."
+          }
+        }
+      }
+    },
+    "Works with you and waits for your answers." : {
+      "comment" : "Description of the Interactive mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travaille avec vous et attend vos réponses."
           }
         }
       }
@@ -15270,7 +15436,8 @@
             "value" : "Plan"
           }
         }
-      }
+      },
+      "comment" : "Agent mode that proposes a plan without editing"
     },
     "Plan: %@" : {
       "localizations" : {

@@ -38,8 +38,9 @@ actor CopilotRuntime: AgentRuntime {
         guard sessionID == nil, !finished else { throw AgentRuntimeError.protocolError(String(localized: "This Copilot session has already started.")) }
         approvesAll = request.skipsPermissions
         directory = request.directory
-        if let resumed = request.resume { return try await resume(resumed, request) }
-        return try await create(request)
+        let id = if let resumed = request.resume { try await resume(resumed, request) } else { try await create(request) }
+        if let mode = request.mode, !mode.isEmpty { try? await apply(mode: mode, in: id) }
+        return id
     }
 
     func send(_ text: String) async throws {
@@ -97,6 +98,18 @@ actor CopilotRuntime: AgentRuntime {
         publishOptions()
     }
 
+    func setMode(_ id: String) async throws {
+        guard let sessionID, !finished else { throw AgentRuntimeError.notStarted }
+        guard CopilotRuntimeOptions.modes.contains(where: { $0.id == id }) else { throw AgentRuntimeError.unknownMode(id) }
+        try await apply(mode: id, in: sessionID)
+    }
+
+    private func apply(mode id: String, in sessionID: String) async throws {
+        _ = try await server.request("session.mode.set", ["sessionId": .string(sessionID), "mode": .string(id)])
+        current.mode = id
+        publishOptions()
+    }
+
     private func run(_ invocation: RuntimeSlashInvocation, in sessionID: String) async throws {
         var params: [String: RuntimeJSON] = ["sessionId": .string(sessionID), "name": .string(invocation.name)]
         if !invocation.arguments.isEmpty { params["input"] = .string(invocation.arguments) }
@@ -123,6 +136,10 @@ actor CopilotRuntime: AgentRuntime {
     private func refreshOptions(of sessionID: String) async {
         if let list = try? await server.request("models.list", [:]) { current.models = CopilotRuntimeOptions.models(in: list) }
         CopilotRuntimeOptions.adopt(current: try? await server.request("session.model.getCurrent", ["sessionId": .string(sessionID)]), into: &current)
+        if let mode = try? await server.request("session.mode.get", ["sessionId": .string(sessionID)]), let id = mode.string {
+            current.modes = CopilotRuntimeOptions.modes
+            current.mode = id
+        }
         if let list = try? await server.request("session.commands.list", ["sessionId": .string(sessionID)]) {
             let listed = CopilotRuntimeOptions.commands(in: list)
             serverCommands = Set(listed.map(\.name))
@@ -216,6 +233,10 @@ actor CopilotRuntime: AgentRuntime {
         switch delivery {
         case .event(let event):
             forward(mapper.map(event))
+            if event["type"]?.string == "session.mode_changed", let mode = event["data"]?["newMode"]?.string, !current.modes.isEmpty, current.mode != mode {
+                current.mode = mode
+                publishOptions()
+            }
             if event["type"]?.string == "session.model_change", CopilotRuntimeOptions.adopt(modelChange: event["data"] ?? .null, into: &current) {
                 publishOptions()
             }

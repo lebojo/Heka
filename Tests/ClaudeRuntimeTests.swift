@@ -245,6 +245,24 @@ extension ClaudeRuntimeTests {
         let arguments = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp", model: "default", effort: "max"), sessionID: "s")
         try require(!arguments.contains("--model") && arguments.suffix(2) == ["--effort", "max"], "The default row launches without --model and the effort is passed")
         try require(ClaudeRuntimeMessage.setModel("sonnet", requestID: "r")["request"] == ["subtype": "set_model", "model": "sonnet"], "set_model shape")
+        let modeMessage = ClaudeRuntimeMessage.setPermissionMode("plan", requestID: "r")
+        try require(modeMessage == ["type": "control_request", "request_id": "r", "request": ["subtype": "set_permission_mode", "mode": "plan"]], "set_permission_mode shape")
+        let planned = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp", mode: "plan"), sessionID: "s")
+        try require(planned.firstIndex(of: "--permission-mode").map { planned[$0 + 1] } == "plan" && planned.contains("--allow-dangerously-skip-permissions")
+                    && planned.suffix(2) == ["--session-id", "s"], "A saved mode launches the session in it")
+        let bypassed = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp", mode: "bypassPermissions"), sessionID: "s")
+        try require(bypassed.filter { $0 == "--permission-mode" }.count == 1 && !bypassed.contains("--allow-dangerously-skip-permissions"), "Bypass is launched once, without the opt-in flag")
+        let plain = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp"), sessionID: "s")
+        try require(!plain.contains("--permission-mode") && plain.contains("--allow-dangerously-skip-permissions"), "A default launch lets the picker switch to bypass later")
+        let skipped = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp", mode: "plan", skipsPermissions: true), sessionID: "s")
+        try require(skipped.firstIndex(of: "--permission-mode").map { skipped[$0 + 1] } == "plan", "An explicit mode wins over skipping permissions")
+        try require(ClaudeRuntimeOptions.modes.map(\.id) == ["default", "acceptEdits", "plan", "bypassPermissions"] && ClaudeRuntimeOptions.modes.allSatisfy { !$0.systemImage.isEmpty && !$0.summary.isEmpty },
+                    "Claude offers four modes with an icon and a summary")
+        try require(ClaudeRuntimeOptions.mode(in: ["current_permission_mode": "manual"]) == "default" && ClaudeRuntimeOptions.mode(in: [:]) == nil, "The initialize response gives the current mode")
+        try require(ClaudeRuntimeOptions.options(models: models, commands: [], chosen: nil, settings: nil, mode: "plan").mode == "plan", "Options carry the current mode")
+        var modeMapper = ClaudeRuntimeMapper()
+        try require(modeMapper.consume(["type": "system", "subtype": "status", "status": nil, "permissionMode": "acceptEdits"]) == [.permissionMode("acceptEdits")], "A status message reports the mode")
+        try require(modeMapper.consume(["type": "system", "subtype": "init", "session_id": "x", "permissionMode": "plan"]).contains(.permissionMode("plan")), "The init message reports the mode")
         try require(ClaudeRuntimeMessage.setEffort("low", requestID: "r")["request"]?["settings"] == ["effortLevel": "low"], "Effort goes through the flag settings")
         print("PASS Claude runtime options mapping")
     }
@@ -265,6 +283,13 @@ extension ClaudeRuntimeTests {
         _ = try await runtime.start(AgentRuntimeStart(directory: folder.path, effort: "low"))
         try await runtime.setOptions(model: "sonnet", effort: "high")
         try await runtime.setOptions(model: "haiku", effort: nil)
+        try await runtime.setMode("plan")
+        do {
+            try await runtime.setMode("nonsense")
+            throw NSError(domain: "An unknown mode was accepted", code: 1)
+        } catch AgentRuntimeError.protocolError(let message) {
+            try require(message == "invalid_mode", "Claude's refusal of a mode is reported: \(message)")
+        }
         do {
             try await runtime.setOptions(model: "missing", effort: nil)
             throw NSError(domain: "An unknown model was accepted", code: 1)
@@ -278,10 +303,13 @@ extension ClaudeRuntimeTests {
                     "Claude's own commands and the panel commands are reported: \(found.first?.commands.map(\.name) ?? [])")
         try require(found.first?.commands.filter(\.opensPanel).map(\.name).first == "mcp", "Panel commands are marked")
         try require(found.dropFirst().first?.model == "sonnet" && found.dropFirst().first?.effort == "high", "Switching applies model and effort: \(found)")
-        try require(found.last?.model == "haiku" && found.last?.effort == nil, "A model without effort reports none: \(found)")
+        try require(found.first?.mode == "default" && found.first?.modes.map(\.id) == ["default", "acceptEdits", "plan", "bypassPermissions"], "Modes are reported after start: \(found)")
+        try require(found.last?.mode == "plan" && found.last?.model == "haiku", "The mode switch is reported and keeps the model: \(found)")
+        try require(found.filter { $0.mode == "plan" }.count == 1, "A confirmed switch is reported once: \(found)")
         let requests = try String(contentsOf: folder.appending(path: "requests.log"), encoding: .utf8)
         try require(requests.contains("\"--effort\", \"low\"") && requests.contains("\"set_model\"") && requests.contains("\"apply_flag_settings\""),
                     "The CLI received the launch effort and the control requests")
+        try require(requests.contains("\"set_permission_mode\"") && requests.contains("\"mode\":\"plan\""), "The CLI received the mode switch")
         print("PASS Claude runtime options")
     }
 

@@ -32,6 +32,7 @@ struct AgentRuntimeStart: Equatable, Sendable {
     var resume: String?
     var model: String?
     var effort: String?
+    var mode: String?
     var skipsPermissions = false
 }
 
@@ -56,6 +57,7 @@ enum AgentRuntimeError: LocalizedError, Equatable, Sendable {
     case busy
     case unknownApproval
     case unknownModel(String)
+    case unknownMode(String)
     case protocolError(String)
     case exited(String?)
 
@@ -67,6 +69,7 @@ enum AgentRuntimeError: LocalizedError, Equatable, Sendable {
         case .busy: String(localized: "The agent is already working on a turn.")
         case .unknownApproval: String(localized: "This request has already been answered.")
         case .unknownModel(let model): String(localized: "The agent doesn’t offer the model \(model).")
+        case .unknownMode(let mode): String(localized: "The agent doesn’t offer the mode \(mode).")
         case .protocolError(let message): message
         case .exited(let message): message ?? String(localized: "The agent stopped.")
         }
@@ -83,6 +86,7 @@ protocol AgentRuntime: AnyObject, Sendable {
     func interrupt() async throws
     func respond(to approvalID: String, with response: AgentApprovalResponse) async throws
     func setOptions(model: String?, effort: String?) async throws
+    func setMode(_ id: String) async throws
     func terminal() async -> AgentRuntimeTerminal?
     func stop() async
     func openPanel(_ invocation: RuntimeSlashInvocation) async throws -> AgentPanel?
@@ -90,6 +94,10 @@ protocol AgentRuntime: AnyObject, Sendable {
 }
 
 extension AgentRuntime {
+    func setMode(_ id: String) async throws {
+        throw AgentRuntimeError.protocolError(String(localized: "This agent has no modes."))
+    }
+
     func openPanel(_ invocation: RuntimeSlashInvocation) async throws -> AgentPanel? { nil }
 
     func performPanel(_ request: AgentPanelRequest) async throws -> AgentPanelOutcome { .close(notice: nil) }

@@ -10,6 +10,10 @@ struct SessionNativeOptions: View {
         String(localized: "Model", comment: "Menu that picks the agent's model in the chat composer")
     }
 
+    private var modeLabel: String {
+        String(localized: "Mode", comment: "Menu that picks the agent's mode in the chat composer")
+    }
+
     private var effortLabel: String {
         String(localized: "Reasoning Effort", comment: "Menu that picks how much the agent reasons before answering")
     }
@@ -29,6 +33,28 @@ struct SessionNativeOptions: View {
             .help(modelLabel)
             .accessibilityLabel(modelLabel)
             .accessibilityValue(shown.modelTitle)
+            if !shown.modes.isEmpty {
+                Menu {
+                    Picker(modeLabel, selection: Bindable(chat)[nativeMode: reported]) {
+                        ForEach(shown.modeChoices) { mode in
+                            Label {
+                                Text(mode.name)
+                                if !mode.summary.isEmpty { Text(mode.summary) }
+                            } icon: {
+                                Image(systemName: mode.systemImage)
+                            }
+                            .tag(mode.id)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label(shown.modeTitle, systemImage: shown.currentMode?.systemImage ?? "slider.horizontal.3")
+                        .labelStyle(.titleAndIcon)
+                }
+                .help(shown.currentMode?.summary ?? modeLabel)
+                .accessibilityLabel(modeLabel)
+                .accessibilityValue(shown.modeTitle)
+            }
             if !shown.efforts.isEmpty {
                 Menu {
                     Picker(effortLabel, selection: Bindable(chat)[nativeEffort: reported]) {

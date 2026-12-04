@@ -34,6 +34,24 @@ enum OpenCodeRuntimeOptions {
         }
     }
 
+    static func modes(in list: RuntimeJSON?) -> [NativeAgentMode] {
+        var seen = Set<String>()
+        return (list?["data"]?.array ?? []).compactMap { agent in
+            guard agent["hidden"]?.bool != true, agent["mode"]?.string != "subagent", let id = agent["id"]?.string, !id.isEmpty,
+                  seen.insert(id).inserted else { return nil }
+            let summary = agent["description"]?.string?.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+            return NativeAgentMode(id: id, name: agent["name"]?.string ?? id, summary: summary, systemImage: symbol(ofAgent: id))
+        }
+    }
+
+    private static func symbol(ofAgent id: String) -> String {
+        switch id {
+        case "build": "hammer"
+        case "plan": "list.bullet.clipboard"
+        default: "person.crop.circle"
+        }
+    }
+
     static func commands(_ commands: RuntimeJSON?, skills: RuntimeJSON?) -> ([NativeAgentCommand], OpenCodeRuntimeCatalog) {
         var catalog = OpenCodeRuntimeCatalog()
         var listed: [NativeAgentCommand] = []
