@@ -597,10 +597,11 @@ final class FakeRuntime: AgentRuntime {
     }
 
     @MainActor static func stopDuringStart() async throws {
-        let runtime = FakeRuntime(startDelay: .milliseconds(100))
+        let runtime = FakeRuntime(startDelay: .seconds(1))
         let session = AgentRuntimeSession(agent: .codex, runtime: runtime, directory: "/tmp/worktree")
         let starting = Task { try await session.start(prompt: "Hi") }
-        try await Task.sleep(for: .milliseconds(20))
+        try await eventually("the runtime starts") { runtime.calls.starts.count == 1 }
+        try require(runtime.calls.startsFinished == 0, "The session is stopped while its runtime is still starting")
         await session.stop()
         do {
             try await starting.value
