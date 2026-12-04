@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "22"
+  version: "23"
 ---
 
 # Heka CLI
@@ -60,6 +60,26 @@ heka group delete --group UUID|NAME
 
 - Without `--project` or `--worktree`, commands target the current project and worktree. `--project` alone targets that project's main folder; `--worktree` alone finds its project.
 - `heka list` prints the whole workspace as JSON: `projects[].id`, `projects[].path`, `projects[].worktrees[]` with `id`, `name` (the branch), `path`, `isPrimary`, `groupID` and `terminals[]`, and `projects[].worktreeGroups[]` with `id` and `name`.
+- `--format toon|json` (anywhere before `--`) or `HEKA_FORMAT=toon|json` chooses how replies are printed; the flag wins over the variable, and JSON is the default. TOON (toonformat.dev) is a compact, lossless notation of the same data: use it when you read a reply yourself, as it needs fewer tokens than JSON for arrays of uniform records such as `terminal read --messages N` (about 20 % fewer in our measures). On the deeply nested `heka list` it is about as long as JSON, so choose it by reply, not by rule. Keep JSON, the default, for scripts and `jq`. Both formats carry the same fields, with keys in a stable order (`ok`, `message`, `id`, `name`, then alphabetical), and errors are printed in the chosen format. Example of `heka --format toon list`:
+
+```
+ok: true
+workspace:
+  projects[1]:
+    - id: 2D1A0E5B-0003-4000-8000-000000000003
+      name: Heka
+      path: /Users/me/Heka
+      worktreeGroups: []
+      worktrees[1]:
+        - id: 2D1A0E5B-0004-4000-8000-000000000004
+          name: Principal
+          isPrimary: true
+          path: /Users/me/Heka
+          terminals[1]{id,name,hasCustomName}:
+            2D1A0E5B-0006-4000-8000-000000000006,Server,true
+```
+
+  `key[N]{a,b}:` opens an array of N objects with the fields a and b, one row per object; `key[N]: x,y` is an array of N values; indentation nests objects; a string is quoted only when it would be ambiguous.
 - Every other command prints `{"ok": true, "projectID": …, "worktreeID": …, "terminalID": …, "path": …}`. On failure: `{"ok": false, "message": …}` and a non-zero exit code. Read `message` and fix the call instead of retrying blindly.
 - Worktree groups sort a project's worktrees in the sidebar. `worktree create --group NAME` puts the new worktree in that group, created if needed: use it when the user wants several worktrees (e.g. one per PR of a stack) together. A group given by name is looked up in the project of the given worktrees, or the current one; a UUID works anywhere. The main folder can't be grouped. Group names are unique in a project and compared without case: `group create` reuses a group of the same name in the project instead of making a duplicate; `--name` is always a name, even when it looks like a UUID. Without `--worktree`, `group create` makes an empty group in the project (the current one by default) and moves no worktree, not even the current one: pass `--worktree UUID` to fill it. If `worktree create --group` creates the worktree but can't put it in the group, it still replies `ok: true` with the new worktree and a `message` saying so: check for that `message` and run `heka group add`. `group delete` keeps the worktrees. Group commands reply with `groupID`.
 - If a command times out after 120 seconds (`terminal wait`: its `--timeout` plus 30 seconds), the operation may still finish: run `heka list` before trying again.
