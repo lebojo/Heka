@@ -68,7 +68,7 @@ environment_binary="$(mktemp -t heka-environment-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Models/SidebarAppearance.swift Heka/Services/EnvironmentPathMap.swift \
   Heka/Services/EnvironmentDisk.swift Heka/Services/EnvironmentWriter.swift Heka/Services/EnvironmentSupport.swift Heka/Models/EnvironmentStore.swift \
-  Heka/Services/ContainerEngine.swift Heka/Services/ContainerCLIEngine.swift \
+  Heka/Services/ContainerEngine.swift Heka/Services/ContainerCLIEngine.swift Heka/Services/EnvironmentRouting.swift \
   Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
   Heka/Services/CommandRunner.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
   Tests/FakeContainerEngine.swift Tests/EnvironmentTests.swift -o "$environment_binary"

@@ -1,5 +1,6 @@
 import Foundation
 import os
+import Synchronization
 
 private final class EngineRequests: Sendable {
     private let count = OSAllocatedUnfairLock(initialState: 0)
@@ -47,6 +48,42 @@ private final class ProgressLog: Sendable {
         try await store(in: root.appendingPathComponent("store", isDirectory: true))
         try await fakeEngine()
         try await cliEngine(in: root.appendingPathComponent("cli", isDirectory: true))
+        try await routing(in: root.appendingPathComponent("routing", isDirectory: true))
+    }
+
+    static func routing(in applicationDirectory: URL) async throws {
+        let routing = EnvironmentRouting(applicationDirectory: applicationDirectory)
+        let environment = HekaEnvironment(containerNamed: "Work")
+        let home = EnvironmentDisk.home(for: environment.id, in: applicationDirectory)
+        try await require(routing.environmentID(forHostPath: home.path) == environment.id, "The home folder routes to its environment")
+        try await require(routing.environmentID(forHostPath: home.appendingPathComponent("Developer/repo").path) == environment.id,
+                          "A project inside the home routes to its environment")
+        try await require(routing.environmentID(forHostPath: EnvironmentDisk.mailbox(for: environment.id, in: applicationDirectory).path) == nil,
+                          "The mailbox isn't a project location")
+        try await require(routing.environmentID(forHostPath: "/Users/someone/Developer/repo") == nil, "Host paths stay on This Mac")
+        try await require(routing.environmentID(forHostPath: home.path + "x/repo") == nil, "Prefixes respect path boundaries")
+        try await require(routing.target(forHostPath: home.path) == nil, "No target before the controller publishes one")
+        guard let spec = environment.container else { throw WorkspaceError(message: "FAIL: container spec") }
+        let engine = FakeContainerEngine()
+        routing.update([EnvironmentTarget(environment: environment, spec: spec, engine: engine,
+                                          pathMap: EnvironmentPathMap(hostHome: home.path), hostHome: home)])
+        try await require(routing.target(forHostPath: home.appendingPathComponent("Developer").path)?.containerName == spec.containerName,
+                          "Published targets are found by path")
+        try await require(routing.target(for: HekaEnvironment.mainID) == nil, "This Mac never has a container target")
+        let refused: Bool
+        do {
+            try await routing.ensureRunning(environment.id)
+            refused = false
+        } catch { refused = true }
+        try await require(refused, "Starting without a starter fails clearly")
+        let started = Mutex<[UUID]>([])
+        routing.setStarter { id in started.withLock { $0.append(id) } }
+        try await routing.ensureRunning(environment.id)
+        try await routing.ensureRunning(HekaEnvironment.mainID)
+        try await require(started.withLock { $0 } == [environment.id], "The starter runs for containers only")
+        let exec = routing.target(for: environment.id)?.exec(["git", "status"], workingDirectory: "/home/heka/Developer/repo")
+        try await require(exec?.user == ContainerSpec.user && exec?.container == spec.containerName, "Exec helpers default to the heka user")
+        print("PASS environment routing")
     }
 
     static func versions() async throws {
