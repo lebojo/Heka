@@ -191,6 +191,36 @@ import Foundation
         try require(other.worktreeID == nil, "Explicit project doesn't inherit unrelated worktree")
         do { _ = try AgentCLI.parse(["terminal", "create", "--project", "bad"], environment: env); throw WorkspaceError(message: "FAIL: invalid UUID accepted") }
         catch let error as WorkspaceError { try require(error.message.contains("Invalid"), "Reject bad IDs") }
+        let childPrompt = "Fix $(x) `y`"
+        let childAgent = try AgentCLI.parse(["agent", "create", "--agent", "OpenCode", "--name", "Fixer", "--model", "m1", "--effort", "high", "--", "Fix", "$(x)", "`y`"], environment: env)
+        try require(childAgent.action == "agent.create" && childAgent.agent == .openCode && childAgent.name == "Fixer" && childAgent.model == "m1"
+                    && childAgent.effort == "high" && childAgent.text == childPrompt && childAgent.projectID == projectID && childAgent.worktreeID == worktreeID
+                    && childAgent.responseTimeout == 120, "agent create parses every option and joins the prompt")
+        let bareAgent = try AgentCLI.parse(["agent", "create", "--agent", "claude"], environment: env)
+        try require(bareAgent.agent == .claude && bareAgent.text == nil && bareAgent.model == nil && bareAgent.effort == nil, "agent create needs no prompt")
+        let rawAgent = try AgentCLI.parse(["agent", "create", "--agent", "opencode", "--worktree", explicitID.uuidString], environment: env)
+        try require(rawAgent.agent == .openCode && rawAgent.worktreeID == explicitID && rawAgent.projectID == nil, "agent create takes the raw value and --worktree alone")
+        let projectAgent = try AgentCLI.parse(["agent", "create", "--agent", "codex", "--project", projectID.uuidString], environment: env)
+        try require(projectAgent.projectID == projectID && projectAgent.worktreeID == nil, "agent create --project doesn't inherit the worktree")
+        let stdinAgent = try AgentCLI.parse(["agent", "create", "--agent", "copilot", "--stdin"], environment: env)
+        try require(stdinAgent.agent == .copilot && stdinAgent.text == nil, "agent create leaves --stdin to the command")
+        for invalid in [["agent", "create"], ["agent", "create", "--agent", "gemini"], ["agent", "create", "--agent"], ["agent", "create", "--agent", "claude", "--project", "bad"],
+                        ["agent", "create", "--agent", "claude", "--worktree", "bad"], ["agent", "create", "--agent", "claude", "--stdin", "--", "text"],
+                        ["agent", "create", "--agent", "claude", "--mode", "plan"], ["agent", "send"], ["agent", "delete"]] {
+            do { _ = try AgentCLI.parse(invalid, environment: env); throw WorkspaceError(message: "FAIL: accepted \(invalid)") }
+            catch let error as WorkspaceError { try require(!error.message.hasPrefix("FAIL"), "Reject \(invalid)") }
+        }
+        for (alias, rest) in [("send", ["--terminal", explicitID.uuidString, "--enter", "--", "Go"]), ("read", ["--terminal", explicitID.uuidString, "--reply"]),
+                              ("wait", ["--terminal", explicitID.uuidString, "--timeout", "30"]), ("close", ["--terminal", explicitID.uuidString, "--force"])] {
+            var viaAgent = try AgentCLI.parse(["agent", alias] + rest, environment: env)
+            let viaTerminal = try AgentCLI.parse(["terminal", alias] + rest, environment: env)
+            viaAgent.id = viaTerminal.id
+            let agentJSON = try JSONEncoder().encode(viaAgent), terminalJSON = try JSONEncoder().encode(viaTerminal)
+            try require(viaAgent.action == "terminal." + alias && agentJSON == terminalJSON, "agent \(alias) is terminal \(alias)")
+        }
+        let agentResponse = BridgeResponse(ok: true, terminalID: explicitID)
+        let agentResponseJSON = String(decoding: try JSONEncoder().encode(agentResponse), as: UTF8.self)
+        try require(!agentResponseJSON.contains("sessionID"), "Replies without a session ID stay unchanged")
         let groupedCreation = try AgentCLI.parse(["worktree", "create", "--branch", "stack/a", "--group", "Stack"], environment: env)
         try require(groupedCreation.group == "Stack" && groupedCreation.projectID == projectID, "worktree create accepts --group")
         let groupCreation = try AgentCLI.parse(["group", "create", "--name", "Stack", "--worktree", explicitID.uuidString, "--worktree", worktreeID.uuidString], environment: env)

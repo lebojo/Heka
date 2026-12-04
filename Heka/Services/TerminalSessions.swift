@@ -629,6 +629,8 @@ extension TerminalSession {
     @ObservationIgnored private var remoteGrids: [UUID: RemoteGridRequests] = [:]
     @ObservationIgnored var makeNativeRuntime: @MainActor (ConversationAgent) -> (any AgentRuntime)? = { _ in nil }
 
+    @ObservationIgnored var skipsNativePermissions: @MainActor () -> Bool = { false }
+
     func nativeRuntime(for agent: ConversationAgent) -> (any AgentRuntime)? {
         makeNativeRuntime(agent)
     }
