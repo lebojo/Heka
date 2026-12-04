@@ -5,7 +5,9 @@ import sys
 
 log = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), "requests.log"), "a")
 log.write(json.dumps(sys.argv[1:]) + "\n")
-state = {"model": "claude-opus-5-5", "effort": "medium"}
+state = {"model": "claude-opus-5-5", "effort": "medium", "mode": "default"}
+if "--permission-mode" in sys.argv:
+    state["mode"] = sys.argv[sys.argv.index("--permission-mode") + 1]
 if "--effort" in sys.argv:
     state["effort"] = sys.argv[sys.argv.index("--effort") + 1]
 folder = os.path.dirname(os.path.abspath(sys.argv[0]))
@@ -52,6 +54,7 @@ for line in sys.stdin:
             "agents": panels.get("initialize", {}).get("agents", []),
             "available_output_styles": ["default", "Concise"],
             "output_style": "default",
+            "current_permission_mode": state["mode"],
         })
         if panels:
             write(panels["background_tasks_changed"])
@@ -66,6 +69,13 @@ for line in sys.stdin:
         if request["model"] == "haiku":
             state["effort"] = None
         success(request_id, {"model": state["model"]})
+    elif subtype == "set_permission_mode":
+        if request["mode"] not in ("default", "acceptEdits", "plan", "bypassPermissions"):
+            write({"type": "control_response", "response": {"subtype": "error", "request_id": request_id, "error": "invalid_mode"}})
+            continue
+        state["mode"] = request["mode"]
+        success(request_id, {"mode": state["mode"]})
+        write({"type": "system", "subtype": "status", "status": None, "permissionMode": state["mode"]})
     elif subtype == "apply_flag_settings":
         if "effortLevel" in request["settings"]:
             state["effort"] = request["settings"]["effortLevel"]
