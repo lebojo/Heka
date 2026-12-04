@@ -1,8 +1,8 @@
 ---
 name: heka
-description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
+description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "22"
+  version: "23"
 ---
 
 # Heka CLI
@@ -29,6 +29,7 @@ This skill may be newer or older than the installed app. `heka --help` is the re
 
 - **Parallel work on another branch.** A self-contained task that should not touch the current working tree: `heka worktree create --branch <branch> -- <agent> "<prompt>"`.
 - **Review or second opinion.** Another agent reads the current worktree: `heka terminal create --name Review -- <agent> "<prompt>"`.
+- **Child agent in Chat.** When the user turned on the native runtime for that agent (Settings → Agents), `heka agent create --agent <agent> --name "Review" -- "<prompt>"` starts it like a Chat session: the user sees it in Chat, with its tools and approvals, and can answer on the Mac or on a paired iPhone.
 - **Follow-up with a child.** Reply to a child that waits for input, ask it to fix its findings, or collect its result: `heka terminal send`, `wait` and `read` with the `terminalID` returned at creation.
 - **Long-running process.** A dev server, test watcher or log tail that the user should see: `heka terminal create --name "Dev server" -- npm run dev`, instead of a background job in your own shell.
 - **Cleanup.** Close the child terminals whose work is collected. Delete a worktree whose branch is merged into the main branch, after the user agrees, or your own worktree as your last action when the user asks you to merge and delete it.
@@ -52,6 +53,8 @@ heka terminal send --terminal UUID --key KEY [--key KEY…]
 heka terminal read --terminal UUID [--lines N | --reply | --messages N]
 heka terminal wait --terminal UUID [--idle SECONDS | --exit] [--timeout SECONDS]
 heka terminal close --terminal UUID [--force]
+heka agent create --agent claude|codex|copilot|opencode [--name NAME] [--model MODEL] [--effort EFFORT] [--project UUID] [--worktree UUID] [-- PROMPT… | --stdin]
+heka agent send|read|wait|close …   # same as heka terminal send|read|wait|close
 heka group create --name NAME [--project UUID] [--worktree UUID…]
 heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
 heka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]
@@ -77,6 +80,19 @@ heka group delete --group UUID|NAME
 - `worktree create` opens an existing branch as it is. Otherwise it creates the branch from the HEAD of the project's main folder, not from the current worktree. The child does not get your uncommitted changes: commit them first, or push the branch and pass its name.
 - A branch already checked out elsewhere is refused.
 - Worktrees share the repository, so you can follow the child's work with `git log <branch>` or `git -C <path> status` and `git -C <path> diff`, using the `path` returned at creation.
+
+## Starting a child agent
+
+Prefer `heka agent create` when the user enabled the native runtime for that agent: the sub-agent runs on Heka's runtime, not as a process nested in a terminal, and shows up in Chat with its approvals. If it replies that the native runtime is off, fall back to `heka terminal create -- <agent> "<prompt>"`. `--agent` is required; the prompt after `--` (or `--stdin`) is optional and sent once the agent has started. Permissions follow the user's setting; you can't bypass them. The reply adds `agent` and `sessionID` to the usual `terminalID`. `heka agent send`, `read`, `wait` and `close` are the `heka terminal` commands of the same names:
+
+```sh
+CHILD=$(heka agent create --agent claude --name Review -- "Review the changes" | jq -r .terminalID)
+heka agent wait --terminal "$CHILD" --timeout 600
+heka agent read --terminal "$CHILD" --reply
+heka agent send --terminal "$CHILD" --enter -- "Fix the findings, then commit."
+```
+
+`agent wait` returns when the turn ends or the agent asks for an approval (`turn: awaitingApproval`): the user answers it in Chat, then wait again.
 
 ## Talking to another terminal
 
