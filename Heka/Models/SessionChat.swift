@@ -80,6 +80,7 @@ import Observation
     subscript(nativeMode reported: NativeAgentOptions) -> String {
         get { shownNativeOptions(reported).mode ?? "" }
         set {
+            guard newValue != shownNativeOptions(reported).mode else { return }
             requestNative(shownNativeOptions(reported).selecting(mode: newValue)) { try await $0.setAgentMode(newValue) }
         }
     }

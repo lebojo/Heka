@@ -201,6 +201,7 @@ import AppKit
             do {
                 try await session.startNative(runtime, agent: agent, skippingPermissions: skipsPermissions)
                 if let native = session.native {
+                    if request.model != nil || request.effort != nil || request.mode != nil { try await Self.awaitOptions(of: native) }
                     try await native.setOptions(model: request.model, effort: request.effort)
                     if let mode = request.mode { try await native.setMode(mode) }
                     if let prompt = request.text, !prompt.isEmpty { try await native.send(prompt) }
@@ -219,7 +220,15 @@ import AppKit
         try outcome?.get()
     }
 
+    private static func awaitOptions(of native: AgentRuntimeSession) async throws {
+        let deadline = ContinuousClock.now + nativeOptionsTimeout
+        while native.turn.options == nil, native.isLive, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
     private static let nativeStartTimeout: Duration = .seconds(90)
+    private static let nativeOptionsTimeout: Duration = .seconds(15)
 
     private func deleteWorktree(_ request: BridgeRequest, currentLocation: (projectID: UUID, worktreeID: UUID)?) async throws -> BridgeResponse {
         guard let worktreeID = request.worktreeID,

@@ -124,6 +124,7 @@ actor ClaudeRuntime: AgentRuntime {
 
     func setMode(_ id: String) async throws {
         let process = try runningProcess()
+        guard id != ClaudeRuntimeOptions.bypassMode || allowsBypass else { throw AgentRuntimeError.unknownMode(id) }
         _ = try await control(ClaudeRuntimeMessage.setPermissionMode(id, requestID: requestID()), on: process)
         permissionMode = id
         await refreshOptions(on: process)

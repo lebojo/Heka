@@ -50,23 +50,6 @@ struct ChangeRequestMenu: View {
         hosting == .gitlab ? String(localized: "Merge Request") : String(localized: "Pull Request")
     }
 
-    private var createMenu: some View {
-        Menu(title, systemImage: "arrow.triangle.pull") {
-            if let worktree {
-                Button(askAgentTitle, systemImage: "sparkles") {
-                    source.runAgent(.changeRequest(baseBranch: model.local?.hostedName(of: base) ?? base.hostedName), name: terminalName, in: worktree)
-                }
-            }
-            if let url = model.local?.newChangeRequestURL(into: base) {
-                Button("Open in Browser", systemImage: "safari") { openURL(url) }
-                    .disabled(tracking?.isPublished != true)
-                    .help(browserHelp)
-            }
-        }
-        .fixedSize()
-        .help(unknownHelp)
-    }
-
     private var unknownHelp: String {
         guard case .unknown(let reason) = offer else { return "" }
         return String(localized: (hosting ?? .github).changeRequestUnknownHelp(reason: reason))
