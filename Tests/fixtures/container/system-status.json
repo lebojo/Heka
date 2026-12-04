@@ -1,0 +1,8 @@
+{
+  "apiServerBuild" : "release",
+  "apiServerCommit" : "3f2a1c9",
+  "apiServerVersion" : "container-apiserver version 1.7.1 (build: release, commit: 3f2a1c9)",
+  "appRoot" : "/Users/example/Library/Application Support/com.apple.container/",
+  "installRoot" : "/usr/local/",
+  "status" : "running"
+}

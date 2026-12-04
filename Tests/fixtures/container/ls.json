@@ -1,0 +1,66 @@
+[
+  {
+    "configuration" : {
+      "id" : "heka-env-1a2b3c4d",
+      "image" : {
+        "descriptor" : {
+          "digest" : "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "mediaType" : "application/vnd.oci.image.index.v1+json",
+          "size" : 1234
+        },
+        "reference" : "docker.io/library/debian:bookworm-slim"
+      },
+      "labels" : {
+        "heka.environment" : "1A2B3C4D-0000-4000-8000-000000000001"
+      },
+      "mounts" : [
+        {
+          "destination" : "/home/heka",
+          "options" : [],
+          "source" : "/Users/example/Library/Application Support/Heka/Environments/1A2B3C4D-0000-4000-8000-000000000001/home",
+          "type" : {
+            "virtiofs" : {}
+          }
+        }
+      ],
+      "platform" : {
+        "architecture" : "arm64",
+        "os" : "linux"
+      },
+      "resources" : {
+        "cpus" : 4,
+        "memoryInBytes" : 4294967296
+      },
+      "rosetta" : false
+    },
+    "status" : {
+      "networks" : [
+        {
+          "gateway" : "192.168.64.1",
+          "hostname" : "heka-env-1a2b3c4d",
+          "ipv4Address" : "192.168.64.3/24",
+          "network" : "default"
+        }
+      ],
+      "startedDate" : "2026-12-01T09:00:00Z",
+      "state" : "running"
+    }
+  },
+  {
+    "configuration" : {
+      "id" : "heka-env-5e6f7a8b",
+      "image" : {
+        "reference" : "docker.io/library/ubuntu:24.04"
+      },
+      "labels" : {},
+      "resources" : {
+        "cpus" : 2,
+        "memoryInBytes" : 1073741824
+      }
+    },
+    "status" : {
+      "networks" : [],
+      "state" : "stopped"
+    }
+  }
+]

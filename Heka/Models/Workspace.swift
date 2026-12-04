@@ -93,8 +93,11 @@ struct Project: Identifiable, Codable, Equatable, Sendable {
     var symbol: SidebarSymbol? = nil
     var tint: SidebarTint? = nil
     var worktreeGroups: [WorktreeGroup] = []
+    var environmentID: UUID? = nil
 
     var appearance: SidebarAppearance { SidebarAppearance(kind: .project, symbol: symbol, tint: tint) }
+
+    var environment: UUID { environmentID ?? HekaEnvironment.mainID }
 
     func worktrees(in groupID: UUID?) -> [Worktree] {
         worktrees.filter { !$0.isPrimary && $0.groupID == groupID }
@@ -123,12 +126,13 @@ struct Project: Identifiable, Codable, Equatable, Sendable {
         return usable.first(where: \.isPrimary) ?? usable.first
     }
 
-    init(url: URL, folderID: UUID? = nil, terminals: [TerminalRecord] = []) {
+    init(url: URL, folderID: UUID? = nil, terminals: [TerminalRecord] = [], environmentID: UUID? = nil) {
         let path = WorkspacePath.canonical(url)
         self.name = url.lastPathComponent
         self.path = path
         self.folderID = folderID
         self.worktrees = [Worktree(name: "Main", path: path, isPrimary: true, terminals: terminals)]
+        self.environmentID = environmentID == HekaEnvironment.mainID ? nil : environmentID
     }
 
     init(from decoder: Decoder) throws {
@@ -141,6 +145,20 @@ struct Project: Identifiable, Codable, Equatable, Sendable {
         symbol = try? container.decodeIfPresent(SidebarSymbol.self, forKey: .symbol)
         tint = try? container.decodeIfPresent(SidebarTint.self, forKey: .tint)
         worktreeGroups = try container.decodeIfPresent([WorktreeGroup].self, forKey: .worktreeGroups) ?? []
+        environmentID = try container.decodeIfPresent(UUID.self, forKey: .environmentID)
+    }
+}
+
+struct EnvironmentView: Codable, Equatable, Sendable {
+    var selection: UUID? = nil
+    var collapsed: Set<UUID> = []
+}
+
+extension EnvironmentView {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        selection = try? container.decodeIfPresent(UUID.self, forKey: .selection)
+        collapsed = (try? container.decodeIfPresent(Set<UUID>.self, forKey: .collapsed)) ?? []
     }
 }
 
@@ -150,6 +168,11 @@ struct Workspace: Codable, Equatable, Sendable {
     var projects: [Project] = []
     var selection: UUID?
     var collapsed: Set<UUID> = []
+    var environmentViews: [UUID: EnvironmentView] = [:]
+
+    private enum CodingKeys: String, CodingKey {
+        case version, folders, projects, selection, collapsed, environmentViews
+    }
 }
 
 extension Workspace {
@@ -160,6 +183,21 @@ extension Workspace {
         projects = try container.decodeIfPresent([Project].self, forKey: .projects) ?? []
         selection = try? container.decodeIfPresent(UUID.self, forKey: .selection)
         collapsed = (try? container.decodeIfPresent(Set<UUID>.self, forKey: .collapsed)) ?? []
+        environmentViews = ((try? container.decodeIfPresent([String: EnvironmentView].self, forKey: .environmentViews)) ?? [:]).keyedByUUID
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(version, forKey: .version)
+        try container.encode(folders, forKey: .folders)
+        try container.encode(projects, forKey: .projects)
+        try container.encodeIfPresent(selection, forKey: .selection)
+        try container.encode(collapsed, forKey: .collapsed)
+        if !environmentViews.isEmpty { try container.encode(environmentViews.keyedByUUIDString, forKey: .environmentViews) }
+    }
+
+    func projects(in environmentID: UUID) -> [Project] {
+        projects.filter { $0.environment == environmentID }
     }
 }
 
@@ -244,11 +282,15 @@ struct TerminalContext: Equatable, Sendable {
     let project: ProjectInfo
     let worktree: WorktreeInfo
     let terminal: TerminalRecord
+    let environmentID: UUID
+
+    var isInMainEnvironment: Bool { environmentID == HekaEnvironment.mainID }
 
     init(project: Project, worktree: Worktree, terminal: TerminalRecord) {
         self.project = ProjectInfo(id: project.id, name: project.name)
         self.worktree = WorktreeInfo(id: worktree.id, name: worktree.displayName, path: worktree.path, isPrimary: worktree.isPrimary)
         self.terminal = terminal
+        environmentID = project.environment
     }
 
     init?(terminalID: UUID?, in projects: [Project]) {

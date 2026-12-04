@@ -1,0 +1,14 @@
+[
+  {
+    "appName" : "container",
+    "buildType" : "release",
+    "commit" : "3f2a1c9",
+    "version" : "1.7.1"
+  },
+  {
+    "appName" : "container-apiserver",
+    "buildType" : "release",
+    "commit" : "3f2a1c9",
+    "version" : "1.7.1"
+  }
+]

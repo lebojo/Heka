@@ -15,6 +15,39 @@
     " M " : {
       "shouldTranslate" : false
     },
+    "“container %@” failed (exit code %lld)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« container %1$@ » a échoué (code de sortie %2$lld)."
+          }
+        }
+      }
+    },
+    "“container %@” failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« container %1$@ » a échoué : %2$@"
+          }
+        }
+      }
+    },
+    "“container %@” failed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« container %@ » a échoué."
+          }
+        }
+      }
+    },
     "%@ left (%@ of %@ tokens)" : {
       "localizations" : {
         "fr" : {
@@ -147,6 +180,39 @@
         }
       }
     },
+    "A shared volume name can’t be empty or contain “/”, “,” or “:”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom d’un volume partagé ne peut pas être vide ni contenir « / », « , » ou « : »."
+          }
+        }
+      }
+    },
+    "A shared volume named “%@” already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un volume partagé nommé « %@ » existe déjà."
+          }
+        }
+      }
+    },
+    "An environment named “%@” already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un environnement nommé « %@ » existe déjà."
+          }
+        }
+      }
+    },
     "Checking out files…" : {
       "localizations" : {
         "fr" : {
@@ -183,6 +249,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cloner un dépôt Git"
+          }
+        }
+      }
+    },
+    "Couldn’t check the container tool: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier l’outil container : %@"
+          }
+        }
+      }
+    },
+    "Couldn’t read the environments. The original file was preserved: %@\n%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire les environnements. Le fichier original a été préservé : %1$@\n%2$@"
+          }
+        }
+      }
+    },
+    "Couldn’t read the output of “container %@”: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire la sortie de « container %1$@ » : %2$@"
+          }
+        }
+      }
+    },
+    "Couldn’t save the environments: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer les environnements : %@"
+          }
+        }
+      }
+    },
+    "Environment not found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environnement introuvable."
+          }
+        }
+      }
+    },
+    "Environments are ready." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements sont prêts."
+          }
+        }
+      }
+    },
+    "Environments need a Mac with Apple silicon." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements nécessitent un Mac avec puce Apple."
+          }
+        }
+      }
+    },
+    "Environments need container %@ or later, but this Mac has version %@. Install the latest release, then check again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements nécessitent container %1$@ ou une version ultérieure, mais ce Mac a la version %2$@. Installez la dernière version, puis vérifiez à nouveau."
+          }
+        }
+      }
+    },
+    "Environments need macOS 26 or later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements nécessitent macOS 26 ou une version ultérieure."
+          }
+        }
+      }
+    },
+    "Environments use Apple’s container tool. Install version %@ or later from its releases page, then check again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements utilisent l’outil container d’Apple. Installez la version %@ ou une version ultérieure depuis sa page de publications, puis vérifiez à nouveau."
           }
         }
       }
@@ -263,6 +439,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Git n’a pas pu s’authentifier auprès du serveur. Vérifiez que vous avez accès à ce dépôt et que votre clé SSH ou vos identifiants fonctionnent avec git dans le Terminal."
+          }
+        }
+      }
+    },
+    "Heka refused to run the container command: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka a refusé d’exécuter la commande container : %@"
           }
         }
       }
@@ -457,6 +644,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "--lines doit être un nombre entier de 1 à %lld."
+          }
+        }
+      }
+    },
+    "Invalid container name: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom de conteneur non valide : %@"
+          }
+        }
+      }
+    },
+    "Invalid environment variable: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variable d’environnement non valide : %@"
+          }
+        }
+      }
+    },
+    "Invalid image reference: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Référence d’image non valide : %@"
+          }
+        }
+      }
+    },
+    "Invalid label: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étiquette non valide : %@"
+          }
+        }
+      }
+    },
+    "Invalid memory size: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille de mémoire non valide : %@"
+          }
+        }
+      }
+    },
+    "Invalid user name: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom d’utilisateur non valide : %@"
           }
         }
       }
@@ -2623,6 +2876,17 @@
         }
       }
     },
+    "Mounted paths must be absolute and can’t contain a comma: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les chemins montés doivent être absolus et ne peuvent pas contenir de virgule : %@"
+          }
+        }
+      }
+    },
     "name" : {
       "localizations" : {
         "fr" : {
@@ -2920,6 +3184,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun fil de discussion sur cette merge request."
+          }
+        }
+      }
+    },
+    "No version found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune version trouvée."
           }
         }
       }
@@ -4030,6 +4305,17 @@
         }
       }
     },
+    "Shared volume not found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume partagé introuvable."
+          }
+        }
+      }
+    },
     "Show account usage and limits" : {
       "localizations" : {
         "fr" : {
@@ -4650,6 +4936,17 @@
         }
       }
     },
+    "The check was cancelled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification a été annulée."
+          }
+        }
+      }
+    },
     "The clone failed." : {
       "localizations" : {
         "fr" : {
@@ -4660,12 +4957,122 @@
         }
       }
     },
+    "The command contains a null character." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La commande contient un caractère nul."
+          }
+        }
+      }
+    },
+    "The command to run is empty." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La commande à exécuter est vide."
+          }
+        }
+      }
+    },
+    "The container %@ doesn’t exist." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le conteneur %@ n’existe pas."
+          }
+        }
+      }
+    },
+    "The container service isn’t running. Start it to use environments." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service container n’est pas lancé. Démarrez-le pour utiliser les environnements."
+          }
+        }
+      }
+    },
     "The current model does not support any variants." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modèle actuel ne propose aucune variante."
+          }
+        }
+      }
+    },
+    "The environment name can’t be empty." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom de l’environnement ne peut pas être vide."
+          }
+        }
+      }
+    },
+    "The environments are still unreadable. The original file is kept: %@\n%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements sont toujours illisibles. Le fichier original est conservé : %1$@\n%2$@"
+          }
+        }
+      }
+    },
+    "The environments can’t be changed because their file couldn’t be read." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements ne peuvent pas être modifiés, car leur fichier n’a pas pu être lu."
+          }
+        }
+      }
+    },
+    "The number of CPUs must be at least 1." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nombre de processeurs doit être d’au moins 1."
+          }
+        }
+      }
+    },
+    "The path must be absolute: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chemin doit être absolu : %@"
+          }
+        }
+      }
+    },
+    "These environments were saved by a newer version of Heka." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces environnements ont été enregistrés par une version plus récente de Heka."
           }
         }
       }
@@ -4710,6 +5117,17 @@
         }
       }
     },
+    "This environment already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet environnement existe déjà."
+          }
+        }
+      }
+    },
     "This file can’t be saved. Use the Finder to open it." : {
       "localizations" : {
         "fr" : {
@@ -4726,6 +5144,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet élément n’est plus disponible. Fermez le panneau et rouvrez-le."
+          }
+        }
+      }
+    },
+    "This Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac"
+          }
+        }
+      }
+    },
+    "This Mac can’t be changed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac ne peut pas être modifié."
           }
         }
       }
@@ -4776,6 +5216,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette session n’a modifié aucun fichier."
+          }
+        }
+      }
+    },
+    "This shared volume already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce volume partagé existe déjà."
           }
         }
       }

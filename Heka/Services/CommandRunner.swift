@@ -132,7 +132,8 @@ enum CommandRunner {
         guard status == 0 || isTruncated else {
             let errorText = diagnostic(errors.withLock { $0 }, fromEnd: keepsTail)
             let diagnostic = errorText.isEmpty ? diagnostic(out, fromEnd: true) : errorText
-            throw ReadCommandError(message: diagnostic.isEmpty ? ExitStatus(waitStatus: status).failureMessage : diagnostic)
+            let exitStatus = ExitStatus(waitStatus: status)
+            throw ReadCommandError(message: diagnostic.isEmpty ? exitStatus.failureMessage : diagnostic, status: exitStatus)
         }
         return Output(data: Data(out.data.prefix(limit)), isTruncated: isTruncated || out.total > limit)
     }

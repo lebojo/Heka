@@ -17,6 +17,7 @@ struct ForgottenWorktree: Sendable {
         }
     }
     private var collapsed: Set<UUID> = []
+    private(set) var environmentViews: [UUID: EnvironmentView] = [:]
     var selection: UUID? {
         didSet {
             let persisted = selectedSubagent?.terminalID ?? oldValue
@@ -28,7 +29,9 @@ struct ForgottenWorktree: Sendable {
     private(set) var selectedContext: TerminalContext?
     private(set) var selectedSubagent: SubagentSelection?
     private var persistedSelection: UUID? { selectedSubagent?.terminalID ?? selection }
-    var state: Workspace { Workspace(folders: folders, projects: projects, selection: persistedSelection, collapsed: collapsed) }
+    var state: Workspace {
+        Workspace(folders: folders, projects: projects, selection: persistedSelection, collapsed: collapsed, environmentViews: environmentViews)
+    }
     private(set) var persistenceError: String?
     private(set) var hasUnsavedChanges = false
     @ObservationIgnored private var revision: UInt64 = 0
@@ -1001,6 +1004,7 @@ struct ForgottenWorktree: Sendable {
             return project
         }
         collapsed = snapshot.collapsed
+        environmentViews = snapshot.environmentViews
         selection = snapshot.selection
         restoring = false
     }

@@ -115,6 +115,39 @@ import Foundation
         try require(preserved == Data("broken".utf8), "Corrupt data preserved")
         print("PASS persistence and corrupt file protection")
 
+        try WorkspaceDisk.save(state, to: stateFile)
+        let legacyText = try String(contentsOf: stateFile, encoding: .utf8)
+        try require(!legacyText.contains("environmentID") && !legacyText.contains("environmentViews"), "A workspace without environments keeps the old format")
+        let legacyWorkspace = Data(#"{"version":1,"projects":[{"id":"\#(project.id)","name":"app","path":"/work/app","worktrees":[]}],"selection":null}"#.utf8)
+        let decodedLegacy = try JSONDecoder().decode(Workspace.self, from: legacyWorkspace)
+        try require(decodedLegacy.projects.first?.environmentID == nil && decodedLegacy.projects.first?.environment == HekaEnvironment.mainID
+                    && decodedLegacy.environmentViews.isEmpty, "Projects without an environment belong to This Mac")
+        let environmentID = UUID()
+        let placed = Project(url: children[0], terminals: [TerminalRecord(name: "Terminal")], environmentID: environmentID)
+        let placedTerminal = placed.worktrees[0].terminals[0]
+        let views = [environmentID: EnvironmentView(selection: placedTerminal.id, collapsed: [placed.id])]
+        let environmentState = Workspace(folders: [folder], projects: [project, placed], selection: selection, collapsed: [project.id], environmentViews: views)
+        try WorkspaceDisk.save(environmentState, to: stateFile)
+        let reloaded = try WorkspaceDisk.load(from: stateFile)
+        try require(reloaded == environmentState, "Environment projects and views round-trip")
+        try require(environmentState.projects(in: environmentID).map(\.id) == [placed.id]
+                    && environmentState.projects(in: HekaEnvironment.mainID).map(\.id) == [project.id], "Projects are listed per environment")
+        try require(Project(url: children[0], environmentID: HekaEnvironment.mainID).environmentID == nil, "This Mac is stored as no environment")
+        let placedContext = TerminalContext(project: placed, worktree: placed.worktrees[0], terminal: placedTerminal)
+        try require(placedContext.environmentID == environmentID && !placedContext.isInMainEnvironment
+                    && TerminalContext(terminalID: selection, in: environmentState.projects)?.environmentID == HekaEnvironment.mainID
+                    && TerminalContext(terminalID: placedTerminal.id, in: environmentState.projects)?.environmentID == environmentID
+                    && TerminalContext(floating: FloatingTerminal.Pane(path: "/one")).environmentID == HekaEnvironment.mainID,
+                    "Terminal contexts carry their project's environment")
+        let badViews = Data(#"{"projects":[],"environmentViews":{"not-a-uuid":{"selection":null},"\#(environmentID)":{"selection":"bad","collapsed":[]}}}"#.utf8)
+        let decodedViews = try JSONDecoder().decode(Workspace.self, from: badViews).environmentViews
+        try require(decodedViews == [environmentID: EnvironmentView()],
+                    "Unreadable environment views are dropped")
+        let badEnvironment = Data(#"{"projects":[{"id":"\#(project.id)","name":"app","path":"/work/app","worktrees":[],"environmentID":"bad"}]}"#.utf8)
+        do { _ = try JSONDecoder().decode(Workspace.self, from: badEnvironment); throw WorkspaceError(message: "FAIL: a malformed environment was accepted") }
+        catch is DecodingError {}
+        print("PASS workspace environments")
+
         var floating = FloatingTerminal()
         let first = floating.addTab(path: "/one")
         let second = floating.addTab(path: "/two")

@@ -1,0 +1,42 @@
+[
+  {
+    "configuration" : {
+      "id" : "heka-env-1a2b3c4d",
+      "image" : {
+        "reference" : "docker.io/library/debian:bookworm-slim"
+      },
+      "initProcess" : {
+        "arguments" : [
+          "-c",
+          "trap 'exit 0' TERM INT HUP; while :; do sleep 3600 & wait $!; done"
+        ],
+        "environment" : [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "executable" : "/bin/sh",
+        "terminal" : false,
+        "user" : {
+          "id" : {
+            "gid" : 0,
+            "uid" : 0
+          }
+        },
+        "workingDirectory" : "/"
+      },
+      "labels" : {
+        "heka.environment" : "1A2B3C4D-0000-4000-8000-000000000001"
+      }
+    },
+    "status" : {
+      "networks" : [
+        {
+          "gateway" : "192.168.64.1",
+          "hostname" : "heka-env-1a2b3c4d",
+          "ipv4Address" : "192.168.64.3/24",
+          "network" : "default"
+        }
+      ],
+      "state" : "running"
+    }
+  }
+]

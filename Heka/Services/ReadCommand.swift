@@ -3,6 +3,7 @@ import Darwin
 
 struct ReadCommandError: LocalizedError {
     let message: String
+    var status: CommandRunner.ExitStatus? = nil
     var errorDescription: String? { message }
 }
 

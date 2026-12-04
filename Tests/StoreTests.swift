@@ -196,6 +196,14 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(WorkspaceStore(fileURL: strayFile).projects.allSatisfy { $0.folderID == nil }, "A project whose folder no longer exists comes back at the root")
         print("PASS unknown folders never hide a project")
 
+        let viewsFile = root.appendingPathComponent("views.json")
+        let viewEnvironment = UUID()
+        let views = [viewEnvironment: EnvironmentView(selection: UUID(), collapsed: [UUID()])]
+        try WorkspaceDisk.save(Workspace(environmentViews: views), to: viewsFile)
+        let viewsStore = WorkspaceStore(fileURL: viewsFile)
+        try require(viewsStore.environmentViews == views && viewsStore.state.environmentViews == views, "Environment views survive a store restore")
+        print("PASS environment views round-trip through the store")
+
         let unknownAppearance = Data(#"{"folders":[{"id":"\#(folder.id)","name":"Studio","symbol":"future"}],"projects":[{"id":"\#(p1.id)","name":"one","path":"/tmp/one","worktrees":[],"tint":"future"}]}"#.utf8)
         let tolerant = try JSONDecoder().decode(Workspace.self, from: unknownAppearance)
         try require(tolerant.version == 1 && tolerant.folders.map(\.name) == ["Studio"] && tolerant.folders[0].symbol == nil
