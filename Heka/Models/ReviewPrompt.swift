@@ -26,7 +26,9 @@ enum ReviewPrompt {
 
     static func heading(of thread: ReviewThread) -> String {
         let place = thread.location.map { "`\($0)`" + (thread.side == .old ? " (removed line)" : "") } ?? "General comment"
+        let isAhead = thread.line != nil && !thread.isOutdated && thread.anchor.map { !$0.isCheckedOut } == true
         return place + (thread.isOutdated ? " (outdated)" : "") + (thread.isResolved ? " (resolved)" : "")
+            + (isAhead ? " (line numbered on the remote head, which differs from the local HEAD)" : "")
     }
 
     private static func transcript(of thread: ReviewThread) -> String {

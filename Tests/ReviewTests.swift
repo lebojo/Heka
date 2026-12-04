@@ -157,6 +157,9 @@ enum ReviewTests {
         try require(ReviewPrompt.fix([windows], template: "Fix").contains("## 1. `e.swift:2` (resolved)\n\n**@di**:\n> One\n> Two\n> \n> Three")
                     && !ReviewPrompt.fix([first], template: "Fix").contains("(resolved)"),
                     "Quote every line of CRLF comments and mark resolved threads")
+        try require(ReviewPrompt.reply(to: first.anchored(at: "abc", localHead: "def"), diff: nil).contains("`a.swift:3` (line numbered on the remote head")
+                    && !ReviewPrompt.reply(to: first.anchored(at: "abc", localHead: "abc"), diff: nil).contains("remote head"),
+                    "Tell the agent when the line is numbered on another commit than the local HEAD")
         print("PASS review prompts")
     }
 
