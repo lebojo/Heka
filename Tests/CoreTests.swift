@@ -429,6 +429,7 @@ import Foundation
         try await agentProcessTests(root: root)
         try terminalLayoutTests()
         try homeAbbreviationTests()
+        try toonTests()
 
         let repository = importRoot.appendingPathComponent("API")
         _ = try await GitService.run(["init", "-b", "main"], at: repository.path)
@@ -1312,6 +1313,147 @@ import Foundation
         try require(pair.removing(a)?.id == b && TerminalLayout.split(.horizontal, [.terminal(a), .terminal(b), .terminal(c)], id: d).removing(a)?.id == d,
                     "Closing the first pane keeps the identity of its split")
         print("PASS terminal layout drops")
+    }
+
+    static func toonTests() throws {
+        func encoded(_ json: String) throws -> String { try ToonEncoder.encode(Data(json.utf8)) }
+        let cases: [(name: String, json: String, toon: String)] = [
+            ("Unquoted and quoted strings", ##"{"a":"hello world","b":"","c":" pad","d":"true","e":"42","f":"05","g":"-x","h":"a:b","i":"say \"hi\"","j":"a,b","k":"[x]","l":"{y}","m":"back\\slash","n":"x#","o":"#x"}"##,
+             ##"a: hello world\##nb: ""\##nc: " pad"\##nd: "true"\##ne: "42"\##nf: "05"\##ng: "-x"\##nh: "a:b"\##ni: "say \"hi\""\##nj: "a,b"\##nk: "[x]"\##nl: "{y}"\##nm: "back\\slash"\##nn: x#\##no: "#x""##),
+            ("Escapes and control characters", ##"{"a":"line\nbreak","b":"tab\there","c":"cr\rx","d":"\u0001"}"##,
+             ##"a: "line\nbreak"\##nb: "tab\there"\##nc: "cr\rx"\##nd: "\u0001""##),
+            ("Unicode stays literal", ##"{"a":"café","b":"日本語","c":"😀 ok"}"##,
+             ##"a: café\##nb: 日本語\##nc: 😀 ok"##),
+            ("Canonical numbers", ##"{"a":[1,1.5,-0.5,100.0,1000000.0,1e-06,1e+21,1.5e-07,-0.0,0.1,123456789012345]}"##,
+             ##"a[11]: 1,1.5,-0.5,100,1000000,0.000001,1e+21,1.5e-7,0,0.1,123456789012345"##),
+            ("Booleans and null", ##"{"a":true,"b":false,"c":null}"##,
+             ##"a: true\##nb: false\##nc: null"##),
+            ("Nested objects", ##"{"a":{"b":{"c":1}},"d":2}"##,
+             ##"a:\##n  b:\##n    c: 1\##nd: 2"##),
+            ("Empty array and object", ##"{"a":[],"b":{},"c":1}"##,
+             ##"a: []\##nb:\##nc: 1"##),
+            ("Primitive array", ##"{"tags":["a","b c","d,e",1,true,null]}"##,
+             ##"tags[6]: a,b c,"d,e",1,true,null"##),
+            ("Tabular array", ##"{"users":[{"id":1,"name":"Ada","role":"admin"},{"id":2,"name":"Bob","role":"user"}]}"##,
+             ##"users[2]{id,name,role}:\##n  1,Ada,admin\##n  2,Bob,user"##),
+            ("Tabular array quotes cells", ##"{"rows":[{"id":1,"name":"a,b"},{"id":2,"name":"x: y"}]}"##,
+             ##"rows[2]{id,name}:\##n  1,"a,b"\##n  2,"x: y""##),
+            ("Tabular with quoted header", ##"{"rows":[{"a-b":1,"c":2},{"a-b":3,"c":4}]}"##,
+             ##"rows[2]{"a-b",c}:\##n  1,2\##n  3,4"##),
+            ("Array of arrays", ##"{"pairs":[[1,2],[3,4]]}"##,
+             ##"pairs[2]:\##n  - [2]: 1,2\##n  - [2]: 3,4"##),
+            ("Array of arrays with empty", ##"{"pairs":[[],[1]]}"##,
+             ##"pairs[2]:\##n  - [0]:\##n  - [1]: 1"##),
+            ("Mixed array", ##"{"items":[1,{"a":1},"x",[2,3]]}"##,
+             ##"items[4]:\##n  - 1\##n  - a: 1\##n  - x\##n  - [2]: 2,3"##),
+            ("List item objects", ##"{"items":[{"id":1,"tags":["a"]},{"id":2,"extra":true}]}"##,
+             ##"items[2]:\##n  - id: 1\##n    tags[1]: a\##n  - id: 2\##n    extra: true"##),
+            ("List item with nested first field", ##"{"items":[{"a":{"b":1},"c":2},{"a":{"b":3},"c":4,"d":5}]}"##,
+             ##"items[2]:\##n  - a:\##n      b: 1\##n    c: 2\##n  - a:\##n      b: 3\##n    c: 4\##n    d: 5"##),
+            ("List item with array of objects first", ##"{"items":[{"n":1,"rows":[{"x":1},{"x":2}]},{"n":2,"rows":[]}]}"##,
+             ##"items[2]:\##n  - n: 1\##n    rows[2]{x}:\##n      1\##n      2\##n  - n: 2\##n    rows: []"##),
+            ("List item with empty object", ##"{"items":[{},{"a":1}]}"##,
+             ##"items[2]:\##n  -\##n  - a: 1"##),
+            ("Nested uniform column", ##"{"rows":[{"id":1,"pos":{"x":1,"y":2}},{"id":2,"pos":{"x":3,"y":4}}]}"##,
+             ##"rows[2]{id,pos{x,y}}:\##n  1,1,2\##n  2,3,4"##),
+            ("Keyed tabular object", ##"{"scores":{"ada":{"a":1,"b":2},"bob":{"a":3,"b":4}}}"##,
+             ##"scores[2:]{a,b}:\##n  ada: 1,2\##n  bob: 3,4"##),
+            ("Single entry object nests", ##"{"scores":{"ada":{"a":1,"b":2}}}"##,
+             ##"scores:\##n  ada:\##n    a: 1\##n    b: 2"##),
+            ("Root array of primitives", ##"[1,2,3]"##,
+             ##"[3]: 1,2,3"##),
+            ("Root empty array", ##"[]"##,
+             ##"[]"##),
+            ("Root tabular array", ##"[{"id":1,"v":"a"},{"id":2,"v":"b"}]"##,
+             ##"[2]{id,v}:\##n  1,a\##n  2,b"##),
+            ("Root keyed tabular object", ##"{"ada":{"a":1},"bob":{"a":2}}"##,
+             ##"[2:]{a}:\##n  ada: 1\##n  bob: 2"##),
+            ("Key order puts ok, message, id, name first", ##"{"ok":false,"message":"m","id":"i","name":"n","alpha":2,"zeta":1}"##,
+             ##"ok: false\##nmessage: m\##nid: i\##nname: n\##nalpha: 2\##nzeta: 1"##),
+            ("Dotted and numeric keys", ##"{"":4,"1a":2,"_u":3,"a.b":1,"sp ace":5}"##,
+             ##""": 4\##n"1a": 2\##n_u: 3\##na.b: 1\##n"sp ace": 5"##),
+            ("Whitespace edge strings", ##"{"a":"  ","b":"x ","c":"\tx"}"##,
+             ##"a: "  "\##nb: "x "\##nc: "\tx""##),
+            ("Root primitive string", ##""hello""##,
+             ##"hello"##),
+            ("Root primitive needing quotes", ##""-1""##,
+             ##""-1""##),
+            ("Root null", ##"null"##,
+             ##"null"##)
+        ]
+        for (name, json, toon) in cases {
+            let output = try encoded(json)
+            try require(output == toon, "TOON encoding: " + name)
+        }
+        let numbers = try encoded(#"{"n":[1.0,2.50,-0,1e3,0.30000000000000004]}"#)
+        try require(numbers == "n[5]: 1,2.5,0,1000,0.30000000000000004", "Numbers are written in their canonical form")
+        let list = try encoded(#"{"a":[1]}"#)
+        try require(list == "a[1]: 1" && !list.hasSuffix("\n"), "No trailing newline")
+        try require((try? ToonEncoder.encode(Data("{broken".utf8))) == nil, "Invalid JSON is refused")
+        print("PASS TOON encoder")
+
+        let workspace = ##"{"ok":true,"workspace":{"version":1,"selection":"2D1A0E5B-0001-4000-8000-000000000001","folders":[{"id":"2D1A0E5B-0002-4000-8000-000000000002","name":"Apps","sourcePath":"/Users/me/Apps"}],"projects":[{"id":"2D1A0E5B-0003-4000-8000-000000000003","name":"Heka","path":"/Users/me/Heka","folderID":"2D1A0E5B-0002-4000-8000-000000000002","worktreeGroups":[],"worktrees":[{"id":"2D1A0E5B-0004-4000-8000-000000000004","name":"Principal","path":"/Users/me/Heka","isPrimary":true,"layouts":[],"terminals":[{"id":"2D1A0E5B-0005-4000-8000-000000000005","name":"Review","hasCustomName":false,"resume":{"agent":"claude","sessionID":"s-1","skipsPermissions":false}},{"id":"2D1A0E5B-0006-4000-8000-000000000006","name":"Server","hasCustomName":true}]},{"id":"2D1A0E5B-0007-4000-8000-000000000007","name":"feat/cli","path":"/Users/me/.heka/Heka-feat-cli","isPrimary":false,"layouts":[],"terminals":[]}]}]}}"##
+        let workspaceTOON = ##"""
+ok: true
+workspace:
+  folders[1]{id,name,sourcePath}:
+    2D1A0E5B-0002-4000-8000-000000000002,Apps,/Users/me/Apps
+  projects[1]:
+    - id: 2D1A0E5B-0003-4000-8000-000000000003
+      name: Heka
+      folderID: 2D1A0E5B-0002-4000-8000-000000000002
+      path: /Users/me/Heka
+      worktreeGroups: []
+      worktrees[2]:
+        - id: 2D1A0E5B-0004-4000-8000-000000000004
+          name: Principal
+          isPrimary: true
+          layouts: []
+          path: /Users/me/Heka
+          terminals[2]:
+            - id: 2D1A0E5B-0005-4000-8000-000000000005
+              name: Review
+              hasCustomName: false
+              resume:
+                agent: claude
+                sessionID: s-1
+                skipsPermissions: false
+            - id: 2D1A0E5B-0006-4000-8000-000000000006
+              name: Server
+              hasCustomName: true
+        - id: 2D1A0E5B-0007-4000-8000-000000000007
+          name: feat/cli
+          isPrimary: false
+          layouts: []
+          path: /Users/me/.heka/Heka-feat-cli
+          terminals: []
+  selection: 2D1A0E5B-0001-4000-8000-000000000001
+  version: 1
+"""##
+        let workspaceOutput = try encoded(workspace)
+        try require(workspaceOutput == workspaceTOON, "heka list is encoded as TOON")
+        print("PASS TOON heka list")
+
+        let environment = ["HEKA_FORMAT": "toon"]
+        let flagged = try AgentOutputFormat.extract(from: ["--format", "toon", "list"], environment: [:])
+        try require(flagged.format == .toon && flagged.arguments == ["list"], "--format toon is read before the command")
+        let trailing = try AgentOutputFormat.extract(from: ["terminal", "read", "--terminal", "T", "--format", "json"], environment: environment)
+        try require(trailing.format == .json && trailing.arguments == ["terminal", "read", "--terminal", "T"], "--format can follow the command and beats HEKA_FORMAT")
+        let separated = try AgentOutputFormat.extract(from: ["terminal", "send", "--terminal", "T", "--", "--format", "toon"], environment: [:])
+        try require(separated.format == .json && separated.arguments == ["terminal", "send", "--terminal", "T", "--", "--format", "toon"], "--format after -- is text, not an option")
+        let child = try AgentOutputFormat.extract(from: ["--format", "toon", "terminal", "create", "--", "claude", "--format", "json"], environment: [:])
+        try require(child.format == .toon && child.arguments == ["terminal", "create", "--", "claude", "--format", "json"], "A child command keeps its own --format")
+        let fromEnvironment = try AgentOutputFormat.extract(from: ["list"], environment: environment)
+        try require(fromEnvironment.format == .toon && fromEnvironment.arguments == ["list"], "HEKA_FORMAT applies without the flag")
+        let plain = try AgentOutputFormat.extract(from: ["list"], environment: ["HEKA_FORMAT": ""])
+        try require(plain.format == .json, "JSON stays the default")
+        for (arguments, variables) in [(["list", "--format", "yaml"], [:]), (["list"], ["HEKA_FORMAT": "xml"]), (["list", "--format"], [:]), (["--format", "--", "x"], [:])] as [([String], [String: String])] {
+            try require((try? AgentOutputFormat.extract(from: arguments, environment: variables)) == nil, "Refuse \(arguments) with \(variables)")
+        }
+        let reply = Data(#"{"ok":false,"message":"No project"}"#.utf8)
+        try require(AgentOutputFormat.json.render(reply) == #"{"ok":false,"message":"No project"}"# && AgentOutputFormat.toon.render(reply) == "ok: false\nmessage: No project", "Replies are rendered in the chosen format")
+        try require(AgentOutputFormat.toon.render(Data("not json".utf8)) == "not json", "A reply that is not JSON is printed as received")
+        print("PASS CLI output format")
     }
 
     static func homeAbbreviationTests() throws {
