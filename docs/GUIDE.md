@@ -67,6 +67,7 @@ python3 Tests/remote-integration.py /path/to/Heka.app/Contents/MacOS/Heka
 - A **green badge** shows the current branch next to each Git terminal and in its header. A branch change is picked up as soon as Git writes it (FSEvents on the repository metadata), and the shell directory is read every two seconds, without spawning any Git process. Outside a repository it disappears; on a detached HEAD, a neutral badge shows the abbreviated commit.
 - Each terminal row shows two lines: the terminal name, then its current branch (or worktree). When an agent runs in it, the row shows the agent's logo and a status chip: yellow **Working**, green **Ready** or orange **Waiting input**; plain terminals show no chip. Claude's status comes from its session file (`~/.claude/sessions`); for Codex, Copilot and OpenCode, an approval prompt on screen means waiting for input, output in the last two seconds means working, otherwise ready. Statuses refresh every second.
 - A terminal is named after the agent conversation running in it (Claude, Codex, Copilot or OpenCode, the same titles as the **Agents** tab), otherwise **Terminal**. Heka finds the agent among the terminal's processes and its session (`~/.claude/sessions`, the Codex rollout or Copilot session it has open), and falls back to the conversation of that agent updated in the same folder since it started. The name follows the conversation every five seconds and is kept after the agent exits.
+- **⌘J** (**View → Reveal in Sidebar**) scrolls the project list to the selected terminal and flashes its row for about a second and a half, without changing the selection. Collapsed projects, groups, folders and worktrees that hold it are expanded, a hidden sidebar is shown, and the project list is displayed with its search cleared if another page or a filter was hiding the row. It works from the chat, the terminal and the inspector, and does nothing when no terminal is selected. With Reduce Motion on, the row stays highlighted without fading.
 - The context menu lets you rename and close a terminal, rename or remove a project, and dissolve a virtual folder. A renamed terminal keeps its name; **Use the conversation name** gives it back its automatic name.
 
 ## Agent usage
@@ -82,6 +83,7 @@ Usage comes from the agents' own sign-in, like Orca: Claude reads the `Claude Co
 | ⌘T | Open a terminal in the selected worktree (same as **+ Terminal**) |
 | ⌘D | Split the selected terminal to the right |
 | ⇧⌘D | Split the selected terminal below |
+| ⌘J | Reveal the selected terminal in the sidebar (**View → Reveal in Sidebar**) |
 | ⌘W | Close the selected terminal and stop its process; with no terminal selected, close the window |
 | ⌘1…⌘9 | In the floating terminal, select the first to ninth tab (nothing happens beyond the last tab) |
 | ⇧⌘[ / ⇧⌘] | In the floating terminal, select the previous or next tab |

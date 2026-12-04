@@ -13,7 +13,7 @@ struct SidebarPageContent: View {
     var body: some View {
         switch page {
         case .projects:
-            SidebarProjectList(result: result, query: query)
+            SidebarRevealReader(content: SidebarProjectList(result: result, query: query))
                 .overlay { SidebarEmptyState(result: result, query: query) }
                 .overlay { if isDropTargeted { DropTargetHighlight() } }
                 .dropDestination(for: URL.self) { urls, _ in

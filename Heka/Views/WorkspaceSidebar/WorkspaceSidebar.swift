@@ -38,5 +38,10 @@ struct WorkspaceSidebar: View {
         .onChange(of: SidebarFilterInput(folders: store.folders, projects: store.projects, query: page == .projects ? search : ""), initial: true) { _, input in
             filtered = input.filtered()
         }
+        .onChange(of: store.revealRequest?.id, initial: true) {
+            guard store.revealRequest != nil else { return }
+            page = .projects
+            search = ""
+        }
     }
 }
