@@ -107,6 +107,7 @@ enum RemoteRequest: Codable, Sendable {
     case interrupt(terminal: UUID)
     case respondApproval(terminal: UUID, approval: String, response: AgentApprovalResponse)
     case setAgentOptions(terminal: UUID, model: String?, effort: String?)
+    case setAgentMode(terminal: UUID, mode: String)
     case performPanel(terminal: UUID, request: AgentPanelRequest)
     case closePanel(terminal: UUID, panel: String)
     case addFolder(name: String, parent: UUID?, appearance: SidebarAppearance?)
@@ -127,7 +128,7 @@ enum RemoteRequest: Codable, Sendable {
 
     var waitsForInspectorSlot: Bool {
         switch self {
-        case .newTerminal, .launchAgent, .sendMessage, .interrupt, .respondApproval, .setAgentOptions, .performPanel, .closePanel, .resume, .input, .addFolder, .rename, .moveProject,
+        case .newTerminal, .launchAgent, .sendMessage, .interrupt, .respondApproval, .setAgentOptions, .setAgentMode, .performPanel, .closePanel, .resume, .input, .addFolder, .rename, .moveProject,
              .addWorktreeGroup, .createWorktree, .projectBranches, .fetchRemotes, .refreshWorktrees, .deletableBranch, .remove,
              .moveFolder, .removeFolder, .moveWorktree, .removeWorktreeGroup, .useAutomaticName: false
         default: true

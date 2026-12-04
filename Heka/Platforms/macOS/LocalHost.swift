@@ -557,6 +557,11 @@ import SystemConfiguration
             guard (model?.utf8.count ?? 0) <= 256, (effort?.utf8.count ?? 0) <= 64 else { throw RemoteError(message: String(localized: "Invalid request.")) }
             try await nativeSession(id).setAgentOptions(model: model, effort: effort)
             return try .success(true)
+        case .setAgentMode(let id, let mode):
+            try requireWritable()
+            guard mode.utf8.count <= 256 else { throw RemoteError(message: String(localized: "Invalid request.")) }
+            try await nativeSession(id).setAgentMode(mode)
+            return try .success(true)
         case .performPanel(let id, let request):
             try requireWritable()
             guard Self.isValid(request) else { throw RemoteError(message: String(localized: "Invalid request.")) }

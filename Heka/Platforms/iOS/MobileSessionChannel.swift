@@ -42,6 +42,10 @@ struct MobileSessionChannel: SessionChannel {
         try await store.setAgentOptions(model: model, effort: effort, terminal: terminalID)
     }
 
+    func setAgentMode(_ mode: String) async throws {
+        try await store.setAgentMode(mode, terminal: terminalID)
+    }
+
     func performPanel(_ request: AgentPanelRequest) async throws {
         try await store.performPanel(request, terminal: terminalID)
     }

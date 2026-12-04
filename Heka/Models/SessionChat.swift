@@ -77,6 +77,13 @@ import Observation
         set { requestNative(shownNativeOptions(reported).selecting(effort: newValue), model: nil, effort: newValue) }
     }
 
+    subscript(nativeMode reported: NativeAgentOptions) -> String {
+        get { shownNativeOptions(reported).mode ?? "" }
+        set {
+            requestNative(shownNativeOptions(reported).selecting(mode: newValue)) { try await $0.setAgentMode(newValue) }
+        }
+    }
+
     func shownNativeOptions(_ reported: NativeAgentOptions) -> NativeAgentOptions {
         requestedNativeOptions ?? reported
     }
@@ -204,9 +211,13 @@ import Observation
     }
 
     private func requestNative(_ options: NativeAgentOptions, model: String?, effort: String?) {
+        requestNative(options) { try await $0.setAgentOptions(model: model, effort: effort) }
+    }
+
+    private func requestNative(_ options: NativeAgentOptions, perform: @escaping (any SessionChannel) async throws -> Void) {
         requestedNativeOptions = options
         Task {
-            do { try await channel.setAgentOptions(model: model, effort: effort) } catch {
+            do { try await perform(channel) } catch {
                 if requestedNativeOptions == options { requestedNativeOptions = nil }
                 self.error = error.localizedDescription
             }
