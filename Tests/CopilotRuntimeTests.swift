@@ -24,6 +24,7 @@ actor CopilotEventLog {
         try readsSessionLocks()
         try await drivesFakeServer()
         try await reportsAndSwitchesOptions()
+        try await switchesModes()
         try await refusesOtherProtocols()
         try mapsPanelFixtures()
         try mapsSyntheticPanels()
@@ -322,6 +323,36 @@ actor CopilotEventLog {
         events.reversed().lazy.compactMap { event -> NativeAgentOptions? in
             if case .nativeOptions(let options) = event { options } else { nil }
         }.first
+    }
+
+    static func switchesModes() async throws {
+        try require(CopilotRuntimeOptions.modes.map(\.id) == ["interactive", "plan", "autopilot"]
+                    && CopilotRuntimeOptions.modes.allSatisfy { !$0.systemImage.isEmpty && !$0.summary.isEmpty }, "Copilot offers three modes with an icon and a summary")
+        let server = CopilotRuntimeServer(executableName: try fakeExecutable(named: "fake-copilot"))
+        let runtime = CopilotRuntime(server: server)
+        let log = record(runtime)
+        let directory = FileManager.default.temporaryDirectory.appending(path: "heka-options").path
+        _ = try await runtime.start(AgentRuntimeStart(directory: directory, mode: "plan"))
+        var events = try await wait(log, from: 0, "options in plan mode") { if case .nativeOptions(let found) = $0 { found.mode == "plan" && !found.models.isEmpty } else { false } }
+        var options = latestOptions(events)
+        try require(options?.modes.map(\.id) == ["interactive", "plan", "autopilot"], "the modes are reported \(String(describing: options))")
+        var mark = await log.count()
+        try await runtime.setMode("autopilot")
+        events = try await wait(log, from: mark, "autopilot") { if case .nativeOptions(let found) = $0 { found.mode == "autopilot" } else { false } }
+        options = latestOptions(events)
+        try require(options?.model == "auto" && options?.mode == "autopilot", "the mode switch keeps the model \(String(describing: options))")
+        mark = await log.count()
+        try await runtime.setMode("interactive")
+        _ = try await wait(log, from: mark, "interactive") { if case .nativeOptions(let found) = $0 { found.mode == "interactive" } else { false } }
+        do {
+            try await runtime.setMode("bogus")
+            throw NSError(domain: "An unknown mode was accepted", code: 1)
+        } catch AgentRuntimeError.unknownMode(let mode) {
+            try require(mode == "bogus", "the unlisted mode is named")
+        }
+        await runtime.stop()
+        await server.shutdown()
+        print("PASS Copilot runtime modes")
     }
 
     static func reportsAndSwitchesOptions() async throws {

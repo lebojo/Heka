@@ -20,6 +20,18 @@ enum CopilotRuntimeOptions {
         }
     }
 
+    static var modes: [NativeAgentMode] {
+        [NativeAgentMode(id: "interactive", name: String(localized: "Interactive", comment: "Copilot mode where the agent works with you"),
+                         summary: String(localized: "Works with you and waits for your answers.", comment: "Description of the Interactive mode"),
+                         systemImage: "bubble.left.and.bubble.right"),
+         NativeAgentMode(id: "plan", name: String(localized: "Plan", comment: "Agent mode that proposes a plan without editing"),
+                         summary: String(localized: "Explores and proposes a plan, without editing anything.", comment: "Description of the Plan mode"),
+                         systemImage: "list.bullet.clipboard"),
+         NativeAgentMode(id: "autopilot", name: String(localized: "Autopilot", comment: "Copilot mode where the agent works on its own"),
+                         summary: String(localized: "Works on its own until the task is done.", comment: "Description of the Autopilot mode"),
+                         systemImage: "airplane")]
+    }
+
     static func commands(in list: RuntimeJSON) -> [NativeAgentCommand] {
         (list["commands"]?.array ?? []).compactMap { command in
             guard let name = command["name"]?.string, command["experimental"]?.bool != true, !hiddenCommands.contains(name) else { return nil }
