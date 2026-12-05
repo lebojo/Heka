@@ -7,8 +7,11 @@ struct ProjectFolder: Identifiable, Codable, Equatable, Sendable {
     var parentID: UUID? = nil
     var symbol: SidebarSymbol? = nil
     var tint: SidebarTint? = nil
+    var environmentID: UUID? = nil
 
     var appearance: SidebarAppearance { SidebarAppearance(kind: .folder, symbol: symbol, tint: tint) }
+
+    var environment: UUID { environmentID ?? HekaEnvironment.mainID }
 }
 
 extension ProjectFolder {
@@ -20,6 +23,7 @@ extension ProjectFolder {
         parentID = try container.decodeIfPresent(UUID.self, forKey: .parentID)
         symbol = try? container.decodeIfPresent(SidebarSymbol.self, forKey: .symbol)
         tint = try? container.decodeIfPresent(SidebarTint.self, forKey: .tint)
+        environmentID = try container.decodeIfPresent(UUID.self, forKey: .environmentID)
     }
 }
 
@@ -199,6 +203,10 @@ extension Workspace {
     func projects(in environmentID: UUID) -> [Project] {
         projects.filter { $0.environment == environmentID }
     }
+
+    func folders(in environmentID: UUID) -> [ProjectFolder] {
+        folders.filter { $0.environment == environmentID }
+    }
 }
 
 extension Workspace {
@@ -254,10 +262,11 @@ extension [ProjectFolder] {
         return result
     }
 
-    func destinations(excluding excludedID: UUID? = nil) -> [FolderDestination] {
-        let excluded = excludedID.map(subtree) ?? []
+    func destinations(excluding excludedID: UUID? = nil, in environmentID: UUID = HekaEnvironment.mainID) -> [FolderDestination] {
+        let scoped = filter { $0.environment == environmentID }
+        let excluded = excludedID.map(scoped.subtree) ?? []
         func walk(_ parentID: UUID?, prefix: String) -> [FolderDestination] {
-            children(of: parentID).filter { !excluded.contains($0.id) }.flatMap { folder in
+            scoped.children(of: parentID).filter { !excluded.contains($0.id) }.flatMap { folder in
                 let title = prefix + folder.name
                 return [FolderDestination(id: folder.id, title: title)] + walk(folder.id, prefix: title + " › ")
             }

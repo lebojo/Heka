@@ -72,7 +72,7 @@ struct SidebarFolderRow: View {
                 Menu("Move To", systemImage: "folder") {
                     Button("Root") { store.moveFolder(folder.id, to: nil) }
                         .disabled(!store.canMoveFolder(folder.id, to: nil))
-                    ForEach(store.folders.destinations(excluding: folder.id)) { destination in
+                    ForEach(store.folders.destinations(excluding: folder.id, in: store.activeEnvironmentID)) { destination in
                         Button(destination.title) { store.moveFolder(folder.id, to: destination.id) }
                             .disabled(!store.canMoveFolder(folder.id, to: destination.id))
                     }

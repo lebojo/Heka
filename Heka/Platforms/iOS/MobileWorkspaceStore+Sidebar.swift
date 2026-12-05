@@ -3,8 +3,9 @@ import Foundation
 extension MobileWorkspaceStore: SidebarModel {
     var folders: [ProjectFolder] { workspace.folders }
     var projects: [Project] { workspace.projects }
+    var activeEnvironmentID: UUID { HekaEnvironment.mainID }
     var workInProgress: [WorkInProgressGroup] {
-        WorkInProgress.groups(in: workspace.projects, statuses: activity.statuses, agents: activity.agents)
+        WorkInProgress.groups(in: workspace.projects(in: activeEnvironmentID), statuses: activity.statuses, agents: activity.agents)
     }
     var workInProgressRows: [WorkInProgressRow] { workInProgress.flatMap(\.rows) }
 

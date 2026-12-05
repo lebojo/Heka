@@ -2,7 +2,11 @@ import AppKit
 import Observation
 
 @MainActor @Observable final class FloatingTerminalStore {
-    private static let stateKey = "floatingTerminal.state"
+    private static let mainStateKey = "floatingTerminal.state"
+
+    private static func stateKey(for environmentID: UUID) -> String {
+        environmentID == HekaEnvironment.mainID ? mainStateKey : mainStateKey + "." + environmentID.uuidString
+    }
 
     private(set) var state: FloatingTerminal {
         didSet { if !state.hasSameLayout(as: oldValue) { persist() } }
@@ -10,14 +14,25 @@ import Observation
     var isPresented = false {
         didSet { if !isPresented { persist() } }
     }
+    private(set) var environmentID = HekaEnvironment.mainID
     private let sessions: TerminalSessions
+    @ObservationIgnored private var homePath = FloatingTerminalStore.hostHomePath
     @ObservationIgnored private weak var window: NSWindow?
     @ObservationIgnored private let defaults: UserDefaults
 
     init(sessions: TerminalSessions, defaults: UserDefaults = .standard) {
         self.sessions = sessions
         self.defaults = defaults
-        state = defaults.data(forKey: Self.stateKey).flatMap { try? JSONDecoder().decode(FloatingTerminal.self, from: $0) } ?? FloatingTerminal()
+        state = Self.savedState(in: defaults, key: Self.mainStateKey)
+    }
+
+    func activate(environmentID: UUID, home: String) {
+        guard environmentID != self.environmentID || home != homePath else { return }
+        persist()
+        self.environmentID = environmentID
+        homePath = home
+        state = Self.savedState(in: defaults, key: Self.stateKey(for: environmentID))
+        if isPresented { prepare() }
     }
 
     var isKey: Bool { window?.isKeyWindow == true }
@@ -33,26 +48,26 @@ import Observation
     func session(_ id: UUID) -> TerminalSession? { sessions.session(id) }
 
     func directory(of id: UUID) -> String {
-        session(id)?.currentDirectory ?? state.pane(id)?.path ?? Self.homePath
+        session(id)?.currentDirectory ?? state.pane(id)?.path ?? homePath
     }
 
     func title(of id: UUID) -> String {
         let directory = directory(of: id)
-        return directory == Self.homePath ? "~" : URL(filePath: directory, directoryHint: .isDirectory).lastPathComponent
+        return directory == homePath ? "~" : URL(filePath: directory, directoryHint: .isDirectory).lastPathComponent
     }
 
     func startSession(_ id: UUID) {
         guard let pane = state.pane(id) else { return }
-        sessions.start(TerminalContext(floating: FloatingTerminal.Pane(id: pane.id, path: Self.existing(pane.path))))
+        sessions.start(TerminalContext(floating: FloatingTerminal.Pane(id: pane.id, path: existing(pane.path)), environmentID: environmentID))
     }
 
     func openTab() {
-        state.addTab(path: Self.existing(state.focusedID.map(directory) ?? Self.homePath))
+        state.addTab(path: existing(state.focusedID.map(directory) ?? homePath))
     }
 
     func split(_ axis: SplitAxis) {
         guard let focusedID = state.focusedID else { return openTab() }
-        state.split(focusedID, axis: axis, path: Self.existing(directory(of: focusedID)))
+        state.split(focusedID, axis: axis, path: existing(directory(of: focusedID)))
     }
 
     func focus(_ id: UUID) {
@@ -93,12 +108,16 @@ import Observation
 
     func persist() {
         guard let data = try? JSONEncoder().encode(state) else { return }
-        defaults.set(data, forKey: Self.stateKey)
+        defaults.set(data, forKey: Self.stateKey(for: environmentID))
     }
 
-    private static let homePath = FileManager.default.homeDirectoryForCurrentUser.path
+    private static let hostHomePath = FileManager.default.homeDirectoryForCurrentUser.path
 
-    private static func existing(_ path: String) -> String {
+    private static func savedState(in defaults: UserDefaults, key: String) -> FloatingTerminal {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(FloatingTerminal.self, from: $0) } ?? FloatingTerminal()
+    }
+
+    private func existing(_ path: String) -> String {
         var isDirectory: ObjCBool = false
         return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue ? path : homePath
     }

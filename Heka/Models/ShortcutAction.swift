@@ -27,6 +27,15 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case importFolder
     case newVirtualFolder
     case floatingTerminal
+    case environment1
+    case environment2
+    case environment3
+    case environment4
+    case environment5
+    case environment6
+    case environment7
+    case environment8
+    case environment9
     case newTerminal
     case splitRight
     case splitDown
@@ -48,11 +57,16 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9,
     ]
 
+    static let environmentSelections: [ShortcutAction] = [
+        .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9,
+    ]
+
     var id: Self { self }
 
     var area: ShortcutArea {
         switch self {
-        case .addProject, .importFolder, .newVirtualFolder, .floatingTerminal: .app
+        case .addProject, .importFolder, .newVirtualFolder, .floatingTerminal,
+             .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9: .app
         case .newTerminal, .splitRight, .splitDown, .previousTab, .nextTab,
              .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9: .terminal
         case .sendMessage: .chat
@@ -66,6 +80,8 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .importFolder: "Import Folder…"
         case .newVirtualFolder: "New Virtual Folder…"
         case .floatingTerminal: "Floating Terminal"
+        case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
+            "Switch to Environment \(environmentNumber)"
         case .newTerminal: "New Terminal"
         case .splitRight: "Split Right"
         case .splitDown: "Split Down"
@@ -84,6 +100,8 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .importFolder: KeyCombination("o", modifiers: [.command, .shift])
         case .newVirtualFolder: KeyCombination("n", modifiers: [.command, .shift])
         case .floatingTerminal: KeyCombination("t", modifiers: [.command, .shift])
+        case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
+            KeyCombination(Character(String(environmentNumber)), modifiers: [.command, .control])
         case .newTerminal: KeyCombination("t")
         case .splitRight: KeyCombination("d")
         case .splitDown: KeyCombination("d", modifiers: [.command, .shift])
@@ -94,6 +112,10 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .sendMessage: KeyCombination(.named(.returnKey))
         case .refreshInspector: KeyCombination("r")
         }
+    }
+
+    private var environmentNumber: Int {
+        (Self.environmentSelections.firstIndex(of: self) ?? 0) + 1
     }
 
     private var tabNumber: Int {

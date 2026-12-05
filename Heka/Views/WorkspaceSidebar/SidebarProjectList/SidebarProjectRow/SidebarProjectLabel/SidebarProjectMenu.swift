@@ -20,7 +20,7 @@ struct SidebarProjectMenu: View {
             Menu("Move To", systemImage: "folder") {
                 Button("No Folder") { move(to: nil) }
                     .disabled(project.folderID == nil)
-                ForEach(store.folders.destinations()) { destination in
+                ForEach(store.folders.destinations(in: store.activeEnvironmentID)) { destination in
                     Button(destination.title) { move(to: destination.id) }
                         .disabled(project.folderID == destination.id)
                 }

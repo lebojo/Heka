@@ -6,7 +6,7 @@ struct SidebarOrphanSection: View {
     let query: String
 
     private var orphans: [DiscoveredWorktree] {
-        store.orphanWorktrees.filter { query.isEmpty || $0.folderName.localizedStandardContains(query) || ($0.branch?.localizedStandardContains(query) ?? false) }
+        store.visibleOrphanWorktrees.filter { query.isEmpty || $0.folderName.localizedStandardContains(query) || ($0.branch?.localizedStandardContains(query) ?? false) }
     }
 
     var body: some View {
