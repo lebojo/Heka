@@ -205,14 +205,14 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(viewsStore.environmentViews == views && viewsStore.state.environmentViews == views, "Environment views survive a store restore")
         print("PASS environment views round-trip through the store")
 
-        let environmentFile = root.appendingPathComponent("environment-lifecycle.json")
+        let lifecycleFile = root.appendingPathComponent("environment-lifecycle.json")
         let environmentID = UUID()
         let hostProject = Project(url: root.appendingPathComponent("host"), terminals: [TerminalRecord(name: "Terminal")])
         var insideProject = Project(url: root.appendingPathComponent("inside"), terminals: [TerminalRecord(name: "Terminal")], environmentID: environmentID)
         insideProject.worktrees[0].terminals.append(TerminalRecord(name: "Agent"))
         let otherProject = Project(url: root.appendingPathComponent("other"), environmentID: UUID())
-        try WorkspaceDisk.save(Workspace(projects: [hostProject, insideProject, otherProject]), to: environmentFile)
-        let environmentStore = WorkspaceStore(fileURL: environmentFile)
+        try WorkspaceDisk.save(Workspace(projects: [hostProject, insideProject, otherProject]), to: lifecycleFile)
+        let environmentStore = WorkspaceStore(fileURL: lifecycleFile)
         try require(environmentStore.projects(inEnvironment: environmentID).map(\.id) == [insideProject.id]
                         && environmentStore.projects(inEnvironment: HekaEnvironment.mainID).map(\.id) == [hostProject.id],
                     "Projects are listed by environment")
