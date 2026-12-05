@@ -27,7 +27,7 @@ struct EnvironmentRow: View {
                 if controller.needsRestart(environment.id) {
                     Text("Restart to apply")
                         .font(.caption).foregroundStyle(Color.warning)
-                        .help("Shared volumes changed. Restarting the environment applies them and stops its terminals.")
+                        .help("Shared volumes or settings changed. Restarting the environment applies them and stops its terminals.")
                 }
                 EnvironmentStateLabel(state: store.state(of: environment.id))
                 EnvironmentRowActions(environment: environment)

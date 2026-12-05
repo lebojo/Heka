@@ -15,6 +15,7 @@ enum EnvironmentMounts {
     static let mailboxTarget = "/opt/heka"
     static let environmentLabel = "heka.environment"
     static let fingerprintLabel = "heka.mounts"
+    static let specLabel = "heka.spec"
 
     static func mounts(for environment: HekaEnvironment, sharedVolumes: [SharedVolume],
                        applicationDirectory: URL = WorkspaceDisk.applicationDirectory) throws -> [ContainerMount] {
@@ -43,8 +44,18 @@ enum EnvironmentMounts {
         return "v1-" + digest.prefix(12).map { String(format: "%02x", $0) }.joined()
     }
 
+    static func specFingerprint(_ spec: ContainerSpec) -> String {
+        let variables = spec.variables.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
+        let lines = ([spec.image, spec.cpus.map(String.init) ?? "", spec.memory ?? "", spec.forwardsSSHAgent ? "ssh" : ""] + variables)
+            .joined(separator: "\n")
+        let digest = SHA256.hash(data: Data(lines.utf8))
+        return "v1-" + digest.prefix(12).map { String(format: "%02x", $0) }.joined()
+    }
+
     static func labels(for environment: HekaEnvironment, mounts: [ContainerMount]) -> [String: String] {
-        [environmentLabel: environment.id.uuidString, fingerprintLabel: fingerprint(mounts)]
+        var labels = [environmentLabel: environment.id.uuidString, fingerprintLabel: fingerprint(mounts)]
+        if let spec = environment.container { labels[specLabel] = specFingerprint(spec) }
+        return labels
     }
 
     private static func standardized(_ path: String) -> String {

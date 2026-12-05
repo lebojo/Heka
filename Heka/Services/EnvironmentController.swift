@@ -41,12 +41,15 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     let applicationDirectory: URL
     private(set) var operations: [UUID: EnvironmentOperation] = [:]
     private(set) var serviceStart = EnvironmentServiceStart.idle
+    private(set) var templateReports: [UUID: EnvironmentTemplateReport] = [:]
     private(set) var containerFingerprints: [UUID: String] = [:]
+    private(set) var containerSpecFingerprints: [UUID: String] = [:]
     @ObservationIgnored private let engineFactory: (URL) -> any ContainerEngine
     @ObservationIgnored private let facts: () -> SystemFacts
     @ObservationIgnored private let routing: EnvironmentRouting
     @ObservationIgnored private let serviceStarter: ServiceStarter
-    @ObservationIgnored private let trashItem: (URL) throws -> Void
+    @ObservationIgnored let trashItem: (URL) throws -> Void
+    @ObservationIgnored let hostHome: URL
     @ObservationIgnored private var engine: (any ContainerEngine)?
     @ObservationIgnored private var bringUps: [UUID: BringUp] = [:]
     @ObservationIgnored private var bootstrapped: Set<UUID> = []
@@ -58,7 +61,8 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
          routing: EnvironmentRouting = .shared,
          applicationDirectory: URL = WorkspaceDisk.applicationDirectory,
          serviceStarter: @escaping ServiceStarter = { try await EnvironmentController.startService(executable: $0) },
-         trashItem: @escaping (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) {
+         trashItem: @escaping (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
+         hostHome: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.store = store
         self.engineFactory = engineFactory
         self.facts = facts
@@ -66,6 +70,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         self.applicationDirectory = applicationDirectory
         self.serviceStarter = serviceStarter
         self.trashItem = trashItem
+        self.hostHome = hostHome
         routing.setStarter { [weak self] id in
             guard let self else { throw EnvironmentRoutingError.unavailable(id.uuidString) }
             try await self.ensureRunning(id)
@@ -87,7 +92,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     func needsRestart(_ id: UUID) -> Bool {
         guard let stored = containerFingerprints[id], let environment = store.configuration.environment(id),
               let mounts = try? currentMounts(of: environment) else { return false }
-        return stored != EnvironmentMounts.fingerprint(mounts)
+        return stored != EnvironmentMounts.fingerprint(mounts) || specChanged(environment, stored: containerSpecFingerprints[id])
     }
 
     func refreshAvailability() async {
@@ -148,7 +153,8 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     func add(name: String, symbol: SidebarSymbol? = nil, tint: SidebarTint? = nil, image: String = ContainerSpec.defaultImage,
-             cpus: Int? = nil, memory: String? = nil, skipsPermissions: Bool? = nil) throws -> HekaEnvironment {
+             cpus: Int? = nil, memory: String? = nil, skipsPermissions: Bool? = nil, variables: [String: String] = [:],
+             template: EnvironmentTemplate = .clean) throws -> HekaEnvironment {
         _ = try readyEngine()
         let reference = image.trimmingCharacters(in: .whitespacesAndNewlines)
         var environment = HekaEnvironment(containerNamed: name.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -157,6 +163,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         spec.cpus = cpus
         spec.memory = memory.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
         spec.skipsPermissions = skipsPermissions
+        spec.variables = variables
         environment.kind = .container(spec)
         _ = try ContainerArguments.create(ContainerCreation(name: spec.containerName, image: spec.image, cpus: spec.cpus,
                                                             memory: spec.memory, environment: spec.variables))
@@ -169,15 +176,25 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
             operations[environment.id] = EnvironmentOperation(phase: .creating, error: error.localizedDescription)
             throw error
         }
+        let report = template.apply(from: hostHome, to: homeFolder(for: environment.id), environment: ProcessInfo.processInfo.environment)
+        if !report.isEmpty { templateReports[environment.id] = report }
         return environment
+    }
+
+    func update(_ environment: HekaEnvironment) throws {
+        guard let spec = environment.container else { throw EnvironmentLifecycleError.notContainer(environment.name) }
+        _ = try ContainerArguments.create(ContainerCreation(name: spec.containerName, image: spec.image, cpus: spec.cpus,
+                                                            memory: spec.memory, environment: spec.variables))
+        try store.update(environment)
     }
 
     @discardableResult
     func create(name: String, symbol: SidebarSymbol? = nil, tint: SidebarTint? = nil, image: String = ContainerSpec.defaultImage,
-                cpus: Int? = nil, memory: String? = nil, skipsPermissions: Bool? = nil) async throws -> HekaEnvironment {
+                cpus: Int? = nil, memory: String? = nil, skipsPermissions: Bool? = nil, variables: [String: String] = [:],
+                template: EnvironmentTemplate = .clean) async throws -> HekaEnvironment {
         if store.availability?.isReady != true { await refreshAvailability() }
         let environment = try add(name: name, symbol: symbol, tint: tint, image: image, cpus: cpus, memory: memory,
-                                  skipsPermissions: skipsPermissions)
+                                  skipsPermissions: skipsPermissions, variables: variables, template: template)
         try await start(environment.id)
         return environment
     }
@@ -247,6 +264,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         }
         operations[id] = nil
         containerFingerprints[id] = nil
+        containerSpecFingerprints[id] = nil
         bootstrapped.remove(id)
         publishTargets()
     }
@@ -332,7 +350,9 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         setState(.starting, for: id)
         var existing = try await engine.inspect(spec.containerName)
         try Task.checkCancellation()
-        if let current = existing, !current.isRunning, current.labels[EnvironmentMounts.fingerprintLabel] != fingerprint {
+        if let current = existing, !current.isRunning,
+           current.labels[EnvironmentMounts.fingerprintLabel] != fingerprint
+            || specChanged(environment, stored: current.labels[EnvironmentMounts.specLabel]) {
             begin(.creating, for: id)
             try await engine.delete(spec.containerName, force: false)
             bootstrapped.remove(id)
@@ -347,7 +367,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
             try await engine.start(spec.containerName)
         }
         setState(.running, for: id)
-        setFingerprint(existing.map { $0.labels[EnvironmentMounts.fingerprintLabel] ?? "" } ?? fingerprint, for: id)
+        setFingerprints(existing?.labels ?? EnvironmentMounts.labels(for: environment, mounts: mounts), for: id)
         try await bootstrapIfNeeded(id, container: spec.containerName, engine: engine)
     }
 
@@ -420,7 +440,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         do {
             let summary = try await engine.inspect(spec.containerName)
             setState(summary.map { $0.isRunning ? .running : .stopped } ?? .missing, for: id)
-            setFingerprint(summary.map { $0.labels[EnvironmentMounts.fingerprintLabel] ?? "" }, for: id)
+            setFingerprints(summary?.labels, for: id)
         } catch {
             setState(.stopped, for: id)
         }
@@ -432,7 +452,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
             guard let spec = environment.container, bringUps[environment.id] == nil, !isWorking(environment.id) else { continue }
             let summary = byName[spec.containerName]
             setState(summary.map { $0.isRunning ? .running : .stopped } ?? .missing, for: environment.id)
-            setFingerprint(summary.map { $0.labels[EnvironmentMounts.fingerprintLabel] ?? "" }, for: environment.id)
+            setFingerprints(summary?.labels, for: environment.id)
         }
     }
 
@@ -497,7 +517,15 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         if store.states[id] != state { store.states[id] = state }
     }
 
-    private func setFingerprint(_ fingerprint: String?, for id: UUID) {
-        if containerFingerprints[id] != fingerprint { containerFingerprints[id] = fingerprint }
+    private func setFingerprints(_ labels: [String: String]?, for id: UUID) {
+        let mounts = labels.map { $0[EnvironmentMounts.fingerprintLabel] ?? "" }
+        let spec = labels?[EnvironmentMounts.specLabel]
+        if containerFingerprints[id] != mounts { containerFingerprints[id] = mounts }
+        if containerSpecFingerprints[id] != spec { containerSpecFingerprints[id] = spec }
+    }
+
+    private func specChanged(_ environment: HekaEnvironment, stored: String?) -> Bool {
+        guard let stored, let spec = environment.container else { return false }
+        return stored != EnvironmentMounts.specFingerprint(spec)
     }
 }
