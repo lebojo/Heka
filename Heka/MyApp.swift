@@ -231,8 +231,8 @@ struct HekaApplication: App {
         delegate.cloner = cloner
         delegate.environments = environments
         host.configure(store: store, settings: settings, installedAgents: installedAgents)
-        store.sessions.makeNativeRuntime = { [settings] agent in
-            settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent) : nil
+        store.sessions.makeNativeRuntime = { [settings] agent, environmentID in
+            settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent, in: environmentID) : nil
         }
         if delegate.closeCommand == nil { delegate.closeCommand = CloseTerminalCommand(store: store, floating: floating) }
         if delegate.bridge == nil {

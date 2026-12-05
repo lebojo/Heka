@@ -28,7 +28,8 @@ struct LocalSessionChat: View {
             let source = session.transcript.source
             commands = source.slashCommands
             let discovered = await SlashCommandDiscovery.commands(for: source, directory: session.path,
-                                                                 configDirectory: session.agent?.configDirectory)
+                                                                 configDirectory: session.agent?.configDirectory,
+                                                                 home: AgentHomes.for(environmentID: session.environmentID).home)
             guard !Task.isCancelled else { return }
             commands = discovered
         }

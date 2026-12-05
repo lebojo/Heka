@@ -6,9 +6,13 @@ enum CopilotRuntimeSessionLock {
     }
 
     static func holders(of sessionID: String, in directory: URL = stateDirectory) -> [Int32] {
+        lockedProcesses(of: sessionID, in: directory).filter(isAlive)
+    }
+
+    static func lockedProcesses(of sessionID: String, in directory: URL) -> [Int32] {
         let folder = directory.appending(path: sessionID, directoryHint: .isDirectory)
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        return names.compactMap(processIdentifier(inLockNamed:)).filter(isAlive).sorted()
+        return names.compactMap(processIdentifier(inLockNamed:)).sorted()
     }
 
     static func processIdentifier(inLockNamed name: String) -> Int32? {
@@ -18,8 +22,11 @@ enum CopilotRuntimeSessionLock {
     }
 
     static func ensureAvailable(_ sessionID: String, ownedBy server: Int32?, in directory: URL = stateDirectory) throws {
-        let others = holders(of: sessionID, in: directory).filter { $0 != server }
-        guard let holder = others.first else { return }
+        try refuse(heldBy: holders(of: sessionID, in: directory).first { $0 != server })
+    }
+
+    static func refuse(heldBy holder: Int32?) throws {
+        guard let holder else { return }
         throw AgentRuntimeError.protocolError(
             String(localized: "This Copilot session is already open in another Copilot process (PID \(String(holder))). Close it there first."))
     }

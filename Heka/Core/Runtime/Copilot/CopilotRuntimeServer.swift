@@ -29,6 +29,7 @@ actor CopilotRuntimeServer {
     private static let backlogLimit = 4_000
     private static let backlogSessions = 32
 
+    nonisolated let launcher: any RuntimeLauncher
     private let executableName: String
     private var connection: Connection?
     private var launching: Task<Connection, Error>?
@@ -39,11 +40,19 @@ actor CopilotRuntimeServer {
     private var backlogOrder: [String] = []
     private(set) var handshake: Handshake?
 
-    init(executableName: String = "copilot") {
+    init(executableName: String = "copilot", launcher: any RuntimeLauncher = HostRuntimeLauncher()) {
         self.executableName = executableName
+        self.launcher = launcher
     }
 
-    var processIdentifier: Int32? { connection?.process.processIdentifier }
+    func ensureAvailable(_ sessionID: String) async throws {
+        let directory = launcher.configDirectory("COPILOT_HOME", default: ".copilot", executable: nil)
+            .appending(path: "session-state", directoryHint: .isDirectory)
+        let locked = CopilotRuntimeSessionLock.lockedProcesses(of: sessionID, in: directory)
+        guard !locked.isEmpty else { return }
+        let others = await launcher.livingProcesses(locked, excluding: connection?.process)
+        try CopilotRuntimeSessionLock.refuse(heldBy: others.first)
+    }
 
     func connect() async throws {
         _ = try await current()
@@ -90,7 +99,7 @@ actor CopilotRuntimeServer {
         guard let connection else { return }
         self.connection = nil
         close(generation: connection.generation, error: nil)
-        await connection.process.stop()
+        await launcher.stop(connection.process)
     }
 
     private func current() async throws -> Connection {
@@ -103,7 +112,7 @@ actor CopilotRuntimeServer {
             if launching == task { launching = nil }
             guard started == epoch else {
                 close(generation: launched.generation, error: nil)
-                await launched.process.stop()
+                await launcher.stop(launched.process)
                 throw AgentRuntimeError.exited(nil)
             }
             if connection?.generation ?? 0 < launched.generation { connection = launched }
@@ -115,9 +124,8 @@ actor CopilotRuntimeServer {
     }
 
     private func launch() async throws -> Connection {
-        let executable = try await RuntimeExecutable.resolve(executableName)
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let process = try RuntimeProcess(executable: executable, arguments: Self.arguments, directory: home)
+        let executable = try await launcher.resolve(executableName)
+        let process = try await launcher.process(executable, arguments: Self.arguments, directory: launcher.homeDirectory.path, environment: [:])
         let rpc = RuntimeRPC(process: process, framing: .contentLength, versionField: true)
         generation += 1
         let connection = Connection(generation: generation, process: process, rpc: rpc)
@@ -126,7 +134,7 @@ actor CopilotRuntimeServer {
             try await greet(connection)
             return connection
         } catch {
-            await process.stop()
+            await launcher.stop(process)
             throw error
         }
     }

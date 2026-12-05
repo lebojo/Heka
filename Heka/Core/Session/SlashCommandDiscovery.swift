@@ -1,8 +1,8 @@
 import Foundation
 
 enum SlashCommandDiscovery {
-    static func commands(for source: SessionChatSource, directory: String?, configDirectory: URL?) async -> [SlashCommand] {
-        let custom = await customCommands(for: source, directory: directory, home: URL.homeDirectory, configDirectory: configDirectory)
+    static func commands(for source: SessionChatSource, directory: String?, configDirectory: URL?, home: URL = URL.homeDirectory) async -> [SlashCommand] {
+        let custom = await customCommands(for: source, directory: directory, home: home, configDirectory: configDirectory)
         return merged(source.slashCommands, custom)
     }
 

@@ -167,7 +167,7 @@ actor CopilotRuntime: AgentRuntime {
     }
 
     private func create(_ request: AgentRuntimeStart) async throws -> String {
-        let reply = try await server.request("session.create", .object(Self.options(for: request)))
+        let reply = try await server.request("session.create", .object(Self.options(for: request, workingDirectory: try agentDirectory(for: request))))
         guard let id = reply["sessionId"]?.string else {
             throw AgentRuntimeError.protocolError(String(localized: "GitHub Copilot did not return a session."))
         }
@@ -180,12 +180,19 @@ actor CopilotRuntime: AgentRuntime {
         return id
     }
 
+    private func agentDirectory(for request: AgentRuntimeStart) throws -> String {
+        guard let path = server.launcher.agentPath(forHost: request.directory) else {
+            throw AgentRuntimeError.protocolError(String(localized: "This folder isn’t visible inside the environment."))
+        }
+        return path
+    }
+
     private func resume(_ id: String, _ request: AgentRuntimeStart) async throws -> String {
         try await server.connect()
-        try CopilotRuntimeSessionLock.ensureAvailable(id, ownedBy: await server.processIdentifier)
+        try await server.ensureAvailable(id)
         let stream = await server.subscribe(id)
         do {
-            var params = Self.options(for: request)
+            var params = Self.options(for: request, workingDirectory: try agentDirectory(for: request))
             params["sessionId"] = .string(id)
             _ = try await server.request("session.resume", .object(params))
             let history = try await server.request("session.getMessages", ["sessionId": .string(id)])
@@ -294,10 +301,10 @@ actor CopilotRuntime: AgentRuntime {
         listener?.cancel()
     }
 
-    static func options(for request: AgentRuntimeStart) -> [String: RuntimeJSON] {
+    static func options(for request: AgentRuntimeStart, workingDirectory: String) -> [String: RuntimeJSON] {
         var options: [String: RuntimeJSON] = [
             "clientName": "heka",
-            "workingDirectory": .string(request.directory),
+            "workingDirectory": .string(workingDirectory),
             "events": ["streaming": true],
             "permissions": ["request": true],
             "interaction": ["requestUserInput": true],

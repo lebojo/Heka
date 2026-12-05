@@ -2,14 +2,22 @@ import SwiftUI
 
 struct NativeRuntimeSection: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(EnvironmentStore.self) private var environments
 
     private var agents: [ConversationAgent] { AgentRuntimes.supported }
+
+    private var hasContainerEnvironments: Bool { environments.environments.contains(where: \.isContainer) }
 
     var body: some View {
         if !agents.isEmpty {
             Section {
                 ForEach(agents) { agent in
-                    Toggle(agent.title, isOn: Bindable(settings).agentLaunch[nativeRuntime: agent])
+                    Toggle(isOn: Bindable(settings).agentLaunch[nativeRuntime: agent]) {
+                        Text(agent.title)
+                        if hasContainerEnvironments, !AgentRuntimes.environmentAgents.contains(agent) {
+                            Text("Not available in environments yet")
+                        }
+                    }
                 }
             } header: {
                 Text("Native Runtime (Experimental)")
