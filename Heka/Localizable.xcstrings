@@ -65,12 +65,42 @@
         }
       }
     },
+    "%@ can’t run with the SDK inside an environment yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne peut pas encore s’exécuter avec le SDK dans un environnement."
+          }
+        }
+      }
+    },
     "%@ is starting. Try again once the terminal is ready." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ démarre. Réessayez quand le terminal sera prêt."
+          }
+        }
+      }
+    },
+    "%@ isn’t installed in the environment “%@”, or isn’t in its PATH." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ n’est pas installé dans l’environnement « %2$@ », ou n’est pas dans son PATH."
+          }
+        }
+      }
+    },
+    "%@ isn’t visible inside the environment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas visible dans l’environnement."
           }
         }
       }
@@ -3975,6 +4005,16 @@
         }
       }
     },
+    "Not available in environments yet" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore disponible dans les environnements"
+          }
+        }
+      }
+    },
     "Not Created" : {
       "localizations" : {
         "fr" : {
@@ -6326,6 +6366,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce dossier n’est pas accessible depuis l’environnement."
+          }
+        }
+      }
+    },
+    "This folder isn’t visible inside the environment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier n’est pas visible dans l’environnement."
           }
         }
       }
