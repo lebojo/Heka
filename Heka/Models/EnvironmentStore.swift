@@ -7,6 +7,7 @@ import Observation
     private(set) var configuration = EnvironmentConfiguration()
     var states: [UUID: EnvironmentState] = [:]
     var availability: EnvironmentAvailability?
+    var isSupportedSystem = false
     var activeEnvironmentID = HekaEnvironment.mainID {
         didSet {
             if environment(activeEnvironmentID) == nil { activeEnvironmentID = HekaEnvironment.mainID }
@@ -41,6 +42,8 @@ import Observation
     }
 
     var isReadOnly: Bool { !canSave }
+
+    var isFeatureVisible: Bool { availability?.isFeatureVisible ?? isSupportedSystem }
 
     var environments: [HekaEnvironment] { configuration.environments }
 

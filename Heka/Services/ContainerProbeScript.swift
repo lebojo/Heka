@@ -3,7 +3,7 @@ import Foundation
 enum ContainerProbeScript {
     static let beginMarker = "#HEKA-PROBE BEGIN"
     static let endMarker = "#HEKA-PROBE END"
-    static let capturedVariables = ["HEKA_TERMINAL_ID", "HEKA_FLOATING_ID", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_DATA_HOME", "OPENCODE_DB"]
+    static let capturedVariables = ["HEKA_TERMINAL_ID", "HEKA_FLOATING_ID", "HEKA_LAUNCH_ID", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_DATA_HOME", "OPENCODE_DB"]
 
     static let text = #"""
     {
@@ -47,7 +47,7 @@ enum ContainerProbeScript {
       envs=
       while IFS= read -r entry; do
         case $entry in
-        HEKA_TERMINAL_ID=*|HEKA_FLOATING_ID=*|CLAUDE_CONFIG_DIR=*|CODEX_HOME=*|XDG_DATA_HOME=*|OPENCODE_DB=*)
+        HEKA_TERMINAL_ID=*|HEKA_FLOATING_ID=*|HEKA_LAUNCH_ID=*|CLAUDE_CONFIG_DIR=*|CODEX_HOME=*|XDG_DATA_HOME=*|OPENCODE_DB=*)
           esc "${entry#*=}"
           envs="$envs${envs:+$nl}E$tab$pid$tab${entry%%=*}$tab$out" ;;
         esac

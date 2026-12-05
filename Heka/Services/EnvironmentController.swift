@@ -7,6 +7,8 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     case bootstrapFailed(String)
     case trashFailed(path: String, detail: String)
     case cancelled
+    case stopping(String)
+    case deleting(String)
 
     var errorDescription: String? {
         switch self {
@@ -20,6 +22,10 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
             String(localized: "Heka couldn’t move the environment’s folder to the Trash, so the environment was kept: \(path)\n\(detail)")
         case .cancelled:
             String(localized: "Stopped before it finished. The environment stays in the list: start it again or delete it.")
+        case .stopping(let name):
+            String(localized: "“\(name)” is stopping. Start it again once it has stopped.")
+        case .deleting(let name):
+            String(localized: "“\(name)” is being deleted.")
         }
     }
 }
@@ -54,6 +60,10 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     @ObservationIgnored private var bringUps: [UUID: BringUp] = [:]
     @ObservationIgnored private var bootstrapped: Set<UUID> = []
     @ObservationIgnored private var availabilityCheck: Task<Void, Never>?
+    @ObservationIgnored private var stopping: Set<UUID> = []
+    @ObservationIgnored private var deleting: Set<UUID> = []
+    @ObservationIgnored private var templateCopies: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored var environmentDeleted: @MainActor (UUID) -> Void = { _ in }
 
     init(store: EnvironmentStore,
          engineFactory: @escaping (URL) -> any ContainerEngine = { ContainerCLIEngine(executable: $0) },
@@ -93,6 +103,13 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         guard let stored = containerFingerprints[id], let environment = store.configuration.environment(id),
               let mounts = try? currentMounts(of: environment) else { return false }
         return stored != EnvironmentMounts.fingerprint(mounts) || specChanged(environment, stored: containerSpecFingerprints[id])
+    }
+
+    func prepareAvailability() async {
+        let facts = facts()
+        store.isSupportedSystem = facts.isAppleSilicon && facts.osMajorVersion >= EnvironmentSupport.minimumOSMajor
+        guard hasContainerEnvironments, store.availability == nil else { return }
+        await refreshAvailability()
     }
 
     func refreshAvailability() async {
@@ -176,8 +193,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
             operations[environment.id] = EnvironmentOperation(phase: .creating, error: error.localizedDescription)
             throw error
         }
-        let report = template.apply(from: hostHome, to: homeFolder(for: environment.id), environment: ProcessInfo.processInfo.environment)
-        if !report.isEmpty { templateReports[environment.id] = report }
+        if template != .clean { copyTemplate(template, into: environment.id) }
         return environment
     }
 
@@ -223,6 +239,8 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
 
     func stop(_ id: UUID) async throws {
         let environment = try containerEnvironment(id)
+        stopping.insert(id)
+        defer { stopping.remove(id) }
         await cancelBringUp(id)
         guard let spec = environment.container else { return }
         do {
@@ -252,7 +270,10 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         guard !store.isReadOnly else {
             throw WorkspaceError(message: store.loadError ?? String(localized: "The environments can’t be changed because their file couldn’t be read."))
         }
+        deleting.insert(id)
+        defer { deleting.remove(id) }
         await cancelBringUp(id)
+        await templateCopies[id]?.value
         begin(.deleting, for: id)
         do {
             try await deleteContainer(of: environment)
@@ -267,9 +288,13 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         containerSpecFingerprints[id] = nil
         bootstrapped.remove(id)
         publishTargets()
+        environmentDeleted(id)
     }
 
     func stopAll(timeout: Duration = .seconds(10)) async {
+        let ids = Set(store.environments.filter(\.isContainer).map(\.id))
+        stopping.formUnion(ids)
+        defer { stopping.subtract(ids) }
         for bringUp in bringUps.values { bringUp.task.cancel() }
         guard let engine, store.availability?.isReady == true else { return }
         let names = Set(store.environments.compactMap(\.container?.containerName))
@@ -310,9 +335,10 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     private func bringUp(_ id: UUID) async throws -> Task<Void, Error> {
+        try requireIdle(try containerEnvironment(id))
         if let running = bringUps[id] { return running.task }
-        _ = try containerEnvironment(id)
         if store.availability?.isReady != true { await refreshAvailability() }
+        try requireIdle(try containerEnvironment(id))
         if let running = bringUps[id] { return running.task }
         _ = try readyEngine()
         let token = UUID()
@@ -340,7 +366,29 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         _ = await running.task.result
     }
 
+    private func requireIdle(_ environment: HekaEnvironment) throws {
+        if deleting.contains(environment.id) { throw EnvironmentLifecycleError.deleting(environment.name) }
+        if stopping.contains(environment.id) { throw EnvironmentLifecycleError.stopping(environment.name) }
+    }
+
+    private func copyTemplate(_ template: EnvironmentTemplate, into id: UUID) {
+        let source = hostHome
+        let target = homeFolder(for: id)
+        let variables = ProcessInfo.processInfo.environment
+        templateCopies[id] = Task {
+            let report = await Self.apply(template, from: source, to: target, environment: variables)
+            if !report.isEmpty { templateReports[id] = report }
+            templateCopies[id] = nil
+        }
+    }
+
+    @concurrent nonisolated private static func apply(_ template: EnvironmentTemplate, from source: URL, to target: URL,
+                                                      environment: [String: String]) async -> EnvironmentTemplateReport {
+        template.apply(from: source, to: target, environment: environment)
+    }
+
     private func performBringUp(_ id: UUID) async throws {
+        await templateCopies[id]?.value
         let environment = try containerEnvironment(id)
         guard let spec = environment.container else { throw EnvironmentLifecycleError.notContainer(environment.name) }
         let engine = try readyEngine()

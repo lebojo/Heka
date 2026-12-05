@@ -50,6 +50,7 @@ struct ForgottenWorktree: Sendable {
     private var removingWorktrees: Set<UUID> = []
     @ObservationIgnored private var recentResumes: [String: (terminal: UUID, at: ContinuousClock.Instant)] = [:]
     @ObservationIgnored private var restoredSessions = false
+    @ObservationIgnored private(set) var isTerminating = false
     @ObservationIgnored private(set) var draggedTerminal: UUID?
     private var draggedTerminalWorktree: UUID?
     private let writer: WorkspaceWriter
@@ -461,7 +462,17 @@ struct ForgottenWorktree: Sendable {
         if changed { save() }
     }
 
+    func beginTermination() {
+        recordAgentSessions()
+        isTerminating = true
+    }
+
+    func cancelTermination() {
+        isTerminating = false
+    }
+
     func recordAgentSessions() {
+        guard !isTerminating else { return }
         refreshSelectedSubagent()
         applyAgentResumes(sessions.agentResumes())
     }

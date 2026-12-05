@@ -58,6 +58,10 @@ final class ContainerRuntimeLauncher: RuntimeLauncher {
 
     func stop(_ process: RuntimeProcess) async {
         let marker = markers.withLock { $0.removeValue(forKey: ObjectIdentifier(process)) }
+        await Task { await terminate(process, marker: marker) }.value
+    }
+
+    private func terminate(_ process: RuntimeProcess, marker: String?) async {
         process.closeInput()
         let deadline = ContinuousClock.now + grace
         while process.isRunning, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(50)) }
@@ -127,8 +131,8 @@ final class ContainerRuntimeLauncher: RuntimeLauncher {
         return (path, searchPath)
     }
 
-    private static func signal(_ name: String, marker: String, in target: EnvironmentTarget) async {
-        let exec = target.exec(["/bin/sh", "-c", signalScript, "heka", name, ContainerLaunch.runtimeMarker, marker])
+    static func signal(_ name: String, key: String = ContainerLaunch.runtimeMarker, marker: String, in target: EnvironmentTarget) async {
+        let exec = target.exec(["/bin/sh", "-c", signalScript, "heka", name, key, marker])
         _ = try? await target.engine.run(exec, timeout: 5)
     }
 

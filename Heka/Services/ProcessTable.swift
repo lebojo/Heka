@@ -190,11 +190,19 @@ struct ProcessSnapshot: Equatable, Sendable {
         return Date(timeIntervalSince1970: bootTime + TimeInterval(entry.startTicks) / TimeInterval(clockTicks))
     }
 
-    func root(marked key: String, value: String) -> Int32? {
-        entries.values
-            .filter { $0.environment[key] == value && entries[$0.parent]?.environment[key] != value }
-            .min { $0.startTicks == $1.startTicks ? $0.pid < $1.pid : $0.startTicks < $1.startTicks }?
-            .pid
+    func root(marked key: String, value: String, launch: String? = nil) -> Int32? {
+        let roots = entries.values.filter { $0.environment[key] == value && entries[$0.parent]?.environment[key] != value }
+        guard let launch else { return roots.min(by: Self.isEarlier)?.pid }
+        let launchKey = ContainerLaunch.launchMarker
+        let launched = entries.values.filter {
+            $0.environment[key] == value && $0.environment[launchKey] == launch && entries[$0.parent]?.environment[launchKey] != launch
+        }
+        if let root = launched.min(by: Self.isEarlier) { return root.pid }
+        return roots.filter { $0.environment[launchKey] == nil && $0.terminal != 0 }.max(by: Self.isEarlier)?.pid
+    }
+
+    private static func isEarlier(_ first: Entry, _ second: Entry) -> Bool {
+        first.startTicks == second.startTicks ? first.pid < second.pid : first.startTicks < second.startTicks
     }
 }
 

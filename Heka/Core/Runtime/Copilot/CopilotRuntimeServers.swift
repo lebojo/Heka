@@ -13,4 +13,9 @@ enum CopilotRuntimeServers {
             return server
         }
     }
+
+    static func discard(_ environmentID: UUID) async {
+        guard let server = servers.withLock({ $0.removeValue(forKey: environmentID) }) else { return }
+        await server.shutdown()
+    }
 }

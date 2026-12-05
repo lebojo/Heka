@@ -421,12 +421,16 @@ import Observation
         }
         let process = view.process
         guard process.running else { return }
-        if let guest, let target = EnvironmentRouting.shared.target(for: environmentID) {
-            let groups = guest.groups
-            Self.signalGuest(groups, with: SIGHUP, in: target)
-            Task {
-                try? await Task.sleep(for: .seconds(2))
-                Self.signalGuest(groups, with: SIGKILL, in: target)
+        if let containerTerminal, let target = EnvironmentRouting.shared.target(for: environmentID) {
+            if let guest {
+                let groups = guest.groups
+                Self.signalGuest(groups, with: SIGHUP, in: target)
+                Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    Self.signalGuest(groups, with: SIGKILL, in: target)
+                }
+            } else {
+                Task { await ContainerRuntimeLauncher.signal("HUP", key: ContainerLaunch.launchMarker, marker: containerTerminal.launchID.uuidString, in: target) }
             }
         }
         let groups = Set([process.shellPid, tcgetpgrp(process.childfd)]).filter { $0 > 0 }
@@ -678,8 +682,10 @@ extension TerminalSession {
                 guard let target = EnvironmentRouting.shared.target(for: id) else { throw EnvironmentRoutingError.unavailable(name) }
                 let invocation = try ContainerLaunch.invocation(terminal, target: target)
                 self?.startContainerProcess(invocation)
-            } catch is CancellationError {
+            } catch is CancellationError where Task.isCancelled {
                 return
+            } catch is CancellationError {
+                self?.environmentFailed(EnvironmentLifecycleError.cancelled)
             } catch {
                 self?.environmentFailed(error)
             }
@@ -987,6 +993,9 @@ struct AgentScan: Sendable {
         session.stop()
         agentStopped(in: id)
         if session.isInContainer { environmentTerminalsChanged() }
+    }
+    func closeFloatingTerminals(in environmentID: UUID) {
+        for (id, session) in entries where session.isFloating && session.environmentID == environmentID { close(id) }
     }
     func stopNativeRuntimes(upTo limit: Duration = .seconds(10)) async {
         let natives = entries.values.compactMap(\.native)

@@ -5,7 +5,7 @@ struct EnvironmentSwitcher: View {
     @Environment(EnvironmentStore.self) private var environments
 
     private var isVisible: Bool {
-        environments.availability?.isFeatureVisible == true || !environments.environments.isEmpty
+        environments.isFeatureVisible || !environments.environments.isEmpty
     }
 
     var body: some View {

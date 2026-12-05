@@ -7,7 +7,8 @@ import Observation
     func start(_ context: TerminalContext, command: [String] = []) {}
     func isRunning(_ id: UUID) -> Bool { true }
     weak var delegate: TerminalSessionsDelegate?
-    func agentResumes() -> [UUID: AgentResume?] { [:] }
+    var resumes: [UUID: AgentResume?] = [:]
+    func agentResumes() -> [UUID: AgentResume?] { resumes }
     func subagent(_ id: UUID?) -> SubagentSelection? { nil }
     var branchesByPath: [String: GitBranch] = [:]
     var agentStatuses: [UUID: AgentStatus] = [:]
@@ -821,6 +822,17 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(reloadedTerminals.first { $0.id == titled.terminal.id }?.resume == resume, "The agent session survives a relaunch")
         split.applyAgentResumes([titled.terminal.id: nil])
         try require(split.context(for: titled.terminal.id)?.terminal.resume == nil, "A finished agent session is forgotten")
+        split.sessions.resumes = [titled.terminal.id: resume]
+        split.beginTermination()
+        try require(split.context(for: titled.terminal.id)?.terminal.resume == resume, "Quitting records the running agent sessions first")
+        split.sessions.resumes = [titled.terminal.id: nil]
+        split.terminalSessionsDidRefreshAgents()
+        try require(split.context(for: titled.terminal.id)?.terminal.resume == resume,
+                    "Terminals ending while Heka quits don't erase the sessions to resume")
+        split.cancelTermination()
+        split.terminalSessionsDidRefreshAgents()
+        try require(split.context(for: titled.terminal.id)?.terminal.resume == nil, "A cancelled quit records agent sessions again")
+        split.sessions.resumes = [:]
         print("PASS agent sessions resume after relaunch")
 
         let relaunchFile = root.appendingPathComponent("relaunch.json")

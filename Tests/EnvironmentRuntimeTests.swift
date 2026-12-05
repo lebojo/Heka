@@ -72,6 +72,30 @@ import os
         try await containerLauncher(fixture)
         try await claudeInEnvironment(fixture)
         try await copilotInEnvironment(fixture)
+        try await cancelledStops(fixture)
+    }
+
+    static func cancelledStops(_ fixture: Fixture) async throws {
+        let process = try RuntimeProcess(executable: RuntimeExecutable(path: "/bin/sh", searchPath: nil),
+                                         arguments: ["-c", "trap '' INT TERM; while :; do sleep 0.1; done"], directory: "/")
+        try await Task.sleep(for: .milliseconds(200))
+        let elapsed = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            let start = ContinuousClock.now
+            await process.stop(grace: .milliseconds(300))
+            return ContinuousClock.now - start
+        }.value
+        let deadline = ContinuousClock.now + .seconds(2)
+        while process.isRunning, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        try require(!process.isRunning && elapsed >= .milliseconds(450),
+                    "A process stopped from a cancelled task still gets its grace period before being killed: \(elapsed)")
+        guard let target = fixture.target else { throw NSError(domain: "target", code: 1) }
+        let before = fixture.runs().count
+        await ContainerRuntimeLauncher.signal("HUP", key: ContainerLaunch.launchMarker, marker: "launch-1", in: target)
+        try require(fixture.runs().dropFirst(before).first?.command
+                    == ["/bin/sh", "-c", ContainerRuntimeLauncher.signalScript, "heka", "HUP", ContainerLaunch.launchMarker, "launch-1"],
+                    "A container terminal without a snapshot is hung up inside the guest by its launch marker")
+        print("PASS environment runtime cancelled stops")
     }
 
     static func makeFixture(in applicationDirectory: URL) async throws -> Fixture {

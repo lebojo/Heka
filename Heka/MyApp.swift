@@ -48,6 +48,7 @@ import UserNotifications
         let isChangingWorktrees = !store.busyProjects.isEmpty
         let isCloning = cloner?.isCloning == true
         let hasRunningEnvironments = environments?.hasRunningEnvironments == true
+        let hasUnsavedEnvironments = environments?.store.hasUnsavedChanges == true
         if store.sessions.runningCount > 0 || isRunningGitAction || isChangingWorktrees || isCloning {
             let alert = NSAlert()
             alert.messageText = String(localized: "Quit Heka?")
@@ -57,26 +58,30 @@ import UserNotifications
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         }
-        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || isChangingWorktrees || isCloning || hasRunningEnvironments else {
+        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || isChangingWorktrees || isCloning || hasRunningEnvironments
+                || hasUnsavedEnvironments else {
             return .terminateNow
         }
         finishingTermination = true
         Task { @MainActor in
             await cloner?.stop(upTo: .seconds(30))
             await store.waitForGitOperations(upTo: .seconds(30))
-            if store.sessions.runningCount > 0 {
-                await store.sessions.refreshAgents()
-                store.recordAgentSessions()
-                await store.sessions.stopNativeRuntimes()
-            }
+            if store.sessions.runningCount > 0 { await store.sessions.refreshAgents() }
+            store.beginTermination()
+            try? await store.flushPersistence()
+            if store.sessions.runningCount > 0 { await store.sessions.stopNativeRuntimes() }
             await environments?.stopAll(timeout: .seconds(10))
             do {
                 repeat { try await store.flushPersistence() } while store.hasUnsavedChanges
+                try await environments?.store.flushPersistence()
                 sender.reply(toApplicationShouldTerminate: true)
             } catch {
                 let quits = confirmsQuitWithoutSaving(error)
                 finishingTermination = false
-                if !quits { store.errorMessage = String(localized: "Quitting was cancelled to keep unsaved changes. \(error.localizedDescription)") }
+                if !quits {
+                    store.cancelTermination()
+                    store.errorMessage = String(localized: "Quitting was cancelled to keep unsaved changes. \(error.localizedDescription)")
+                }
                 sender.reply(toApplicationShouldTerminate: quits)
             }
         }
@@ -239,9 +244,11 @@ struct HekaApplication: App {
             do { delegate.bridge = try AgentBridge(store: store) }
             catch { store.errorMessage = error.localizedDescription }
         }
-        if environmentStore.availability == nil {
-            Task { await environments.refreshAvailability() }
+        environments.environmentDeleted = { [floating] id in
+            floating.forgetEnvironment(id)
+            Task { await CopilotRuntimeServers.discard(id) }
         }
+        Task { await environments.prepareAvailability() }
         store.restoreSessions()
         if !WorkspaceDisk.usesTestState { updates.startMonitoring() }
     }

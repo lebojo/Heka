@@ -5,6 +5,7 @@ enum ContainerLaunch {
     struct Marker: Equatable, Sendable {
         let key: String
         let value: String
+        var launch: String? = nil
     }
 
     struct Terminal: Equatable, Sendable {
@@ -14,11 +15,13 @@ enum ContainerLaunch {
         var terminalID: UUID
         var projectID: UUID? = nil
         var worktreeID: UUID? = nil
+        var launchID = UUID()
 
         var isFloating: Bool { projectID == nil }
 
         var marker: Marker {
-            Marker(key: isFloating ? ContainerLaunch.floatingMarker : ContainerLaunch.terminalMarker, value: terminalID.uuidString)
+            Marker(key: isFloating ? ContainerLaunch.floatingMarker : ContainerLaunch.terminalMarker, value: terminalID.uuidString,
+                   launch: launchID.uuidString)
         }
     }
 
@@ -29,6 +32,7 @@ enum ContainerLaunch {
     static let terminalMarker = "HEKA_TERMINAL_ID"
     static let floatingMarker = "HEKA_FLOATING_ID"
     static let runtimeMarker = "HEKA_RUNTIME_ID"
+    static let launchMarker = "HEKA_LAUNCH_ID"
     static let scriptRunner = "/bin/sh"
     private static let reservedVariables: Set<String> = ["HOME", "USER", "LOGNAME", "TERM", "COLORTERM", "TERM_PROGRAM"]
 
@@ -61,6 +65,7 @@ enum ContainerLaunch {
         if let projectID = terminal.projectID { fixed.append(("HEKA_PROJECT_ID", projectID.uuidString)) }
         if let worktreeID = terminal.worktreeID { fixed.append(("HEKA_WORKTREE_ID", worktreeID.uuidString)) }
         fixed.append((terminal.marker.key, terminal.marker.value))
+        fixed.append((launchMarker, terminal.launchID.uuidString))
         fixed += [("HEKA_INSTANCE", instanceDirectory), ("HEKA_CLI", cli), ("PATH", searchPath)]
         return merged(fixed, custom: customVariables(of: spec))
     }
