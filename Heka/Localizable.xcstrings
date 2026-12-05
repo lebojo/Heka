@@ -4115,6 +4115,16 @@
         }
       }
     },
+    "Not mounted: this folder can no longer be shared." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non monté : ce dossier ne peut plus être partagé."
+          }
+        }
+      }
+    },
     "Nothing to redo." : {
       "localizations" : {
         "fr" : {
@@ -5155,6 +5165,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistré dans les réglages locaux de ce projet (.claude/settings.local.json)."
+          }
+        }
+      }
+    },
+    "Secrets were left out: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les secrets n’ont pas été copiés : %@"
           }
         }
       }
@@ -6400,12 +6420,32 @@
         }
       }
     },
+    "This folder belongs to Heka (%@). Choose another one." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier appartient à Heka (%@). Choisissez-en un autre."
+          }
+        }
+      }
+    },
     "This folder belongs to the environment “%@”. Switch to it to add this folder." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce dossier appartient à l’environnement « %@ ». Basculez vers cet environnement pour l’ajouter."
+          }
+        }
+      }
+    },
+    "This folder changed inside the environment and can’t be moved to the Trash safely." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier a changé dans l’environnement et ne peut pas être placé dans la corbeille en toute sécurité."
           }
         }
       }
@@ -6456,6 +6496,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce dossier n’est pas visible dans l’environnement."
+          }
+        }
+      }
+    },
+    "This folder overlaps the shared volume “%@”. Choose another one." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier chevauche le volume partagé « %@ ». Choisissez-en un autre."
           }
         }
       }
