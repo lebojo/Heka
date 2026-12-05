@@ -297,12 +297,12 @@
         }
       }
     },
-    "A shared volume is a folder that several environments can open, at /shared/<name>. It is the only way for environments to exchange files." : {
+    "A shared volume is a folder that several environments can open, at %@/<name>. It is the only way for environments to exchange files." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un volume partagé est un dossier que plusieurs environnements peuvent ouvrir, dans /shared/<nom>. C’est le seul moyen pour les environnements d’échanger des fichiers."
+            "value" : "Un volume partagé est un dossier que plusieurs environnements peuvent ouvrir, dans %@/<nom>. C’est le seul moyen pour les environnements d’échanger des fichiers."
           }
         }
       }
@@ -353,16 +353,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter une variable"
-          }
-        }
-      }
-    },
-    "Add…" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter…"
           }
         }
       }
@@ -599,10 +589,60 @@
     },
     "Copied %lld items from This Mac." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied %#@items@ from This Mac."
+          },
+          "substitutions" : {
+            "items" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg item"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg items"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld éléments copiés depuis ce Mac."
+            "value" : "%#@items@ depuis ce Mac."
+          },
+          "substitutions" : {
+            "items" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg élément copié"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg éléments copiés"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -623,6 +663,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copie de la configuration de ce Mac"
+          }
+        }
+      }
+    },
+    "Couldn’t change “%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de modifier « %@ »"
           }
         }
       }
@@ -3719,6 +3769,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau volume partagé"
+          }
+        }
+      }
+    },
+    "New Shared Volume…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau volume partagé…"
           }
         }
       }
