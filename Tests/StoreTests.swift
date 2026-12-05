@@ -2,7 +2,8 @@ import Foundation
 import Observation
 
 @MainActor final class TerminalSessions {
-    func close(_ id: UUID) {}
+    var closed: [UUID] = []
+    func close(_ id: UUID) { closed.append(id) }
     func start(_ context: TerminalContext, command: [String] = []) {}
     func isRunning(_ id: UUID) -> Bool { true }
     weak var delegate: TerminalSessionsDelegate?
@@ -812,6 +813,110 @@ private final class ChangeFlag: @unchecked Sendable {
         relaunched.restoreSessions()
         try require(relaunched.state == relaunchState && !relaunched.hasUnsavedChanges, "Relaunching keeps every terminal, name and split")
         print("PASS relaunch keeps the organization")
+
+
+        let support = URL(fileURLWithPath: WorkspacePath.canonical(root)).appendingPathComponent("support", isDirectory: true)
+        let workID = UUID(), labID = UUID()
+        let workApp = EnvironmentDisk.home(for: workID, in: support).appendingPathComponent("Developer/app", isDirectory: true)
+        let labTool = EnvironmentDisk.home(for: labID, in: support).appendingPathComponent("Developer/tool", isDirectory: true)
+        let macApp = URL(fileURLWithPath: WorkspacePath.canonical(root)).appendingPathComponent("mac-app", isDirectory: true)
+        let macSecond = URL(fileURLWithPath: WorkspacePath.canonical(root)).appendingPathComponent("mac-second", isDirectory: true)
+        for directory in [workApp, labTool, macApp, macSecond] { try fm.createDirectory(at: directory, withIntermediateDirectories: true) }
+        let environmentFile = root.appendingPathComponent("environments-workspace.json")
+        let switching = WorkspaceStore(fileURL: environmentFile, applicationDirectory: support)
+        switching.environmentName = { [workID: "Work", labID: "Lab"][$0] }
+        let macProject = try addProjectWithTerminal(macApp, to: switching)
+        let macTerminals = [macProject.worktrees[0].terminals[0].id, try switching.addTerminal(projectID: macProject.id, worktreeID: macProject.worktrees[0].id).terminal.id]
+        let macFolder = switching.addFolder("Mac folder")
+        let macState = String(data: try JSONEncoder().encode(switching.state), encoding: .utf8) ?? ""
+        try require(macProject.environmentID == nil && switching.folders[0].environmentID == nil && !macState.contains("environmentID"),
+                    "Projects and folders added on This Mac carry no environment and keep the old format")
+        let refusedForWork = try? switching.addProject(workApp)
+        try require(refusedForWork == nil && switching.projects.count == 1, "This Mac refuses a folder inside an environment home")
+        do { try switching.addProject(workApp) } catch {
+            try require(error.localizedDescription.contains("Work") && error.localizedDescription.contains("Switch"), "The refusal names the environment to switch to")
+        }
+        print("PASS This Mac stamps its projects and refuses environment folders")
+
+        switching.selection = macTerminals[1]
+        switching.setExpanded(macProject.id, false)
+        switching.switchEnvironment(to: workID)
+        try require(switching.activeEnvironmentID == workID && switching.visibleProjects.isEmpty && switching.visibleFolders.isEmpty
+                        && switching.selection == nil && switching.selectedContext == nil, "A new environment starts empty with nothing selected")
+        let workProject = try addProjectWithTerminal(workApp, to: switching)
+        let workTerminal = workProject.worktrees[0].terminals[0].id
+        let workFolder = switching.addFolder("Work folder")
+        try require(workProject.environmentID == workID && switching.folders.first { $0.id == workFolder }?.environmentID == workID
+                        && workProject.environment == workID, "Projects and folders added in an environment are stamped with it")
+        try require(switching.visibleProjects.map(\.id) == [workProject.id] && switching.visibleFolders.map(\.id) == [workFolder]
+                        && switching.terminalCount == 1, "Only the active environment's projects, folders and terminals are visible")
+        do { try switching.addProject(macSecond); throw WorkspaceError(message: "FAIL: This Mac folder accepted in an environment") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
+            try require(error.localizedDescription.contains("This Mac") && error.localizedDescription.contains("Work") && error.localizedDescription.contains(support.path), "An environment refuses a folder on This Mac and shows its home")
+        }
+        do { try switching.addProject(labTool); throw WorkspaceError(message: "FAIL: another environment folder accepted") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
+            try require(error.localizedDescription.contains("Lab"), "An environment refuses another environment's folder")
+        }
+        try require(switching.activeFolderID(macFolder) == nil && switching.activeFolderID(workFolder) == workFolder, "Only folders of the active environment can receive projects")
+        try require(!switching.canMoveFolder(workFolder, to: macFolder), "A folder can't move into another environment's folder")
+        let filtered = SidebarFilterInput(folders: switching.folders, projects: switching.projects, query: "", environmentID: workID).filtered()
+        try require(filtered.groups.map(\.folder.id) == [workFolder] && filtered.ungrouped.map(\.id) == [workProject.id], "The sidebar filter shows only the active environment")
+        let macFiltered = SidebarFilterInput(folders: switching.folders, projects: switching.projects, query: "").filtered()
+        try require(macFiltered.groups.map(\.folder.id) == [macFolder] && macFiltered.ungrouped.map(\.id) == [macProject.id], "The sidebar filter defaults to This Mac")
+        try require(switching.folders.destinations(in: workID).map(\.id) == [workFolder] && switching.folders.destinations().map(\.id) == [macFolder], "Folder destinations stay in their environment")
+        switching.setExpanded(workProject.id, false)
+        switching.selection = workTerminal
+        print("PASS environments filter the sidebar")
+
+        switching.switchEnvironment(to: HekaEnvironment.mainID)
+        try require(switching.selection == macTerminals[1] && !switching.isExpanded(macProject.id), "Switching back restores This Mac's selection and collapsed set")
+        try require(switching.visibleProjects.map(\.id) == [macProject.id] && switching.terminalCount == 2, "This Mac shows only its own projects again")
+        switching.switchEnvironment(to: workID)
+        try require(switching.selection == workTerminal && !switching.isExpanded(workProject.id) && switching.isExpanded(macProject.id), "Each environment keeps its own selection and collapsed set")
+        try require(switching.sessions.closed.isEmpty, "Switching never stops the terminals of the environment left")
+        try await switching.flushPersistence()
+        let savedEnvironments = try WorkspaceDisk.load(from: environmentFile)
+        try require(savedEnvironments.selection == macTerminals[1] && savedEnvironments.collapsed.contains(macProject.id)
+                        && savedEnvironments.environmentViews[workID]?.selection == workTerminal && savedEnvironments.environmentViews[workID]?.collapsed.contains(workProject.id) == true
+                        && savedEnvironments.environmentViews[HekaEnvironment.mainID] == nil, "This Mac keeps the top-level selection and the active environment is saved live")
+        let relaunchedEnvironments = WorkspaceStore(fileURL: environmentFile, applicationDirectory: support)
+        relaunchedEnvironments.switchEnvironment(to: workID)
+        try require(relaunchedEnvironments.selection == workTerminal && relaunchedEnvironments.state == savedEnvironments, "Environment views survive a relaunch and a switch")
+        print("PASS switching saves and restores each environment's view")
+
+        switching.sessions.agentStatuses = [workTerminal: .working, macTerminals[0]: .waitingForInput, macTerminals[1]: .ready]
+        switching.terminalSessionsDidChangeAgents()
+        try require(switching.workInProgress.flatMap(\.items).map(\.id) == [workTerminal], "Work in Progress shows only the active environment")
+        try require(switching.activeAgentCount(in: workID) == 1 && switching.activeAgentCount(in: HekaEnvironment.mainID) == 1 && switching.activeAgentCount(in: labID) == 0,
+                    "Agents working or waiting are counted per environment")
+        switching.switchEnvironment(to: HekaEnvironment.mainID)
+        try require(Set(switching.workInProgress.flatMap(\.items).map(\.id)) == Set(macTerminals), "Work in Progress follows the switch")
+        let macOrphanPath = macApp.appendingPathComponent("wt", isDirectory: true), workOrphanPath = workApp.appendingPathComponent("wt", isDirectory: true)
+        for directory in [macOrphanPath, workOrphanPath] { try fm.createDirectory(at: directory, withIntermediateDirectories: true) }
+        let macOrphan = DiscoveredWorktree(path: macOrphanPath.path, branch: nil, repositoryPath: nil)
+        let workOrphan = DiscoveredWorktree(path: workOrphanPath.path, branch: nil, repositoryPath: nil)
+        try require(switching.inActiveEnvironment([macOrphan, workOrphan]) == [macOrphan], "Orphans of other environments are hidden")
+        switching.switchEnvironment(to: workID)
+        try require(switching.inActiveEnvironment([macOrphan, workOrphan]) == [workOrphan], "Orphans follow the active environment")
+        let hiddenTerminal = try switching.addTerminal(projectID: macProject.id, worktreeID: macProject.worktrees[0].id)
+        try require(switching.selection == workTerminal && hiddenTerminal.environmentID == HekaEnvironment.mainID, "A terminal created in a hidden environment is never selected")
+        switching.closeTerminal(workTerminal)
+        try require(switching.selection == nil && switching.selectedContext == nil, "Closing the last terminal never jumps to a hidden environment")
+        print("PASS work in progress, orphans and selection stay in the active environment")
+
+        let strayView = root.appendingPathComponent("stray-view.json")
+        let strayProject = Project(url: workApp.appendingPathComponent("stray"), terminals: [TerminalRecord(name: "Terminal")], environmentID: workID)
+        let macOnly = Project(url: macApp.appendingPathComponent("only"), terminals: [TerminalRecord(name: "Terminal")])
+        try WorkspaceDisk.save(Workspace(projects: [strayProject, macOnly], selection: strayProject.worktrees[0].terminals[0].id), to: strayView)
+        let stray = WorkspaceStore(fileURL: strayView, applicationDirectory: support)
+        stray.switchEnvironment(to: workID)
+        stray.switchEnvironment(to: HekaEnvironment.mainID)
+        try require(stray.selection == macOnly.worktrees[0].terminals[0].id, "A selection pointing outside the environment is repaired to its first terminal")
+        let untagged = WorkspaceStore(fileURL: file, applicationDirectory: support)
+        let showsAllProjects: Bool = untagged.visibleProjects == untagged.projects
+        let showsAllFolders: Bool = untagged.visibleFolders == untagged.folders
+        try require(showsAllProjects && showsAllFolders && untagged.activeEnvironmentID == HekaEnvironment.mainID,
+                    "A workspace without environment fields shows everything under This Mac")
+        print("PASS selection repair and legacy workspaces")
 
         let claudeArguments = ["node", "/usr/local/bin/claude", "--permission-mode", "bypassPermissions"]
         try require(ConversationAgent.claude.skipsPermissions(in: claudeArguments), "Claude permission mode bypass is detected")

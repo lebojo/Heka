@@ -18,14 +18,18 @@ struct SidebarFilterInput: Equatable {
     let folders: [ProjectFolder]
     let projects: [Project]
     let query: String
+    var environmentID = HekaEnvironment.mainID
 
     func filtered() -> SidebarFilterResult {
+        let folders = folders.filter { $0.environment == environmentID }
+        let folderIDs = Set(folders.map(\.id))
+        let projects = projects.filter { $0.environment == environmentID }
         func matches(_ value: String) -> Bool { query.isEmpty || value.localizedStandardContains(query) }
         func projectMatches(_ project: Project) -> Bool {
             matches(project.name) || project.worktreeGroups.contains { matches($0.name) }
                 || project.worktrees.contains { matches($0.displayName) || $0.terminals.contains { matches($0.name) } }
         }
-        let byFolder = Dictionary(grouping: projects, by: \.folderID)
+        let byFolder = Dictionary(grouping: projects) { $0.folderID.flatMap { folderIDs.contains($0) ? $0 : nil } }
         func total(_ folder: ProjectFolder) -> Int {
             (byFolder[folder.id]?.count ?? 0) + folders.children(of: folder.id).map(total).reduce(0, +)
         }

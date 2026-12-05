@@ -16,8 +16,9 @@ struct ForgottenWorktree: Sendable {
             if !WorkInProgress.listsSameTerminals(oldValue, projects) { updateWorkInProgress() }
         }
     }
-    private var collapsed: Set<UUID> = []
-    private(set) var environmentViews: [UUID: EnvironmentView] = [:]
+    var collapsed: Set<UUID> = []
+    var environmentViews: [UUID: EnvironmentView] = [:]
+    var activeEnvironmentID = HekaEnvironment.mainID
     var selection: UUID? {
         didSet {
             let persisted = selectedSubagent?.terminalID ?? oldValue
@@ -28,9 +29,16 @@ struct ForgottenWorktree: Sendable {
     }
     private(set) var selectedContext: TerminalContext?
     private(set) var selectedSubagent: SubagentSelection?
-    private var persistedSelection: UUID? { selectedSubagent?.terminalID ?? selection }
+    var persistedSelection: UUID? { selectedSubagent?.terminalID ?? selection }
     var state: Workspace {
-        Workspace(folders: folders, projects: projects, selection: persistedSelection, collapsed: collapsed, environmentViews: environmentViews)
+        var views = environmentViews
+        var mainView = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
+        if activeEnvironmentID != HekaEnvironment.mainID {
+            mainView = views[HekaEnvironment.mainID] ?? EnvironmentView()
+            views[activeEnvironmentID] = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
+        }
+        views[HekaEnvironment.mainID] = nil
+        return Workspace(folders: folders, projects: projects, selection: mainView.selection, collapsed: mainView.collapsed, environmentViews: views)
     }
     private(set) var persistenceError: String?
     private(set) var hasUnsavedChanges = false
@@ -59,10 +67,15 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored private var queuedImports: [RepositoryImport] = []
     let sessions = TerminalSessions()
     private let fileURL: URL
+    let applicationDirectory: URL
+    let routing: EnvironmentRouting
+    @ObservationIgnored var environmentName: @MainActor (UUID) -> String? = { _ in nil }
     private var canSave = true
 
-    init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json")) {
+    init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"), applicationDirectory: URL = WorkspaceDisk.applicationDirectory) {
         self.fileURL = fileURL
+        self.applicationDirectory = applicationDirectory
+        routing = EnvironmentRouting(applicationDirectory: URL(fileURLWithPath: WorkspacePath.canonical(applicationDirectory)))
         writer = WorkspaceWriter(fileURL: fileURL)
         do { restore(try WorkspaceDisk.load(from: fileURL)) }
         catch {
@@ -84,14 +97,14 @@ struct ForgottenWorktree: Sendable {
         } catch { errorMessage = String(localized: "The organization is still unreadable. The original file is kept: \(fileURL.path)\n\(error.localizedDescription)") }
     }
 
-    var terminalCount: Int { projects.flatMap(\.worktrees).flatMap(\.terminals).count }
+    var terminalCount: Int { visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).count }
 
     private func updateSelectedContext() {
         selectedContext = context(for: persistedSelection)
     }
 
-    private func updateWorkInProgress() {
-        let groups = WorkInProgress.groups(in: projects, statuses: sessions.agentStatuses, agents: sessions.runningAgents)
+    func updateWorkInProgress() {
+        let groups = WorkInProgress.groups(in: visibleProjects, statuses: sessions.agentStatuses, agents: sessions.runningAgents)
         guard workInProgress != groups else { return }
         workInProgress = groups
         workInProgressRows = groups.flatMap(\.rows)
@@ -149,13 +162,13 @@ struct ForgottenWorktree: Sendable {
         save()
     }
 
-    private func existingFolderID(_ id: UUID?) -> UUID? {
+    func existingFolderID(_ id: UUID?) -> UUID? {
         id.flatMap { id in folders.contains { $0.id == id } ? id : nil }
     }
 
     @discardableResult func addFolder(_ name: String, parentID: UUID? = nil) -> UUID {
-        let parentID = existingFolderID(parentID)
-        let folder = ProjectFolder(name: name.trimmingCharacters(in: .whitespacesAndNewlines), parentID: parentID)
+        let parentID = activeFolderID(parentID)
+        let folder = ProjectFolder(name: name.trimmingCharacters(in: .whitespacesAndNewlines), parentID: parentID, environmentID: stampedEnvironmentID)
         folders.append(folder)
         if let parentID { revealFolder(parentID) }
         save()
@@ -163,7 +176,7 @@ struct ForgottenWorktree: Sendable {
     }
 
     func canMoveFolder(_ id: UUID, to parentID: UUID?) -> Bool {
-        folders.canMove(id, to: parentID)
+        folders.canMove(id, to: parentID) && sameEnvironment(folderID: id, parentID: parentID)
     }
 
     func moveFolder(_ id: UUID, to parentID: UUID?) {
@@ -209,7 +222,8 @@ struct ForgottenWorktree: Sendable {
 
     @discardableResult func addProject(_ url: URL, folderID: UUID? = nil) throws -> Project {
         let canonical = URL(fileURLWithPath: WorkspacePath.canonical(url))
-        let folderID = existingFolderID(folderID)
+        let environmentID = try requireActiveEnvironment(containing: canonical.path)
+        let folderID = activeFolderID(folderID)
         var directory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: canonical.path, isDirectory: &directory), directory.boolValue else {
             throw WorkspaceError(message: String(localized: "This folder is no longer accessible: \(canonical.path)"))
@@ -219,7 +233,7 @@ struct ForgottenWorktree: Sendable {
             save()
             return projects[index]
         }
-        let project = Project(url: canonical, folderID: folderID)
+        let project = Project(url: canonical, folderID: folderID, environmentID: environmentID)
         projects.append(project)
         save()
         Task(priority: .utility) { await refreshWorktrees(project.id) }
@@ -231,6 +245,7 @@ struct ForgottenWorktree: Sendable {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
+        panel.directoryURL = activeEnvironmentHome
         panel.prompt = String(localized: "Add")
         panel.message = String(localized: "Choose a Git repository or a folder containing several repositories. They’ll be grouped automatically.")
         panel.begin { [weak self] response in
@@ -246,6 +261,7 @@ struct ForgottenWorktree: Sendable {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
+        panel.directoryURL = activeEnvironmentHome
         panel.prompt = String(localized: "Import")
         panel.message = String(localized: "The Git repositories in this folder will be added as projects under a virtual folder. The files stay where they are.")
         panel.begin { [weak self] response in
@@ -321,6 +337,7 @@ struct ForgottenWorktree: Sendable {
 
     private func planImport(of url: URL, into folderID: UUID?) async throws -> RepositoryImport? {
         guard !isReadOnly else { return nil }
+        try requireActiveEnvironment(containing: WorkspacePath.canonical(url))
         guard !isImporting else { throw WorkspaceError(message: String(localized: "An import is already in progress.")) }
         isImporting = true
         defer { isImporting = false }
@@ -353,14 +370,14 @@ struct ForgottenWorktree: Sendable {
     private func importRootFolder(for plan: RepositoryImport) -> UUID {
         if let target = plan.targetFolderID, folders.contains(where: { $0.id == target }) { return target }
         if let folder = folders.first(where: { $0.sourcePath == plan.tree.path }) { return folder.id }
-        let folder = ProjectFolder(name: plan.destinationName, sourcePath: plan.tree.path)
+        let folder = ProjectFolder(name: plan.destinationName, sourcePath: plan.tree.path, environmentID: stampedEnvironmentID)
         folders.append(folder)
         return folder.id
     }
 
     private func importedFolder(named name: String, path: String, parentID: UUID) -> UUID {
         guard let index = folders.firstIndex(where: { $0.sourcePath == path }) else {
-            let folder = ProjectFolder(name: name, sourcePath: path, parentID: parentID)
+            let folder = ProjectFolder(name: name, sourcePath: path, parentID: parentID, environmentID: stampedEnvironmentID)
             folders.append(folder)
             return folder.id
         }
@@ -393,10 +410,11 @@ struct ForgottenWorktree: Sendable {
     }
 
     private func placeRepository(_ path: String, in folderID: UUID, added: inout [UUID]) {
+        guard environmentID(forPath: path) == activeEnvironmentID else { return }
         if let index = projects.firstIndex(where: { $0.path == path }) {
             projects[index].folderID = folderID
         } else {
-            let project = Project(url: URL(fileURLWithPath: path), folderID: folderID)
+            let project = Project(url: URL(fileURLWithPath: path), folderID: folderID, environmentID: stampedEnvironmentID)
             projects.append(project)
             added.append(project.id)
         }
@@ -404,7 +422,8 @@ struct ForgottenWorktree: Sendable {
 
     func moveProject(_ id: UUID, to folderID: UUID?) {
         guard existingFolderID(folderID) == folderID,
-              let index = projects.firstIndex(where: { $0.id == id }), projects[index].folderID != folderID else { return }
+              let index = projects.firstIndex(where: { $0.id == id }), projects[index].folderID != folderID,
+              folderID.map({ folderID in folders.first { $0.id == folderID }?.environment == projects[index].environment }) ?? true else { return }
         var project = projects[index]
         project.folderID = folderID
         projects = projects.removingAndAppending(at: index, project)
@@ -548,7 +567,7 @@ struct ForgottenWorktree: Sendable {
         let terminal = TerminalRecord(name: trimmed.isEmpty ? TerminalRecord.defaultName : trimmed)
         projects[p].worktrees[w].terminals.append(terminal)
         reveal(projectID: projectID, worktreeID: worktreeID)
-        if select { selection = terminal.id }
+        if select, projects[p].environment == activeEnvironmentID { selection = terminal.id }
         save()
         let context = context(for: terminal.id)!
         sessions.start(context, command: command)
@@ -624,7 +643,7 @@ struct ForgottenWorktree: Sendable {
 
     func addTerminalInCurrentContext(name: String, command: [String]) throws {
         let current = selectedContext.map { ($0.project.id, $0.worktree.id) }
-        let fallback = projects.lazy.compactMap { project in
+        let fallback = visibleProjects.lazy.compactMap { project in
             (project.worktrees.first(where: \.isPrimary) ?? project.worktrees.first).map { (project.id, $0.id) }
         }.first
         guard let (projectID, worktreeID) = current ?? fallback else {
@@ -704,7 +723,7 @@ struct ForgottenWorktree: Sendable {
         projects[index].worktrees.append(worktree)
         reveal(projectID: projectID, worktreeID: worktree.id)
         let terminal = worktree.terminals[0]
-        if select { selection = terminal.id }
+        if select, project.environment == activeEnvironmentID { selection = terminal.id }
         save()
         let context = context(for: terminal.id)!
         sessions.start(context, command: command)
@@ -991,8 +1010,9 @@ struct ForgottenWorktree: Sendable {
         for ancestor in folders.ancestors(of: id) { collapsed.remove(ancestor) }
     }
 
-    private func repairSelection() {
-        if selectedContext == nil { selection = projects.flatMap(\.worktrees).flatMap(\.terminals).first?.id }
+    func repairSelection() {
+        guard selectedContext?.environmentID != activeEnvironmentID else { return }
+        selection = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
     }
 
     private func restore(_ snapshot: Workspace) {
@@ -1003,13 +1023,18 @@ struct ForgottenWorktree: Sendable {
             project.folderID = existingFolderID(project.folderID)
             return project
         }
-        collapsed = snapshot.collapsed
         environmentViews = snapshot.environmentViews
-        selection = snapshot.selection
+        var view = EnvironmentView(selection: snapshot.selection, collapsed: snapshot.collapsed)
+        if activeEnvironmentID != HekaEnvironment.mainID {
+            environmentViews[HekaEnvironment.mainID] = view
+            view = environmentViews[activeEnvironmentID] ?? EnvironmentView()
+        }
+        collapsed = view.collapsed
+        selection = view.selection
         restoring = false
     }
 
-    private func save() {
+    func save() {
         guard canSave, !restoring else { return }
         revision += 1
         hasUnsavedChanges = true

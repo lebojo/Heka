@@ -133,6 +133,7 @@ struct HekaApplication: App {
     @NSApplicationDelegateAdaptor(ApplicationDelegate.self) private var delegate
     @State private var store: WorkspaceStore
     @State private var floating: FloatingTerminalStore
+    @State private var environments = EnvironmentStore()
     @State private var usage = UsageStore(providers: [])
     @State private var settings = SettingsStore()
     @State private var visibility = AppVisibility()
@@ -155,9 +156,11 @@ struct HekaApplication: App {
             ContentView(store: store, gitActionQueues: gitActionQueues)
                 .modifier(SheetSpaceProvider())
                 .modifier(OnboardingPresenter())
+                .modifier(EnvironmentSynchronization())
                 .modifier(WorkspaceReopening(delegate: delegate))
                 .environment(store)
                 .environment(floating)
+                .environment(environments)
                 .environment(usage)
                 .environment(settings)
                 .environment(visibility)
@@ -180,6 +183,7 @@ struct HekaApplication: App {
             RepositoryCloneCommand(isDisabled: !store.canImport)
             NewVirtualFolderCommand(isDisabled: !store.canImport)
             FloatingTerminalCommands(floating: floating)
+            EnvironmentCommands(environments: environments)
             CommandGroup(replacing: .help) {
                 OnboardingReplayButton()
                 Button("Agent Commands") {

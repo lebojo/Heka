@@ -8,11 +8,11 @@ struct SidebarEmptyState: View {
     let query: String
 
     private var isEmpty: Bool {
-        store.projects.isEmpty && store.folders.isEmpty && store.orphanWorktrees.isEmpty
+        store.visibleProjects.isEmpty && store.visibleFolders.isEmpty && store.visibleOrphanWorktrees.isEmpty
     }
     private var hasNoResults: Bool {
         !query.isEmpty && result.groups.isEmpty && result.ungrouped.isEmpty
-            && !store.orphanWorktrees.contains { $0.folderName.localizedStandardContains(query) || ($0.branch?.localizedStandardContains(query) ?? false) }
+            && !store.visibleOrphanWorktrees.contains { $0.folderName.localizedStandardContains(query) || ($0.branch?.localizedStandardContains(query) ?? false) }
     }
 
     var body: some View {

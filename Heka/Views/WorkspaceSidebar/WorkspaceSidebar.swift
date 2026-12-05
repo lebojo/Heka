@@ -13,6 +13,7 @@ struct WorkspaceSidebar: View {
             HStack {
                 Text(page.title).font(Font.headline)
                 Spacer()
+                EnvironmentSwitcher()
                 if page == .projects { SidebarAddMenu() }
             }
             .frame(minHeight: IconSize.l)
@@ -35,7 +36,7 @@ struct WorkspaceSidebar: View {
                 FloatingTerminalButton()
             }
         }
-        .onChange(of: SidebarFilterInput(folders: store.folders, projects: store.projects, query: page == .projects ? search : ""), initial: true) { _, input in
+        .onChange(of: SidebarFilterInput(folders: store.folders, projects: store.projects, query: page == .projects ? search : "", environmentID: store.activeEnvironmentID), initial: true) { _, input in
             filtered = input.filtered()
         }
     }
