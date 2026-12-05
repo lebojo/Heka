@@ -732,6 +732,7 @@ struct ForgottenWorktree: Sendable {
             throw WorkspaceError(message: String(localized: "Worktree not found."))
         }
         guard !worktree.isPrimary else { throw WorkspaceError(message: String(localized: "The project’s main folder can’t be deleted.")) }
+        try await GitInvoker.prepare(at: project.path)
         busyProjects.insert(projectID)
         removingWorktrees.insert(worktreeID)
         defer {

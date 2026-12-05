@@ -94,7 +94,7 @@ struct RepositoryCloneSheet: View {
         }
         .onChange(of: cloner.clonedRepository) { _, cloned in
             guard cloned != nil, let parent else { return }
-            rememberedParent = parent.path
+            if !GitInvoker.isInEnvironment(parent.path) { rememberedParent = parent.path }
             dismiss()
         }
         .onAppear {

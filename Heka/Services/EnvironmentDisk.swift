@@ -57,6 +57,16 @@ enum EnvironmentDisk {
         return ["Developer", ".heka", ".cache/heka"].map { home.appendingPathComponent($0, isDirectory: true) }
     }
 
+    static func worktreeFolders(in applicationDirectory: URL = WorkspaceDisk.applicationDirectory) -> [URL] {
+        let directory = environmentsDirectory(in: applicationDirectory)
+        let identifiers = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        return identifiers.sorted().compactMap { name in
+            guard let id = UUID(uuidString: name) else { return nil }
+            let folder = home(for: id, in: applicationDirectory).appendingPathComponent(".heka", isDirectory: true)
+            return WorkspacePath.isFolder(folder) ? folder : nil
+        }
+    }
+
     static func load(from url: URL = fileURL) throws -> EnvironmentConfiguration {
         guard FileManager.default.fileExists(atPath: url.path) else { return EnvironmentConfiguration() }
         let data = try Data(contentsOf: url)

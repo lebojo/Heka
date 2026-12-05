@@ -53,7 +53,7 @@ actor GitFilterGuard {
     private let list: Listing
     private var snapshots: [String: Snapshot] = [:]
 
-    init(list: @escaping Listing = { try await ReadCommand.run(URL(fileURLWithPath: "/usr/bin/git"), GitConfiguration.listingArguments, at: $0) }) {
+    init(list: @escaping Listing = { try await GitInvoker.read(GitConfiguration.listingArguments, at: $0) }) {
         self.list = list
     }
 
@@ -78,7 +78,8 @@ actor GitFilterGuard {
     }
 
     private static func files(in entries: [GitConfiguration.Entry], root: String) -> Set<String> {
-        var files = GitConfiguration.files(in: entries, root: root).union(globalFiles)
+        var files = Set(GitConfiguration.files(in: entries, root: root).map { GitInvoker.hostPath(forContainer: $0, near: root) })
+            .union(globalFiles(near: root))
         if let repository = GitRepository.containing(root) {
             files.formUnion([repository.commonDirectory.appendingPathComponent("config").path,
                              repository.gitDirectory.appendingPathComponent("config.worktree").path,
@@ -87,7 +88,12 @@ actor GitFilterGuard {
         return files
     }
 
-    private static var globalFiles: [String] {
+    private static func globalFiles(near root: String) -> [String] {
+        if let home = GitInvoker.pathMap(near: root)?.containerHomeHostPath { return [home + "/.gitconfig", home + "/.config/git/config"] }
+        return hostGlobalFiles
+    }
+
+    private static var hostGlobalFiles: [String] {
         let environment = ProcessInfo.processInfo.environment
         let home = NSHomeDirectory()
         let xdg = environment["XDG_CONFIG_HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "/.config"

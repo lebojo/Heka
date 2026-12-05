@@ -23,12 +23,20 @@ enum RepositoryCloneService {
         let reader = OSAllocatedUnfairLock(initialState: RepositoryCloneProgressReader())
         do {
             try Task.checkCancellation()
-            _ = try await CommandRunner.output(URL(fileURLWithPath: "/usr/bin/env"),
-                                               ["PATH=" + ReadCommand.searchPath, "/usr/bin/git", "clone", "--progress", "--",
-                                                request.gitSource, destination.url.path],
-                                               at: request.parent.path, timeout: timeout, limit: 65_536, readOnly: false,
-                                               overflow: .discard) { data in
+            let observer: @Sendable (Data) -> Void = { data in
                 if let update = reader.withLock({ $0.read(data) }) { progress(update) }
+            }
+            if GitInvoker.isInEnvironment(request.parent.path) {
+                let folder = GitInvoker.containerPath(forHost: destination.url.path, near: request.parent.path)
+                _ = try await GitInvoker.output(["clone", "--progress", "--", request.gitSource, folder], at: request.parent.path,
+                                                timeout: timeout, limit: 65_536, readOnly: false, overflow: .discard,
+                                                observingErrors: observer)
+            } else {
+                _ = try await CommandRunner.output(URL(fileURLWithPath: "/usr/bin/env"),
+                                                   ["PATH=" + ReadCommand.searchPath, "/usr/bin/git", "clone", "--progress", "--",
+                                                    request.gitSource, destination.url.path],
+                                                   at: request.parent.path, timeout: timeout, limit: 65_536, readOnly: false,
+                                                   overflow: .discard, observingErrors: observer)
             }
         } catch is CancellationError {
             destination.removePartialClone()

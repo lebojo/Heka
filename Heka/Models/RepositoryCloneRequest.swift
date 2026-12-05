@@ -56,7 +56,11 @@ struct RepositoryCloneRequest: Equatable, Sendable {
         return isValidName(name) ? name : ""
     }
 
-    static func defaultParent(remembered: String, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
+    static func defaultParent(remembered: String, home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                              environmentHome: URL? = nil) -> URL {
+        if let environmentHome {
+            return [environmentHome.appendingPathComponent("Developer", isDirectory: true)].first(where: WorkspacePath.isFolder) ?? environmentHome
+        }
         let candidates = [remembered.isEmpty ? nil : URL(fileURLWithPath: remembered), home.appendingPathComponent("Developer")]
         return candidates.compactMap(\.self).first(where: WorkspacePath.isFolder) ?? home
     }

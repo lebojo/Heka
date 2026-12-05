@@ -12,7 +12,7 @@ enum GitService {
 
     private static func git(_ arguments: [String], at path: String, timeout: TimeInterval, readOnly: Bool,
                             overflow: CommandRunner.OutputOverflow) async throws -> String {
-        let data = try await CommandRunner.run(URL(fileURLWithPath: "/usr/bin/git"), arguments, at: path,
+        let data = try await GitInvoker.run(arguments, at: path,
                                                 timeout: timeout, limit: 4_194_304, readOnly: readOnly, overflow: overflow)
         return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -21,6 +21,8 @@ enum GitService {
         guard !branch.isEmpty, !branch.hasPrefix("-") else {
             throw WorkspaceError(message: String(localized: "Enter a branch name, for example feature/interface."))
         }
+        try await GitInvoker.prepare(at: project.path)
+        let root = GitInvoker.worktreesDirectory(forProjectAt: project.path, default: root)
         _ = try await run(["check-ref-format", "--branch", branch], at: project.path, timeout: 10)
         let source = try await branchSource(branch, at: project.path)
         if source == .checkedOut {
@@ -30,10 +32,11 @@ enum GitService {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let destination = availableDestination(in: root, name: folderName(project: project.name, branch: branch))
         do {
+            let folder = GitInvoker.containerPath(forHost: destination.path, near: project.path)
             let arguments = switch (source, remote) {
-            case (.new, _): ["worktree", "add", "-b", branch, destination.path, "HEAD"]
-            case (.remote, let remote?): ["worktree", "add", "--track", "-b", branch, destination.path, "\(remote)/\(branch)"]
-            default: ["worktree", "add", destination.path, branch]
+            case (.new, _): ["worktree", "add", "-b", branch, folder, "HEAD"]
+            case (.remote, let remote?): ["worktree", "add", "--track", "-b", branch, folder, "\(remote)/\(branch)"]
+            default: ["worktree", "add", folder, branch]
             }
             _ = try await run(arguments, at: project.path, timeout: timeout, overflow: .discard)
         } catch {
@@ -47,18 +50,21 @@ enum GitService {
         guard WorkspacePath.canonical(URL(fileURLWithPath: path)) != project.path else {
             throw WorkspaceError(message: String(localized: "The project’s main folder can’t be deleted."))
         }
+        try await GitInvoker.prepare(at: project.path)
         if FileManager.default.fileExists(atPath: path) {
-            _ = try await run(["worktree", "remove", "--force", path], at: project.path, timeout: timeout, overflow: .discard)
+            _ = try await run(["worktree", "remove", "--force", GitInvoker.containerPath(forHost: path, near: project.path)], at: project.path, timeout: timeout, overflow: .discard)
         } else {
             _ = try await run(["worktree", "prune"], at: project.path, timeout: 10, overflow: .discard)
         }
     }
 
-    static func worktreeEntries(in porcelain: String) -> [GitWorktreeEntry] {
+    static func worktreeEntries(in porcelain: String, near project: String? = nil) -> [GitWorktreeEntry] {
         var entries: [GitWorktreeEntry] = []
         for field in porcelain.split(separator: "\0") {
             if field.hasPrefix("worktree ") {
-                entries.append(GitWorktreeEntry(path: WorkspacePath.canonical(URL(fileURLWithPath: String(field.dropFirst("worktree ".count))))))
+                let path = String(field.dropFirst("worktree ".count))
+                let hostPath = project.map { GitInvoker.hostPath(forContainer: path, near: $0) } ?? path
+                entries.append(GitWorktreeEntry(path: WorkspacePath.canonical(URL(fileURLWithPath: hostPath))))
             } else if field.hasPrefix("branch refs/heads/"), !entries.isEmpty {
                 entries[entries.count - 1].branch = String(field.dropFirst("branch refs/heads/".count))
             } else if field.hasPrefix("prunable"), !entries.isEmpty {
@@ -201,7 +207,7 @@ enum GitService {
 
     @concurrent static func existingWorktrees(project: Project) async throws -> [Worktree] {
         let output = try await read(["worktree", "list", "--porcelain", "-z"], at: project.path, timeout: 10)
-        let entries = worktreeEntries(in: output).filter { entry in
+        let entries = worktreeEntries(in: output, near: project.path).filter { entry in
             entry.path != project.path && !entry.isPrunable && FileManager.default.fileExists(atPath: entry.path)
         }
         return entries.map { entry in
