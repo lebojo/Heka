@@ -230,7 +230,7 @@ struct HekaApplication: App {
         delegate.unsavedEdits = unsavedEdits
         delegate.cloner = cloner
         delegate.environments = environments
-        host.configure(store: store, settings: settings, installedAgents: installedAgents)
+        host.configure(store: store, settings: settings, installedAgents: installedAgents, environments: environmentStore)
         store.sessions.makeNativeRuntime = { [settings] agent in
             settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent) : nil
         }

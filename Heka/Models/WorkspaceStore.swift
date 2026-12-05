@@ -166,9 +166,11 @@ struct ForgottenWorktree: Sendable {
         id.flatMap { id in folders.contains { $0.id == id } ? id : nil }
     }
 
-    @discardableResult func addFolder(_ name: String, parentID: UUID? = nil) -> UUID {
-        let parentID = activeFolderID(parentID)
-        let folder = ProjectFolder(name: name.trimmingCharacters(in: .whitespacesAndNewlines), parentID: parentID, environmentID: stampedEnvironmentID)
+    @discardableResult func addFolder(_ name: String, parentID: UUID? = nil, in environmentID: UUID? = nil) -> UUID {
+        let environmentID = environmentID ?? activeEnvironmentID
+        let parentID = folderID(parentID, in: environmentID)
+        let folder = ProjectFolder(name: name.trimmingCharacters(in: .whitespacesAndNewlines), parentID: parentID,
+                                   environmentID: environmentID == HekaEnvironment.mainID ? nil : environmentID)
         folders.append(folder)
         if let parentID { revealFolder(parentID) }
         save()

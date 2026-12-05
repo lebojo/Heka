@@ -39,6 +39,8 @@ import SystemConfiguration
     @ObservationIgnored private var pairingUpdate: Task<PairingKey, Error>?
     @ObservationIgnored private weak var store: WorkspaceStore?
     @ObservationIgnored private var settings: SettingsStore?
+    @ObservationIgnored private weak var environments: EnvironmentStore?
+    @ObservationIgnored private var watchedEnvironments: [UUID: UUID] = [:]
     @ObservationIgnored private var installedAgents: InstalledAgents?
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var listenerStart: Task<Void, Never>?
@@ -103,9 +105,10 @@ import SystemConfiguration
         relay.run(isListening ? relayAccess?.route(to: identifier) : nil)
     }
 
-    func configure(store: WorkspaceStore, settings: SettingsStore, installedAgents: InstalledAgents) {
+    func configure(store: WorkspaceStore, settings: SettingsStore, installedAgents: InstalledAgents, environments: EnvironmentStore) {
         guard self.store == nil else { return }
         self.store = store
+        self.environments = environments
         self.settings = settings
         self.installedAgents = installedAgents
         sleepPreventer.configure(settings: settings)
@@ -303,8 +306,9 @@ import SystemConfiguration
                     return
                 }
                 guard self.admitPaired(id) else { return }
-                if case .watch(let version, let terminal, let prefersChat) = request {
-                    try await self.watch(connection, version: version, terminal: terminal, prefersChat: prefersChat)
+                if case .watch(let version, let terminal, let prefersChat, let environment) = request {
+                    defer { self.watchedEnvironments[id] = nil }
+                    try await self.watch(connection, id: id, version: version, terminal: terminal, prefersChat: prefersChat, environment: environment)
                 } else {
                     RemoteChannel.cancelWhenPeerCloses(connection)
                     let reply: RemoteReply
@@ -330,12 +334,14 @@ import SystemConfiguration
         }
     }
 
-    private func watch(_ connection: NWConnection, version: Int, terminal: UUID?, prefersChat: Bool) async throws {
+    private func watch(_ connection: NWConnection, id: UUID, version: Int, terminal: UUID?, prefersChat: Bool, environment: UUID?) async throws {
         guard let store else { return }
         guard version == RemoteProtocol.version else {
             try await RemoteChannel.send(RemoteEvent.failure(Self.incompatibleVersions), on: connection)
             return
         }
+        let environmentID = resolvedEnvironment(environment)
+        watchedEnvironments[id] = environmentID
         Task { await installedAgents?.refresh() }
         let agentWatch = Task { await store.sessions.watchAgents() }
         defer { agentWatch.cancel() }
@@ -345,6 +351,7 @@ import SystemConfiguration
         var previousActivity: SidebarActivity?
         var previousLaunch: AgentLaunch?
         var previousWorkspace: Workspace?
+        var previousEnvironments: [EnvironmentSummary]?
         var streamed = StreamedSession()
         var watchedChat: TerminalSession?
         defer { watchedChat?.releaseChat() }
@@ -383,6 +390,7 @@ import SystemConfiguration
             withObservationTracking {
                 _ = store.folders
                 _ = store.projects
+                _ = environments?.summaries
                 let session = terminal.flatMap { store.sessions.session($0) }
                 if session == nil { _ = terminal.flatMap { store.startableContext(for: $0) } }
                 if streamsChat(session) {
@@ -402,7 +410,12 @@ import SystemConfiguration
             } onChange: { continuation.yield(()) }
             try await Task.sleep(for: .milliseconds(100))
             sleepPreventer.recordActivity()
-            let workspace = Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: [])
+            let summaries = environments?.summaries ?? [EnvironmentSummary(environment: .main, state: .running)]
+            if previousEnvironments != summaries {
+                try await RemoteChannel.push(RemoteEvent.environments(summaries, active: environmentID), on: connection)
+                previousEnvironments = summaries
+            }
+            let workspace = scopedWorkspace(in: environmentID)
             if previousWorkspace != workspace {
                 try await RemoteChannel.push(RemoteEvent.workspace(workspace), on: connection)
                 previousWorkspace = workspace
@@ -422,7 +435,7 @@ import SystemConfiguration
                 try await RemoteChannel.push(RemoteEvent.agentLaunch(launch), on: connection)
                 previousLaunch = launch
             }
-            if let terminal, store.context(for: terminal) == nil {
+            if let terminal, store.context(for: terminal) == nil || !isVisible(terminal, in: environmentID) {
                 try await RemoteChannel.push(RemoteEvent.terminalClosed, on: connection)
                 return
             }
@@ -481,11 +494,12 @@ import SystemConfiguration
 
     private func handle(_ request: RemoteRequest) async throws -> RemoteReply {
         guard let store else { throw RemoteError(message: String(localized: "The Mac isn’t ready.")) }
+        try requireVisible(request)
         switch request {
         case .watch, .streamInput, .resizeTerminal: throw RemoteError(message: String(localized: "Invalid request."))
-        case .workspace(let version):
+        case .workspace(let version, let environment):
             guard version == RemoteProtocol.version else { throw RemoteError(message: Self.incompatibleVersions) }
-            return try .success(store.state)
+            return try .success(scopedWorkspace(in: resolvedEnvironment(environment)))
         case .input(let id, let data, let message):
             try requireWritable()
             guard data.count <= 65_536, (message?.utf8.count ?? 0) <= 65_536 else { throw RemoteError(message: String(localized: "Message too long.")) }
@@ -577,7 +591,8 @@ import SystemConfiguration
             return try .success(resumed.terminal.id)
         case .addFolder(let name, let parent, let appearance):
             try requireWritable()
-            try await store.addFolder(try validatedName(name), parentID: parent, appearance: appearance)
+            let folder = store.addFolder(try validatedName(name), parentID: parent, in: allowedEnvironments.count == 1 ? allowedEnvironments.first : HekaEnvironment.mainID)
+            if let appearance { store.setAppearance(appearance, for: folder) }
             return try .success(true)
         case .rename(let id, let name, let appearance):
             try requireWritable()
@@ -640,6 +655,32 @@ import SystemConfiguration
     }
 
     private var isWritable: Bool { store?.isReadOnly != true }
+
+    private var allowedEnvironments: Set<UUID> {
+        watchedEnvironments.isEmpty ? [HekaEnvironment.mainID] : Set(watchedEnvironments.values)
+    }
+
+    private func resolvedEnvironment(_ requested: UUID?) -> UUID {
+        RemoteScope.resolved(requested, among: environments?.allEnvironments.map(\.id) ?? [])
+    }
+
+    private func scopedWorkspace(in environmentID: UUID) -> Workspace {
+        guard let store else { return Workspace() }
+        return RemoteScope.workspace(Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: []), in: environmentID)
+    }
+
+    private func isVisible(_ id: UUID, in environmentID: UUID) -> Bool {
+        guard let store else { return false }
+        return RemoteScope.environment(of: id, in: Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: [])) == environmentID
+    }
+
+    private func requireVisible(_ request: RemoteRequest) throws {
+        guard let store else { return }
+        let workspace = Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: [])
+        guard RemoteScope.permits(request, watching: allowedEnvironments, in: workspace) else {
+            throw RemoteError(message: String(localized: "This item belongs to another environment."))
+        }
+    }
 
     @concurrent private nonisolated static func reply<Element: Sendable, Value: Encodable>(
         fitting elements: [Element], limit: Int = .max, _ value: @Sendable ([Element], Int) -> Value

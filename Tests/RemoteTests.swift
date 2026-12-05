@@ -223,10 +223,57 @@ import Observation
         print("PASS the pinned terminal frame makes SwiftTerm compute exactly the phone grid")
         try testActivityValues()
         try testNativeRuntimeProtocol()
+        try testEnvironmentScope()
+    }
+
+    @MainActor static func testEnvironmentScope() throws {
+        let container = UUID()
+        let hostTerminal = TerminalRecord(name: "Host")
+        let containerTerminal = TerminalRecord(name: "Box")
+        let hostProject = Project(url: URL(fileURLWithPath: "/tmp/scope-host"), terminals: [hostTerminal])
+        let containerProject = Project(url: URL(fileURLWithPath: "/tmp/scope-box"), terminals: [containerTerminal], environmentID: container)
+        let hostFolder = ProjectFolder(name: "Host folder")
+        let containerFolder = ProjectFolder(name: "Box folder", environmentID: container)
+        let all = Workspace(folders: [hostFolder, containerFolder], projects: [hostProject, containerProject], selection: nil, collapsed: [])
+
+        let summaries = [EnvironmentSummary(environment: .main, state: .running),
+                         EnvironmentSummary(environment: HekaEnvironment(containerNamed: "Box", id: container), state: .stopped, activeAgents: 2)]
+        let event = try JSONDecoder().decode(RemoteEvent.self, from: JSONEncoder().encode(RemoteEvent.environments(summaries, active: container)))
+        guard case .environments(let decoded, let active) = event, decoded == summaries, active == container else {
+            throw RemoteError(message: "FAIL: The environment list and the watched environment must round-trip")
+        }
+        let watch = try JSONDecoder().decode(RemoteRequest.self, from: JSONEncoder().encode(
+            RemoteRequest.watch(version: RemoteProtocol.version, terminal: nil, prefersChat: true, environment: container)))
+        guard case .watch(_, _, _, let environment) = watch, environment == container else {
+            throw RemoteError(message: "FAIL: A watch request carries its environment")
+        }
+        let legacy = try JSONDecoder().decode(RemoteRequest.self, from: Data(#"{"watch":{"version":12,"prefersChat":true}}"#.utf8))
+        guard case .watch(_, _, _, let none) = legacy, none == nil else { throw RemoteError(message: "FAIL: A watch without environment decodes") }
+        print("PASS environment events and watch requests round-trip")
+
+        let scoped = RemoteScope.workspace(all, in: container)
+        try require(scoped.projects.map(\.id) == [containerProject.id] && scoped.folders.map(\.id) == [containerFolder.id],
+                    "A phone watching an environment gets only its projects and folders")
+        let main = RemoteScope.workspace(all, in: HekaEnvironment.mainID)
+        try require(main.projects.map(\.id) == [hostProject.id] && main.folders.map(\.id) == [hostFolder.id], "This Mac shows only its own projects")
+        try require(RemoteScope.resolved(UUID(), among: [container]) == HekaEnvironment.mainID && RemoteScope.resolved(nil, among: [container]) == HekaEnvironment.mainID
+                    && RemoteScope.resolved(container, among: [container]) == container, "An unknown environment falls back to This Mac")
+        print("PASS workspaces are filtered per watched environment with a fallback to This Mac")
+
+        let allowed: Set<UUID> = [container]
+        try require(RemoteScope.permits(.interrupt(terminal: containerTerminal.id), watching: allowed, in: all), "A terminal of the watched environment is reachable")
+        try require(!RemoteScope.permits(.interrupt(terminal: hostTerminal.id), watching: allowed, in: all), "A terminal of another environment is refused")
+        try require(!RemoteScope.permits(.newTerminal(project: hostProject.id, worktree: hostProject.worktrees[0].id, opensShell: nil), watching: allowed, in: all),
+                    "A new terminal in another environment's project is refused")
+        try require(!RemoteScope.permits(.moveProject(project: containerProject.id, folder: hostFolder.id), watching: allowed, in: all), "Moving across environments is refused")
+        try require(!RemoteScope.permits(.remove(removal: .terminal(hostTerminal.id), branch: .keep), watching: allowed, in: all), "Removing a foreign terminal is refused")
+        try require(RemoteScope.permits(.addFolder(name: "x", parent: nil, appearance: nil), watching: allowed, in: all)
+                    && RemoteScope.permits(.interrupt(terminal: UUID()), watching: allowed, in: all), "Unknown identifiers are left to the handler")
+        print("PASS operations outside the watched environment are refused")
     }
 
     @MainActor static func testNativeRuntimeProtocol() throws {
-        try require(RemoteProtocol.version == 11, "Native runtime sessions use protocol 11")
+        try require(RemoteProtocol.version == 12, "Per-device environments use protocol 12")
         let approval = AgentApproval(id: "a1", kind: .fileChange, title: "Edit main.swift", paths: ["main.swift"], diff: "+x",
                                      decisions: [.allowOnce, .allowForSession, .deny], toolCallID: "call-1")
         let turn = AgentTurn(state: .awaitingApproval, approvals: [approval], outcome: nil, error: nil)
@@ -288,7 +335,7 @@ import Observation
         }
         try require(panelTerminal == terminal && request == AgentPanelRequest(panelID: "skills", itemID: "pr", actionID: "rename", input: "x"),
                     "A panel action keeps its terminal, item and input")
-        print("PASS remote protocol 11 for native runtime sessions")
+        print("PASS remote protocol 12 for native runtime sessions")
     }
 
     static func testRelay() throws {

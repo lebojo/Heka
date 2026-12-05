@@ -1,0 +1,63 @@
+import Foundation
+
+enum RemoteScope {
+    static func resolved(_ requested: UUID?, among environments: [UUID]) -> UUID {
+        guard let requested, environments.contains(requested) else { return HekaEnvironment.mainID }
+        return requested
+    }
+
+    static func workspace(_ workspace: Workspace, in environmentID: UUID) -> Workspace {
+        Workspace(folders: workspace.folders(in: environmentID), projects: workspace.projects(in: environmentID),
+                  selection: nil, collapsed: [])
+    }
+
+    static func environment(of id: UUID, in workspace: Workspace) -> UUID? {
+        if let folder = workspace.folders.first(where: { $0.id == id }) { return folder.environment }
+        return workspace.projects.first { project in
+            project.id == id
+                || project.worktreeGroups.contains { $0.id == id }
+                || project.worktrees.contains { $0.id == id || $0.terminals.contains { $0.id == id } }
+        }?.environment
+    }
+
+    static func permits(_ request: RemoteRequest, watching environments: Set<UUID>, in workspace: Workspace) -> Bool {
+        request.targets.allSatisfy { id in
+            environment(of: id, in: workspace).map(environments.contains) ?? true
+        }
+    }
+}
+
+extension RemoteRequest {
+    var targets: [UUID] {
+        switch self {
+        case .watch, .workspace, .deletableBranch(.orphanWorktree), .remove(.orphanWorktree, _): []
+        case .streamInput(_, let terminal, _, _), .resizeTerminal(let terminal, _), .children(let terminal, _), .text(let terminal, _),
+             .git(let terminal), .github(let terminal), .diff(let terminal, _, _), .branches(let terminal), .comparison(let terminal, _),
+             .comparisonDiff(let terminal, _, _), .conversations(let terminal, _), .resume(let terminal, _), .launchAgent(let terminal, _),
+             .sendMessage(let terminal, _), .interrupt(let terminal), .respondApproval(let terminal, _, _), .setAgentOptions(let terminal, _, _),
+             .performPanel(let terminal, _), .closePanel(let terminal, _), .useAutomaticName(let terminal), .input(let terminal, _, _):
+            [terminal]
+        case .newTerminal(let project, let worktree, _): [project, worktree]
+        case .addFolder(_, let parent, _): parent.map { [$0] } ?? []
+        case .rename(let id, _, _): [id]
+        case .moveProject(let project, let folder): [project] + (folder.map { [$0] } ?? [])
+        case .addWorktreeGroup(_, let project, let worktree): [project] + (worktree.map { [$0] } ?? [])
+        case .createWorktree(let project, _, _, _), .projectBranches(let project), .fetchRemotes(let project), .refreshWorktrees(let project): [project]
+        case .moveFolder(let folder, let parent): [folder] + (parent.map { [$0] } ?? [])
+        case .removeFolder(let folder): [folder]
+        case .moveWorktree(let worktree, let group): [worktree] + (group.map { [$0] } ?? [])
+        case .removeWorktreeGroup(let group): [group]
+        case .deletableBranch(let removal), .remove(let removal, _): removal.targets
+        }
+    }
+}
+
+private extension Removal {
+    var targets: [UUID] {
+        switch self {
+        case .project(let id), .terminal(let id): [id]
+        case .worktree(let projectID, let worktreeID, _): [projectID, worktreeID]
+        case .orphanWorktree: []
+        }
+    }
+}

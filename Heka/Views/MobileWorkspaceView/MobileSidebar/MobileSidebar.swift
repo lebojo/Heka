@@ -40,6 +40,11 @@ struct MobileSidebar: View {
                 ToolbarItem(placement: .principal) {
                     SidebarPagePicker(page: $page)
                 }
+                if store.hasContainerEnvironments {
+                    ToolbarItem(placement: .navigation) {
+                        MobileEnvironmentMenu(store: store)
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Settings", systemImage: "gearshape") { settingsVisible = true }
                 }
