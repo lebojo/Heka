@@ -16,7 +16,6 @@
       "shouldTranslate" : false
     },
     "“%@” isn’t a container environment." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -27,7 +26,6 @@
       }
     },
     "“container %@” failed (exit code %lld)." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -38,7 +36,6 @@
       }
     },
     "“container %@” failed: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -49,7 +46,6 @@
       }
     },
     "“container %@” failed." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -60,7 +56,6 @@
       }
     },
     "%@ is starting. Try again once the terminal is ready." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -121,7 +116,6 @@
       }
     },
     "%lld active" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -132,7 +126,6 @@
       }
     },
     "%lld and OpenCode’s history" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -225,7 +218,6 @@
       }
     },
     "A Git operation is in progress in this environment. Try again when it’s finished." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -236,7 +228,6 @@
       }
     },
     "A shared volume name can’t be empty or contain “/”, “,” or “:”." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -247,7 +238,6 @@
       }
     },
     "A shared volume named “%@” already exists." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -258,7 +248,6 @@
       }
     },
     "Agents started in this environment follow this choice instead of Settings › Agents." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -269,7 +258,6 @@
       }
     },
     "Alpine Linux 3.20" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -280,7 +268,6 @@
       }
     },
     "An environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -291,7 +278,6 @@
       }
     },
     "An environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins. Its home folder stays on this Mac." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -302,7 +288,6 @@
       }
     },
     "An environment named “%@” already exists." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -313,7 +298,6 @@
       }
     },
     "An environment with this name already exists." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -324,7 +308,6 @@
       }
     },
     "another environment" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -335,7 +318,6 @@
       }
     },
     "Any Linux image. On first start, Heka installs Git, Bash and curl if the image doesn’t include them." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -346,7 +328,6 @@
       }
     },
     "Ask for Permission" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -357,7 +338,6 @@
       }
     },
     "Check Again" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -368,7 +348,6 @@
       }
     },
     "Check failed" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -419,7 +398,6 @@
       }
     },
     "Container Tool" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -430,7 +408,6 @@
       }
     },
     "Containers" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -441,7 +418,6 @@
       }
     },
     "Conversations" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -452,7 +428,6 @@
       }
     },
     "Couldn’t check the container tool: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -463,7 +438,6 @@
       }
     },
     "Couldn’t install the heka command in the environment: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -474,7 +448,6 @@
       }
     },
     "Couldn’t read the environments. The original file was preserved: %@\n%@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -485,7 +458,6 @@
       }
     },
     "Couldn’t read the output of “container %@”: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -496,7 +468,6 @@
       }
     },
     "Couldn’t save the environments: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -507,7 +478,6 @@
       }
     },
     "CPUs" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -518,7 +488,6 @@
       }
     },
     "Create" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -529,7 +498,6 @@
       }
     },
     "Creating the container…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -540,7 +508,6 @@
       }
     },
     "Debian 12 (slim)" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -551,7 +518,6 @@
       }
     },
     "Delete “%@”?" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -562,7 +528,6 @@
       }
     },
     "Delete Container Only" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -573,7 +538,6 @@
       }
     },
     "Delete Container Only keeps the home folder at %@." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -584,7 +548,6 @@
       }
     },
     "Delete…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -595,7 +558,6 @@
       }
     },
     "Deleting…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -606,7 +568,6 @@
       }
     },
     "Don’t Ask" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -617,7 +578,6 @@
       }
     },
     "Downloading the image…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -628,7 +588,6 @@
       }
     },
     "Each environment keeps its home folder on this Mac. Quitting Heka stops the running environments." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -639,7 +598,6 @@
       }
     },
     "Environment" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -650,7 +608,6 @@
       }
     },
     "Environment not found." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -661,7 +618,6 @@
       }
     },
     "Environment unavailable" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -672,7 +628,6 @@
       }
     },
     "Environments" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -683,7 +638,6 @@
       }
     },
     "Environments are ready." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -694,7 +648,6 @@
       }
     },
     "Environments aren’t ready. %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -705,7 +658,6 @@
       }
     },
     "Environments need a Mac with Apple silicon." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -716,7 +668,6 @@
       }
     },
     "Environments need container %@ or later, but this Mac has version %@. Install the latest release, then check again." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -727,7 +678,6 @@
       }
     },
     "Environments need macOS 26 or later." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -738,7 +688,6 @@
       }
     },
     "Environments use Apple’s container tool. Install version %@ or later from its releases page, then check again." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -749,7 +698,6 @@
       }
     },
     "Follow Settings" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -840,7 +788,6 @@
       }
     },
     "Heka couldn’t move the environment’s folder to the Trash, so the environment was kept: %@\n%@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -851,7 +798,6 @@
       }
     },
     "Heka hasn’t checked the container tool yet." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -862,7 +808,6 @@
       }
     },
     "Heka refused to run the container command: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1067,7 +1012,6 @@
       }
     },
     "Image" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1078,7 +1022,6 @@
       }
     },
     "Installed tools" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1089,7 +1032,6 @@
       }
     },
     "Installing the basic tools…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1100,7 +1042,6 @@
       }
     },
     "Invalid container name: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1111,7 +1052,6 @@
       }
     },
     "Invalid environment variable: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1122,7 +1062,6 @@
       }
     },
     "Invalid image reference: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1133,7 +1072,6 @@
       }
     },
     "Invalid label: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1144,7 +1082,6 @@
       }
     },
     "Invalid memory size: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1155,7 +1092,6 @@
       }
     },
     "Invalid user name: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1166,7 +1102,6 @@
       }
     },
     "Its container doesn’t exist. Starting the environment creates it again and keeps its home folder." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3138,7 +3073,6 @@
       }
     },
     "Manage Environments…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3309,7 +3243,6 @@
       }
     },
     "Measuring the home folder…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3351,7 +3284,6 @@
       }
     },
     "Missing" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3372,7 +3304,6 @@
       }
     },
     "More Actions" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3383,7 +3314,6 @@
       }
     },
     "Mounted paths must be absolute and can’t contain a comma: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3394,7 +3324,6 @@
       }
     },
     "Move Environment to Trash" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3475,7 +3404,6 @@
       }
     },
     "New Environment" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3486,7 +3414,6 @@
       }
     },
     "New Environment…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3728,7 +3655,6 @@
       }
     },
     "No version found." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3760,7 +3686,6 @@
       }
     },
     "Not Created" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3831,7 +3756,6 @@
       }
     },
     "Open Releases Page" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3842,7 +3766,6 @@
       }
     },
     "Open terminals" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4304,7 +4227,6 @@
       }
     },
     "Projects in the sidebar" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4545,7 +4467,6 @@
       }
     },
     "Requirements" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4596,7 +4517,6 @@
       }
     },
     "Restart to apply" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4861,7 +4781,6 @@
       }
     },
     "Service stopped" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4922,7 +4841,6 @@
       }
     },
     "Shared volume not found." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4933,7 +4851,6 @@
       }
     },
     "Shared volumes" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4944,7 +4861,6 @@
       }
     },
     "Shared volumes changed. Restarting the environment applies them and stops its terminals." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4995,7 +4911,6 @@
       }
     },
     "Show Home in Finder" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5376,7 +5291,6 @@
       }
     },
     "Sign-ins" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5417,7 +5331,6 @@
       }
     },
     "Start" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5428,7 +5341,6 @@
       }
     },
     "Start %@ to see its Git status." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5439,7 +5351,6 @@
       }
     },
     "Start Container Service" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5480,7 +5391,6 @@
       }
     },
     "Starting %@…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5531,7 +5441,6 @@
       }
     },
     "Stopped before it finished. The environment stays in the list: start it again or delete it." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5542,7 +5451,6 @@
       }
     },
     "Stopping…" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5583,7 +5491,6 @@
       }
     },
     "Suggestions" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5614,7 +5521,6 @@
       }
     },
     "Switch environment" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5645,7 +5551,6 @@
       }
     },
     "Switch to %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5656,7 +5561,6 @@
       }
     },
     "Switch to Environment %lld" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5707,7 +5611,6 @@
       }
     },
     "The check was cancelled." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5728,7 +5631,6 @@
       }
     },
     "The command contains a null character." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5739,7 +5641,6 @@
       }
     },
     "The command to run is empty." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5750,7 +5651,6 @@
       }
     },
     "The container %@ doesn’t exist." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5761,7 +5661,6 @@
       }
     },
     "The container service isn’t running. Start it to use environments." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5782,7 +5681,6 @@
       }
     },
     "the environment" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5793,7 +5691,6 @@
       }
     },
     "The environment “%@” isn’t available. Open Settings › Environments to start it or check its state." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5804,7 +5701,6 @@
       }
     },
     "The environment name can’t be empty." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5815,7 +5711,6 @@
       }
     },
     "The environment started, but Heka couldn’t install its basic tools. %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5826,7 +5721,6 @@
       }
     },
     "The environment stops and Heka forgets it. Its projects leave the sidebar; shared volumes are kept." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5837,7 +5731,6 @@
       }
     },
     "The environments are still unreadable. The original file is kept: %@\n%@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5848,7 +5741,6 @@
       }
     },
     "The environments can’t be changed because their file couldn’t be read." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5859,7 +5751,6 @@
       }
     },
     "The first start can ask to install a Linux kernel. Run “container system start” in Terminal to answer, then check again." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5870,7 +5761,6 @@
       }
     },
     "The number of CPUs must be at least 1." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5881,7 +5771,6 @@
       }
     },
     "The path must be absolute: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5892,7 +5781,6 @@
       }
     },
     "These environments were saved by a newer version of Heka." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5943,7 +5831,6 @@
       }
     },
     "this environment" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5954,7 +5841,6 @@
       }
     },
     "This environment already exists." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5975,7 +5861,6 @@
       }
     },
     "This folder belongs to a container environment. Run heka project add from a terminal of that environment." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5986,7 +5871,6 @@
       }
     },
     "This folder belongs to the environment “%@”. Switch to it to add this folder." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -5997,7 +5881,6 @@
       }
     },
     "This folder is on This Mac. Projects of “%@” live in its home folder: %@" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6008,7 +5891,6 @@
       }
     },
     "This folder isn’t inside the environment’s home folder." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6019,7 +5901,6 @@
       }
     },
     "This folder isn’t reachable from inside the environment." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6030,7 +5911,6 @@
       }
     },
     "This item belongs to another environment." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6051,7 +5931,6 @@
       }
     },
     "This Mac" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6062,7 +5941,6 @@
       }
     },
     "This Mac can’t be changed." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6123,7 +6001,6 @@
       }
     },
     "This shared volume already exists." : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6234,7 +6111,6 @@
       }
     },
     "Try Again" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6295,7 +6171,6 @@
       }
     },
     "Ubuntu 24.04 LTS" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6467,7 +6342,6 @@
       }
     },
     "Update required" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6728,7 +6602,6 @@
       }
     },
     "What stays" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6739,7 +6612,6 @@
       }
     },
     "What stops" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6750,7 +6622,6 @@
       }
     },
     "What’s in its home folder" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6761,7 +6632,6 @@
       }
     },
     "Work" : {
-      "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
