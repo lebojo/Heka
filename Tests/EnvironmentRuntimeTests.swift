@@ -78,6 +78,7 @@ import os
     static func cancelledStops(_ fixture: Fixture) async throws {
         let process = try RuntimeProcess(executable: RuntimeExecutable(path: "/bin/sh", searchPath: nil),
                                          arguments: ["-c", "trap '' INT TERM; while :; do sleep 0.1; done"], directory: "/")
+        defer { if process.isRunning { kill(process.processIdentifier, SIGKILL) } }
         try await Task.sleep(for: .milliseconds(200))
         let elapsed = await Task {
             withUnsafeCurrentTask { $0?.cancel() }
