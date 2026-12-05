@@ -222,8 +222,9 @@ struct ForgottenWorktree: Sendable {
 
     @discardableResult func addProject(_ url: URL, folderID: UUID? = nil, environmentID: UUID? = nil) throws -> Project {
         let canonical = URL(fileURLWithPath: WorkspacePath.canonical(url))
-        let environmentID = try requireActiveEnvironment(containing: canonical.path)
-        let folderID = activeFolderID(folderID)
+        let expected = environmentID ?? activeEnvironmentID
+        let environmentID = try requireEnvironment(expected, containing: canonical.path)
+        let folderID = self.folderID(folderID, in: expected)
         var directory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: canonical.path, isDirectory: &directory), directory.boolValue else {
             throw WorkspaceError(message: String(localized: "This folder is no longer accessible: \(canonical.path)"))

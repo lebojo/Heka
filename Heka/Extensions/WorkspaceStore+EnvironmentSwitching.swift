@@ -24,11 +24,16 @@ extension WorkspaceStore {
     }
 
     @discardableResult func requireActiveEnvironment(containing path: String) throws -> UUID? {
+        try requireEnvironment(activeEnvironmentID, containing: path)
+    }
+
+    @discardableResult func requireEnvironment(_ expected: UUID, containing path: String) throws -> UUID? {
         let target = environmentID(forPath: path)
-        guard target != activeEnvironmentID else { return stampedEnvironmentID }
+        guard target != expected else { return expected == HekaEnvironment.mainID ? nil : expected }
         if target == HekaEnvironment.mainID {
-            let name = environmentName(activeEnvironmentID) ?? String(localized: "this environment")
-            let home = activeEnvironmentHome?.path ?? ""
+            let name = environmentName(expected) ?? String(localized: "this environment")
+            let home = (expected == activeEnvironmentID ? activeEnvironmentHome?.path : nil)
+                ?? EnvironmentDisk.home(for: expected, in: applicationDirectory).path
             throw WorkspaceError(message: String(localized: "This folder is on This Mac. Projects of “\(name)” live in its home folder: \(home)"))
         }
         let name = environmentName(target) ?? String(localized: "another environment")
@@ -36,7 +41,11 @@ extension WorkspaceStore {
     }
 
     func activeFolderID(_ id: UUID?) -> UUID? {
-        existingFolderID(id).flatMap { id in folders.first { $0.id == id }?.environment == activeEnvironmentID ? id : nil }
+        folderID(id, in: activeEnvironmentID)
+    }
+
+    func folderID(_ id: UUID?, in environmentID: UUID) -> UUID? {
+        existingFolderID(id).flatMap { id in folders.first { $0.id == id }?.environment == environmentID ? id : nil }
     }
 
     func sameEnvironment(folderID: UUID, parentID: UUID?) -> Bool {

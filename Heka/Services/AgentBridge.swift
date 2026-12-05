@@ -165,7 +165,7 @@ import AppKit
             if scope.isHost, EnvironmentRouting.shared.environmentID(forHostPath: WorkspacePath.canonical(URL(fileURLWithPath: path))) != nil {
                 throw WorkspaceError(message: String(localized: "This folder belongs to a container environment. Run heka project add from a terminal of that environment."))
             }
-            let project = try store.addProject(URL(fileURLWithPath: path), environmentID: scope.isHost ? nil : scope.environmentID)
+            let project = try store.addProject(URL(fileURLWithPath: path), environmentID: scope.environmentID)
             return BridgeResponse(ok: true, projectID: project.id, worktreeID: project.worktrees.first?.id, path: project.path)
         }
         if request.action == "terminal.close" { return try await closeTerminal(request, scope: scope) }
