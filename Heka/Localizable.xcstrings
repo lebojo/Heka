@@ -6029,6 +6029,17 @@
         }
       }
     },
+    "This item belongs to another environment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet élément appartient à un autre environnement."
+          }
+        }
+      }
+    },
     "This item is no longer available. Close the panel and open it again." : {
       "localizations" : {
         "fr" : {
