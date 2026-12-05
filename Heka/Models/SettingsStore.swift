@@ -35,7 +35,7 @@ import Observation
     var creationWorktreesDirectory: URL { WorkspaceDisk.testWorktreesDirectory ?? worktreesDirectory }
     var watchedWorktreesDirectories: [URL] {
         if let test = WorkspaceDisk.testWorktreesDirectory { return [test] }
-        let all = [worktreesDirectory] + scannedWorktreesDirectories
+        let all = [worktreesDirectory] + scannedWorktreesDirectories + EnvironmentDisk.worktreeFolders()
         return all.enumerated().filter { index, url in !all.prefix(index).contains { $0.path == url.path } }.map(\.element)
     }
     @ObservationIgnored private let defaults: UserDefaults

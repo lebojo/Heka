@@ -88,18 +88,17 @@ enum InspectorService {
     }
 
     @concurrent private static func status(at root: String, paths: [String]?, configuration: GitFilterGuard.Configuration) async throws -> GitStatus {
-        let git = URL(fileURLWithPath: "/usr/bin/git")
         guard paths?.isEmpty != true else {
-            let head = try? await ReadCommand.run(git, ["rev-parse", "--verify", "HEAD"], at: root)
+            let head = try? await GitInvoker.read(["rev-parse", "--verify", "HEAD"], at: root)
             return GitStatus(headSHA: head.map(trimmed))
         }
-        let output = try await ReadCommand.output(git, GitStatus.arguments(limitedTo: paths), at: root, limit: GitStatus.outputLimit, overflow: .truncate,
+        let output = try await GitInvoker.readOutput(GitStatus.arguments(limitedTo: paths), at: root, limit: GitStatus.outputLimit, overflow: .truncate,
                                                   gitConfiguration: configuration.overrides)
         return GitStatus.parse(output.data, isTruncated: output.isTruncated)
     }
 
     @concurrent static func perform(_ action: GitAction, at root: String) async throws {
-        _ = try await CommandRunner.run(URL(fileURLWithPath: "/usr/bin/git"), action.arguments, at: root, timeout: action.timeout,
+        _ = try await GitInvoker.run(action.arguments, at: root, timeout: action.timeout,
                                         limit: 0, readOnly: false, overflow: .discard)
     }
 
@@ -111,10 +110,9 @@ enum InspectorService {
             let isExecutable = FileManager.default.isExecutableFile(atPath: url.path)
             return GitDiff(path: change.path, sections: [.untracked(path: change.path, content: content, isExecutable: isExecutable)])
         }
-        let git = URL(fileURLWithPath: "/usr/bin/git")
         let safety = try await GitFilterGuard.shared.configuration(at: root).overrides
-        async let staged = kinds.contains(.staged) ? section(git, diffFlags + ["--cached", "--"] + change.paths, at: root, kind: .staged, safety: safety) : nil
-        async let unstaged = kinds.contains(.unstaged) ? section(git, diffFlags + ["--"] + change.paths, at: root, kind: .unstaged, safety: safety) : nil
+        async let staged = kinds.contains(.staged) ? section(diffFlags + ["--cached", "--"] + change.paths, at: root, kind: .staged, safety: safety) : nil
+        async let unstaged = kinds.contains(.unstaged) ? section(diffFlags + ["--"] + change.paths, at: root, kind: .unstaged, safety: safety) : nil
         return GitDiff(path: change.path, sections: try await [staged, unstaged].compactMap { $0 })
     }
 
@@ -123,8 +121,7 @@ enum InspectorService {
     }
 
     @concurrent static func branches(at root: String, limit: Int = 200) async throws -> GitBranchList {
-        let git = URL(fileURLWithPath: "/usr/bin/git")
-        let refs = String(decoding: try await ReadCommand.run(git, ["for-each-ref", "--sort=-committerdate", "--format=%(refname)%09%(symref)",
+        let refs = String(decoding: try await GitInvoker.read(["for-each-ref", "--sort=-committerdate", "--format=%(refname)%09%(symref)",
                                                                     "refs/heads", "refs/remotes"], at: root), as: UTF8.self)
         let branch = GitRepository.containing(root)?.branch
         let current = branch.flatMap { $0.isDetached ? nil : "refs/heads/" + $0.name }
@@ -141,21 +138,19 @@ enum InspectorService {
     }
 
     @concurrent static func comparison(with base: ComparisonBranch, at root: String) async throws -> BranchComparison {
-        let git = URL(fileURLWithPath: "/usr/bin/git")
         try validate(base)
         async let changes = comparedChanges(with: base, at: root)
-        async let commits = ReadCommand.run(git, ["rev-list", "--count", base.reference + "..HEAD", "--"], at: root)
+        async let commits = GitInvoker.read(["rev-list", "--count", base.reference + "..HEAD", "--"], at: root)
         let all = try await changes
         let shown = Array(all.prefix(LocalGitSnapshot.changeLimit))
         return BranchComparison(base: base, commits: Int(trimmed(try await commits)) ?? 0, changes: shown, omittedChanges: all.count - shown.count)
     }
 
     @concurrent static func comparedChanges(with base: ComparisonBranch, at root: String, paths: [String]? = nil) async throws -> [GitChange] {
-        let git = URL(fileURLWithPath: "/usr/bin/git")
         try validate(base)
         let safety = try await GitFilterGuard.shared.configuration(at: root).overrides
         let arguments = diffFlags + ["--name-status", "-z", "--find-renames", base.reference + "...HEAD", "--"] + (paths ?? [])
-        return GitChange.parseNameStatus(try await ReadCommand.run(git, arguments, at: root, gitConfiguration: safety))
+        return GitChange.parseNameStatus(try await GitInvoker.read(arguments, at: root, gitConfiguration: safety))
     }
 
     @concurrent static func comparedChange(_ change: GitChange, with base: ComparisonBranch, at root: String) async throws -> GitChange? {
@@ -171,11 +166,10 @@ enum InspectorService {
     }
 
     @concurrent static func comparisonDiff(resolved change: GitChange, base: ComparisonBranch, at root: String) async throws -> GitDiff {
-        let git = URL(fileURLWithPath: "/usr/bin/git")
         try validate(base)
         let arguments = diffFlags + ["--find-renames", base.reference + "...HEAD", "--"] + change.paths
         let safety = try await GitFilterGuard.shared.configuration(at: root).overrides
-        let section = try await section(git, arguments, at: root, kind: .committed, safety: safety)
+        let section = try await section(arguments, at: root, kind: .committed, safety: safety)
         return GitDiff(path: change.path, sections: [section].compactMap { $0 })
     }
 
@@ -189,9 +183,9 @@ enum InspectorService {
         String(decoding: data, as: UTF8.self).trimmingCharacters(in: .newlines)
     }
 
-    @concurrent private static func section(_ git: URL, _ arguments: [String], at root: String, kind: GitDiffSection.Kind,
+    @concurrent private static func section(_ arguments: [String], at root: String, kind: GitDiffSection.Kind,
                                             safety: [String: String]) async throws -> GitDiffSection? {
-        let patch = String(decoding: try await ReadCommand.run(git, arguments, at: root, limit: 524_288, gitConfiguration: safety), as: UTF8.self)
+        let patch = String(decoding: try await GitInvoker.read(arguments, at: root, limit: 524_288, gitConfiguration: safety), as: UTF8.self)
         return patch.isEmpty ? nil : GitDiffSection(kind: kind, patch: patch)
     }
 
@@ -208,13 +202,13 @@ enum InspectorService {
     }
 
     @concurrent static func gitlab(at path: String, branch: GitBranch?, headSHA: String?, executable override: URL? = nil) async throws -> RemoteSnapshot {
-        guard let glab = override ?? ReadCommand.executable("glab") else {
+        guard let glab = GitInvoker.executable(named: "glab", at: path, override: override) else {
             throw ReadCommandError(message: String(localized: GitHosting.gitlab.missingCLIMessage))
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         func api<Value: Decodable>(_ endpoint: String, as type: Value.Type) async throws -> Value {
-            try decoder.decode(Value.self, from: try await ReadCommand.run(glab, ["api", endpoint], at: path))
+            try decoder.decode(Value.self, from: try await GitInvoker.read(glab, ["api", endpoint], at: path))
         }
         let repository = try await api("projects/:id", as: GitLabProject.self).repository
         var changeRequest: ChangeRequest?
@@ -257,17 +251,17 @@ enum InspectorService {
     }
 
     @concurrent static func github(at path: String, branch: GitBranch?, headSHA: String?, executable override: URL? = nil) async throws -> RemoteSnapshot {
-        guard let gh = override ?? ReadCommand.executable("gh") else {
+        guard let gh = GitInvoker.executable(named: "gh", at: path, override: override) else {
             throw ReadCommandError(message: String(localized: GitHosting.github.missingCLIMessage))
         }
         let decoder = JSONDecoder()
-        let repoData = try await ReadCommand.run(gh, ["repo", "view", "--json", "nameWithOwner,url,description"], at: path)
+        let repoData = try await GitInvoker.read(gh, ["repo", "view", "--json", "nameWithOwner,url,description"], at: path)
         let repository = try decoder.decode(RemoteRepository.self, from: repoData)
         var pr: ChangeRequest?
         var prError: String?
         if let branch, !branch.isDetached {
             do {
-                let data = try await ReadCommand.run(gh, ["pr", "view", branch.name, "--repo", repository.url,
+                let data = try await GitInvoker.read(gh, ["pr", "view", branch.name, "--repo", repository.url,
                     "--json", "number,title,url,state,isDraft,headRefName,headRefOid,baseRefName,reviewDecision,statusCheckRollup"], at: path)
                 pr = try decoder.decode(ChangeRequest.self, from: data)
             } catch is CancellationError { throw CancellationError() }
@@ -281,7 +275,7 @@ enum InspectorService {
         var checksError: String?
         if let headSHA {
             do {
-                let data = try await ReadCommand.run(gh, ["run", "list", "--repo", repository.url, "--commit", headSHA, "--limit", "10",
+                let data = try await GitInvoker.read(gh, ["run", "list", "--repo", repository.url, "--commit", headSHA, "--limit", "10",
                     "--json", "databaseId,displayTitle,workflowName,status,conclusion,headSha,url,startedAt,updatedAt"], at: path)
                 runs = try decoder.decode([PipelineRun].self, from: data)
             } catch is CancellationError { throw CancellationError() }

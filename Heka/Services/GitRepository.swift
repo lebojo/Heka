@@ -95,7 +95,9 @@ struct GitRepository: Sendable {
     }
 
     private static func resolve(_ path: String, relativeTo base: URL) -> URL {
-        (path as NSString).isAbsolutePath ? URL(fileURLWithPath: path) : base.appendingPathComponent(path).standardizedFileURL
+        (path as NSString).isAbsolutePath
+            ? URL(fileURLWithPath: GitInvoker.hostPath(forContainer: path, near: base.path))
+            : base.appendingPathComponent(path).standardizedFileURL
     }
 
     static func smallTextFile(_ url: URL) -> String? {

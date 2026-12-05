@@ -704,7 +704,7 @@ import SystemConfiguration
     private func comparableRoot(terminal: UUID, base: ComparisonBranch) async throws -> String {
         let root = try await InspectorService.root(at: context(terminal).worktree.path)
         guard base.isBranchReference,
-              (try? await ReadCommand.run(URL(fileURLWithPath: "/usr/bin/git"), ["show-ref", "--verify", "--quiet", base.reference], at: root)) != nil else {
+              (try? await GitInvoker.read(["show-ref", "--verify", "--quiet", base.reference], at: root)) != nil else {
             throw RemoteError(message: String(localized: "This branch is no longer available."))
         }
         return root

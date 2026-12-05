@@ -12,7 +12,7 @@ enum ReviewService {
         var threads: [ReviewThread] = []
         var cursor: String?
         for _ in 1...pageLimit {
-            let data = try await ReadCommand.run(gh, arguments + (cursor.map { ["-f", "cursor=" + $0] } ?? []), at: path)
+            let data = try await GitInvoker.read(gh, arguments + (cursor.map { ["-f", "cursor=" + $0] } ?? []), at: path)
             let page = try JSONDecoder().decode(GitHubReviewThreads.self, from: data)
             threads += page.threads
             guard let next = page.nextCursor else { break }
@@ -27,7 +27,7 @@ enum ReviewService {
         var discussions: [GitLabDiscussion] = []
         for page in 1...pageLimit {
             let endpoint = "projects/:id/merge_requests/\(request.number)/discussions?per_page=\(gitlabPageSize)&page=\(page)"
-            let batch = try decoder.decode([GitLabDiscussion].self, from: try await ReadCommand.run(glab, ["api", endpoint], at: path))
+            let batch = try decoder.decode([GitLabDiscussion].self, from: try await GitInvoker.read(glab, ["api", endpoint], at: path))
             discussions += batch
             if batch.count < gitlabPageSize { break }
         }
@@ -37,7 +37,7 @@ enum ReviewService {
     @concurrent static func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at path: String,
                                   executable override: URL? = nil) async throws {
         guard let request = remote.changeRequest else { throw ReadCommandError(message: String(localized: remote.hosting.noChangeRequestMessage)) }
-        guard let cli = override ?? ReadCommand.executable(remote.hosting.cli) else {
+        guard let cli = GitInvoker.executable(named: remote.hosting.cli, at: path, override: override) else {
             throw ReadCommandError(message: String(localized: remote.hosting.missingCLIMessage))
         }
         let arguments = switch remote.hosting {
@@ -48,7 +48,7 @@ enum ReviewService {
             ["api", "-X", "POST", "projects/:id/merge_requests/\(request.number)/discussions/\(thread.id.percentEncodedQueryValue)/notes",
              "-f", "body=" + body]
         }
-        _ = try await CommandRunner.run(cli, arguments, at: path, timeout: 30, limit: 1_048_576, readOnly: false)
+        _ = try await GitInvoker.run(cli, arguments, at: path, timeout: 30, limit: 1_048_576, readOnly: false)
     }
 
     @concurrent static func draft(_ prompt: String, agent: ConversationAgent, at path: String) async throws -> String {
