@@ -55,6 +55,16 @@
         }
       }
     },
+    "%@ (read only)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (lecture seule)"
+          }
+        }
+      }
+    },
     "%@ is starting. Try again once the terminal is ready." : {
       "localizations" : {
         "fr" : {
@@ -217,12 +227,52 @@
         }
       }
     },
+    "A folder already exists at %@. Choose another name." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dossier existe déjà à l’emplacement %@. Choisissez un autre nom."
+          }
+        }
+      }
+    },
     "A Git operation is in progress in this environment. Try again when it’s finished." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une opération Git est en cours dans cet environnement. Réessayez quand elle sera terminée."
+          }
+        }
+      }
+    },
+    "A name can’t contain “/”, “,” or “:”." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nom ne peut pas contenir « / », « , » ni « : »."
+          }
+        }
+      }
+    },
+    "A name uses letters, digits and underscores, and doesn’t start with a digit." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nom utilise des lettres, des chiffres et des tirets bas, et ne commence pas par un chiffre."
+          }
+        }
+      }
+    },
+    "A shared volume is a folder that several environments can open, at /shared/<name>. It is the only way for environments to exchange files." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un volume partagé est un dossier que plusieurs environnements peuvent ouvrir, dans /shared/<nom>. C’est le seul moyen pour les environnements d’échanger des fichiers."
           }
         }
       }
@@ -247,6 +297,46 @@
         }
       }
     },
+    "A shared volume with this name already exists." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un volume partagé porte déjà ce nom."
+          }
+        }
+      }
+    },
+    "Access" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès"
+          }
+        }
+      }
+    },
+    "Add Variable" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une variable"
+          }
+        }
+      }
+    },
+    "Add…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter…"
+          }
+        }
+      }
+    },
     "Agents started in this environment follow this choice instead of Settings › Agents." : {
       "localizations" : {
         "fr" : {
@@ -257,12 +347,32 @@
         }
       }
     },
+    "All environments" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les environnements"
+          }
+        }
+      }
+    },
     "Alpine Linux 3.20" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alpine Linux 3.20"
+          }
+        }
+      }
+    },
+    "An empty home folder. Sign in to the agents inside the environment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dossier personnel vide. Connectez-vous aux agents dans l’environnement."
           }
         }
       }
@@ -337,6 +447,16 @@
         }
       }
     },
+    "Changes to CPUs, memory and variables apply after a restart, which stops the environment’s terminals." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les changements de processeurs, de mémoire et de variables s’appliquent après un redémarrage, qui arrête les terminaux de l’environnement."
+          }
+        }
+      }
+    },
     "Check Again" : {
       "localizations" : {
         "fr" : {
@@ -363,6 +483,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Extraction des fichiers…"
+          }
+        }
+      }
+    },
+    "Choose Folder…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un dossier…"
+          }
+        }
+      }
+    },
+    "Clean" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vierge"
           }
         }
       }
@@ -427,12 +567,52 @@
         }
       }
     },
+    "Copied %lld items from This Mac." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld éléments copiés depuis ce Mac."
+          }
+        }
+      }
+    },
+    "Copies settings, instructions, skills, agents, commands and MCP servers. Never sign-ins, history or SSH keys." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie les réglages, instructions, skills, agents, commandes et serveurs MCP. Jamais les connexions, l’historique ni les clés SSH."
+          }
+        }
+      }
+    },
+    "Copy of This Mac’s configuration" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie de la configuration de ce Mac"
+          }
+        }
+      }
+    },
     "Couldn’t check the container tool: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de vérifier l’outil container : %@"
+          }
+        }
+      }
+    },
+    "Couldn’t copy: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie impossible : %@"
           }
         }
       }
@@ -497,6 +677,16 @@
         }
       }
     },
+    "Create in Heka’s folder" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer dans le dossier de Heka"
+          }
+        }
+      }
+    },
     "Creating the container…" : {
       "localizations" : {
         "fr" : {
@@ -547,6 +737,16 @@
         }
       }
     },
+    "Delete Volume" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le volume"
+          }
+        }
+      }
+    },
     "Delete…" : {
       "localizations" : {
         "fr" : {
@@ -563,6 +763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suppression…"
+          }
+        }
+      }
+    },
+    "Documents" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documents"
           }
         }
       }
@@ -597,6 +807,26 @@
         }
       }
     },
+    "Edit “%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier « %@ »"
+          }
+        }
+      }
+    },
+    "Edit…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier…"
+          }
+        }
+      }
+    },
     "Environment" : {
       "localizations" : {
         "fr" : {
@@ -623,6 +853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Environnement indisponible"
+          }
+        }
+      }
+    },
+    "Environment variables" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variables d’environnement"
           }
         }
       }
@@ -693,6 +933,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les environnements utilisent l’outil container d’Apple. Installez la version %@ ou une version ultérieure depuis sa page de publications, puis vérifiez à nouveau."
+          }
+        }
+      }
+    },
+    "Environments whose access changed show “Restart to apply”." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements dont l’accès a changé affichent « Redémarrer pour appliquer »."
           }
         }
       }
@@ -3373,6 +3623,16 @@
         }
       }
     },
+    "NAME" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOM"
+          }
+        }
+      }
+    },
     "Needs authentication" : {
       "localizations" : {
         "fr" : {
@@ -3423,6 +3683,16 @@
         }
       }
     },
+    "New Shared Volume" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau volume partagé"
+          }
+        }
+      }
+    },
     "No" : {
       "comment" : "Answer to an OpenCode yes or no question",
       "localizations" : {
@@ -3430,6 +3700,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non"
+          }
+        }
+      }
+    },
+    "No access" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun accès"
           }
         }
       }
@@ -3480,6 +3760,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune fonction expérimentale n’est disponible."
+          }
+        }
+      }
+    },
+    "No folder chosen" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun dossier choisi"
           }
         }
       }
@@ -3965,6 +4255,16 @@
         }
       }
     },
+    "Opens at %@/%@ in each environment." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’ouvre dans %@/%@ dans chaque environnement."
+          }
+        }
+      }
+    },
     "Other" : {
       "localizations" : {
         "fr" : {
@@ -4256,6 +4556,16 @@
         }
       }
     },
+    "Read & Write" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture et écriture"
+          }
+        }
+      }
+    },
     "Read a file" : {
       "localizations" : {
         "fr" : {
@@ -4372,6 +4682,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer le texte collé"
+          }
+        }
+      }
+    },
+    "Remove Variable" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer la variable"
           }
         }
       }
@@ -4860,12 +5180,42 @@
         }
       }
     },
-    "Shared volumes changed. Restarting the environment applies them and stops its terminals." : {
+    "Shared Volumes" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les volumes partagés ont changé. Redémarrer l’environnement les applique et arrête ses terminaux."
+            "value" : "Volumes partagés"
+          }
+        }
+      }
+    },
+    "Shared volumes or settings changed. Restarting the environment applies them and stops its terminals." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les volumes partagés ou les réglages ont changé. Redémarrer l’environnement les applique et arrête ses terminaux."
+          }
+        }
+      }
+    },
+    "Sharing the whole disk isn’t allowed. Choose a folder." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager tout le disque n’est pas autorisé. Choisissez un dossier."
+          }
+        }
+      }
+    },
+    "Sharing your whole home folder isn’t allowed. Choose a folder inside it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager tout votre dossier personnel n’est pas autorisé. Choisissez un dossier à l’intérieur."
           }
         }
       }
@@ -5230,6 +5580,16 @@
         }
       }
     },
+    "Shown" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiché"
+          }
+        }
+      }
+    },
     "Side Question" : {
       "localizations" : {
         "fr" : {
@@ -5460,6 +5820,16 @@
         }
       }
     },
+    "Stored in plain text — don’t put secrets here. Applied when the environment restarts." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockées en clair : n’y mettez pas de secrets. Appliquées au redémarrage de l’environnement."
+          }
+        }
+      }
+    },
     "Streak" : {
       "localizations" : {
         "fr" : {
@@ -5566,6 +5936,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passer à l’environnement %lld"
+          }
+        }
+      }
+    },
+    "Template" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle"
           }
         }
       }
@@ -5780,6 +6160,26 @@
         }
       }
     },
+    "The volume disappears from every environment and its folder moves to the Trash: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le volume disparaît de tous les environnements et son dossier est placé dans la corbeille : %@"
+          }
+        }
+      }
+    },
+    "The volume disappears from every environment. Your folder stays where it is: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le volume disparaît de tous les environnements. Votre dossier reste là où il est : %@"
+          }
+        }
+      }
+    },
     "These environments were saved by a newer version of Heka." : {
       "localizations" : {
         "fr" : {
@@ -5870,12 +6270,32 @@
         }
       }
     },
+    "This folder belongs to an environment (%@). Choose another one." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier appartient à un environnement (%@). Choisissez-en un autre."
+          }
+        }
+      }
+    },
     "This folder belongs to the environment “%@”. Switch to it to add this folder." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce dossier appartient à l’environnement « %@ ». Basculez vers cet environnement pour l’ajouter."
+          }
+        }
+      }
+    },
+    "This folder contains Heka’s environments (%@). Choose another one." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier contient les environnements de Heka (%@). Choisissez-en un autre."
           }
         }
       }
@@ -5910,6 +6330,16 @@
         }
       }
     },
+    "This isn’t a folder: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n’est pas un dossier : %@"
+          }
+        }
+      }
+    },
     "This item belongs to another environment." : {
       "localizations" : {
         "fr" : {
@@ -5940,12 +6370,32 @@
         }
       }
     },
+    "This Mac can always open the folder. “Shown” only lists the volume for This Mac in Heka." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac peut toujours ouvrir le dossier. « Affiché » indique seulement le volume pour Ce Mac dans Heka."
+          }
+        }
+      }
+    },
     "This Mac can’t be changed." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce Mac ne peut pas être modifié."
+          }
+        }
+      }
+    },
+    "This Mac sees a shared volume as a normal folder: Heka can’t make it read-only there." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac voit un volume partagé comme un dossier normal : Heka ne peut pas l’y mettre en lecture seule."
           }
         }
       }
@@ -6166,6 +6616,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactiver un skill ne vaut que pour cette session."
+          }
+        }
+      }
+    },
+    "Two variables have the same name." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux variables portent le même nom."
           }
         }
       }
@@ -6467,6 +6927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "utilisateur"
+          }
+        }
+      }
+    },
+    "value" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "valeur"
           }
         }
       }
