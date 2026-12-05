@@ -11,6 +11,8 @@ enum SharedVolumeFolderError: LocalizedError, Equatable {
     case wholeHome
     case insideEnvironments(String)
     case containsEnvironments(String)
+    case insideApplicationSupport(String)
+    case overlapsSharedVolume(String)
     case alreadyExists(String)
 
     var errorDescription: String? {
@@ -20,6 +22,8 @@ enum SharedVolumeFolderError: LocalizedError, Equatable {
         case .wholeHome: String(localized: "Sharing your whole home folder isn’t allowed. Choose a folder inside it.")
         case .insideEnvironments(let path): String(localized: "This folder belongs to an environment (\(path)). Choose another one.")
         case .containsEnvironments(let path): String(localized: "This folder contains Heka’s environments (\(path)). Choose another one.")
+        case .insideApplicationSupport(let path): String(localized: "This folder belongs to Heka (\(path)). Choose another one.")
+        case .overlapsSharedVolume(let name): String(localized: "This folder overlaps the shared volume “\(name)”. Choose another one.")
         case .alreadyExists(let path): String(localized: "A folder already exists at \(path). Choose another name.")
         }
     }
@@ -36,7 +40,8 @@ enum SharedVolumeFolders {
     }
 
     static func validate(_ folder: URL, applicationDirectory: URL = WorkspaceDisk.applicationDirectory,
-                         hostHome: URL = FileManager.default.homeDirectoryForCurrentUser) throws {
+                         hostHome: URL = FileManager.default.homeDirectoryForCurrentUser,
+                         sharedVolumes: [SharedVolume] = [], isManaged: Bool = false) throws {
         let path = resolved(folder)
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
@@ -47,6 +52,30 @@ enum SharedVolumeFolders {
         let environments = resolved(EnvironmentDisk.environmentsDirectory(in: applicationDirectory))
         guard path != environments, !path.hasPrefix(environments + "/") else { throw SharedVolumeFolderError.insideEnvironments(path) }
         guard !environments.hasPrefix(path + "/") else { throw SharedVolumeFolderError.containsEnvironments(path) }
+        let application = resolved(applicationDirectory)
+        let managedRoot = resolved(EnvironmentDisk.sharedVolumesDirectory(in: applicationDirectory))
+        if EnvironmentPathGuard.isPath(path, inside: application), !(isManaged && path.hasPrefix(managedRoot + "/")) {
+            throw SharedVolumeFolderError.insideApplicationSupport(path)
+        }
+        for volume in sharedVolumes {
+            let other = resolved(URL(fileURLWithPath: volume.hostPath))
+            if EnvironmentPathGuard.isPath(path, inside: other) || EnvironmentPathGuard.isPath(other, inside: path) {
+                throw SharedVolumeFolderError.overlapsSharedVolume(volume.name)
+            }
+        }
+    }
+
+    static func mountable(_ volumes: [SharedVolume], applicationDirectory: URL = WorkspaceDisk.applicationDirectory,
+                          hostHome: URL = FileManager.default.homeDirectoryForCurrentUser) -> [SharedVolume] {
+        volumes.compactMap { volume in
+            let folder = URL(fileURLWithPath: volume.hostPath)
+            guard (try? validate(folder, applicationDirectory: applicationDirectory, hostHome: hostHome, isManaged: volume.isManaged)) != nil else {
+                return nil
+            }
+            var mounted = volume
+            mounted.hostPath = resolved(folder)
+            return mounted
+        }
     }
 
     static func createManaged(named name: String, in applicationDirectory: URL = WorkspaceDisk.applicationDirectory) throws -> URL {
@@ -62,6 +91,6 @@ enum SharedVolumeFolders {
     }
 
     private static func resolved(_ url: URL) -> String {
-        url.resolvingSymlinksInPath().standardizedFileURL.path
+        EnvironmentPathGuard.canonical(url.path) ?? url.standardizedFileURL.path
     }
 }

@@ -23,6 +23,7 @@ enum EnvironmentTerminalTests {
         try attachScripts(in: root.appendingPathComponent("attach", isDirectory: true))
         try parser()
         try agentDetection(in: root.appendingPathComponent("agents", isDirectory: true))
+        try await confinement(in: root.appendingPathComponent("confinement", isDirectory: true))
         try homes()
         try signals()
         try await probeScript(in: root.appendingPathComponent("probe", isDirectory: true))
@@ -221,11 +222,83 @@ enum EnvironmentTerminalTests {
                                               startedAt: Date(timeIntervalSince1970: 1_800_000_000), sessionID: nil) == nil,
                     "Without the path map, a container rollout path doesn't exist on the Mac")
 
-        let running = ClaudeSessionFiles.running(in: sessions, cwd: "/home/heka/Developer/repo", snapshot: snapshot)
+        let running = ClaudeSessionFiles.running(in: sessions, cwd: "/home/heka/Developer/repo", snapshot: snapshot, pathMap: map)
         try require(running == [sessionID], "A Claude session is running when its guest process is in the snapshot")
-        try require(ClaudeSessionFiles.running(in: sessions, cwd: "/home/heka/Developer/other", snapshot: snapshot).isEmpty,
+        try require(ClaudeSessionFiles.running(in: sessions, cwd: "/home/heka/Developer/other", snapshot: snapshot, pathMap: map).isEmpty,
                     "Running Claude sessions are matched by their container directory")
         print("PASS agents inside a container")
+    }
+
+    private static func confinement(in root: URL) async throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let base = URL(fileURLWithPath: WorkspacePath.canonical(root), isDirectory: true)
+        let home = base.appendingPathComponent("home", isDirectory: true)
+        let mac = base.appendingPathComponent("mac", isDirectory: true)
+        let sessionID = UUID().uuidString.lowercased()
+        let cwd = "/home/heka/Developer/repo"
+        func write(_ relative: String, _ text: String) throws {
+            let url = mac.appendingPathComponent(relative)
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
+        try write(".claude/sessions/77.json", #"{"pid":77,"sessionId":"\#(sessionID)","cwd":"\#(cwd)","status":"busy"}"#)
+        try write(".claude/projects/-home-heka-Developer-repo/\(sessionID).jsonl",
+                  #"{"type":"user","cwd":"\#(cwd)","message":{"role":"user","content":"Mac secret prompt"}}"# + "\n")
+        try write(".codex/sessions/2026/12/05/\(rolloutName)", "")
+        try fm.createDirectory(at: home.appendingPathComponent("Developer/repo", isDirectory: true), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: home.appendingPathComponent(".claude"), withDestinationURL: mac.appendingPathComponent(".claude"))
+        try fm.createSymbolicLink(at: home.appendingPathComponent(".codex"), withDestinationURL: mac.appendingPathComponent(".codex"))
+
+        let map = EnvironmentPathMap(hostHome: home.path)
+        let homes = AgentHomes.environment(hostHome: home, pathMap: map)
+        guard let snapshot = ProcessSnapshotParser.parse(fixture).first,
+              let guest = GuestTerminal(snapshot: snapshot, marker: ContainerLaunch.Marker(key: "HEKA_TERMINAL_ID", value: terminalID.uuidString), pathMap: map),
+              let codexRoot = GuestTerminal(snapshot: snapshot, marker: ContainerLaunch.Marker(key: "HEKA_TERMINAL_ID", value: "99999999-2222-3333-4444-555555555555"),
+                                            pathMap: map) else { throw WorkspaceError(message: "FAIL: guest terminals") }
+        let claude = AgentProcess.find(under: guest.root, fallbackDirectory: "/fallback", homes: homes, table: guest.table)
+        try require(claude?.agent == .claude && claude?.sessionID == nil && claude?.transcriptPath == nil,
+                    "A .claude link planted in the environment's home never reads the Mac's sessions")
+        let codex = AgentProcess.find(under: codexRoot.root, fallbackDirectory: "/fallback", homes: homes, table: codexRoot.table)
+        try require(codex?.agent == .codex && codex?.transcriptPath == nil, "A .codex link planted in the home never exposes the Mac's rollouts")
+        try require(ClaudeSessionFiles.running(in: homes.claudeSessions, cwd: cwd, snapshot: snapshot, pathMap: map).isEmpty,
+                    "Running sessions are never read through a planted link")
+        let index = ConversationIndex(homes: homes, listRunningSessions: { _ in [] })
+        let linkedConversations = await index.conversations(at: home.path + "/Developer/repo")
+        try require(linkedConversations.isEmpty, "Conversations are never listed through a planted link")
+
+        try fm.removeItem(at: home.appendingPathComponent(".claude"))
+        try fm.copyItem(at: mac.appendingPathComponent(".claude"), to: home.appendingPathComponent(".claude"))
+        try fm.removeItem(at: home.appendingPathComponent(".claude/sessions/77.json"))
+        try fm.createSymbolicLink(at: home.appendingPathComponent(".claude/sessions/77.json"),
+                                  withDestinationURL: mac.appendingPathComponent(".claude/sessions/77.json"))
+        try require(AgentProcess.find(under: guest.root, fallbackDirectory: "/fallback", homes: homes, table: guest.table)?.sessionID == nil,
+                    "A session file linked to the Mac is never read")
+        try fm.removeItem(at: home.appendingPathComponent(".claude/sessions/77.json"))
+        try fm.copyItem(at: mac.appendingPathComponent(".claude/sessions/77.json"), to: home.appendingPathComponent(".claude/sessions/77.json"))
+        let confined = AgentProcess.find(under: guest.root, fallbackDirectory: "/fallback", homes: homes, table: guest.table)
+        try require(confined?.sessionID == sessionID && confined?.transcriptPath == home.path + "/.claude/projects/-home-heka-Developer-repo/\(sessionID).jsonl",
+                    "The environment's own session files are still read")
+        let ownConversations = await index.conversations(at: home.path + "/Developer/repo")
+        try require(ownConversations.map(\.sessionID) == [sessionID], "The environment's own conversations are listed")
+
+        let journal = home.appendingPathComponent(".claude/projects/-home-heka-Developer-repo/\(sessionID).jsonl")
+        try fm.removeItem(at: journal)
+        try fm.createSymbolicLink(at: journal, withDestinationURL: mac.appendingPathComponent(".claude/projects/-home-heka-Developer-repo/\(sessionID).jsonl"))
+        let freshConversations = await ConversationIndex(homes: homes, listRunningSessions: { _ in [] }).conversations(at: home.path + "/Developer/repo")
+        try require(freshConversations.isEmpty && map.confinedHostPath(journal.path) == nil,
+                    "A transcript linked to the Mac is never read")
+        try require(map.contents(of: journal.path, limit: 1_000) == nil
+                    && map.contents(of: home.appendingPathComponent(".claude/sessions/77.json").path, limit: 1_000) != nil
+                    && map.contents(of: home.appendingPathComponent(".claude/sessions/77.json").path, limit: 4) == nil
+                    && map.contents(of: mac.appendingPathComponent(".claude/sessions/77.json").path, limit: 1_000) == nil,
+                    "Environment files are read without links, within the size limit and only inside the home")
+        try require(EnvironmentPathGuard.hasSymbolicLink(in: journal.path, below: home.path)
+                    && !EnvironmentPathGuard.hasSymbolicLink(in: home.appendingPathComponent("Developer/repo").path, below: home.path),
+                    "Links below a home are detected component by component")
+        try require(EnvironmentPathMap.identity.confinedHostPath("/anywhere") == "/anywhere" && EnvironmentPathMap.unreachable.confinedHostPath(home.path) == nil,
+                    "This Mac's paths are unchanged and an unreachable environment reads nothing")
+        print("PASS agent files stay inside the environment")
     }
 
     private static func homes() throws {

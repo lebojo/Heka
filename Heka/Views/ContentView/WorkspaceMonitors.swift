@@ -4,6 +4,7 @@ struct WorkspaceMonitors: ViewModifier {
     @Environment(AppVisibility.self) private var visibility
     @Environment(SettingsStore.self) private var settings
     @Environment(UsageStore.self) private var usage
+    @Environment(EnvironmentStore.self) private var environments
 
     let store: WorkspaceStore
     let gitActionQueues: GitActionQueues
@@ -12,14 +13,18 @@ struct WorkspaceMonitors: ViewModifier {
         RepositoryWatch(worktreePaths: store.projects.flatMap(\.worktrees).map(\.path), isVisible: visibility.isVisible)
     }
 
+    private var watchedWorktreesDirectories: [URL] {
+        settings.watchedWorktreesDirectories(environments: environments.environments.filter(\.isContainer).map(\.id))
+    }
+
     private var worktreeFolderWatch: WorktreeFolderWatch {
         WorktreeFolderWatch(creationDirectory: settings.creationWorktreesDirectory,
-                            directories: settings.watchedWorktreesDirectories, isVisible: visibility.isVisible)
+                            directories: watchedWorktreesDirectories, isVisible: visibility.isVisible)
     }
 
     private var worktreeFolderScan: WorktreeFolderScan {
         let projects = store.projects
-        return WorktreeFolderScan(directories: settings.watchedWorktreesDirectories,
+        return WorktreeFolderScan(directories: watchedWorktreesDirectories,
                                   knownPaths: projects.map(\.path) + projects.flatMap(\.worktrees).map(\.path),
                                   isVisible: visibility.isVisible)
     }

@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "23"
+  version: "24"
 ---
 
 # Heka CLI
@@ -104,7 +104,7 @@ heka terminal read --terminal "$CHILD" --reply
 
 ## Environments
 
-Heka can run a project in a container environment. Inside one, `heka` (at `/opt/heka/bin/heka`, `HEKA_INSTANCE=/opt/heka`) only sees and drives the projects, worktrees, terminals and groups of that environment: `heka list` shows only them, an ID from anywhere else is refused as not found, and everything you create starts in the environment. Paths are the container's (`/home/heka/…`), and `heka project add` accepts only folders inside `/home/heka`. The commands and options are the same. Likewise, the agents of This Mac only see This Mac's projects, never an environment's: do not look for an environment's terminals from the Mac.
+Heka can run a project in a container environment. Inside one, `heka` (at `/opt/heka/bin/heka`, `HEKA_INSTANCE=/opt/heka`) only sees and drives the projects, worktrees, terminals and groups of that environment: `heka list` shows only them, an ID from anywhere else is refused as not found, and everything you create starts in the environment. Paths are the container's (`/home/heka/…`), in what you pass and in every reply (`path`, `heka list`), and `heka project add` accepts only folders inside `/home/heka`. The commands and options are the same. Likewise, the agents of This Mac only see This Mac's projects, never an environment's: do not look for an environment's terminals from the Mac.
 
 ## Limits
 

@@ -1,24 +1,59 @@
+import Darwin
 import Foundation
 
 enum ContainerClient {
     static let version = 1
 
+    private static let permissions: mode_t = 0o755
+
     static func install(in mailbox: URL) throws {
-        let bin = mailbox.appendingPathComponent("bin", isDirectory: true)
-        let file = bin.appendingPathComponent("heka")
         let data = Data(script.utf8)
-        if let existing = try? Data(contentsOf: file), existing == data, isExecutable(file) { return }
-        if (try? FileManager.default.attributesOfItem(atPath: bin.path))?[.type] as? FileAttributeType == .typeSymbolicLink {
-            try FileManager.default.removeItem(at: bin)
+        let mailboxDescriptor = open(mailbox.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        guard mailboxDescriptor >= 0 else { throw failure() }
+        defer { close(mailboxDescriptor) }
+        let bin = try binDescriptor(in: mailboxDescriptor)
+        defer { close(bin) }
+        if isInstalled(data, in: bin) { return }
+        let temporary = ".heka.\(UUID().uuidString).tmp"
+        let descriptor = openat(bin, temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, permissions)
+        guard descriptor >= 0 else { throw failure() }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        do {
+            guard fchmod(descriptor, permissions) == 0 else { throw failure() }
+            try handle.write(contentsOf: data)
+            try handle.close()
+            guard renameat(bin, temporary, bin, "heka") == 0 else { throw failure() }
+        } catch {
+            unlinkat(bin, temporary, 0)
+            throw error
         }
-        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
-        try data.write(to: file, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
     }
 
-    private static func isExecutable(_ file: URL) -> Bool {
-        let permissions = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.posixPermissions] as? Int
-        return permissions == 0o755
+    private static func binDescriptor(in mailbox: Int32) throws -> Int32 {
+        if mkdirat(mailbox, "bin", permissions) != 0, errno != EEXIST { throw failure() }
+        var info = stat()
+        guard fstatat(mailbox, "bin", &info, AT_SYMLINK_NOFOLLOW) == 0 else { throw failure() }
+        if info.st_mode & S_IFMT != S_IFDIR {
+            guard unlinkat(mailbox, "bin", 0) == 0, mkdirat(mailbox, "bin", permissions) == 0 else { throw failure() }
+        }
+        let descriptor = openat(mailbox, "bin", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor >= 0 else { throw failure() }
+        fchmod(descriptor, permissions)
+        return descriptor
+    }
+
+    private static func isInstalled(_ data: Data, in bin: Int32) -> Bool {
+        let descriptor = openat(bin, "heka", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else { return false }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_mode & 0o7777 == permissions,
+              info.st_size == data.count else { return false }
+        return (try? handle.read(upToCount: data.count + 1)) == data
+    }
+
+    private static func failure() -> POSIXError {
+        POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
 
     static let script = #"""

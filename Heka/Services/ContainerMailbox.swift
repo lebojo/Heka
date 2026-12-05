@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 enum ContainerMailbox {
@@ -6,14 +7,18 @@ enum ContainerMailbox {
         let file: URL
     }
 
+    static let scanLimit = 4_096
+
     private static let temporaryExtensions: Set<String> = ["request", "tmp", "accepted", "stdout", "exit"]
 
+    @concurrent static func drain(_ directory: URL, keeping active: Set<UUID>) async -> [Pending] {
+        let names = entries(in: directory)
+        removeStale(names, in: directory, keeping: active)
+        return pending(names, in: directory)
+    }
+
     static func pendingRequests(in directory: URL) -> [Pending] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        return files.compactMap { file in
-            guard file.pathExtension == "request", let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent) else { return nil }
-            return Pending(id: id, file: file)
-        }
+        pending(entries(in: directory), in: directory)
     }
 
     static func accept(_ id: UUID, timeout: Double, in directory: URL) {
@@ -30,15 +35,46 @@ enum ContainerMailbox {
     }
 
     static func removeStale(in directory: URL, keeping active: Set<UUID>) {
-        let expiry = Date.now.addingTimeInterval(-(BridgeRequest.longestResponseTimeout + 60))
-        let keys: [URLResourceKey] = [.contentModificationDateKey]
-        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: keys)) ?? []
-        for file in files where temporaryExtensions.contains(file.pathExtension) || file.lastPathComponent.hasSuffix(".request.tmp") {
-            let stem = file.lastPathComponent.split(separator: ".").first.flatMap { UUID(uuidString: String($0)) }
-            guard stem.map({ !active.contains($0) }) ?? true,
-                  let modified = try? file.resourceValues(forKeys: Set(keys)).contentModificationDate, modified < expiry else { continue }
-            try? FileManager.default.removeItem(at: file)
+        removeStale(entries(in: directory), in: directory, keeping: active)
+    }
+
+    private static func pending(_ entries: [Entry], in directory: URL) -> [Pending] {
+        entries.compactMap { entry in
+            guard entry.isRegularFile, entry.name.hasSuffix(".request"),
+                  let id = UUID(uuidString: String(entry.name.dropLast(".request".count))) else { return nil }
+            return Pending(id: id, file: directory.appendingPathComponent(entry.name))
         }
+    }
+
+    private static func removeStale(_ entries: [Entry], in directory: URL, keeping active: Set<UUID>) {
+        let expiry = Date.now.addingTimeInterval(-(BridgeRequest.longestResponseTimeout + 60)).timeIntervalSince1970
+        for entry in entries where temporaryExtensions.contains((entry.name as NSString).pathExtension) {
+            let stem = entry.name.split(separator: ".").first.flatMap { UUID(uuidString: String($0)) }
+            guard stem.map({ !active.contains($0) }) ?? true else { continue }
+            let path = directory.appendingPathComponent(entry.name).path
+            var info = stat()
+            guard lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG, Double(info.st_mtimespec.tv_sec) < expiry else { continue }
+            unlink(path)
+        }
+    }
+
+    private struct Entry {
+        let name: String
+        let isRegularFile: Bool
+    }
+
+    private static func entries(in directory: URL) -> [Entry] {
+        guard let stream = opendir(directory.path) else { return [] }
+        defer { closedir(stream) }
+        var entries: [Entry] = []
+        while entries.count < scanLimit, let entry = readdir(stream) {
+            let name = withUnsafeBytes(of: entry.pointee.d_name) { bytes in
+                String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+            }
+            guard name != ".", name != ".." else { continue }
+            entries.append(Entry(name: name, isRegularFile: entry.pointee.d_type == UInt8(DT_REG)))
+        }
+        return entries
     }
 
     private static func file(_ kind: String, _ id: UUID, in directory: URL) -> URL {

@@ -27,7 +27,9 @@ enum RepositoryCloneService {
                 if let update = reader.withLock({ $0.read(data) }) { progress(update) }
             }
             if GitInvoker.isInEnvironment(request.parent.path) {
-                let folder = GitInvoker.containerPath(forHost: destination.url.path, near: request.parent.path)
+                guard let folder = GitInvoker.containerPath(forHost: destination.url.path, near: request.parent.path) else {
+                    throw ReadCommandError(message: String(localized: "This folder isn’t reachable from inside the environment."))
+                }
                 _ = try await GitInvoker.output(["clone", "--progress", "--", request.gitSource, folder], at: request.parent.path,
                                                 timeout: timeout, limit: 65_536, readOnly: false, overflow: .discard,
                                                 observingErrors: observer)

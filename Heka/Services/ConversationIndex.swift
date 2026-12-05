@@ -97,7 +97,7 @@ actor ConversationIndex {
 
     private func claudeConversations(at path: String) -> [AgentConversation] {
         ClaudeTranscript.directories(for: path, in: claudeConfig.appendingPathComponent("projects", isDirectory: true)).flatMap { directory in
-            let journals = Self.contents(of: directory).filter { $0.pathExtension == "jsonl" }
+            let journals = Self.contents(of: directory).filter { $0.pathExtension == "jsonl" && isReadable($0) }
             Self.prune(&claudeCache, under: directory, keeping: journals)
             return journals.compactMap { url -> AgentConversation? in
                 guard let stamp = Self.stamp(url) else { return nil }
@@ -121,7 +121,7 @@ actor ConversationIndex {
     private func codexConversations(at path: String) -> [AgentConversation] {
         let codex = homes.codexHome
         let sessions = homes.codexSessions
-        let rollouts = rolloutFiles(in: sessions)
+        let rollouts = rolloutFiles(in: sessions).filter(isReadable)
         Self.prune(&codexCache, under: sessions, keeping: rollouts)
         var found: [String: AgentConversation] = [:]
         var titles: [String: String]?
@@ -171,7 +171,7 @@ actor ConversationIndex {
     }
 
     private func codexThreadNames(in index: URL) -> [String: String] {
-        guard let stamp = Self.stamp(index) else {
+        guard isReadable(index), let stamp = Self.stamp(index) else {
             codexTitles = nil
             return [:]
         }
@@ -190,12 +190,12 @@ actor ConversationIndex {
         for directory in directories {
             let workspaceURL = directory.appendingPathComponent("workspace.yaml")
             let events = directory.appendingPathComponent("events.jsonl")
-            guard let workspaceStamp = Self.stamp(workspaceURL),
+            guard isReadable(workspaceURL), let workspaceStamp = Self.stamp(workspaceURL),
                   let workspace = cached(workspaceURL, stamp: workspaceStamp, in: &copilotCache, read: { CopilotWorkspace.read(workspaceURL) }),
                   Self.samePath(workspace.cwd, path) else { continue }
             let eventsStamp = Self.stamp(events)
             var title = workspace.title
-            if title == nil, let eventsStamp {
+            if title == nil, let eventsStamp, isReadable(events) {
                 title = cached(events, stamp: eventsStamp, in: &copilotPromptCache) { CopilotWorkspace.firstPrompt(in: events) }
             }
             let updatedAt = max(workspaceStamp.modified, eventsStamp?.modified ?? .distantPast)
@@ -217,11 +217,16 @@ actor ConversationIndex {
 
     private func openCodeSessions() -> [OpenCodeSessions.Session] {
         let database = homes.openCodeDatabase
+        guard isReadable(database) else { return [] }
         let stamps = [database, URL(fileURLWithPath: database.path + "-wal")].map(Self.stamp)
         if let openCodeCache, openCodeCache.stamps == stamps { return openCodeCache.sessions }
         guard let sessions = OpenCodeSessions.read(database) else { return openCodeCache?.sessions ?? [] }
         openCodeCache = (stamps, sessions)
         return sessions
+    }
+
+    private func isReadable(_ url: URL) -> Bool {
+        homes.isMain || homes.pathMap.confinedHostPath(url.path) != nil
     }
 
     private func cached<Value>(_ url: URL, stamp: Stamp, in cache: inout [String: Cached<Value>], read: () -> Value) -> Value {

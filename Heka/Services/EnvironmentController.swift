@@ -44,6 +44,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     private(set) var templateReports: [UUID: EnvironmentTemplateReport] = [:]
     private(set) var containerFingerprints: [UUID: String] = [:]
     private(set) var containerSpecFingerprints: [UUID: String] = [:]
+    private(set) var unmountableVolumes: Set<UUID> = []
     @ObservationIgnored private let engineFactory: (URL) -> any ContainerEngine
     @ObservationIgnored private let facts: () -> SystemFacts
     @ObservationIgnored private let routing: EnvironmentRouting
@@ -344,6 +345,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         let environment = try containerEnvironment(id)
         guard let spec = environment.container else { throw EnvironmentLifecycleError.notContainer(environment.name) }
         let engine = try readyEngine()
+        publishTargets()
         let mounts = try currentMounts(of: environment)
         let fingerprint = EnvironmentMounts.fingerprint(mounts)
         begin(.starting, for: id)
@@ -463,6 +465,9 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     private func publishTargets() {
+        let volumes = mountableVolumes()
+        let unmountable = Set(store.sharedVolumes.map(\.id)).subtracting(volumes.map(\.id))
+        if unmountableVolumes != unmountable { unmountableVolumes = unmountable }
         guard let engine else {
             routing.update([])
             return
@@ -470,8 +475,12 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         routing.update(store.environments.compactMap { environment in
             guard let spec = environment.container else { return nil }
             return EnvironmentTarget(environment: environment, spec: spec, engine: engine,
-                                     pathMap: store.pathMap(for: environment.id), hostHome: store.home(for: environment.id))
+                                     pathMap: store.pathMap(for: environment.id, sharedVolumes: volumes), hostHome: store.home(for: environment.id))
         })
+    }
+
+    private func mountableVolumes() -> [SharedVolume] {
+        SharedVolumeFolders.mountable(store.sharedVolumes, applicationDirectory: applicationDirectory, hostHome: hostHome)
     }
 
     private func observeConfiguration() {
@@ -501,7 +510,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     private func currentMounts(of environment: HekaEnvironment) throws -> [ContainerMount] {
-        try EnvironmentMounts.mounts(for: environment, sharedVolumes: store.sharedVolumes, applicationDirectory: applicationDirectory)
+        try EnvironmentMounts.mounts(for: environment, sharedVolumes: mountableVolumes(), applicationDirectory: applicationDirectory)
     }
 
     private func begin(_ phase: EnvironmentOperation.Phase, for id: UUID) {

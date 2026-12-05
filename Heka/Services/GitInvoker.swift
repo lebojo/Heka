@@ -71,10 +71,14 @@ enum GitInvoker {
                        readOnly: Bool, overflow: CommandRunner.OutputOverflow = .stop, gitConfiguration: [String: String] = [:],
                        observingErrors errorObserver: (@Sendable (Data) -> Void)? = nil) async throws -> CommandRunner.Output {
         let routing = routing
-        guard let id = routing.environmentID(forHostPath: path) else {
+        let id: UUID
+        switch routing.placement(ofHostPath: path) {
+        case .host:
             return try await CommandRunner.output(executable, arguments, at: path, timeout: timeout, limit: limit, readOnly: readOnly,
                                                   overflow: overflow, gitConfiguration: gitConfiguration,
                                                   observingErrors: errorObserver ?? { _ in })
+        case .unroutable: throw EnvironmentRoutingError.unavailable(path)
+        case .environment(let environment): id = environment
         }
         guard let target = routing.target(for: id) else { throw EnvironmentRoutingError.unavailable(id.uuidString) }
         guard let containerPath = target.pathMap.containerPath(forHost: path) else {
@@ -98,37 +102,51 @@ enum GitInvoker {
 
     static func executable(named name: String, at path: String, override: URL? = nil) -> URL? {
         if let override { return override }
-        return routing.environmentID(forHostPath: path) == nil
-            ? ReadCommand.executable(name) : URL(fileURLWithPath: "/usr/bin/" + name)
+        return routing.isEnvironmentPath(path) ? URL(fileURLWithPath: "/usr/bin/" + name) : ReadCommand.executable(name)
     }
 
     static func prepare(at path: String) async throws {
         let routing = routing
-        guard let id = routing.environmentID(forHostPath: path) else { return }
-        try await routing.ensureRunning(id)
+        switch routing.placement(ofHostPath: path) {
+        case .host: return
+        case .unroutable: throw EnvironmentRoutingError.unavailable(path)
+        case .environment(let id): try await routing.ensureRunning(id)
+        }
     }
 
     static func isInEnvironment(_ path: String) -> Bool {
-        routing.environmentID(forHostPath: path) != nil
+        routing.isEnvironmentPath(path)
     }
 
     static func pathMap(near path: String) -> EnvironmentPathMap? {
         let routing = routing
-        guard let id = routing.environmentID(forHostPath: path) else { return nil }
+        guard case .environment(let id) = routing.placement(ofHostPath: path) else { return nil }
+        return pathMap(of: id, near: path, in: routing)
+    }
+
+    private static func pathMap(of id: UUID, near path: String, in routing: EnvironmentRouting) -> EnvironmentPathMap {
         if let target = routing.target(for: id) { return target.pathMap }
-        return home(of: id, in: path).map { EnvironmentPathMap(hostHome: $0) }
+        return EnvironmentPathMap(hostHome: home(of: id, in: path) ?? routing.canonicalHome(of: id))
     }
 
-    static func containerPath(forHost path: String, near project: String) -> String {
-        translated(path, with: pathMap(near: project)?.containerPath(forHost:))
+    static func containerPath(forHost path: String, near project: String) -> String? {
+        translated(path, near: project, with: { $0.containerPath(forHost: $1) })
     }
 
-    static func hostPath(forContainer path: String, near project: String) -> String {
-        translated(path, with: pathMap(near: project)?.hostPath(forContainer:))
+    static func hostPath(forContainer path: String, near project: String) -> String? {
+        translated(path, near: project, with: { $0.hostPath(forContainer: $1) })
     }
 
-    private static func translated(_ path: String, with translation: ((String) -> String?)?) -> String {
-        guard let converted = translation?(path) else { return path }
+    private static func translated(_ path: String, near project: String,
+                                   with translation: (EnvironmentPathMap, String) -> String?) -> String? {
+        let routing = routing
+        let map: EnvironmentPathMap
+        switch routing.placement(ofHostPath: project) {
+        case .host: return path
+        case .unroutable: return nil
+        case .environment(let id): map = pathMap(of: id, near: project, in: routing)
+        }
+        guard let converted = translation(map, path) else { return nil }
         return path.hasSuffix("/") && converted != "/" ? converted + "/" : converted
     }
 

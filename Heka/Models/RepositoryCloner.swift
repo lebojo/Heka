@@ -15,6 +15,10 @@ import Observation
             error = String(localized: "An import is already in progress.")
             return
         }
+        do { try store.requireActiveEnvironment(containing: WorkspacePath.canonical(request.parent)) } catch {
+            self.error = error.localizedDescription
+            return
+        }
         generation += 1
         let current = generation
         isCloning = true

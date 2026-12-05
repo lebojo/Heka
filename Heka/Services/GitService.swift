@@ -32,7 +32,7 @@ enum GitService {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let destination = availableDestination(in: root, name: folderName(project: project.name, branch: branch))
         do {
-            let folder = GitInvoker.containerPath(forHost: destination.path, near: project.path)
+            guard let folder = GitInvoker.containerPath(forHost: destination.path, near: project.path) else { throw unreachableFolder }
             let arguments = switch (source, remote) {
             case (.new, _): ["worktree", "add", "-b", branch, folder, "HEAD"]
             case (.remote, let remote?): ["worktree", "add", "--track", "-b", branch, folder, "\(remote)/\(branch)"]
@@ -43,7 +43,20 @@ enum GitService {
             let reason = error is CancellationError ? String(localized: "Creation cancelled.") : error.localizedDescription
             throw WorktreeCreationError(path: WorkspacePath.canonical(destination), branch: branch, reason: reason)
         }
-        return Worktree(name: branch, path: WorkspacePath.canonical(destination), terminals: [TerminalRecord(name: "Terminal")])
+        let path = WorkspacePath.canonical(destination)
+        guard belongs(path, to: project) else {
+            throw WorktreeCreationError(path: path, branch: branch, reason: unreachableFolder.message)
+        }
+        return Worktree(name: branch, path: path, terminals: [TerminalRecord(name: "Terminal")])
+    }
+
+    private static var unreachableFolder: ReadCommandError {
+        ReadCommandError(message: String(localized: "This folder isn’t reachable from inside the environment."))
+    }
+
+    static func belongs(_ path: String, to project: Project) -> Bool {
+        let placement = GitInvoker.routing.placement(ofHostPath: path)
+        return project.environment == HekaEnvironment.mainID ? placement == .host : placement == .environment(project.environment)
     }
 
     @concurrent static func removeWorktree(project: Project, path: String, timeout: TimeInterval = 90) async throws {
@@ -52,7 +65,8 @@ enum GitService {
         }
         try await GitInvoker.prepare(at: project.path)
         if FileManager.default.fileExists(atPath: path) {
-            _ = try await run(["worktree", "remove", "--force", GitInvoker.containerPath(forHost: path, near: project.path)], at: project.path, timeout: timeout, overflow: .discard)
+            guard let folder = GitInvoker.containerPath(forHost: path, near: project.path) else { throw unreachableFolder }
+            _ = try await run(["worktree", "remove", "--force", folder], at: project.path, timeout: timeout, overflow: .discard)
         } else {
             _ = try await run(["worktree", "prune"], at: project.path, timeout: 10, overflow: .discard)
         }
@@ -60,11 +74,15 @@ enum GitService {
 
     static func worktreeEntries(in porcelain: String, near project: String? = nil) -> [GitWorktreeEntry] {
         var entries: [GitWorktreeEntry] = []
+        var isDropped = false
         for field in porcelain.split(separator: "\0") {
             if field.hasPrefix("worktree ") {
                 let path = String(field.dropFirst("worktree ".count))
                 let hostPath = project.map { GitInvoker.hostPath(forContainer: path, near: $0) } ?? path
-                entries.append(GitWorktreeEntry(path: WorkspacePath.canonical(URL(fileURLWithPath: hostPath))))
+                isDropped = hostPath == nil
+                if let hostPath { entries.append(GitWorktreeEntry(path: WorkspacePath.canonical(URL(fileURLWithPath: hostPath)))) }
+            } else if isDropped {
+                continue
             } else if field.hasPrefix("branch refs/heads/"), !entries.isEmpty {
                 entries[entries.count - 1].branch = String(field.dropFirst("branch refs/heads/".count))
             } else if field.hasPrefix("prunable"), !entries.isEmpty {
@@ -208,7 +226,7 @@ enum GitService {
     @concurrent static func existingWorktrees(project: Project) async throws -> [Worktree] {
         let output = try await read(["worktree", "list", "--porcelain", "-z"], at: project.path, timeout: 10)
         let entries = worktreeEntries(in: output, near: project.path).filter { entry in
-            entry.path != project.path && !entry.isPrunable && FileManager.default.fileExists(atPath: entry.path)
+            entry.path != project.path && !entry.isPrunable && belongs(entry.path, to: project) && FileManager.default.fileExists(atPath: entry.path)
         }
         return entries.map { entry in
             Worktree(name: entry.branch ?? URL(fileURLWithPath: entry.path).lastPathComponent, path: entry.path,

@@ -87,10 +87,10 @@ import Observation
         return EnvironmentDisk.home(for: id, in: applicationDirectory)
     }
 
-    func pathMap(for id: UUID) -> EnvironmentPathMap {
+    func pathMap(for id: UUID, sharedVolumes: [SharedVolume]? = nil) -> EnvironmentPathMap {
         guard id != HekaEnvironment.mainID else { return .identity }
         guard configuration.environment(id)?.isContainer == true else { return .unreachable }
-        let volumes = configuration.sharedVolumes.map { volume in
+        let volumes = (sharedVolumes ?? configuration.sharedVolumes).map { volume in
             var volume = volume
             volume.hostPath = WorkspacePath.canonical(URL(fileURLWithPath: volume.hostPath))
             return volume

@@ -72,10 +72,11 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored var environmentName: @MainActor (UUID) -> String? = { _ in nil }
     private var canSave = true
 
-    init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"), applicationDirectory: URL = WorkspaceDisk.applicationDirectory) {
+    init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"),
+         applicationDirectory: URL = WorkspaceDisk.applicationDirectory, routing: EnvironmentRouting = .shared) {
         self.fileURL = fileURL
         self.applicationDirectory = applicationDirectory
-        routing = EnvironmentRouting(applicationDirectory: URL(fileURLWithPath: WorkspacePath.canonical(applicationDirectory)))
+        self.routing = routing
         writer = WorkspaceWriter(fileURL: fileURL)
         do { restore(try WorkspaceDisk.load(from: fileURL)) }
         catch {
@@ -963,12 +964,30 @@ struct ForgottenWorktree: Sendable {
     private func trashOrphanWorktree(at path: String) {
         guard let orphan = orphanWorktrees.first(where: { $0.path == path }) else { return }
         let registration = Self.ownRegistration(ofWorktreeAt: orphan.path)
+        let placement = routing.placement(ofHostPath: orphan.path)
         do {
+            guard isTrashable(orphan.path, in: placement) else { throw Self.unsafeTrash }
             try FileManager.default.trashItem(at: URL(fileURLWithPath: orphan.path), resultingItemURL: nil)
             orphanScan += 1
             orphanWorktrees.removeAll { $0.path == orphan.path }
-            if let registration { try? FileManager.default.trashItem(at: registration, resultingItemURL: nil) }
+            if let registration, isTrashable(registration.path, in: placement) {
+                try? FileManager.default.trashItem(at: registration, resultingItemURL: nil)
+            }
         } catch { errorMessage = error.localizedDescription }
+    }
+
+    func isTrashable(_ path: String, in expected: EnvironmentRouting.Placement) -> Bool {
+        let placement = routing.placement(ofHostPath: path)
+        guard placement == expected else { return false }
+        guard case .environment(let id) = placement else { return placement == .host }
+        let home = routing.canonicalHome(of: id)
+        return EnvironmentPathGuard.realpath(path) == EnvironmentPathMap.normalized(path)
+            && EnvironmentPathGuard.isPath(path, inside: home) && path != home
+            && !EnvironmentPathGuard.hasSymbolicLink(in: path, below: home)
+    }
+
+    private static var unsafeTrash: WorkspaceError {
+        WorkspaceError(message: String(localized: "This folder changed inside the environment and can’t be moved to the Trash safely."))
     }
 
     private func isKnownWorktree(_ path: String) -> Bool {

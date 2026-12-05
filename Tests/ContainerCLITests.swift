@@ -6,7 +6,94 @@ enum ContainerCLITests {
         try runScoping()
         try runDirectoryTranslation()
         try runEnvironmentSkill()
+        try runPresentedPaths()
+        try runMailboxHardening()
+        try runClientInstallHardening()
         try runClientScript()
+    }
+
+    private static func runPresentedPaths() throws {
+        let home = "/host/home"
+        let scope = BridgeScope(environmentID: environmentID, pathMap: EnvironmentPathMap(hostHome: home))
+        var project = worktreeProject(home + "/Developer/app", environment: environmentID)
+        project.worktrees.append(Worktree(name: "topic", path: home + "/.heka/app-topic"))
+        let folder = ProjectFolder(name: "Imported", sourcePath: home + "/Developer", environmentID: environmentID)
+        let response = BridgeResponse(ok: true, path: home + "/.heka/app-topic",
+                                      workspace: Workspace(folders: [folder], projects: [project]))
+        let presented = scope.presented(response)
+        try CoreTests.require(presented.path == "/home/heka/.heka/app-topic"
+                              && presented.workspace?.projects.first?.path == "/home/heka/Developer/app"
+                              && presented.workspace?.projects.first?.worktrees.map(\.path) == ["/home/heka/Developer/app", "/home/heka/.heka/app-topic"]
+                              && presented.workspace?.folders.first?.sourcePath == "/home/heka/Developer",
+                              "Responses inside an environment carry the container's paths")
+        try CoreTests.require(scope.presented(presented).path == presented.path, "Presenting twice changes nothing")
+        try CoreTests.require(BridgeScope.host.presented(response).path == response.path
+                              && BridgeScope.host.presented(response).workspace == response.workspace, "This Mac keeps its paths")
+        print("PASS container responses use container paths")
+    }
+
+    private static func runMailboxHardening() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("heka-mailbox-\(UUID().uuidString)")
+        let mailbox = root.appendingPathComponent("mailbox", isDirectory: true)
+        let outside = root.appendingPathComponent("outside", isDirectory: true)
+        try fm.createDirectory(at: mailbox, withIntermediateDirectories: true)
+        try fm.createDirectory(at: outside, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let real = UUID(), linked = UUID(), folder = UUID()
+        try Data("{}".utf8).write(to: mailbox.appendingPathComponent("\(real.uuidString).request"))
+        try Data("secret".utf8).write(to: outside.appendingPathComponent("secret.txt"))
+        try fm.createSymbolicLink(at: mailbox.appendingPathComponent("\(linked.uuidString).request"), withDestinationURL: outside.appendingPathComponent("secret.txt"))
+        try fm.createDirectory(at: mailbox.appendingPathComponent("\(folder.uuidString).request"), withIntermediateDirectories: true)
+        try CoreTests.require(ContainerMailbox.pendingRequests(in: mailbox).map(\.id) == [real], "Only regular request files are picked up")
+
+        let old = Date.now.addingTimeInterval(-(BridgeRequest.longestResponseTimeout + 120))
+        let staleFile = mailbox.appendingPathComponent("\(UUID().uuidString).stdout")
+        let staleFolder = mailbox.appendingPathComponent("\(UUID().uuidString).tmp", isDirectory: true)
+        try Data("x".utf8).write(to: staleFile)
+        try fm.createDirectory(at: staleFolder, withIntermediateDirectories: true)
+        try Data("kept".utf8).write(to: staleFolder.appendingPathComponent("inside"))
+        for item in [staleFile, staleFolder] { try fm.setAttributes([.modificationDate: old], ofItemAtPath: item.path) }
+        ContainerMailbox.removeStale(in: mailbox, keeping: [])
+        try CoreTests.require(!fm.fileExists(atPath: staleFile.path) && fm.fileExists(atPath: staleFolder.appendingPathComponent("inside").path)
+                              && fm.fileExists(atPath: outside.appendingPathComponent("secret.txt").path),
+                              "Stale files are removed, a guest folder never is")
+        for index in 0..<(ContainerMailbox.scanLimit + 10) {
+            try Data().write(to: mailbox.appendingPathComponent("junk-\(index)"))
+        }
+        try CoreTests.require(ContainerMailbox.pendingRequests(in: mailbox).count <= 1, "A flooded mailbox is scanned up to a limit")
+        print("PASS container mailbox hardening")
+    }
+
+    private static func runClientInstallHardening() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("heka-client-links-\(UUID().uuidString)")
+        let mailbox = root.appendingPathComponent("mailbox", isDirectory: true)
+        let outside = root.appendingPathComponent("outside", isDirectory: true)
+        try fm.createDirectory(at: mailbox, withIntermediateDirectories: true)
+        try fm.createDirectory(at: outside, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        defer { try? fm.removeItem(at: root) }
+        try fm.createSymbolicLink(at: mailbox.appendingPathComponent("bin"), withDestinationURL: outside)
+        try ContainerClient.install(in: mailbox)
+        let binType = try fm.attributesOfItem(atPath: mailbox.appendingPathComponent("bin").path)[.type] as? FileAttributeType
+        try CoreTests.require(binType == .typeDirectory && (try? fm.contentsOfDirectory(atPath: outside.path))?.isEmpty == true,
+                              "A bin link planted by the guest is replaced, never followed")
+
+        let target = outside.appendingPathComponent("victim")
+        try Data("host".utf8).write(to: target)
+        try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
+        let script = mailbox.appendingPathComponent("bin/heka")
+        try fm.removeItem(at: script)
+        try fm.createSymbolicLink(at: script, withDestinationURL: target)
+        try ContainerClient.install(in: mailbox)
+        let attributes = try fm.attributesOfItem(atPath: script.path)
+        let victim = try fm.attributesOfItem(atPath: target.path)
+        try CoreTests.require(attributes[.type] as? FileAttributeType == .typeRegular && attributes[.posixPermissions] as? Int == 0o755
+                              && victim[.posixPermissions] as? Int == 0o600 && (try? String(contentsOf: target, encoding: .utf8)) == "host",
+                              "A heka link planted by the guest is replaced and its target keeps its content and permissions")
+        let binContents = try fm.contentsOfDirectory(atPath: mailbox.appendingPathComponent("bin").path)
+        try CoreTests.require(binContents == ["heka"], "No temporary file is left")
+        print("PASS container client install hardening")
     }
 
     private static let environmentID = UUID()
@@ -167,6 +254,23 @@ enum ContainerCLITests {
         try fm.createSymbolicLink(at: linked.appendingPathComponent(".agents"), withDestinationURL: target)
         try AgentSkillInstaller.installInEnvironmentHome(linked, content: skill(1))
         try CoreTests.require(!fm.fileExists(atPath: target.appendingPathComponent("skills").path), "The skill never follows a link planted in an environment's home")
+
+        let planted = fm.temporaryDirectory.appendingPathComponent("heka-env-skill-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: planted) }
+        let plantedSkill = planted.appendingPathComponent(".agents/skills/heka/SKILL.md")
+        try fm.createDirectory(at: plantedSkill.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let hostSkill = target.appendingPathComponent("SKILL.md")
+        try Data(skill(9).utf8).write(to: hostSkill)
+        try fm.createSymbolicLink(at: plantedSkill, withDestinationURL: hostSkill)
+        try AgentSkillInstaller.installInEnvironmentHome(planted, content: skill(4))
+        try CoreTests.require((try? String(contentsOf: plantedSkill, encoding: .utf8)) == skill(4)
+                              && (try? String(contentsOf: hostSkill, encoding: .utf8)) == skill(9),
+                              "An installed skill linked out of the home is never read, and is replaced")
+        let oversized = planted.appendingPathComponent(".claude/skills/heka/SKILL.md")
+        try fm.createDirectory(at: oversized.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data((skill(9) + String(repeating: "x", count: AgentSkillInstaller.environmentSkillLimit)).utf8).write(to: oversized)
+        try AgentSkillInstaller.installInEnvironmentHome(planted, content: skill(4))
+        try CoreTests.require((try? String(contentsOf: oversized, encoding: .utf8)) == skill(4), "An oversized installed skill isn't read")
         print("PASS environment skill install")
     }
 

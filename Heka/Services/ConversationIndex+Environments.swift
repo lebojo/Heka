@@ -50,7 +50,8 @@ extension ConversationIndex {
         { path in
             guard probes.environmentIDs.contains(environmentID) else { return [] }
             guard let snapshot = probes.snapshot(for: environmentID) else { return nil }
-            return ClaudeSessionFiles.running(in: homes.claudeSessions, cwd: homes.lookupPath(forHost: path), snapshot: snapshot)
+            return ClaudeSessionFiles.running(in: homes.claudeSessions, cwd: homes.lookupPath(forHost: path), snapshot: snapshot,
+                                              pathMap: homes.pathMap)
         }
     }
 }
@@ -62,12 +63,14 @@ enum ClaudeSessionFiles {
         let cwd: String?
     }
 
-    static func running(in directory: URL, cwd: String, snapshot: ProcessSnapshot) -> Set<String> {
+    private static let sessionFileLimit = 1_048_576
+
+    static func running(in directory: URL, cwd: String, snapshot: ProcessSnapshot, pathMap: EnvironmentPathMap) -> Set<String> {
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         return Set(files.filter { $0.pathExtension == "json" }.compactMap { url -> String? in
             guard let pid = Int32(url.deletingPathExtension().lastPathComponent), let entry = snapshot.entries[pid],
                   AgentProcess.agent(processName: entry.name, arguments: entry.arguments) == .claude,
-                  let data = try? Data(contentsOf: url), let session = try? JSONDecoder().decode(Session.self, from: data),
+                  let data = pathMap.contents(of: url.path, limit: sessionFileLimit), let session = try? JSONDecoder().decode(Session.self, from: data),
                   session.pid == nil || session.pid == pid, ConversationIndex.samePath(session.cwd, cwd) else { return nil }
             return session.sessionId
         })

@@ -63,6 +63,25 @@ private final class ProgressLog: Sendable {
         try await require(routing.environmentID(forHostPath: "/Users/someone/Developer/repo") == nil, "Host paths stay on This Mac")
         try await require(routing.environmentID(forHostPath: home.path + "x/repo") == nil, "Prefixes respect path boundaries")
         try await require(routing.target(forHostPath: home.path) == nil, "No target before the controller publishes one")
+        let fm = FileManager.default
+        let outside = applicationDirectory.deletingLastPathComponent().appendingPathComponent("routing-outside-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: outside, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: outside) }
+        try fm.createDirectory(at: home.appendingPathComponent("Developer", isDirectory: true), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: home.appendingPathComponent("Developer/escape"), withDestinationURL: outside)
+        try await require(routing.placement(ofHostPath: home.appendingPathComponent("Developer/escape/repo").path) == .unroutable
+                          && routing.environmentID(forHostPath: home.appendingPathComponent("Developer/escape").path) == nil,
+                          "A link planted in the home that leads out of it is never treated as This Mac")
+        try await require(routing.placement(ofHostPath: EnvironmentDisk.mailbox(for: environment.id, in: applicationDirectory).path) == .unroutable
+                          && routing.placement(ofHostPath: EnvironmentDisk.environmentsDirectory(in: applicationDirectory).path) == .unroutable,
+                          "Anything else under Environments is unroutable, not This Mac")
+        let shortcut = outside.appendingPathComponent("shortcut")
+        try fm.createSymbolicLink(at: shortcut, withDestinationURL: home.appendingPathComponent("Developer", isDirectory: true))
+        try await require(routing.environmentID(forHostPath: shortcut.path) == environment.id, "A host link into a home routes by where it leads")
+        let canonicalHome = WorkspacePath.canonical(home)
+        try await require(routing.environmentID(forHostPath: canonicalHome + "/Developer") == environment.id
+                          && routing.canonicalHome(of: environment.id) == canonicalHome, "Canonical and plain paths route the same way")
+        try await require(routing.placement(ofHostPath: outside.path) == .host, "Folders outside Heka's environments stay on This Mac")
         guard let spec = environment.container else { throw WorkspaceError(message: "FAIL: container spec") }
         let engine = FakeContainerEngine()
         routing.update([EnvironmentTarget(environment: environment, spec: spec, engine: engine,
@@ -388,6 +407,20 @@ private final class ProgressLog: Sendable {
                     && fm.fileExists(atPath: root.path + "/home/.cache/heka"), "The home has Developer, .heka and .cache/heka")
         try EnvironmentDisk.prepareHome(for: id, in: directory)
         try await require(EnvironmentDisk.sharedVolumesDirectory(in: directory).path == directory.path + "/Shared", "Managed volumes live in Shared")
+
+        let planted = HekaEnvironment(containerNamed: "Planted").id
+        let plantedHome = EnvironmentDisk.home(for: planted, in: directory)
+        let outside = directory.deletingLastPathComponent().appendingPathComponent("disk-outside-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: outside, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+        defer { try? fm.removeItem(at: outside) }
+        try fm.createDirectory(at: plantedHome, withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: plantedHome.appendingPathComponent(".cache"), withDestinationURL: outside)
+        try fm.createSymbolicLink(at: plantedHome.appendingPathComponent("Developer"), withDestinationURL: outside)
+        try EnvironmentDisk.prepareHome(for: planted, in: directory)
+        let outsideMode = try fm.attributesOfItem(atPath: outside.path)[.posixPermissions] as? Int
+        try await require(!fm.fileExists(atPath: outside.appendingPathComponent("heka").path) && outsideMode == 0o755
+                          && fm.fileExists(atPath: plantedHome.appendingPathComponent(".heka").path),
+                          "Preparing a home never creates or changes folders through links planted by the guest")
         print("PASS environment disk layout and persistence")
     }
 

@@ -23,14 +23,15 @@ enum AgentSessionLocator {
         let databases = files.filter { $0.lastPathComponent.hasPrefix("state_") && $0.pathExtension == "sqlite" }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedDescending }
         for url in databases {
-            guard let database = SessionDatabase(url) else { continue }
+            guard let confined = pathMap.confinedHostPath(url.path), let database = SessionDatabase(URL(fileURLWithPath: confined)) else { continue }
             let query = sessionID == nil
                 ? "SELECT id, rollout_path FROM threads WHERE cwd = ? AND created_at >= ? AND archived = 0"
                 : "SELECT id, rollout_path FROM threads WHERE id = ?"
             let bindings = sessionID.map { [$0] } ?? [directory, String(Int(startedAt.timeIntervalSince1970) - 2)]
             guard let rows = database.rows(query, bindings: bindings) else { continue }
             let candidates = rows.compactMap { row -> Match? in
-                guard let id = row["id"], let recorded = row["rollout_path"], let path = pathMap.hostPath(forContainer: recorded),
+                guard let id = row["id"], let recorded = row["rollout_path"],
+                      let path = pathMap.hostPath(forContainer: recorded).flatMap(pathMap.confinedHostPath),
                       FileManager.default.fileExists(atPath: path) else { return nil }
                 return Match(id: id, path: path)
             }

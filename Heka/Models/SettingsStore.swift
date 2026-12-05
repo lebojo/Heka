@@ -33,9 +33,9 @@ import Observation
     }
     var usesDefaultWorktreesDirectory: Bool { worktreesDirectory.path == WorkspaceDisk.defaultWorktreesDirectory.path }
     var creationWorktreesDirectory: URL { WorkspaceDisk.testWorktreesDirectory ?? worktreesDirectory }
-    var watchedWorktreesDirectories: [URL] {
+    func watchedWorktreesDirectories(environments: [UUID]) -> [URL] {
         if let test = WorkspaceDisk.testWorktreesDirectory { return [test] }
-        let all = [worktreesDirectory] + scannedWorktreesDirectories + EnvironmentDisk.worktreeFolders()
+        let all = [worktreesDirectory] + scannedWorktreesDirectories + EnvironmentDisk.worktreeFolders(for: environments)
         return all.enumerated().filter { index, url in !all.prefix(index).contains { $0.path == url.path } }.map(\.element)
     }
     @ObservationIgnored private let defaults: UserDefaults

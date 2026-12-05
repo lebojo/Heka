@@ -49,6 +49,9 @@ actor GitRootCache {
     @concurrent static func topLevel(at path: String) async throws -> String {
         let output = try await GitInvoker.read(["rev-parse", "--show-toplevel"], at: path)
         let root = String(decoding: output, as: UTF8.self).trimmingCharacters(in: .newlines)
-        return GitInvoker.hostPath(forContainer: root, near: path)
+        guard let host = GitInvoker.hostPath(forContainer: root, near: path) else {
+            throw ReadCommandError(message: String(localized: "This folder isn’t reachable from inside the environment."))
+        }
+        return host
     }
 }
