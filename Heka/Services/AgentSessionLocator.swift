@@ -18,7 +18,7 @@ enum AgentSessionLocator {
         return nil
     }
 
-    static func codex(home: URL, directory: String, startedAt: Date, sessionID: String?) -> Match? {
+    static func codex(home: URL, directory: String, startedAt: Date, sessionID: String?, pathMap: EnvironmentPathMap = .identity) -> Match? {
         let files = (try? FileManager.default.contentsOfDirectory(at: home, includingPropertiesForKeys: nil)) ?? []
         let databases = files.filter { $0.lastPathComponent.hasPrefix("state_") && $0.pathExtension == "sqlite" }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedDescending }
@@ -30,7 +30,8 @@ enum AgentSessionLocator {
             let bindings = sessionID.map { [$0] } ?? [directory, String(Int(startedAt.timeIntervalSince1970) - 2)]
             guard let rows = database.rows(query, bindings: bindings) else { continue }
             let candidates = rows.compactMap { row -> Match? in
-                guard let id = row["id"], let path = row["rollout_path"], FileManager.default.fileExists(atPath: path) else { return nil }
+                guard let id = row["id"], let recorded = row["rollout_path"], let path = pathMap.hostPath(forContainer: recorded),
+                      FileManager.default.fileExists(atPath: path) else { return nil }
                 return Match(id: id, path: path)
             }
             return candidates.count == 1 ? candidates[0] : nil

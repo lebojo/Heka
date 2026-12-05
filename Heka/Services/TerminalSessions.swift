@@ -8,6 +8,12 @@ import Observation
         case remote
     }
 
+    enum EnvironmentLaunch: Equatable, Sendable {
+        case starting(String)
+        case running
+        case unavailable(String)
+    }
+
     let view: ActivityTerminalView
     private(set) var hasExited = false
     private(set) var exitCode: Int32?
@@ -15,6 +21,7 @@ import Observation
     let path: String
     let terminalID: UUID
     let isFloating: Bool
+    let environmentID: UUID
     let identity = UUID()
     let transcript = SessionTranscript()
     private(set) var outputRevision = 0
@@ -29,6 +36,10 @@ import Observation
     @ObservationIgnored private var chatRelease: Task<Void, Never>?
     @ObservationIgnored private var transcriptRefresh: Task<Void, Never>?
     @ObservationIgnored private var pendingWrite: Task<Void, Error>?
+    @ObservationIgnored private var containerTerminal: ContainerLaunch.Terminal?
+    @ObservationIgnored private var environmentStart: Task<Void, Never>?
+    @ObservationIgnored private var isStopped = false
+    private(set) var environmentLaunch: EnvironmentLaunch?
 
     private(set) var currentDirectory: String
     private(set) var branch: GitBranch?
@@ -52,6 +63,7 @@ import Observation
         path = context.worktree.path
         terminalID = context.terminal.id
         isFloating = context.isFloating
+        environmentID = context.environmentID
         currentDirectory = context.worktree.path
         sessionShell = LoginShell.SessionShell(command: command, keepingShell: keepsShell)
         view = ActivityTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
@@ -61,6 +73,12 @@ import Observation
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
             hasExited = true
             view.feed(text: String(localized: "The folder is no longer accessible:") + "\r\n\(path)\r\n")
+            return
+        }
+        guard context.isInMainEnvironment else {
+            startInEnvironment(ContainerLaunch.Terminal(hostDirectory: path, command: command, keepsShell: keepsShell, terminalID: context.terminal.id,
+                                                        projectID: context.isFloating ? nil : context.project.id,
+                                                        worktreeID: context.isFloating ? nil : context.worktree.id))
             return
         }
         var env = LoginShell.terminalEnvironment(inheriting: ProcessInfo.processInfo.environment)
@@ -87,11 +105,17 @@ import Observation
     }
 
     var isNative: Bool { native != nil }
+    var isInContainer: Bool { containerTerminal != nil }
+
+    var isEnvironmentUnavailable: Bool {
+        if case .unavailable = environmentLaunch { return true }
+        return false
+    }
     var hasChatAgent: Bool { agent != nil || native != nil || relaunchingAgent != nil }
 
     var runtimeRelaunch: RuntimeRelaunch {
         RuntimeRelaunch(process: agent, options: transcript.options, isNative: isNative, hasExited: hasExited,
-                        returnsToShell: sessionShell != .none, relaunching: relaunchingAgent)
+                        returnsToShell: sessionShell != .none && !isInContainer, relaunching: relaunchingAgent)
     }
 
     var hasEndedAgent: Bool {
@@ -100,7 +124,18 @@ import Observation
     }
 
     private var hasLeftResumeCommand: Bool {
-        LoginShell.hasLeftCommand(AgentProcess.arguments(of: view.process.shellPid))
+        LoginShell.hasLeftCommand(shellArguments)
+    }
+
+    private var shellArguments: [String] {
+        guard isInContainer else { return AgentProcess.arguments(of: view.process.shellPid) }
+        return guest?.arguments ?? []
+    }
+
+    var guest: GuestTerminal? {
+        guard let containerTerminal, hasStarted, !hasExited else { return nil }
+        return GuestTerminal(snapshot: ContainerProcessProbes.shared.snapshot(for: environmentID), marker: containerTerminal.marker,
+                             pathMap: EnvironmentRouting.shared.target(for: environmentID)?.pathMap ?? .unreachable)
     }
 
     func terminalReceived(_ slice: ArraySlice<UInt8>) {
@@ -234,7 +269,7 @@ import Observation
         }
         isLaunchingAgent = true
         defer { isLaunchingAgent = false }
-        if let runtime = owner?.nativeRuntime(for: agent) {
+        if !isInContainer, let runtime = owner?.nativeRuntime(for: agent) {
             try await startNative(runtime, agent: agent, skippingPermissions: skippingPermissions)
             return
         }
@@ -244,6 +279,10 @@ import Observation
     }
 
     private var isShellInForeground: Bool {
+        if isInContainer {
+            guard let guest, guest.isRootInForeground else { return false }
+            return sessionShell.isRunning { guest.arguments }
+        }
         guard !hasExited, tcgetpgrp(view.process.childfd) == view.process.shellPid else { return false }
         return sessionShell.isRunning { AgentProcess.arguments(of: view.process.shellPid) }
     }
@@ -257,6 +296,9 @@ import Observation
 
     private func write(_ data: Data, message: String?, from origin: InputOrigin) async throws {
         guard !hasExited else { throw WorkspaceError(message: String(localized: "This session has ended.")) }
+        if case .starting(let name) = environmentLaunch {
+            throw WorkspaceError(message: String(localized: "\(name) is starting. Try again once the terminal is ready."))
+        }
         guard let message else {
             deliver(Array(data)[...], from: origin)
             return
@@ -370,6 +412,8 @@ import Observation
     }
 
     func stop() {
+        isStopped = true
+        environmentStart?.cancel()
         journalMonitor.attach(nil)
         if let native {
             self.native = nil
@@ -377,6 +421,14 @@ import Observation
         }
         let process = view.process
         guard process.running else { return }
+        if let guest, let target = EnvironmentRouting.shared.target(for: environmentID) {
+            let groups = guest.groups
+            Self.signalGuest(groups, with: SIGHUP, in: target)
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                Self.signalGuest(groups, with: SIGKILL, in: target)
+            }
+        }
         let groups = Set([process.shellPid, tcgetpgrp(process.childfd)]).filter { $0 > 0 }
         groups.forEach { kill(-$0, SIGHUP) }
         process.terminate()
@@ -441,7 +493,7 @@ extension TerminalSession {
         isLaunchingAgent = true
         defer { isLaunchingAgent = false }
         guard let terminal = await native.terminal(), self.native === native, isShellInForeground else { return }
-        let command = try Self.shellCommand(terminal)
+        let command = try TerminalAttachScript.make(command: terminal.command, environment: terminal.environment, in: attachLocation)
         defer { command.script.map(Self.removeLater) }
         try await send(Data(("\u{15}" + command.line + "\r").utf8), from: .local)
         try await waitForForegroundCommand()
@@ -498,10 +550,19 @@ extension TerminalSession {
 
     private func foregroundAgent(_ process: AgentProcess) -> ForegroundAgent? {
         guard !hasExited else { return nil }
+        if isInContainer {
+            guard let guest else { return nil }
+            return ForegroundAgent(pid: process.pid, shellPID: guest.root, probe: probe(process))
+        }
         return ForegroundAgent(pid: process.pid, shellPID: view.process.shellPid, probe: probe(process))
     }
 
     private func probe(_ process: AgentProcess) -> ForegroundAgent.Probe {
+        if isInContainer {
+            let guest = guest
+            return ForegroundAgent.Probe(agentGroup: guest.flatMap { process.processGroup(in: $0.table) },
+                                         foregroundGroup: guest?.foregroundGroup ?? 0, generatesSignals: false)
+        }
         let terminal = view.process.childfd
         var attributes = termios()
         let generatesSignals = tcgetattr(terminal, &attributes) != 0 || attributes.c_lflag & tcflag_t(ISIG) != 0
@@ -532,6 +593,10 @@ extension TerminalSession {
 
     private func signal(_ target: ForegroundAgent, of process: AgentProcess, with signal: Int32) {
         guard target.isRunning(probe(process)) else { return }
+        if isInContainer {
+            if let environment = EnvironmentRouting.shared.target(for: environmentID) { Self.signalGuest([target.group], with: signal, in: environment) }
+            return
+        }
         kill(-target.group, signal)
     }
 
@@ -572,39 +637,90 @@ extension TerminalSession {
         return owner?.nativeAgentChanged(agentKind, status: agentStatus, of: terminalID) ?? false
     }
 
-    private static func shellCommand(_ terminal: AgentRuntimeTerminal) throws -> (line: String, script: URL?) {
-        let command = terminal.command.map(shellQuoted).joined(separator: " ")
-        guard !terminal.environment.isEmpty else { return (command, nil) }
-        let script = FileManager.default.temporaryDirectory.appendingPathComponent("heka-attach-\(UUID().uuidString).sh")
-        let exports = terminal.environment.sorted { $0.key < $1.key }.map { "export \($0.key)=\(shellQuoted($0.value))" }
-        let body = (["rm -f -- \(shellQuoted(script.path))"] + exports + ["exec \(command)"]).joined(separator: "\n") + "\n"
-        try writePrivately(body, to: script)
-        return (" /bin/sh \(shellQuoted(script.path))", script)
-    }
-
-    private static func writePrivately(_ text: String, to url: URL) throws {
-        let descriptor = Darwin.open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
-        guard descriptor >= 0 else { throw WorkspaceError(message: String(localized: "Couldn’t prepare the agent’s terminal.")) }
-        defer { Darwin.close(descriptor) }
-        let bytes = Array(text.utf8)
-        let written = bytes.withUnsafeBytes { Darwin.write(descriptor, $0.baseAddress, $0.count) }
-        guard written == bytes.count else {
-            unlink(url.path)
-            throw WorkspaceError(message: String(localized: "Couldn’t prepare the agent’s terminal."))
-        }
-    }
-
     private static func removeLater(_ url: URL) {
         Task.detached(priority: .utility) {
             try? await Task.sleep(for: .seconds(30))
             try? FileManager.default.removeItem(at: url)
         }
     }
+}
 
-    private static func shellQuoted(_ word: String) -> String {
-        guard word.isEmpty || word.contains(where: { !($0.isLetter || $0.isNumber || "-_./=:@%+,".contains($0)) }) else { return word }
-        return "'" + word.replacingOccurrences(of: "'", with: "'\\''") + "'"
+extension TerminalSession {
+    private var attachLocation: TerminalAttachScript.Location {
+        guard isInContainer, let target = EnvironmentRouting.shared.target(for: environmentID) else { return .host }
+        return .environment(hostHome: target.hostHome)
     }
+
+    var guestDirectory: String? {
+        guest?.hostDirectory
+    }
+
+    func agentScan() -> AgentScan? {
+        guard isInContainer else { return AgentScan(pid: view.process.shellPid, table: HostProcessTable(), homes: nil) }
+        guard let guest, let target = EnvironmentRouting.shared.target(for: environmentID) else { return nil }
+        return AgentScan(pid: guest.root, table: guest.table, homes: .environment(target))
+    }
+
+    fileprivate func startInEnvironment(_ terminal: ContainerLaunch.Terminal) {
+        containerTerminal = terminal
+        let id = environmentID
+        let name = EnvironmentRouting.shared.target(for: id)?.environment.name ?? String(localized: "the environment")
+        environmentLaunch = .starting(name)
+        view.feed(text: String(localized: "Starting \(name)…") + "\r\n")
+        environmentStart = Task { [weak self] in
+            do {
+                for _ in 0..<50 where EnvironmentRouting.shared.target(for: id) == nil { try await Task.sleep(for: .milliseconds(100)) }
+                try await EnvironmentRouting.shared.ensureRunning(id)
+                try Task.checkCancellation()
+                guard let target = EnvironmentRouting.shared.target(for: id) else { throw EnvironmentRoutingError.unavailable(name) }
+                let invocation = try ContainerLaunch.invocation(terminal, target: target)
+                self?.startContainerProcess(invocation)
+            } catch is CancellationError {
+                return
+            } catch {
+                self?.environmentFailed(error)
+            }
+        }
+    }
+
+    private func startContainerProcess(_ invocation: LoginShell.Invocation) {
+        environmentStart = nil
+        guard !isStopped, !hasExited else { return }
+        view.feed(text: "\u{1b}[H\u{1b}[2J")
+        let environment = ContainerLaunch.hostEnvironment().map { "\($0.key)=\($0.value)" }
+        view.process.startProcess(executable: invocation.executable, args: invocation.arguments, environment: environment, currentDirectory: path)
+        guard view.process.running else {
+            environmentFailed(WorkspaceError(message: String(localized: "Couldn’t start the terminal.")))
+            return
+        }
+        _ = fcntl(view.process.childfd, F_SETFD, FD_CLOEXEC)
+        hasStarted = true
+        environmentLaunch = .running
+        owner?.environmentTerminalsChanged()
+    }
+
+    private func environmentFailed(_ error: Error) {
+        environmentStart = nil
+        guard !isStopped, !hasExited else { return }
+        let detail = error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n")
+        environmentLaunch = .unavailable(error.localizedDescription)
+        hasExited = true
+        view.feed(text: "\r\n\u{1b}[1m" + String(localized: "Environment unavailable") + "\u{1b}[0m\r\n" + detail + "\r\n")
+    }
+
+    fileprivate static func signalGuest(_ groups: Set<Int32>, with signal: Int32, in target: EnvironmentTarget) {
+        let commands = groups.sorted().compactMap { ContainerLaunch.signal(signal, group: $0, target: target) }
+        guard !commands.isEmpty else { return }
+        Task {
+            for command in commands { _ = try? await target.engine.run(command, timeout: 5) }
+        }
+    }
+}
+
+struct AgentScan: Sendable {
+    let pid: Int32
+    let table: any ProcessTable
+    let homes: AgentHomes?
 }
 
 @MainActor @Observable final class TerminalSessions {
@@ -650,8 +766,8 @@ extension TerminalSession {
         refreshingRepositories = true
         defer { refreshingRepositories = false }
         let locations = entries.map { id, session in
-            Location(id: id, identity: session.identity, pid: session.hasExited ? 0 : session.view.process.shellPid,
-                     fallback: session.currentDirectory, worktreePath: session.path)
+            Location(id: id, identity: session.identity, pid: session.hasExited || session.isInContainer ? 0 : session.view.process.shellPid,
+                     fallback: session.guestDirectory ?? session.currentDirectory, worktreePath: session.path)
         }
         let result = await Self.inspect(worktreePaths: worktreePaths, locations: locations)
         guard !Task.isCancelled else { return }
@@ -728,22 +844,30 @@ extension TerminalSession {
         guard !refreshingAgents else { return }
         refreshingAgents = true
         defer { refreshingAgents = false }
-        let shells = entries.compactMap { id, session in
-            session.hasExited ? nil : (id: id, identity: session.identity, pid: session.view.process.shellPid,
-                                       directory: session.currentDirectory, previous: session.agent)
+        if entries.values.contains(where: \.isInContainer) { environmentTerminalsChanged() }
+        var unknown: Set<UUID> = []
+        let shells = entries.compactMap { id, session -> (id: UUID, identity: UUID, scan: AgentScan, directory: String, previous: AgentProcess?)? in
+            guard !session.hasExited else { return nil }
+            guard let scan = session.agentScan() else {
+                unknown.insert(session.identity)
+                return nil
+            }
+            return (id: id, identity: session.identity, scan: scan, directory: session.currentDirectory, previous: session.agent)
         }
         let catalog = subagentCatalog
         let found = await Task.detached(priority: .utility) {
             let now = Date.now
             var result: [UUID: (process: AgentProcess, subagents: [Subagent])] = [:]
             for shell in shells {
-                guard let process = AgentProcess.find(under: shell.pid, fallbackDirectory: shell.directory, previous: shell.previous) else { continue }
+                guard let process = AgentProcess.find(under: shell.scan.pid, fallbackDirectory: shell.directory, previous: shell.previous,
+                                                      homes: shell.scan.homes, table: shell.scan.table) else { continue }
                 result[shell.identity] = (process, await catalog.list(of: process.keepingTranscript(of: shell.previous), now: now))
             }
             return result
         }.value
         guard !Task.isCancelled else { return }
         let changes = entries.values.map { session in
+            guard !unknown.contains(session.identity) else { return session.updateAgent(session.agent, subagents: session.subagents) }
             let agent = found[session.identity]
             return session.updateAgent(agent?.process, subagents: agent?.subagents ?? [])
         }
@@ -766,6 +890,12 @@ extension TerminalSession {
 
     fileprivate func agentStopped(in id: UUID) {
         if recordAgent(nil, status: nil, of: id) { delegate?.terminalSessionsDidChangeAgents() }
+        if entries[id]?.isInContainer == true { environmentTerminalsChanged() }
+    }
+
+    fileprivate func environmentTerminalsChanged() {
+        let running = Set(entries.values.filter { $0.isInContainer && $0.hasStarted && !$0.hasExited }.map(\.environmentID))
+        ContainerProcessProbes.shared.retain(running.compactMap(EnvironmentRouting.shared.target(for:)))
     }
 
     func agentResumes() -> [UUID: AgentResume?] {
@@ -798,7 +928,7 @@ extension TerminalSession {
         guard !processes.isEmpty || !natives.isEmpty else { return [:] }
         var conversations: [String: [AgentConversation]] = [:]
         for directory in Set(processes.values.map(\.directory) + natives.values.map(\.directory)) {
-            conversations[directory] = await ConversationIndex.shared.conversations(at: directory)
+            conversations[directory] = await ConversationIndex.index(forHostPath: directory).conversations(at: directory)
         }
         var titles = AgentProcess.titles(for: processes, conversations: conversations)
         for (id, native) in natives {
@@ -827,7 +957,7 @@ extension TerminalSession {
     @discardableResult func start(_ context: TerminalContext, command: [String] = []) -> TerminalSession {
         if let session = entries[context.terminal.id] { return session }
         let saved = command.isEmpty ? context.terminal.resume : nil
-        let runtime = saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent) : nil }
+        let runtime = context.isInMainEnvironment ? saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent) : nil } : nil
         let resume = runtime == nil ? saved.map(\.inTerminal).flatMap { $0.command == nil ? nil : $0 } : saved
         let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? command : [],
                                       keepsShell: runtime == nil && resume != nil, environment: environment)
@@ -853,6 +983,7 @@ extension TerminalSession {
         session.owner = nil
         session.stop()
         agentStopped(in: id)
+        if session.isInContainer { environmentTerminalsChanged() }
     }
     func stopNativeRuntimes(upTo limit: Duration = .seconds(10)) async {
         let natives = entries.values.compactMap(\.native)
@@ -892,6 +1023,7 @@ extension TerminalSession {
         }
         entries.removeAll()
         remoteGrids.removeAll()
+        environmentTerminalsChanged()
         guard !runningAgents.isEmpty || !agentStatuses.isEmpty else { return }
         runningAgents = [:]
         agentStatuses = [:]

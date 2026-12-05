@@ -22,6 +22,8 @@ import Foundation
         try require(children.map(\.lastPathComponent) == ["API", "Frontend"], "Import only immediate visible directories, excluding app packages and files")
         print("PASS folder import")
 
+        try await EnvironmentTerminalTests.run(in: root.appendingPathComponent("environment-terminals", isDirectory: true))
+
         let terminalEnvironment = LoginShell.terminalEnvironment(inheriting: ["PATH": "/bin", "CLAUDECODE": "1", "CLAUDE_CODE_CHILD_SESSION": "1", "CLAUDE_PID": "4",
                                                                     "CLAUDE_CONFIG_DIR": "/c", "HEKA_TERMINAL_ID": "x", "HEKA_INSTANCE": "/i", "HEKA_STATE_DIRECTORY": "/s"])
         try require(terminalEnvironment == ["PATH": "/bin", "CLAUDE_CONFIG_DIR": "/c", "HEKA_STATE_DIRECTORY": "/s"], "Terminals drop the agent session variables inherited by Heka")

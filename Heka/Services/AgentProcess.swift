@@ -12,14 +12,17 @@ struct AgentProcess: Equatable, Sendable {
     var launchOptions = AgentOptionsReport()
     var pid: Int32 = 0
 
-    var isRunning: Bool {
-        pid > 0 && Self.startDate(of: pid) == startedAt
+    var isRunning: Bool { isRunning(in: HostProcessTable()) }
+
+    var processGroup: Int32? { processGroup(in: HostProcessTable()) }
+
+    func isRunning(in table: some ProcessTable) -> Bool {
+        pid > 0 && table.startDate(of: pid) == startedAt
     }
 
-    var processGroup: Int32? {
-        guard isRunning else { return nil }
-        let group = getpgid(pid)
-        return group > 0 ? group : nil
+    func processGroup(in table: some ProcessTable) -> Int32? {
+        guard isRunning(in: table) else { return nil }
+        return table.processGroup(of: pid)
     }
 
     var resume: AgentResume? {
@@ -53,27 +56,30 @@ struct AgentProcess: Equatable, Sendable {
     }
 
     static func find(under shellPID: Int32, fallbackDirectory: String, previous: AgentProcess? = nil,
-                     claudeConfig: URL = ClaudeTranscript.configDirectory()) -> AgentProcess? {
+                     claudeConfig: URL? = nil, homes: AgentHomes? = nil, table: any ProcessTable = HostProcessTable()) -> AgentProcess? {
         var pending = [shellPID]
         var visited: Set<Int32> = []
         while !pending.isEmpty, visited.count < 128 {
             let pid = pending.removeFirst()
             guard pid > 0, visited.insert(pid).inserted else { continue }
-            let arguments = arguments(of: pid)
-            if let agent = agent(processName: name(of: pid), arguments: arguments) {
-                let startedAt = startDate(of: pid) ?? .distantPast
-                let directory = TerminalProcessDirectory.read(pid: pid) ?? fallbackDirectory
-                let config = agent == .claude ? processClaudeConfig(of: pid) ?? claudeConfig : claudeConfig
+            let arguments = table.arguments(of: pid)
+            if let agent = agent(processName: table.name(of: pid), arguments: arguments) {
+                let homes = homes ?? .main()
+                let claudeConfig = claudeConfig ?? homes.claudeConfig
+                let startedAt = table.startDate(of: pid) ?? .distantPast
+                let directory = table.hostDirectory(of: pid) ?? fallbackDirectory
+                let config = agent == .claude ? processClaudeConfig(of: pid, in: table) ?? claudeConfig : claudeConfig
                 let known = previous.flatMap { $0.agent == agent && $0.startedAt == startedAt ? $0 : nil }
-                let session = resolveSession(of: agent, in: subtree(of: pid), claudeConfig: config, previous: known,
-                                             arguments: arguments, directory: directory, startedAt: startedAt)
+                let lookup = SessionLookup(table: table, homes: homes, pids: subtree(of: pid, in: table), claudeConfig: config,
+                                           previous: known, arguments: arguments, directory: directory, startedAt: startedAt)
+                let session = resolveSession(of: agent, lookup)
                 return AgentProcess(agent: agent, startedAt: startedAt, directory: directory,
                                     sessionID: session.id, transcriptPath: session.path, claudeStatus: session.status,
                                     skipsPermissions: agent.skipsPermissions(in: arguments),
                                     launchOptions: agent == .claude ? AgentOptionsReport(launchArguments: arguments) : AgentOptionsReport(),
                                     pid: pid)
             }
-            pending += children(of: pid)
+            pending += table.children(of: pid)
         }
         return nil
     }
@@ -142,12 +148,39 @@ struct AgentProcess: Equatable, Sendable {
         ["node", "bun", "deno", "sh", "bash", "zsh"].contains(name) || name.lowercased().hasPrefix("python")
     }
 
-    private static func resolveSession(of agent: ConversationAgent, in pids: [Int32], claudeConfig: URL,
-                                       previous: AgentProcess?, arguments: [String], directory: String,
-                                       startedAt: Date) -> (id: String?, path: String?, status: String?) {
+    private struct SessionLookup {
+        let table: any ProcessTable
+        let homes: AgentHomes
+        let pids: [Int32]
+        let claudeConfig: URL
+        let previous: AgentProcess?
+        let arguments: [String]
+        let directory: String
+        let startedAt: Date
+
+        func openFile(where matches: (String) -> Bool) -> String? {
+            let table = table
+            return pids.lazy.flatMap { table.hostOpenFiles(of: $0) }.first(where: matches)
+        }
+
+        func environmentValues(of pid: Int32) -> [String: String] {
+            Dictionary(table.commandLine(of: pid, includingEnvironment: true).environment.compactMap { entry -> (String, String)? in
+                guard let separator = entry.firstIndex(of: "=") else { return nil }
+                return (String(entry[..<separator]), String(entry[entry.index(after: separator)...]))
+            }, uniquingKeysWith: { _, last in last })
+        }
+
+        func hostPath(_ path: String) -> String? {
+            table.pathMap.hostPath(forContainer: path)
+        }
+        var guestDirectory: String { table.pathMap.containerPath(forHost: directory) ?? directory }
+    }
+
+    private static func resolveSession(of agent: ConversationAgent, _ lookup: SessionLookup) -> (id: String?, path: String?, status: String?) {
+        let pids = lookup.pids, previous = lookup.previous, arguments = lookup.arguments, startedAt = lookup.startedAt
         switch agent {
         case .claude:
-            let sessions = claudeConfig.appendingPathComponent("sessions", isDirectory: true)
+            let sessions = lookup.claudeConfig.appendingPathComponent("sessions", isDirectory: true)
             let session = pids.lazy.compactMap { pid in
                 (try? Data(contentsOf: sessions.appendingPathComponent("\(pid).json")))
                     .flatMap { try? JSONDecoder().decode(ClaudeSession.self, from: $0) }
@@ -157,36 +190,33 @@ struct AgentProcess: Equatable, Sendable {
                FileManager.default.fileExists(atPath: known) {
                 return (session.sessionId, known, session.status)
             }
-            let projects = claudeConfig.appendingPathComponent("projects", isDirectory: true)
+            let projects = lookup.claudeConfig.appendingPathComponent("projects", isDirectory: true)
             return (session.sessionId, session.transcript(in: projects)?.path, session.status)
         case .codex:
-            let rollout = pids.lazy.flatMap(openFiles).first { codexSessionID(inRolloutPath: $0) != nil }
+            let rollout = lookup.openFile { codexSessionID(inRolloutPath: $0) != nil }
             if let rollout { return (codexSessionID(inRolloutPath: rollout), rollout, nil) }
             if let previous, let path = previous.transcriptPath { return (previous.sessionID, path, nil) }
-            let home = pids.first.flatMap { environmentValue("CODEX_HOME", of: $0) }.map { URL(fileURLWithPath: $0) }
-                ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
-            let match = AgentSessionLocator.codex(home: home, directory: directory, startedAt: startedAt,
-                                                 sessionID: AgentSessionLocator.explicitSession(in: arguments, agent: agent))
+            let home = pids.first.flatMap { lookup.table.hostEnvironmentPath("CODEX_HOME", of: $0) }.map { URL(fileURLWithPath: $0) }
+                ?? lookup.homes.codexHome
+            let match = AgentSessionLocator.codex(home: home, directory: lookup.guestDirectory, startedAt: startedAt,
+                                                 sessionID: AgentSessionLocator.explicitSession(in: arguments, agent: agent),
+                                                 pathMap: lookup.table.pathMap)
             return (match?.id, match?.path, nil)
         case .copilot:
-            let file = pids.lazy.flatMap(openFiles).first { copilotSessionID(inPath: $0) != nil }
+            let file = lookup.openFile { copilotSessionID(inPath: $0) != nil }
             return (file.flatMap(copilotSessionID(inPath:)), file.flatMap(copilotJournalPath(inPath:)), nil)
         case .openCode:
             if let previous, let path = previous.transcriptPath { return (previous.sessionID, path, nil) }
-            let environment = pids.first.map { commandLine(of: $0, includingEnvironment: true).environment } ?? []
-            let values = Dictionary(environment.compactMap { entry -> (String, String)? in
-                guard let separator = entry.firstIndex(of: "=") else { return nil }
-                return (String(entry[..<separator]), String(entry[entry.index(after: separator)...]))
-            }, uniquingKeysWith: { _, last in last })
-            let data = values["XDG_DATA_HOME"].map { URL(fileURLWithPath: $0) }
-                ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/share")
-            let openDatabase = pids.lazy.flatMap(openFiles).first {
+            let values = pids.first.map(lookup.environmentValues) ?? [:]
+            let data = values["XDG_DATA_HOME"].flatMap(lookup.hostPath)
+                .map { URL(fileURLWithPath: $0).appendingPathComponent("opencode", isDirectory: true) } ?? lookup.homes.openCodeData
+            let openDatabase = lookup.openFile {
                 let name = URL(fileURLWithPath: $0).lastPathComponent
                 return name.hasPrefix("opencode") && name.hasSuffix(".db")
             }
-            let database = (values["OPENCODE_DB"] ?? openDatabase).map { URL(fileURLWithPath: $0) }
-                ?? data.appendingPathComponent("opencode/opencode.db")
-            let match = AgentSessionLocator.openCode(database: database, directory: directory, startedAt: startedAt,
+            let database = (values["OPENCODE_DB"].flatMap(lookup.hostPath) ?? openDatabase).map { URL(fileURLWithPath: $0) }
+                ?? data.appendingPathComponent("opencode.db")
+            let match = AgentSessionLocator.openCode(database: database, directory: lookup.guestDirectory, startedAt: startedAt,
                                                     sessionID: AgentSessionLocator.explicitSession(in: arguments, agent: agent))
             return (match?.id, match?.path, nil)
         }
@@ -203,88 +233,22 @@ struct AgentProcess: Equatable, Sendable {
         }
     }
 
-    private static func subtree(of pid: Int32) -> [Int32] {
+    private static func subtree(of pid: Int32, in table: any ProcessTable) -> [Int32] {
         var result: [Int32] = []
         var pending = [pid]
         while let current = pending.popLast(), result.count < 128 {
             guard !result.contains(current) else { continue }
             result.append(current)
-            pending += children(of: current)
+            pending += table.children(of: current)
         }
         return result
     }
 
-    private static func children(of pid: Int32) -> [Int32] {
-        var buffer = [Int32](repeating: 0, count: 256)
-        let bytes = proc_listpids(UInt32(PROC_PPID_ONLY), UInt32(pid), &buffer, Int32(buffer.count * MemoryLayout<Int32>.size))
-        guard bytes > 0 else { return [] }
-        return buffer.prefix(Int(bytes) / MemoryLayout<Int32>.size).filter { $0 > 0 }
-    }
-
-    private static func name(of pid: Int32) -> String? {
-        var buffer = [CChar](repeating: 0, count: Int(MAXCOMLEN) * 2 + 1)
-        guard proc_name(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
-        return String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
-    }
-
     static func arguments(of pid: Int32) -> [String] {
-        commandLine(of: pid, includingEnvironment: false).arguments
+        HostProcessTable().arguments(of: pid)
     }
 
-    private static func processClaudeConfig(of pid: Int32) -> URL? {
-        environmentValue("CLAUDE_CONFIG_DIR", of: pid).map { URL(fileURLWithPath: $0) }
-    }
-
-    private static func environmentValue(_ key: String, of pid: Int32) -> String? {
-        let prefix = key + "="
-        guard let value = commandLine(of: pid, includingEnvironment: true).environment.first(where: { $0.hasPrefix(prefix) })?
-            .dropFirst(prefix.count), value.hasPrefix("/") else { return nil }
-        return String(value)
-    }
-
-    private static func commandLine(of pid: Int32, includingEnvironment: Bool) -> (arguments: [String], environment: [String]) {
-        var mib = [CTL_KERN, KERN_PROCARGS2, pid]
-        var size = 0
-        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return ([], []) }
-        var buffer = [UInt8](repeating: 0, count: size)
-        guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0 else { return ([], []) }
-        let count = buffer.withUnsafeBytes { Int($0.loadUnaligned(as: Int32.self)) }
-        var index = MemoryLayout<Int32>.size
-        while index < size, buffer[index] != 0 { index += 1 }
-        while index < size, buffer[index] == 0 { index += 1 }
-        var strings: [String] = []
-        while index < size, includingEnvironment || strings.count < count {
-            let start = index
-            while index < size, buffer[index] != 0 { index += 1 }
-            guard index > start || strings.count < count else { break }
-            strings.append(String(decoding: buffer[start..<index], as: UTF8.self))
-            index += 1
-        }
-        return (Array(strings.prefix(count)), Array(strings.dropFirst(count)))
-    }
-
-    private static func startDate(of pid: Int32) -> Date? {
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000)
-    }
-
-    private static func openFiles(of pid: Int32) -> [String] {
-        let bytes = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
-        guard bytes > 0 else { return [] }
-        let stride = MemoryLayout<proc_fdinfo>.stride
-        var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(bytes) / stride + 16)
-        let filled = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &descriptors, Int32(descriptors.count * stride))
-        guard filled > 0 else { return [] }
-        return descriptors.prefix(Int(filled) / stride).compactMap { descriptor in
-            guard descriptor.proc_fdtype == UInt32(PROX_FDTYPE_VNODE) else { return nil }
-            var info = vnode_fdinfowithpath()
-            let size = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
-            guard proc_pidfdinfo(pid, descriptor.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else { return nil }
-            return withUnsafePointer(to: &info.pvip.vip_path) { pointer in
-                pointer.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
-            }
-        }
+    private static func processClaudeConfig(of pid: Int32, in table: any ProcessTable) -> URL? {
+        table.hostEnvironmentPath("CLAUDE_CONFIG_DIR", of: pid).map { URL(fileURLWithPath: $0) }
     }
 }

@@ -53,6 +53,10 @@ final class EnvironmentRouting: Sendable {
         state.withLock { $0.starter = starter }
     }
 
+    var targets: [EnvironmentTarget] {
+        state.withLock { $0.targets.values.sorted { $0.id.uuidString < $1.id.uuidString } }
+    }
+
     func target(for id: UUID) -> EnvironmentTarget? {
         guard id != HekaEnvironment.mainID else { return nil }
         return state.withLock { $0.targets[id] }

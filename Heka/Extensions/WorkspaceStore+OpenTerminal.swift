@@ -10,7 +10,9 @@ extension WorkspaceStore {
 
     func runAgent(prompt: String, name: String, projectID: UUID, worktreeID: UUID, launch: AgentLaunch) {
         do {
-            guard let runtime = sessions.nativeRuntime(for: launch.agent) else {
+            let environmentID = projects.first(where: { $0.id == projectID })?.environment ?? HekaEnvironment.mainID
+            let isOnThisMac = environmentID == HekaEnvironment.mainID
+            guard isOnThisMac, let runtime = sessions.nativeRuntime(for: launch.agent) else {
                 _ = try addTerminal(projectID: projectID, worktreeID: worktreeID, name: name, command: launch.command(prompt: prompt))
                 return
             }
