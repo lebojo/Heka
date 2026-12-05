@@ -1,0 +1,34 @@
+import SwiftUI
+
+struct EnvironmentStateLabel: View {
+    let state: EnvironmentState
+
+    var body: some View {
+        Group {
+            switch state {
+            case .running:
+                Label("Running", systemImage: "play.circle.fill")
+                    .foregroundStyle(Color.success)
+            case .stopped:
+                Label("Stopped", systemImage: "stop.circle")
+                    .foregroundStyle(Color.textSecondary)
+            case .starting:
+                Label("Starting…", systemImage: "arrow.clockwise.circle")
+                    .foregroundStyle(Color.textSecondary)
+            case .stopping:
+                Label("Stopping…", systemImage: "arrow.clockwise.circle")
+                    .foregroundStyle(Color.textSecondary)
+            case .missing:
+                Label("Not Created", systemImage: "circle.dashed")
+                    .foregroundStyle(Color.textSecondary)
+                    .help("Its container doesn’t exist. Starting the environment creates it again and keeps its home folder.")
+            case .unavailable(let reason):
+                Label("Unavailable", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.warning)
+                    .help(reason)
+            }
+        }
+        .font(.callout)
+        .labelStyle(.titleAndIcon)
+    }
+}

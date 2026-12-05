@@ -2,6 +2,8 @@ import SwiftUI
 
 struct OnboardingSetupPage: View {
     @Environment(InstalledAgents.self) private var installedAgents
+    @Environment(EnvironmentStore.self) private var environments
+    @Environment(EnvironmentController.self) private var environmentController
 
     @State private var check = OnboardingSetupCheck()
     @State private var components = OnboardingComponentsCheck()
@@ -16,6 +18,18 @@ struct OnboardingSetupPage: View {
         case .missing: return check.installation.failure == nil ? .problem("Not installed") : .problem("Installation failed")
         case .signedOut: return .problem("Run gh auth login in a terminal")
         case .signedIn: return .ready("Signed in")
+        }
+    }
+
+    private var containerStatus: OnboardingCheckStatus {
+        if environmentController.serviceStart.isStarting { return .working("Starting…") }
+        switch environments.availability {
+        case .ready?: return .ready("Ready")
+        case .cliMissing?: return .problem("Not installed")
+        case .cliTooOld?: return .problem("Update required")
+        case .serviceStopped?: return .problem("Service stopped")
+        case .failed?: return .problem("Check failed")
+        case .unsupportedHardware?, .unsupportedOS?, nil: return .checking
         }
     }
 
@@ -37,6 +51,18 @@ struct OnboardingSetupPage: View {
                             .foregroundStyle(Color.danger)
                             .lineLimit(4)
                             .textSelection(.enabled)
+                    }
+                }
+                if environments.availability?.isFeatureVisible == true {
+                    Section("Environments") {
+                        OnboardingCheckRow(title: "Containers", status: containerStatus, accessory: OnboardingContainerActions())
+                        if let failure = environmentController.serviceStart.failure {
+                            Text(failure)
+                                .font(.caption)
+                                .foregroundStyle(Color.danger)
+                                .lineLimit(4)
+                                .textSelection(.enabled)
+                        }
                     }
                 }
                 Section("Agents") {
@@ -62,6 +88,7 @@ struct OnboardingSetupPage: View {
             .formStyle(.grouped)
         }
         .task { await check.refresh() }
+        .task { await environmentController.refreshAvailability() }
         .task { await components.refresh() }
         .task(checkAgents)
     }

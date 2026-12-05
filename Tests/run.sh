@@ -29,6 +29,7 @@ xcrun swiftc "${swift_flags[@]}" \
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Models/Workspace.swift Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/SidebarAppearance.swift Heka/Models/WorkspaceStore.swift Heka/Extensions/Array+Moving.swift Heka/Models/SidebarFilter.swift Heka/Models/UI/SidebarProjectContent.swift Heka/Models/Removal.swift Heka/Models/SidebarTerminalBlock.swift Heka/Models/TerminalDragItem.swift Heka/Models/SidebarDropItem.swift Heka/Models/WorkInProgress.swift Heka/Models/AgentStatus.swift \
   Heka/Models/AgentConversation.swift Heka/Models/Subagent.swift \
+  "Heka/Extensions/WorkspaceStore+EnvironmentLifecycle.swift" \
   Heka/Services/GitService.swift Heka/Services/GitRepository.swift Heka/Models/DiscoveredWorktree.swift Heka/Models/RepositoryImport.swift Heka/Models/GitBranch.swift Heka/Models/WorktreeBranch.swift Heka/Services/DefaultBranch.swift Heka/Services/GitBranchProtection.swift Heka/Services/TerminalSessionsDelegate.swift Heka/Services/WorkspaceWriter.swift \
   Heka/Services/ReadCommand.swift Heka/Services/CommandRunner.swift Heka/Services/GitConfiguration.swift Heka/Services/GitFilterGuard.swift \
   Heka/Models/InspectorModels.swift Heka/Models/ReviewThread.swift Heka/Models/ForgeDate.swift Heka/Models/GitAction.swift Heka/Models/RemoteWebAddress.swift "Heka/Extensions/String+QueryValue.swift" Heka/Models/BranchMergeState.swift Heka/Models/GitDiff.swift Heka/Models/IntraLineDiff.swift \
@@ -74,6 +75,19 @@ xcrun swiftc "${swift_flags[@]}" \
   Tests/FakeContainerEngine.swift Tests/EnvironmentTests.swift -o "$environment_binary"
 "$environment_binary" || { rm -f "$environment_binary"; exit 1; }
 rm -f "$environment_binary"
+
+environment_lifecycle_binary="$(mktemp -t heka-environment-lifecycle-tests)"
+xcrun swiftc "${swift_flags[@]}" \
+  Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Models/SidebarAppearance.swift Heka/Services/EnvironmentPathMap.swift \
+  Heka/Services/EnvironmentDisk.swift Heka/Services/EnvironmentWriter.swift Heka/Services/EnvironmentSupport.swift Heka/Models/EnvironmentStore.swift \
+  Heka/Services/ContainerEngine.swift Heka/Services/ContainerCLIEngine.swift Heka/Services/EnvironmentRouting.swift \
+  Heka/Services/EnvironmentMounts.swift Heka/Services/EnvironmentBootstrap.swift Heka/Services/EnvironmentInventory.swift Heka/Services/EnvironmentController.swift \
+  Heka/Models/UI/EnvironmentOperation.swift Heka/Models/UI/EnvironmentServiceStart.swift Heka/Models/UI/EnvironmentDeletionReport.swift \
+  Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
+  Heka/Services/CommandRunner.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
+  Tests/FakeContainerEngine.swift Tests/EnvironmentLifecycleTests.swift -o "$environment_lifecycle_binary"
+"$environment_lifecycle_binary" || { rm -f "$environment_lifecycle_binary"; exit 1; }
+rm -f "$environment_lifecycle_binary"
 
 copilot_runtime_binary="$(mktemp -t heka-copilot-runtime-tests)"
 xcrun swiftc "${swift_flags[@]}" \

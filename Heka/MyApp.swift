@@ -36,6 +36,7 @@ import UserNotifications
     var openWorkspace: (() -> Void)?
     var unsavedEdits: UnsavedEdits?
     var cloner: RepositoryCloner?
+    var environments: EnvironmentController?
 
     private var finishingTermination = false
 
@@ -46,6 +47,7 @@ import UserNotifications
         let isRunningGitAction = gitActionQueues?.hasPendingAction == true
         let isChangingWorktrees = !store.busyProjects.isEmpty
         let isCloning = cloner?.isCloning == true
+        let hasRunningEnvironments = environments?.hasRunningEnvironments == true
         if store.sessions.runningCount > 0 || isRunningGitAction || isChangingWorktrees || isCloning {
             let alert = NSAlert()
             alert.messageText = String(localized: "Quit Heka?")
@@ -55,7 +57,9 @@ import UserNotifications
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         }
-        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || isChangingWorktrees || isCloning else { return .terminateNow }
+        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || isChangingWorktrees || isCloning || hasRunningEnvironments else {
+            return .terminateNow
+        }
         finishingTermination = true
         Task { @MainActor in
             await cloner?.stop(upTo: .seconds(30))
@@ -65,6 +69,7 @@ import UserNotifications
                 store.recordAgentSessions()
                 await store.sessions.stopNativeRuntimes()
             }
+            await environments?.stopAll(timeout: .seconds(10))
             do {
                 repeat { try await store.flushPersistence() } while store.hasUnsavedChanges
                 sender.reply(toApplicationShouldTerminate: true)
@@ -133,6 +138,8 @@ struct HekaApplication: App {
     @NSApplicationDelegateAdaptor(ApplicationDelegate.self) private var delegate
     @State private var store: WorkspaceStore
     @State private var floating: FloatingTerminalStore
+    @State private var environmentStore: EnvironmentStore
+    @State private var environments: EnvironmentController
     @State private var usage = UsageStore(providers: [])
     @State private var settings = SettingsStore()
     @State private var visibility = AppVisibility()
@@ -148,6 +155,9 @@ struct HekaApplication: App {
         let store = WorkspaceStore()
         _store = State(initialValue: store)
         _floating = State(initialValue: FloatingTerminalStore(sessions: store.sessions))
+        let environmentStore = EnvironmentStore()
+        _environmentStore = State(initialValue: environmentStore)
+        _environments = State(initialValue: EnvironmentController(store: environmentStore))
     }
 
     var body: some Scene {
@@ -165,7 +175,10 @@ struct HekaApplication: App {
                 .environment(chatDrafts)
                 .environment(unsavedEdits)
                 .environment(cloner)
+                .environment(environmentStore)
+                .environment(environments)
                 .task(id: visibility.isVisible) { if visibility.isVisible { await installedAgents.refresh() } }
+                .task(id: visibility.isVisible) { if visibility.isVisible { await environments.monitorStates() } }
                 .task(id: installedAgents.agents) { await usage.setInstalled(installedAgents.agents) }
                 .onAppear(perform: startWorkspace)
         }
@@ -201,6 +214,9 @@ struct HekaApplication: App {
                 .environment(settings)
                 .environment(host)
                 .environment(updates)
+                .environment(store)
+                .environment(environmentStore)
+                .environment(environments)
         }
     }
 
@@ -211,6 +227,7 @@ struct HekaApplication: App {
         delegate.gitActionQueues = gitActionQueues
         delegate.unsavedEdits = unsavedEdits
         delegate.cloner = cloner
+        delegate.environments = environments
         host.configure(store: store, settings: settings, installedAgents: installedAgents)
         store.sessions.makeNativeRuntime = { [settings] agent in
             settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent) : nil
@@ -219,6 +236,9 @@ struct HekaApplication: App {
         if delegate.bridge == nil {
             do { delegate.bridge = try AgentBridge(store: store) }
             catch { store.errorMessage = error.localizedDescription }
+        }
+        if environmentStore.availability == nil {
+            Task { await environments.refreshAvailability() }
         }
         store.restoreSessions()
         if !WorkspaceDisk.usesTestState { updates.startMonitoring() }
