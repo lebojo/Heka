@@ -220,7 +220,7 @@ struct ForgottenWorktree: Sendable {
         save()
     }
 
-    @discardableResult func addProject(_ url: URL, folderID: UUID? = nil) throws -> Project {
+    @discardableResult func addProject(_ url: URL, folderID: UUID? = nil, environmentID: UUID? = nil) throws -> Project {
         let canonical = URL(fileURLWithPath: WorkspacePath.canonical(url))
         let environmentID = try requireActiveEnvironment(containing: canonical.path)
         let folderID = activeFolderID(folderID)

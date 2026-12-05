@@ -95,3 +95,33 @@ struct AgentSkillInstaller: Installer {
         }
     }
 }
+
+extension AgentSkillInstaller {
+    static let environmentSkillDirectories = [".agents/skills/\(name)", ".claude/skills/\(name)"]
+
+    static func installInEnvironmentHome(_ home: URL) throws {
+        guard let bundledContent else { return }
+        try installInEnvironmentHome(home, content: bundledContent)
+    }
+
+    static func installInEnvironmentHome(_ home: URL, content: String) throws {
+        for relative in environmentSkillDirectories {
+            guard !hasSymbolicLink(below: home, path: relative) else { continue }
+            let directory = home.appending(path: relative)
+            let file = directory.appending(path: fileName)
+            if let installed = try? String(contentsOf: file, encoding: .utf8), version(of: installed) >= version(of: content) { continue }
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data(content.utf8).write(to: file, options: .atomic)
+        }
+    }
+
+    private static func hasSymbolicLink(below home: URL, path: String) -> Bool {
+        var current = home
+        for component in path.split(separator: "/") {
+            current = current.appending(path: String(component))
+            guard let type = (try? FileManager.default.attributesOfItem(atPath: current.path))?[.type] as? FileAttributeType else { return false }
+            if type == .typeSymbolicLink { return true }
+        }
+        return false
+    }
+}
