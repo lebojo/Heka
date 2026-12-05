@@ -11,6 +11,7 @@ protocol RuntimeLauncher: Sendable {
     func agentPath(forHost path: String) -> String?
     func hostPath(forAgent path: String) -> String?
     func configDirectory(_ variable: String, default relativePath: String, executable: RuntimeExecutable?) -> URL
+    func fileContents(atHostPath path: String, limit: Int) -> Data?
 }
 
 struct HostRuntimeLauncher: RuntimeLauncher {
@@ -37,6 +38,10 @@ struct HostRuntimeLauncher: RuntimeLauncher {
     func agentPath(forHost path: String) -> String? { path }
 
     func hostPath(forAgent path: String) -> String? { path }
+
+    func fileContents(atHostPath path: String, limit: Int) -> Data? {
+        FileManager.default.contents(atPath: path)
+    }
 
     func configDirectory(_ variable: String, default relativePath: String, executable: RuntimeExecutable?) -> URL {
         if let custom = executable?.environment()[variable], !custom.isEmpty {

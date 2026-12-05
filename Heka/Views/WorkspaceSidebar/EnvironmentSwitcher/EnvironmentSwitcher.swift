@@ -9,15 +9,13 @@ struct EnvironmentSwitcher: View {
 
     @State private var isCreating = false
 
-    private var canCreate: Bool { environments.availability?.isReady == true && !environments.isReadOnly }
-
     var body: some View {
         if environments.isFeatureVisible {
             Menu {
                 EnvironmentSwitcherItems()
                 Divider()
                 Button("New Environment…", systemImage: "plus") { isCreating = true }
-                    .disabled(!canCreate)
+                    .disabled(!environments.canCreateEnvironment)
                 Button("Manage Environments…", systemImage: "slider.horizontal.3") {
                     settingsTab = .environments
                     openSettings()

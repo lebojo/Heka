@@ -9,7 +9,7 @@ extension WorkspaceStore {
     var visibleOrphanWorktrees: [DiscoveredWorktree] { inActiveEnvironment(orphanWorktrees) }
 
     func inActiveEnvironment(_ orphans: [DiscoveredWorktree]) -> [DiscoveredWorktree] {
-        orphans.filter { environmentID(forPath: $0.path) == activeEnvironmentID }
+        orphans.filter { (orphanOwners[$0.path] ?? environmentID(forPath: $0.path)) == activeEnvironmentID }
     }
 
     var stampedEnvironmentID: UUID? { activeEnvironmentID == HekaEnvironment.mainID ? nil : activeEnvironmentID }
@@ -19,8 +19,8 @@ extension WorkspaceStore {
         return EnvironmentDisk.home(for: activeEnvironmentID, in: applicationDirectory)
     }
 
-    func environmentID(forPath path: String) -> UUID {
-        routing.environmentID(forHostPath: path) ?? HekaEnvironment.mainID
+    func environmentID(forPath path: String) -> UUID? {
+        routing.owner(ofHostPath: path)
     }
 
     @discardableResult func requireActiveEnvironment(containing path: String) throws -> UUID? {
@@ -28,7 +28,9 @@ extension WorkspaceStore {
     }
 
     @discardableResult func requireEnvironment(_ expected: UUID, containing path: String) throws -> UUID? {
-        let target = environmentID(forPath: path)
+        guard let target = environmentID(forPath: path) else {
+            throw WorkspaceError(message: String(localized: "This folder is inside Heka’s environments folder but outside an environment’s home, so it can’t be added."))
+        }
         guard target != expected else { return expected == HekaEnvironment.mainID ? nil : expected }
         if target == HekaEnvironment.mainID {
             let name = environmentName(expected) ?? String(localized: "this environment")

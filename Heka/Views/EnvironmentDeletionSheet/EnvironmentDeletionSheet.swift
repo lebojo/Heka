@@ -53,7 +53,7 @@ struct EnvironmentDeletionSheet: View {
             do {
                 try workspace.ensureEnvironmentCanBeForgotten(environment.id)
                 try await controller.delete(environment.id, keepHome: keepHome)
-                try workspace.forgetEnvironment(environment.id)
+                workspace.forgetDeletedEnvironment(environment.id)
                 dismiss()
             } catch {
                 self.error = error.localizedDescription

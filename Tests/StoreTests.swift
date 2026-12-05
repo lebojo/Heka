@@ -224,6 +224,12 @@ private final class ChangeFlag: @unchecked Sendable {
                     "A busy project blocks forgetting its environment")
         try require(fails { try environmentStore.ensureEnvironmentCanBeForgotten(environmentID) } && environmentStore.projects.count == 3,
                     "A busy project is detected before the environment is deleted")
+        environmentStore.forgetDeletedEnvironment(HekaEnvironment.mainID)
+        try require(environmentStore.projects.count == 3, "This Mac's projects are never forgotten after a deletion")
+        environmentStore.forgetDeletedEnvironment(environmentID)
+        try require(environmentStore.projects.map(\.id) == [hostProject.id, otherProject.id]
+                        && Set(environmentStore.sessions.closed).isSuperset(of: insideProject.worktrees[0].terminals.map(\.id)),
+                    "A deleted environment's projects are forgotten even when one became busy during the deletion")
         environmentStore.busyProjects.remove(insideProject.id)
         try environmentStore.ensureEnvironmentCanBeForgotten(environmentID)
         try environmentStore.forgetEnvironment(environmentID)
@@ -954,6 +960,16 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(switching.inActiveEnvironment([macOrphan, workOrphan]) == [macOrphan], "Orphans of other environments are hidden")
         switching.switchEnvironment(to: workID)
         try require(switching.inActiveEnvironment([macOrphan, workOrphan]) == [workOrphan], "Orphans follow the active environment")
+        let mailbox = EnvironmentDisk.mailbox(for: workID, in: support).appendingPathComponent("wt", isDirectory: true)
+        try fm.createDirectory(at: mailbox, withIntermediateDirectories: true)
+        let mailboxOrphan = DiscoveredWorktree(path: mailbox.path, branch: nil, repositoryPath: nil)
+        try require(switching.inActiveEnvironment([mailboxOrphan]).isEmpty, "An orphan no environment owns is hidden in an environment")
+        switching.switchEnvironment(to: HekaEnvironment.mainID)
+        try require(switching.inActiveEnvironment([mailboxOrphan]).isEmpty, "An orphan no environment owns is hidden on This Mac")
+        do { try switching.addProject(mailbox); throw WorkspaceError(message: "FAIL: unroutable folder accepted") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
+            try require(error.localizedDescription.contains("environments folder"), "A folder no environment owns is refused on This Mac with a clear reason")
+        }
+        switching.switchEnvironment(to: workID)
         let hiddenTerminal = try switching.addTerminal(projectID: macProject.id, worktreeID: macProject.worktrees[0].id)
         try require(switching.selection == workTerminal && hiddenTerminal.environmentID == HekaEnvironment.mainID, "A terminal created in a hidden environment is never selected")
         switching.closeTerminal(workTerminal)

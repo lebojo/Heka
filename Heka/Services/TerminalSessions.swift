@@ -156,7 +156,7 @@ import Observation
         chatViewers += 1
         chatRelease?.cancel()
         chatRelease = nil
-        journalMonitor.attach(native == nil ? agent?.journal : nil)
+        journalMonitor.attach(native == nil ? agentJournal : nil)
         scheduleTranscriptRefresh()
     }
 
@@ -236,7 +236,7 @@ import Observation
 
     func conversation() async throws -> [SessionMessage] {
         if let native { return native.transcript.messages }
-        guard let journal = agent?.journal else {
+        guard let journal = agentJournal else {
             throw WorkspaceError(message: String(localized: "No agent conversation found in this terminal. Read its screen instead, without --reply or --messages."))
         }
         return await journal.makeReader()(journal.url).messages
@@ -406,7 +406,7 @@ import Observation
         if agentKind != running?.agent { agentKind = running?.agent }
         if agentStatus != status { agentStatus = status }
         if self.subagents != children { self.subagents = children }
-        if running == nil || chatViewers > 0 || chatRelease != nil { journalMonitor.attach(running?.journal) }
+        if running == nil || chatViewers > 0 || chatRelease != nil { journalMonitor.attach(running.flatMap(journal(of:))) }
         if agentChanged { scheduleTranscriptRefresh() }
         return owner?.recordAgent(agentKind, status: agentStatus, of: terminalID) ?? false
     }
@@ -662,6 +662,22 @@ extension TerminalSession {
         guest?.hostDirectory
     }
 
+    var agentPathMap: EnvironmentPathMap {
+        guard isInContainer else { return .identity }
+        return EnvironmentRouting.shared.target(for: environmentID)?.pathMap ?? .unreachable
+    }
+
+    fileprivate var agentJournal: AgentJournal? {
+        agent.flatMap(journal(of:))
+    }
+
+    fileprivate func journal(of process: AgentProcess) -> AgentJournal? {
+        guard let source = SessionChatSource(agent: process.agent), let transcriptPath = process.transcriptPath else { return nil }
+        return AgentJournal(source: source, url: URL(fileURLWithPath: transcriptPath), sessionID: process.sessionID,
+                            directory: process.directory, launchOptions: process.launchOptions, launchedAt: process.startedAt,
+                            pathMap: agentPathMap)
+    }
+
     func agentScan() -> AgentScan? {
         guard isInContainer else { return AgentScan(pid: view.process.shellPid, table: HostProcessTable(), homes: nil) }
         guard let guest, let target = EnvironmentRouting.shared.target(for: environmentID) else { return nil }
@@ -870,7 +886,7 @@ struct AgentScan: Sendable {
             for shell in shells {
                 guard let process = AgentProcess.find(under: shell.scan.pid, fallbackDirectory: shell.directory, previous: shell.previous,
                                                       homes: shell.scan.homes, table: shell.scan.table) else { continue }
-                result[shell.identity] = (process, await catalog.list(of: process.keepingTranscript(of: shell.previous), now: now))
+                result[shell.identity] = (process, await catalog.list(of: process.keepingTranscript(of: shell.previous), pathMap: shell.scan.table.pathMap, now: now))
             }
             return result
         }.value
@@ -947,8 +963,11 @@ struct AgentScan: Sendable {
         }
         let unresolved = processes.filter { titles[$0.key] == nil && $0.value.transcriptPath != nil }
         guard !unresolved.isEmpty else { return titles }
+        let pathMaps = unresolved.keys.reduce(into: [UUID: EnvironmentPathMap]()) { maps, id in maps[id] = entries[id]?.agentPathMap }
         return await Task.detached(priority: .utility) {
-            unresolved.reduce(into: titles) { result, entry in result[entry.key] = entry.value.transcriptTitle }
+            unresolved.reduce(into: titles) { result, entry in
+                result[entry.key] = entry.value.transcriptTitle(pathMap: pathMaps[entry.key] ?? .unreachable)
+            }
         }.value
     }
 
@@ -1064,13 +1083,5 @@ struct AgentScan: Sendable {
         remoteGrids[terminal] = grids.isEmpty ? nil : grids
         guard let session = entries[terminal], session.remoteGrid != grids.size else { return }
         session.remoteGrid = grids.size
-    }
-}
-
-private extension AgentProcess {
-    var journal: AgentJournal? {
-        guard let source = SessionChatSource(agent: agent), let transcriptPath else { return nil }
-        return AgentJournal(source: source, url: URL(fileURLWithPath: transcriptPath), sessionID: sessionID,
-                            directory: directory, launchOptions: launchOptions, launchedAt: startedAt)
     }
 }

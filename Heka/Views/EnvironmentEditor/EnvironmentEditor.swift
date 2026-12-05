@@ -66,6 +66,9 @@ struct EnvironmentEditor: View {
         }
         .padding(Spacing.xxl).modifier(EditorSheetFrame())
         .interactiveDismissDisabled(isSubmitting)
+        .task {
+            if store.availability == nil { await controller.refreshAvailability() }
+        }
     }
 
     private func submit() {

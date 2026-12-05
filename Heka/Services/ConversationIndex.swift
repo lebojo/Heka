@@ -113,7 +113,7 @@ actor ConversationIndex {
         let previous = claudeCache[url.path]
         if let previous, previous.stamp == stamp { return previous.value }
         let continued = previous.flatMap { $0.stamp.size <= stamp.size ? $0.value : nil }
-        let transcript = ClaudeTranscript.read(url, continuing: continued)
+        let transcript = ClaudeTranscript.read(url, continuing: continued, pathMap: homes.pathMap)
         claudeCache[url.path] = Cached(stamp: stamp, value: transcript)
         return transcript
     }
@@ -128,7 +128,7 @@ actor ConversationIndex {
         for url in rollouts {
             if let known = codexCache[url.path]?.value ?? nil, !Self.samePath(known.cwd, path) { continue }
             guard let stamp = Self.stamp(url),
-                  let rollout = cached(url, stamp: stamp, in: &codexCache, read: { CodexRollout.read(url) }),
+                  let rollout = cached(url, stamp: stamp, in: &codexCache, read: { CodexRollout.read(url, pathMap: homes.pathMap) }),
                   Self.samePath(rollout.cwd, path) else { continue }
             if titles == nil { titles = codexThreadNames(in: codex.appendingPathComponent("session_index.jsonl")) }
             if let existing = found[rollout.sessionID], existing.updatedAt >= stamp.modified { continue }
@@ -176,7 +176,7 @@ actor ConversationIndex {
             return [:]
         }
         if let codexTitles, codexTitles.stamp == stamp { return codexTitles.value }
-        let titles = CodexRollout.titles(in: index)
+        let titles = CodexRollout.titles(in: index, pathMap: homes.pathMap)
         codexTitles = Cached(stamp: stamp, value: titles)
         return titles
     }
@@ -191,12 +191,12 @@ actor ConversationIndex {
             let workspaceURL = directory.appendingPathComponent("workspace.yaml")
             let events = directory.appendingPathComponent("events.jsonl")
             guard isReadable(workspaceURL), let workspaceStamp = Self.stamp(workspaceURL),
-                  let workspace = cached(workspaceURL, stamp: workspaceStamp, in: &copilotCache, read: { CopilotWorkspace.read(workspaceURL) }),
+                  let workspace = cached(workspaceURL, stamp: workspaceStamp, in: &copilotCache, read: { CopilotWorkspace.read(workspaceURL, pathMap: homes.pathMap) }),
                   Self.samePath(workspace.cwd, path) else { continue }
             let eventsStamp = Self.stamp(events)
             var title = workspace.title
             if title == nil, let eventsStamp, isReadable(events) {
-                title = cached(events, stamp: eventsStamp, in: &copilotPromptCache) { CopilotWorkspace.firstPrompt(in: events) }
+                title = cached(events, stamp: eventsStamp, in: &copilotPromptCache) { CopilotWorkspace.firstPrompt(in: events, pathMap: homes.pathMap) }
             }
             let updatedAt = max(workspaceStamp.modified, eventsStamp?.modified ?? .distantPast)
             found.append(AgentConversation(agent: .copilot, sessionID: directory.lastPathComponent,
@@ -220,7 +220,7 @@ actor ConversationIndex {
         guard isReadable(database) else { return [] }
         let stamps = [database, URL(fileURLWithPath: database.path + "-wal")].map(Self.stamp)
         if let openCodeCache, openCodeCache.stamps == stamps { return openCodeCache.sessions }
-        guard let sessions = OpenCodeSessions.read(database) else { return openCodeCache?.sessions ?? [] }
+        guard let sessions = OpenCodeSessions.read(database, pathMap: homes.pathMap) else { return openCodeCache?.sessions ?? [] }
         openCodeCache = (stamps, sessions)
         return sessions
     }

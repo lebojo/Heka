@@ -78,12 +78,18 @@ final class EnvironmentRouting: Sendable {
 
     func placement(ofHostPath path: String) -> Placement {
         let standardized = URL(fileURLWithPath: path).standardizedFileURL.path
-        let lexical = [environmentsDirectory, lexicalEnvironmentsDirectory].lazy.compactMap { Self.environmentID(of: standardized, in: $0) }.first
         let isLexicallyInside = [environmentsDirectory, lexicalEnvironmentsDirectory].contains { EnvironmentPathGuard.isPath(standardized, inside: $0) }
+        guard isLexicallyInside || hasEnvironmentsDirectory else { return .host }
+        let lexical = [environmentsDirectory, lexicalEnvironmentsDirectory].lazy.compactMap { Self.environmentID(of: standardized, in: $0) }.first
         guard let canonical = EnvironmentPathGuard.canonical(standardized) else { return isLexicallyInside ? .unroutable : .host }
         let resolved = Self.environmentID(of: canonical, in: environmentsDirectory)
         if let resolved, lexical == nil || lexical == resolved { return .environment(resolved) }
         return isLexicallyInside || EnvironmentPathGuard.isPath(canonical, inside: environmentsDirectory) ? .unroutable : .host
+    }
+
+    private var hasEnvironmentsDirectory: Bool {
+        var info = stat()
+        return lstat(lexicalEnvironmentsDirectory, &info) == 0
     }
 
     func isEnvironmentPath(_ path: String) -> Bool {
@@ -105,6 +111,22 @@ final class EnvironmentRouting: Sendable {
 
     func target(forHostPath path: String) -> EnvironmentTarget? {
         environmentID(forHostPath: path).flatMap(target(for:))
+    }
+
+    func owner(ofHostPath path: String) -> UUID? {
+        switch placement(ofHostPath: path) {
+        case .host: HekaEnvironment.mainID
+        case .environment(let id): id
+        case .unroutable: nil
+        }
+    }
+
+    func pathMap(forHostPath path: String) -> EnvironmentPathMap {
+        switch placement(ofHostPath: path) {
+        case .host: .identity
+        case .environment(let id): target(for: id)?.pathMap ?? .unreachable
+        case .unroutable: .unreachable
+        }
     }
 
     func ensureRunning(_ id: UUID) async throws {

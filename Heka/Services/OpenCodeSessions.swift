@@ -9,11 +9,13 @@ enum OpenCodeSessions {
         let updatedAt: Date
     }
 
-    static func read(_ database: URL) -> [Session]? {
+    static func read(_ database: URL, pathMap: EnvironmentPathMap = .identity) -> [Session]? {
         guard FileManager.default.fileExists(atPath: database.path) else { return [] }
+        let snapshot = pathMap.isIdentity ? nil : pathMap.databaseSnapshot(of: database.path)
+        guard pathMap.isIdentity || snapshot != nil else { return nil }
         var connection: OpaquePointer?
-        defer { sqlite3_close(connection) }
-        guard sqlite3_open_v2(database.path, &connection, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return nil }
+        defer { withExtendedLifetime(snapshot) { _ = sqlite3_close(connection) } }
+        guard sqlite3_open_v2(snapshot?.url.path ?? database.path, &connection, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return nil }
         sqlite3_busy_timeout(connection, 100)
         var sessions: [Session] = []
         for table in ["session", "session_v2"] {

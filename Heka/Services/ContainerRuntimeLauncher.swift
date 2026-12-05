@@ -18,7 +18,6 @@ final class ContainerRuntimeLauncher: RuntimeLauncher {
       printf '%s\\n' "$pid"
     done
     """
-
     let id: UUID
     let grace: Duration
     private let routing: EnvironmentRouting
@@ -90,6 +89,10 @@ final class ContainerRuntimeLauncher: RuntimeLauncher {
 
     func hostPath(forAgent path: String) -> String? {
         homes.pathMap.hostPath(forContainer: path)
+    }
+
+    func fileContents(atHostPath path: String, limit: Int) -> Data? {
+        homes.pathMap.contents(of: path, limit: limit)
     }
 
     func configDirectory(_ variable: String, default relativePath: String, executable: RuntimeExecutable?) -> URL {

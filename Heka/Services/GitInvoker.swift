@@ -129,25 +129,48 @@ enum GitInvoker {
         return EnvironmentPathMap(hostHome: home(of: id, in: path) ?? routing.canonicalHome(of: id))
     }
 
+    struct Translation: Sendable {
+        let map: EnvironmentPathMap?
+
+        func containerPath(forHost path: String) -> String? {
+            translated(path) { $0.containerPath(forHost: $1) }
+        }
+
+        func hostPath(forContainer path: String) -> String? {
+            translated(path) { $0.hostPath(forContainer: $1) }
+        }
+
+        func confined(_ path: String) -> String? {
+            guard let map else { return path }
+            return map.confinedHostPath(path)
+        }
+
+        private func translated(_ path: String, with translation: (EnvironmentPathMap, String) -> String?) -> String? {
+            guard let map else { return path }
+            guard let converted = translation(map, path) else { return nil }
+            return path.hasSuffix("/") && converted != "/" ? converted + "/" : converted
+        }
+    }
+
+    static func translation(near project: String) -> Translation? {
+        let routing = routing
+        switch routing.placement(ofHostPath: project) {
+        case .host: return Translation(map: nil)
+        case .unroutable: return nil
+        case .environment(let id): return Translation(map: pathMap(of: id, near: project, in: routing))
+        }
+    }
+
     static func containerPath(forHost path: String, near project: String) -> String? {
-        translated(path, near: project, with: { $0.containerPath(forHost: $1) })
+        translation(near: project)?.containerPath(forHost: path)
     }
 
     static func hostPath(forContainer path: String, near project: String) -> String? {
-        translated(path, near: project, with: { $0.hostPath(forContainer: $1) })
+        translation(near: project)?.hostPath(forContainer: path)
     }
 
-    private static func translated(_ path: String, near project: String,
-                                   with translation: (EnvironmentPathMap, String) -> String?) -> String? {
-        let routing = routing
-        let map: EnvironmentPathMap
-        switch routing.placement(ofHostPath: project) {
-        case .host: return path
-        case .unroutable: return nil
-        case .environment(let id): map = pathMap(of: id, near: project, in: routing)
-        }
-        guard let converted = translation(map, path) else { return nil }
-        return path.hasSuffix("/") && converted != "/" ? converted + "/" : converted
+    static func confinedPath(_ path: String, near project: String) -> String? {
+        translation(near: project)?.confined(path)
     }
 
     static func worktreesDirectory(forProjectAt path: String, default directory: URL) -> URL {

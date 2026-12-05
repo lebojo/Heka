@@ -8,6 +8,7 @@ enum ContainerCLITests {
         try runEnvironmentSkill()
         try runPresentedPaths()
         try runMailboxHardening()
+        try runFinishedRequests()
         try runClientInstallHardening()
         try runClientScript()
     }
@@ -63,6 +64,33 @@ enum ContainerCLITests {
         }
         try CoreTests.require(ContainerMailbox.pendingRequests(in: mailbox).count <= 1, "A flooded mailbox is scanned up to a limit")
         print("PASS container mailbox hardening")
+    }
+
+    private static func runFinishedRequests() throws {
+        let fm = FileManager.default
+        let mailbox = fm.temporaryDirectory.appendingPathComponent("heka-finished-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: mailbox, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: mailbox) }
+        let done = UUID(), waiting = UUID(), elsewhere = UUID()
+        for id in [done, waiting] { try Data("{}".utf8).write(to: mailbox.appendingPathComponent("\(id.uuidString).request")) }
+        let scanned = ContainerMailbox.pendingRequests(in: mailbox)
+        var finished = ContainerMailbox.Finished()
+        finished.insert(done, in: environmentID)
+        try ContainerMailbox.reply("real\n", exitCode: 0, to: done, in: mailbox)
+        try fm.removeItem(at: mailbox.appendingPathComponent("\(done.uuidString).request"))
+        try CoreTests.require(finished.unfinished(scanned, in: environmentID).map(\.id) == [waiting],
+                              "A request that finished after the scan is never started again")
+        try CoreTests.require(finished.unfinished(scanned, in: elsewhere).count == 2, "Finished requests are tracked per environment")
+        try CoreTests.require(ContainerMailbox.isMissing(mailbox.appendingPathComponent("\(done.uuidString).request"))
+                              && !ContainerMailbox.isMissing(mailbox.appendingPathComponent("\(waiting.uuidString).request")),
+                              "A request removed once answered is seen as missing, so its reply is kept")
+        try CoreTests.require((try? String(contentsOf: mailbox.appendingPathComponent("\(done.uuidString).stdout"), encoding: .utf8)) == "real\n",
+                              "The real reply stays in place")
+        let rescanned = ContainerMailbox.pendingRequests(in: mailbox)
+        try CoreTests.require(finished.unfinished(rescanned, in: environmentID).map(\.id) == [waiting]
+                              && finished.unfinished(scanned, in: environmentID).count == 2,
+                              "Finished requests are forgotten once their file is gone")
+        print("PASS container finished requests")
     }
 
     private static func runClientInstallHardening() throws {

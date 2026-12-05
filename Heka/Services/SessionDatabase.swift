@@ -3,8 +3,19 @@ import SQLite3
 
 final class SessionDatabase {
     private var connection: OpaquePointer?
+    private let snapshot: EnvironmentDatabaseSnapshot?
 
-    init?(_ url: URL) {
+    convenience init?(_ url: URL, pathMap: EnvironmentPathMap) {
+        guard !pathMap.isIdentity else {
+            self.init(url)
+            return
+        }
+        guard let snapshot = pathMap.databaseSnapshot(of: url.path) else { return nil }
+        self.init(snapshot.url, snapshot: snapshot)
+    }
+
+    init?(_ url: URL, snapshot: EnvironmentDatabaseSnapshot? = nil) {
+        self.snapshot = snapshot
         guard sqlite3_open_v2(url.path, &connection, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
             sqlite3_close(connection)
             connection = nil

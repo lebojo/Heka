@@ -671,7 +671,7 @@ import SystemConfiguration
     private func requireVisible(_ request: RemoteRequest, in environmentID: UUID) throws {
         guard let store else { return }
         let workspace = Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: [])
-        let hostPathEnvironment = { EnvironmentRouting.shared.environmentID(forHostPath: $0) }
+        let hostPathEnvironment = { EnvironmentRouting.shared.owner(ofHostPath: $0) }
         guard RemoteScope.permits(request, in: environmentID, workspace: workspace, environmentOfHostPath: hostPathEnvironment) else {
             throw RemoteError(message: String(localized: "This item belongs to another environment."))
         }

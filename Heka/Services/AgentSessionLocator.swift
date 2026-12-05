@@ -23,7 +23,7 @@ enum AgentSessionLocator {
         let databases = files.filter { $0.lastPathComponent.hasPrefix("state_") && $0.pathExtension == "sqlite" }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedDescending }
         for url in databases {
-            guard let confined = pathMap.confinedHostPath(url.path), let database = SessionDatabase(URL(fileURLWithPath: confined)) else { continue }
+            guard let confined = pathMap.confinedHostPath(url.path), let database = SessionDatabase(URL(fileURLWithPath: confined), pathMap: pathMap) else { continue }
             let query = sessionID == nil
                 ? "SELECT id, rollout_path FROM threads WHERE cwd = ? AND created_at >= ? AND archived = 0"
                 : "SELECT id, rollout_path FROM threads WHERE id = ?"
@@ -40,8 +40,9 @@ enum AgentSessionLocator {
         return nil
     }
 
-    static func openCode(database url: URL, directory: String, startedAt: Date, sessionID: String?) -> Match? {
-        guard let database = SessionDatabase(url) else { return nil }
+    static func openCode(database url: URL, directory: String, startedAt: Date, sessionID: String?,
+                         pathMap: EnvironmentPathMap = .identity) -> Match? {
+        guard let database = SessionDatabase(url, pathMap: pathMap) else { return nil }
         for table in ["session_v2", "session"] {
             let query = sessionID == nil
                 ? "SELECT id FROM \(table) WHERE directory = ? AND time_created >= ? AND parent_id IS NULL AND time_archived IS NULL"

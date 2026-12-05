@@ -7,6 +7,21 @@ enum ContainerMailbox {
         let file: URL
     }
 
+    struct Finished {
+        private var ids: [UUID: Set<UUID>] = [:]
+
+        mutating func insert(_ id: UUID, in environmentID: UUID) {
+            ids[environmentID, default: []].insert(id)
+        }
+
+        mutating func unfinished(_ pending: [Pending], in environmentID: UUID) -> [Pending] {
+            let present = Set(pending.map(\.id))
+            let finished = ids[environmentID, default: []].intersection(present)
+            ids[environmentID] = finished.isEmpty ? nil : finished
+            return pending.filter { !finished.contains($0.id) }
+        }
+    }
+
     static let scanLimit = 4_096
 
     private static let temporaryExtensions: Set<String> = ["request", "tmp", "accepted", "stdout", "exit"]
@@ -28,6 +43,11 @@ enum ContainerMailbox {
     static func reply(_ output: String, exitCode: Int32, to id: UUID, in directory: URL) throws {
         try Data(output.utf8).write(to: file("stdout", id, in: directory), options: .atomic)
         try Data(String(exitCode).utf8).write(to: file("exit", id, in: directory), options: .atomic)
+    }
+
+    static func isMissing(_ file: URL) -> Bool {
+        var info = stat()
+        return lstat(file.path, &info) != 0 && errno == ENOENT
     }
 
     static func replyMarker(for id: UUID, in directory: URL) -> URL {

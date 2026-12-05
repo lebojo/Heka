@@ -64,7 +64,8 @@ actor ClaudeRuntime: AgentRuntime {
         configDirectory = launcher.configDirectory("CLAUDE_CONFIG_DIR", default: ".claude", executable: executable)
         let history = request.resume.map {
             ClaudeRuntimeHistory.events(sessionID: $0, directory: launcher.agentPath(forHost: request.directory) ?? request.directory,
-                                        configDirectory: configDirectory)
+                                        configDirectory: configDirectory,
+                                        read: { launcher.fileContents(atHostPath: $0.path, limit: ClaudeRuntimeHistory.guestLimit) })
         } ?? []
         let process = try await launcher.process(executable, arguments: Self.arguments(for: request, sessionID: sessionID),
                                                  directory: request.directory, environment: Self.environment)
@@ -180,7 +181,9 @@ actor ClaudeRuntime: AgentRuntime {
             let context = try await query(ClaudeRuntimeMessage.contextSummary, on: process)
             let paths = (context?["memoryFiles"]?.array ?? []).compactMap { $0["path"]?.string }
             let contents = Dictionary(paths.compactMap { path in
-                launcher.hostPath(forAgent: path).flatMap { ClaudeRuntimeDesktop.contents(of: $0) }.map { (path, $0) }
+                launcher.hostPath(forAgent: path)
+                    .flatMap { launcher.fileContents(atHostPath: $0, limit: ClaudeRuntimeDesktop.memoryLimit) }
+                    .map { (path, ClaudeRuntimeDesktop.text(of: $0)) }
             }) { first, _ in first }
             return ClaudeRuntimePanels.memory(context, contents: contents)
         case .agents:

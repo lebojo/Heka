@@ -21,11 +21,11 @@ enum RemoteScope {
     }
 
     static func permits(_ request: RemoteRequest, in environment: UUID, workspace: Workspace,
-                        environmentOfHostPath: (String) -> UUID? = { _ in nil }) -> Bool {
+                        environmentOfHostPath: (String) -> UUID? = { _ in HekaEnvironment.mainID }) -> Bool {
         let itemsBelong = request.targets.allSatisfy { id in
             Self.environment(of: id, in: workspace).map { $0 == environment } ?? true
         }
-        let pathsBelong = request.hostPaths.allSatisfy { (environmentOfHostPath($0) ?? HekaEnvironment.mainID) == environment }
+        let pathsBelong = request.hostPaths.allSatisfy { environmentOfHostPath($0) == environment }
         return itemsBelong && pathsBelong
     }
 }

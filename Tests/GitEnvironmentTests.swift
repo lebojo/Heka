@@ -162,6 +162,19 @@ extension CoreTests {
         try require(GitRepository.containing(repository.path)?.branch.name == "main", "The main folder of an environment project reads its branch")
         try require(GitRepository.registeredWorktree(at: WorkspacePath.canonical(worktree), in: repository.path)?.branch.name == "feature",
                     "A worktree registration written inside the container is matched on the host")
+        let hostRepository = base.appendingPathComponent("host-repo/.git", isDirectory: true)
+        try fm.createDirectory(at: hostRepository.appendingPathComponent("objects"), withIntermediateDirectories: true)
+        try Data("ref: refs/heads/host-secret\n".utf8).write(to: hostRepository.appendingPathComponent("HEAD"))
+        let escaping = fixture.home.appendingPathComponent(".heka/escaping", isDirectory: true)
+        try fm.createDirectory(at: escaping, withIntermediateDirectories: true)
+        try Data("gitdir: ../../../../../../host-repo/.git\n".utf8).write(to: escaping.appendingPathComponent(".git"))
+        let linking = fixture.home.appendingPathComponent(".heka/linking", isDirectory: true)
+        try fm.createDirectory(at: linking, withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: fixture.home.appendingPathComponent(".heka/host-git"), withDestinationURL: hostRepository)
+        try Data("gitdir: /home/heka/.heka/host-git\n".utf8).write(to: linking.appendingPathComponent(".git"))
+        try require(GitRepository.atRoot(escaping) == nil && GitRepository.atRoot(linking) == nil
+                    && GitRepository.atRoot(base.appendingPathComponent("host-repo"))?.branch.name == "host-secret",
+                    "A gitdir pointer leaving the environment's home is not a repository, while the host repository still is")
 
         let porcelain = "worktree /home/heka/Developer/repo\0HEAD abc\0branch refs/heads/main\0\0worktree /home/heka/.heka/repo-feature\0HEAD def\0branch refs/heads/feature\0\0"
         let entries = GitService.worktreeEntries(in: porcelain, near: repository.path)

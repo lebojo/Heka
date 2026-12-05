@@ -18,7 +18,8 @@ struct SubagentTranscript: View {
         .background(Color.surface)
         .task(id: journal) {
             let monitor = AgentJournalMonitor(transcript: transcript)
-            monitor.attach(AgentJournal(source: .claude, url: journal, isSubagent: true))
+            monitor.attach(AgentJournal(source: .claude, url: journal, isSubagent: true,
+                                        pathMap: EnvironmentRouting.shared.pathMap(forHostPath: journal.path)))
             await Task.waitUntilCancelled()
             monitor.attach(nil)
         }

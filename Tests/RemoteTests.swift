@@ -273,13 +273,20 @@ import Observation
         try require(inContainer(.addFolder(name: "x", parent: nil, appearance: nil)) && inContainer(.interrupt(terminal: UUID())),
                     "Unknown identifiers are left to the handler")
         let orphan = Removal.orphanWorktree(path: "/environments/box/home/tree", name: "tree")
-        let ownedByContainer = { (path: String) -> UUID? in path.hasPrefix("/environments/box/") ? container : nil }
+        let ownedByContainer = { (path: String) -> UUID? in
+            if path.hasPrefix("/environments/box/") { return container }
+            return path.hasPrefix("/environments/") ? nil : HekaEnvironment.mainID
+        }
         try require(RemoteScope.permits(.deletableBranch(removal: orphan), in: container, workspace: all, environmentOfHostPath: ownedByContainer)
                     && !RemoteScope.permits(.deletableBranch(removal: orphan), in: HekaEnvironment.mainID, workspace: all, environmentOfHostPath: ownedByContainer)
                     && !RemoteScope.permits(.remove(removal: orphan, branch: .keep), in: HekaEnvironment.mainID, workspace: all, environmentOfHostPath: ownedByContainer)
                     && RemoteScope.permits(.deletableBranch(removal: .orphanWorktree(path: "/Users/me/tree", name: "tree")), in: HekaEnvironment.mainID,
                                            workspace: all, environmentOfHostPath: ownedByContainer),
                     "An orphan worktree belongs to the environment of its path")
+        let unroutable = Removal.orphanWorktree(path: "/environments/box-mailbox/tree", name: "tree")
+        try require(!RemoteScope.permits(.remove(removal: unroutable, branch: .keep), in: HekaEnvironment.mainID, workspace: all, environmentOfHostPath: ownedByContainer)
+                    && !RemoteScope.permits(.remove(removal: unroutable, branch: .keep), in: container, workspace: all, environmentOfHostPath: ownedByContainer),
+                    "A path no environment owns is refused everywhere, including on This Mac")
         let wrapped = RemoteRequest.interrupt(terminal: containerTerminal.id).scoped(to: container)
         let decodedWrapped = try JSONDecoder().decode(RemoteRequest.self, from: JSONEncoder().encode(wrapped))
         guard case .scoped(container, .interrupt(containerTerminal.id)) = decodedWrapped, decodedWrapped.targets == [containerTerminal.id],

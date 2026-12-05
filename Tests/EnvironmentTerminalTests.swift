@@ -24,6 +24,7 @@ enum EnvironmentTerminalTests {
         try parser()
         try agentDetection(in: root.appendingPathComponent("agents", isDirectory: true))
         try await confinement(in: root.appendingPathComponent("confinement", isDirectory: true))
+        try await guestFiles(in: root.appendingPathComponent("guest-files", isDirectory: true))
         try homes()
         try signals()
         try await probeScript(in: root.appendingPathComponent("probe", isDirectory: true))
@@ -355,6 +356,78 @@ enum EnvironmentTerminalTests {
         try require(EnvironmentPathMap.identity.confinedHostPath("/anywhere") == "/anywhere" && EnvironmentPathMap.unreachable.confinedHostPath(home.path) == nil,
                     "This Mac's paths are unchanged and an unreachable environment reads nothing")
         print("PASS agent files stay inside the environment")
+    }
+
+    private static func guestFiles(in root: URL) async throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let base = URL(fileURLWithPath: WorkspacePath.canonical(root), isDirectory: true)
+        let home = base.appendingPathComponent("home", isDirectory: true)
+        let mac = base.appendingPathComponent("mac", isDirectory: true)
+        let subagents = home.appendingPathComponent(".claude/projects/-home-heka-repo/session/subagents", isDirectory: true)
+        try fm.createDirectory(at: subagents, withIntermediateDirectories: true)
+        try fm.createDirectory(at: mac, withIntermediateDirectories: true)
+        let map = EnvironmentPathMap(hostHome: home.path)
+        let regular = home.appendingPathComponent("regular.jsonl")
+        let fifo = home.appendingPathComponent("fifo.jsonl")
+        let sparse = home.appendingPathComponent("sparse.json")
+        let secret = mac.appendingPathComponent("secret.jsonl")
+        try Data("{\"type\":\"user\"}\n".utf8).write(to: regular)
+        try Data("secret\n".utf8).write(to: secret)
+        try require(mkfifo(fifo.path, 0o600) == 0, "Create a FIFO in the guest home")
+        try require(fm.createFile(atPath: sparse.path, contents: nil) && truncate(sparse.path, 1 << 30) == 0, "Create a sparse file in the guest home")
+        try fm.createSymbolicLink(at: home.appendingPathComponent("linked.jsonl"), withDestinationURL: secret)
+        try fm.createSymbolicLink(at: home.appendingPathComponent("dangling.jsonl"), withDestinationURL: mac.appendingPathComponent("missing.jsonl"))
+        try fm.createSymbolicLink(at: home.appendingPathComponent("outside"), withDestinationURL: mac)
+
+        try require(map.openFile(regular.path) != nil && map.openFile(fifo.path) == nil
+                    && map.openFile(home.appendingPathComponent("linked.jsonl").path) == nil
+                    && map.openFile(home.appendingPathComponent("outside/secret.jsonl").path) == nil
+                    && map.openFile(secret.path) == nil,
+                    "Guest files open only as regular files reached without links, and a FIFO never blocks")
+        try require(map.contents(of: sparse.path, limit: 1_048_576) == nil && map.contents(of: fifo.path, limit: 1_048_576) == nil,
+                    "Oversized and special guest files are refused")
+        try require(EnvironmentPathGuard.canonical(home.appendingPathComponent("dangling.jsonl").path) == nil
+                    && map.confinedHostPath(home.appendingPathComponent("dangling.jsonl").path) == nil
+                    && EnvironmentPathGuard.canonical(home.appendingPathComponent("new/file.jsonl").path) == home.path + "/new/file.jsonl",
+                    "A dangling link is refused while a missing tail still resolves")
+        guard let handle = map.openFile(regular.path) else { throw WorkspaceError(message: "FAIL: open the regular guest file") }
+        try fm.removeItem(at: regular)
+        try fm.createSymbolicLink(at: regular, withDestinationURL: secret)
+        try require(String(decoding: try handle.readToEnd() ?? Data(), as: UTF8.self).contains("user"),
+                    "A file opened once keeps being read after the guest swaps its path for a link")
+
+        try require(mkfifo(subagents.appendingPathComponent("agent-a.jsonl").path, 0o600) == 0, "Create a FIFO subagent journal")
+        try Data("{\"type\":\"assistant\"}\n".utf8).write(to: subagents.appendingPathComponent("agent-b.jsonl"))
+        try require(mkfifo(subagents.appendingPathComponent("agent-b.meta.json").path, 0o600) == 0, "Create a FIFO subagent metadata file")
+        try Data("{\"type\":\"assistant\"}\n".utf8).write(to: subagents.appendingPathComponent("agent-c.jsonl"))
+        try require(fm.createFile(atPath: subagents.appendingPathComponent("agent-c.meta.json").path, contents: nil)
+                    && truncate(subagents.appendingPathComponent("agent-c.meta.json").path, 1 << 30) == 0, "Create an oversized subagent metadata file")
+        try Data(#"{"description":"Review"}"#.utf8).write(to: subagents.appendingPathComponent("agent-d.meta.json"))
+        try Data("{\"type\":\"assistant\"}\n".utf8).write(to: subagents.appendingPathComponent("agent-d.jsonl"))
+        let listed = await ClaudeSubagents().list(in: subagents, since: .distantPast, pathMap: map)
+        try require(listed.count == 4 && listed.filter { $0.title == "Review" }.count == 1,
+                    "Subagents are listed without blocking on a FIFO or reading oversized metadata")
+
+        let fifoDatabase = home.appendingPathComponent("opencode.db")
+        try require(mkfifo(fifoDatabase.path, 0o600) == 0, "Create a FIFO database")
+        try require(SessionDatabase(fifoDatabase, pathMap: map) == nil && OpenCodeSessions.read(fifoDatabase, pathMap: map) == nil,
+                    "A FIFO in place of a guest database is refused without blocking")
+        let linkedDatabase = home.appendingPathComponent("linked.db")
+        try fm.createSymbolicLink(at: linkedDatabase, withDestinationURL: secret)
+        try require(SessionDatabase(linkedDatabase, pathMap: map) == nil, "A guest database linked to the Mac is refused")
+        let database = home.appendingPathComponent("state_5.sqlite")
+        var writer: OpaquePointer?
+        try require(sqlite3_open(database.path, &writer) == SQLITE_OK, "Open the guest database")
+        defer { sqlite3_close(writer) }
+        let sql = "PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; CREATE TABLE threads(id TEXT); INSERT INTO threads VALUES ('in-wal');"
+        try require(sqlite3_exec(writer, sql, nil, nil, nil) == SQLITE_OK, "Write the guest database in WAL mode")
+        try require(fm.fileExists(atPath: database.path + "-wal"), "The guest database keeps a write-ahead log")
+        let rows = SessionDatabase(database, pathMap: map)?.rows("SELECT id FROM threads")
+        let staging = (try? fm.contentsOfDirectory(atPath: base.appendingPathComponent("staging").path)) ?? []
+        try require(rows == [["id": "in-wal"]] && staging.isEmpty, "A guest database is read from host-only links, including its log, then cleaned up")
+        try require(SessionDatabase(database, pathMap: .unreachable) == nil, "An unreachable environment reads no database")
+        print("PASS guest files are read without blocking, links or unbounded sizes")
     }
 
     private static func homes() throws {

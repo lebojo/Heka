@@ -8,14 +8,20 @@ actor ChatJournalReader<Decoder: ChatJournalDecoder> {
     private var decoder = Decoder()
     private let initialLimit: UInt64 = 2_097_152
     private let recordLimit = 16_777_216
+    private let pathMap: EnvironmentPathMap
+
+    init(pathMap: EnvironmentPathMap = .identity) {
+        self.pathMap = pathMap
+    }
 
     var options: AgentOptionsReport { decoder.options }
 
     func read(_ url: URL) -> [SessionMessage] {
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let size = attributes[.size] as? UInt64, let inode = attributes[.systemFileNumber] as? UInt64,
-              let file = try? FileHandle(forReadingFrom: url) else { return decoder.messages }
+        guard let file = pathMap.openFile(url.path) else { return decoder.messages }
         defer { try? file.close() }
+        var info = stat()
+        guard fstat(file.fileDescriptor, &info) == 0 else { return decoder.messages }
+        let size = UInt64(info.st_size), inode = UInt64(info.st_ino)
         if inode != fileID || size < position {
             fileID = inode
             position = size > initialLimit ? size - initialLimit : 0
