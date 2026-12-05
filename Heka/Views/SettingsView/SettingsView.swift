@@ -6,6 +6,7 @@ struct SettingsView: View {
             Tab("General", systemImage: "gearshape") { GeneralSettingsPane() }
             Tab("Display", systemImage: "rectangle.split.2x1") { TerminalSettingsPane() }
             Tab("Agents", systemImage: "sparkles") { AgentSettingsPane() }
+            Tab("Environments", systemImage: "cube") { EnvironmentSettingsPane() }
             Tab("Prompts", systemImage: "text.bubble") { PromptSettingsPane() }
             Tab("Shortcuts", systemImage: "keyboard") { ShortcutSettingsPane() }
             Tab("Mobile Control", systemImage: "iphone") { HostSettingsPane() }

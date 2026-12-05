@@ -205,6 +205,28 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(viewsStore.environmentViews == views && viewsStore.state.environmentViews == views, "Environment views survive a store restore")
         print("PASS environment views round-trip through the store")
 
+        let environmentFile = root.appendingPathComponent("environment-lifecycle.json")
+        let environmentID = UUID()
+        let hostProject = Project(url: root.appendingPathComponent("host"), terminals: [TerminalRecord(name: "Terminal")])
+        var insideProject = Project(url: root.appendingPathComponent("inside"), terminals: [TerminalRecord(name: "Terminal")], environmentID: environmentID)
+        insideProject.worktrees[0].terminals.append(TerminalRecord(name: "Agent"))
+        let otherProject = Project(url: root.appendingPathComponent("other"), environmentID: UUID())
+        try WorkspaceDisk.save(Workspace(projects: [hostProject, insideProject, otherProject]), to: environmentFile)
+        let environmentStore = WorkspaceStore(fileURL: environmentFile)
+        try require(environmentStore.projects(inEnvironment: environmentID).map(\.id) == [insideProject.id]
+                        && environmentStore.projects(inEnvironment: HekaEnvironment.mainID).map(\.id) == [hostProject.id],
+                    "Projects are listed by environment")
+        try require(environmentStore.openTerminalCount(inEnvironment: environmentID) == 2, "Open terminals are counted by environment")
+        try require(fails { try environmentStore.forgetEnvironment(HekaEnvironment.mainID) }, "This Mac is never forgotten")
+        environmentStore.busyProjects.insert(insideProject.id)
+        try require(fails { try environmentStore.forgetEnvironment(environmentID) } && environmentStore.projects.count == 3,
+                    "A busy project blocks forgetting its environment")
+        environmentStore.busyProjects.remove(insideProject.id)
+        try environmentStore.forgetEnvironment(environmentID)
+        try require(environmentStore.projects.map(\.id) == [hostProject.id, otherProject.id] && fm.fileExists(atPath: root.path),
+                    "Forgetting an environment removes only its projects from the sidebar")
+        print("PASS environment projects are forgotten without touching others")
+
         let unknownAppearance = Data(#"{"folders":[{"id":"\#(folder.id)","name":"Studio","symbol":"future"}],"projects":[{"id":"\#(p1.id)","name":"one","path":"/tmp/one","worktrees":[],"tint":"future"}]}"#.utf8)
         let tolerant = try JSONDecoder().decode(Workspace.self, from: unknownAppearance)
         try require(tolerant.version == 1 && tolerant.folders.map(\.name) == ["Studio"] && tolerant.folders[0].symbol == nil
