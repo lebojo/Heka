@@ -15,7 +15,7 @@ struct LocalSessionContent: View {
     private var relaunch: RuntimeRelaunch { session.runtimeRelaunch }
 
     private var relaunchableAgent: ConversationAgent? {
-        relaunch.agent.flatMap { settings.agentLaunch.usesNativeRuntime(for: $0) ? $0 : nil }
+        relaunch.agent.flatMap { settings.agentLaunch.usesNativeRuntime(for: $0) && AgentRuntimes.supports($0, in: session.environmentID) ? $0 : nil }
     }
 
     var body: some View {

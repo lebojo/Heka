@@ -92,7 +92,7 @@ rm -f "$environment_lifecycle_binary"
 copilot_runtime_binary="$(mktemp -t heka-copilot-runtime-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Core/Runtime/AgentRuntime.swift Heka/Core/Runtime/RuntimeJSON.swift Heka/Core/Runtime/RuntimeFraming.swift Heka/Core/Runtime/RuntimeProcess.swift Heka/Core/Runtime/RuntimeRPC.swift \
-  Heka/Core/Runtime/Copilot/CopilotRuntime.swift Heka/Core/Runtime/Copilot/CopilotRuntimeServer.swift Heka/Core/Runtime/Copilot/CopilotRuntimeMapper.swift Heka/Core/Runtime/Copilot/CopilotRuntimeApprovals.swift Heka/Core/Runtime/Copilot/CopilotRuntimeSessionLock.swift Heka/Core/Runtime/Copilot/CopilotRuntimeOptions.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanelKind.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanels.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanelSteps.swift Heka/Core/Runtime/Copilot/CopilotRuntime+Panels.swift Heka/Core/Runtime/RuntimeSlashInvocation.swift \
+  Heka/Core/Runtime/RuntimeLauncher.swift Heka/Core/Runtime/Copilot/CopilotRuntime.swift Heka/Core/Runtime/Copilot/CopilotRuntimeServer.swift Heka/Core/Runtime/Copilot/CopilotRuntimeMapper.swift Heka/Core/Runtime/Copilot/CopilotRuntimeApprovals.swift Heka/Core/Runtime/Copilot/CopilotRuntimeSessionLock.swift Heka/Core/Runtime/Copilot/CopilotRuntimeOptions.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanelKind.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanels.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanelSteps.swift Heka/Core/Runtime/Copilot/CopilotRuntime+Panels.swift Heka/Core/Runtime/RuntimeSlashInvocation.swift \
   Heka/Models/Data/AgentApproval.swift Heka/Models/Data/AgentPanel.swift Heka/Models/Data/NativeAgentOptions.swift Heka/Models/Data/SessionMessage.swift Heka/Models/Data/AgentOptions.swift Heka/Models/Data/CopilotModel.swift \
   Heka/Services/CommandRunner.swift Heka/Services/LoginShell.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
   Tests/CopilotRuntimeTests.swift -o "$copilot_runtime_binary"
@@ -112,12 +112,25 @@ rm -f "$opencode_runtime_binary"
 claude_runtime_binary="$(mktemp -t heka-claude-runtime-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Core/Runtime/AgentRuntime.swift Heka/Core/Runtime/RuntimeSlashInvocation.swift Heka/Core/Runtime/RuntimeJSON.swift Heka/Core/Runtime/RuntimeFraming.swift Heka/Core/Runtime/RuntimeProcess.swift \
-  Heka/Core/Runtime/Claude/ClaudeRuntime.swift Heka/Core/Runtime/Claude/ClaudeRuntimeMapper.swift Heka/Core/Runtime/Claude/ClaudeRuntimeApproval.swift Heka/Core/Runtime/Claude/ClaudeRuntimeHistory.swift Heka/Core/Runtime/Claude/ClaudeRuntimeOptions.swift Heka/Core/Runtime/Claude/ClaudeRuntimePanel.swift Heka/Core/Runtime/Claude/ClaudeRuntimePanels.swift Heka/Core/Runtime/Claude/ClaudeRuntimeReports.swift \
+  Heka/Core/Runtime/RuntimeLauncher.swift Heka/Core/Runtime/Claude/ClaudeRuntime.swift Heka/Core/Runtime/Claude/ClaudeRuntimeMapper.swift Heka/Core/Runtime/Claude/ClaudeRuntimeApproval.swift Heka/Core/Runtime/Claude/ClaudeRuntimeHistory.swift Heka/Core/Runtime/Claude/ClaudeRuntimeOptions.swift Heka/Core/Runtime/Claude/ClaudeRuntimePanel.swift Heka/Core/Runtime/Claude/ClaudeRuntimePanels.swift Heka/Core/Runtime/Claude/ClaudeRuntimeReports.swift \
   Heka/Models/Data/AgentApproval.swift Heka/Models/Data/AgentPanel.swift Heka/Models/Data/NativeAgentOptions.swift Heka/Models/Data/SessionMessage.swift Heka/Models/Data/AgentOptions.swift Heka/Models/Data/CopilotModel.swift \
   Heka/Services/CommandRunner.swift Heka/Services/LoginShell.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
   Tests/ClaudeRuntimeTests.swift -o "$claude_runtime_binary"
 "$claude_runtime_binary" || { rm -f "$claude_runtime_binary"; exit 1; }
 rm -f "$claude_runtime_binary"
+
+environment_runtime_binary="$(mktemp -t heka-environment-runtime-tests)"
+xcrun swiftc "${swift_flags[@]}" \
+  Heka/Core/Runtime/AgentRuntime.swift Heka/Core/Runtime/RuntimeSlashInvocation.swift Heka/Core/Runtime/RuntimeJSON.swift Heka/Core/Runtime/RuntimeFraming.swift Heka/Core/Runtime/RuntimeProcess.swift Heka/Core/Runtime/RuntimeRPC.swift Heka/Core/Runtime/RuntimeLauncher.swift \
+  Heka/Core/Runtime/Claude/ClaudeRuntime.swift Heka/Core/Runtime/Claude/ClaudeRuntimeMapper.swift Heka/Core/Runtime/Claude/ClaudeRuntimeApproval.swift Heka/Core/Runtime/Claude/ClaudeRuntimeHistory.swift Heka/Core/Runtime/Claude/ClaudeRuntimeOptions.swift Heka/Core/Runtime/Claude/ClaudeRuntimePanel.swift Heka/Core/Runtime/Claude/ClaudeRuntimePanels.swift Heka/Core/Runtime/Claude/ClaudeRuntimeReports.swift \
+  Heka/Core/Runtime/Copilot/CopilotRuntime.swift Heka/Core/Runtime/Copilot/CopilotRuntimeServer.swift Heka/Core/Runtime/Copilot/CopilotRuntimeServers.swift Heka/Core/Runtime/Copilot/CopilotRuntimeMapper.swift Heka/Core/Runtime/Copilot/CopilotRuntimeApprovals.swift Heka/Core/Runtime/Copilot/CopilotRuntimeSessionLock.swift Heka/Core/Runtime/Copilot/CopilotRuntimeOptions.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanelKind.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanels.swift Heka/Core/Runtime/Copilot/CopilotRuntimePanelSteps.swift Heka/Core/Runtime/Copilot/CopilotRuntime+Panels.swift \
+  Heka/Models/Data/AgentApproval.swift Heka/Models/Data/AgentPanel.swift Heka/Models/Data/NativeAgentOptions.swift Heka/Models/Data/SessionMessage.swift Heka/Models/Data/AgentOptions.swift Heka/Models/Data/CopilotModel.swift \
+  Heka/Services/ContainerRuntimeLauncher.swift Heka/Services/ContainerLaunch.swift Heka/Services/ContainerEngine.swift Heka/Services/EnvironmentRouting.swift Heka/Services/EnvironmentPathMap.swift Heka/Services/EnvironmentDisk.swift Heka/Services/AgentHomes.swift "Heka/Services/ConversationIndex+Environments.swift" Heka/Services/ConversationTranscripts.swift Heka/Services/ConversationIndex.swift Heka/Services/OpenCodeSessions.swift Heka/Services/ContainerProcessProbe.swift Heka/Services/ProcessTable.swift Heka/Services/ContainerProbeScript.swift Heka/Services/AgentProcess.swift Heka/Services/AgentSessionLocator.swift Heka/Services/SessionDatabase.swift Heka/Models/AgentStatus.swift Heka/Models/Subagent.swift Heka/Services/ClaudeSubagents.swift "Heka/Extensions/String+HomeAbbreviation.swift" \
+  Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Models/SidebarAppearance.swift Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
+  Heka/Services/CommandRunner.swift Heka/Services/LoginShell.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
+  Tests/FakeContainerEngine.swift Tests/EnvironmentRuntimeTests.swift -o "$environment_runtime_binary"
+"$environment_runtime_binary" || { rm -f "$environment_runtime_binary"; exit 1; }
+rm -f "$environment_runtime_binary"
 
 codex_runtime_binary="$(mktemp -t heka-codex-runtime-tests)"
 xcrun swiftc "${swift_flags[@]}" \

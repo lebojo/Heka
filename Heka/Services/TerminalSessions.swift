@@ -269,7 +269,7 @@ import Observation
         }
         isLaunchingAgent = true
         defer { isLaunchingAgent = false }
-        if !isInContainer, let runtime = owner?.nativeRuntime(for: agent) {
+        if let runtime = owner?.nativeRuntime(for: agent, in: environmentID) {
             try await startNative(runtime, agent: agent, skippingPermissions: skippingPermissions)
             return
         }
@@ -517,7 +517,10 @@ extension TerminalSession {
         guard agentStatus?.acceptsCommands ?? true else {
             throw WorkspaceError(message: String(localized: "\(resume.agent.title) is working or waiting for your answer. Wait for the turn to end or interrupt it, then relaunch it with the SDK."))
         }
-        guard let runtime = owner?.nativeRuntime(for: resume.agent) else {
+        guard let runtime = owner?.nativeRuntime(for: resume.agent, in: environmentID) else {
+            if !AgentRuntimes.supports(resume.agent, in: environmentID) {
+                throw WorkspaceError(message: String(localized: "\(resume.agent.title) can’t run with the SDK inside an environment yet."))
+            }
             throw WorkspaceError(message: String(localized: "Turn on \(resume.agent.title) in Settings → Agents → Native Runtime to relaunch it with the SDK."))
         }
         guard let process = agent, let target = foregroundAgent(process) else {
@@ -743,10 +746,10 @@ struct AgentScan: Sendable {
     @ObservationIgnored private var agentPolling: Task<Void, Never>?
     @ObservationIgnored private let subagentCatalog = ClaudeSubagents()
     @ObservationIgnored private var remoteGrids: [UUID: RemoteGridRequests] = [:]
-    @ObservationIgnored var makeNativeRuntime: @MainActor (ConversationAgent) -> (any AgentRuntime)? = { _ in nil }
+    @ObservationIgnored var makeNativeRuntime: @MainActor (ConversationAgent, UUID) -> (any AgentRuntime)? = { _, _ in nil }
 
-    func nativeRuntime(for agent: ConversationAgent) -> (any AgentRuntime)? {
-        makeNativeRuntime(agent)
+    func nativeRuntime(for agent: ConversationAgent, in environmentID: UUID) -> (any AgentRuntime)? {
+        makeNativeRuntime(agent, environmentID)
     }
 
     func branch(for terminalID: UUID, initialPath: String) -> GitBranch? {
@@ -957,7 +960,7 @@ struct AgentScan: Sendable {
     @discardableResult func start(_ context: TerminalContext, command: [String] = []) -> TerminalSession {
         if let session = entries[context.terminal.id] { return session }
         let saved = command.isEmpty ? context.terminal.resume : nil
-        let runtime = context.isInMainEnvironment ? saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent) : nil } : nil
+        let runtime = saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent, in: context.environmentID) : nil }
         let resume = runtime == nil ? saved.map(\.inTerminal).flatMap { $0.command == nil ? nil : $0 } : saved
         let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? command : [],
                                       keepsShell: runtime == nil && resume != nil, environment: environment)

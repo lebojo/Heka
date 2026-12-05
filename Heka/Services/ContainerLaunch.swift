@@ -28,6 +28,7 @@ enum ContainerLaunch {
                              "/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin"].joined(separator: ":")
     static let terminalMarker = "HEKA_TERMINAL_ID"
     static let floatingMarker = "HEKA_FLOATING_ID"
+    static let runtimeMarker = "HEKA_RUNTIME_ID"
     static let scriptRunner = "/bin/sh"
     private static let reservedVariables: Set<String> = ["HOME", "USER", "LOGNAME", "TERM", "COLORTERM", "TERM_PROGRAM"]
 
@@ -61,9 +62,30 @@ enum ContainerLaunch {
         if let worktreeID = terminal.worktreeID { fixed.append(("HEKA_WORKTREE_ID", worktreeID.uuidString)) }
         fixed.append((terminal.marker.key, terminal.marker.value))
         fixed += [("HEKA_INSTANCE", instanceDirectory), ("HEKA_CLI", cli), ("PATH", searchPath)]
-        let custom = spec.variables.sorted { $0.key < $1.key }.filter { name, value in
+        return merged(fixed, custom: customVariables(of: spec))
+    }
+
+    static func runtimeVariables(spec: ContainerSpec, marker: String, searchPath loginPath: String?, adding extra: [String: String]) -> [ContainerExec.Variable] {
+        let path = LoginShell.combinedPath(searchPath, adding: loginPath) ?? searchPath
+        let fixed: [(String, String)] = [
+            ("HOME", EnvironmentPathMap.containerHome), ("USER", ContainerSpec.user), ("LOGNAME", ContainerSpec.user), ("SHELL", spec.shell),
+            ("LANG", "C.UTF-8"), ("NO_COLOR", "1"), (runtimeMarker, marker),
+            ("HEKA_INSTANCE", instanceDirectory), ("HEKA_CLI", cli), ("PATH", path)
+        ]
+        let custom = customVariables(of: spec).filter { extra[$0.key] == nil }
+        let provider = extra.sorted { $0.key < $1.key }.filter { name, value in
             ContainerArguments.isValidVariableName(name) && !value.contains("\0") && !reservedVariables.contains(name) && !name.hasPrefix("HEKA_")
         }
+        return merged(fixed, custom: custom + provider)
+    }
+
+    private static func customVariables(of spec: ContainerSpec) -> [(key: String, value: String)] {
+        spec.variables.sorted { $0.key < $1.key }.filter { name, value in
+            ContainerArguments.isValidVariableName(name) && !value.contains("\0") && !reservedVariables.contains(name) && !name.hasPrefix("HEKA_")
+        }
+    }
+
+    private static func merged(_ fixed: [(String, String)], custom: [(key: String, value: String)]) -> [ContainerExec.Variable] {
         let overridden = Set(custom.map(\.key))
         return (fixed.filter { !overridden.contains($0.0) } + custom.map { ($0.key, $0.value) }).map { ContainerExec.Variable(name: $0.0, value: $0.1) }
     }

@@ -7,6 +7,7 @@ actor ClaudeRuntime: AgentRuntime {
     private let continuation: AsyncStream<AgentRuntimeEvent>.Continuation
     private let executableName: String
     private let initializeTimeout: Duration
+    private let launcher: any RuntimeLauncher
     private var process: RuntimeProcess?
     private var mapper = ClaudeRuntimeMapper()
     private var decoder = RuntimeFrameDecoder(framing: .lines)
@@ -32,9 +33,10 @@ actor ClaudeRuntime: AgentRuntime {
 
     static let initializeRequest = "req_1"
 
-    init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60)) {
+    init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60), launcher: any RuntimeLauncher = HostRuntimeLauncher()) {
         self.executableName = executableName
         self.initializeTimeout = initializeTimeout
+        self.launcher = launcher
         (events, continuation) = AsyncStream<AgentRuntimeEvent>.makeStream(bufferingPolicy: .unbounded)
     }
 
@@ -55,17 +57,21 @@ actor ClaudeRuntime: AgentRuntime {
     func start(_ request: AgentRuntimeStart) async throws -> String {
         guard process == nil else { throw AgentRuntimeError.protocolError(String(localized: "This Claude Code session has already started.")) }
         try ensureNotStopped()
-        let executable = try await RuntimeExecutable.resolve(executableName)
+        let executable = try await launcher.resolve(executableName)
         try ensureNotStopped()
         let sessionID = request.resume ?? UUID().uuidString.lowercased()
         directory = request.directory
-        configDirectory = ClaudeRuntimeHistory.configDirectory(environment: executable.environment())
+        configDirectory = launcher.configDirectory("CLAUDE_CONFIG_DIR", default: ".claude", executable: executable)
         let history = request.resume.map {
-            ClaudeRuntimeHistory.events(sessionID: $0, directory: request.directory,
-                                        configDirectory: ClaudeRuntimeHistory.configDirectory(environment: executable.environment()))
+            ClaudeRuntimeHistory.events(sessionID: $0, directory: launcher.agentPath(forHost: request.directory) ?? request.directory,
+                                        configDirectory: configDirectory)
         } ?? []
-        let process = try RuntimeProcess(executable: executable, arguments: Self.arguments(for: request, sessionID: sessionID),
-                                         directory: request.directory, environment: Self.environment)
+        let process = try await launcher.process(executable, arguments: Self.arguments(for: request, sessionID: sessionID),
+                                                 directory: request.directory, environment: Self.environment)
+        guard !stopped else {
+            await launcher.stop(process)
+            throw AgentRuntimeError.exited(nil)
+        }
         self.process = process
         chosenModel = request.model
         mapper.adopt(sessionID: sessionID)
@@ -74,7 +80,7 @@ actor ClaudeRuntime: AgentRuntime {
             try await initialize(process)
             try ensureNotStopped()
         } catch {
-            await process.stop()
+            await launcher.stop(process)
             throw error
         }
         continuation.yield(.sessionStarted(id: sessionID))
@@ -131,7 +137,7 @@ actor ClaudeRuntime: AgentRuntime {
         process.closeInput()
         let deadline = ContinuousClock.now + .seconds(3)
         while process.isRunning, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(50)) }
-        await process.stop()
+        await launcher.stop(process)
     }
 
     func openPanel(_ invocation: RuntimeSlashInvocation) async throws -> AgentPanel? {
@@ -173,7 +179,9 @@ actor ClaudeRuntime: AgentRuntime {
         case .memory:
             let context = try await query(ClaudeRuntimeMessage.contextSummary, on: process)
             let paths = (context?["memoryFiles"]?.array ?? []).compactMap { $0["path"]?.string }
-            let contents = Dictionary(paths.compactMap { path in ClaudeRuntimeDesktop.contents(of: path).map { (path, $0) } }) { first, _ in first }
+            let contents = Dictionary(paths.compactMap { path in
+                launcher.hostPath(forAgent: path).flatMap { ClaudeRuntimeDesktop.contents(of: $0) }.map { (path, $0) }
+            }) { first, _ in first }
             return ClaudeRuntimePanels.memory(context, contents: contents)
         case .agents:
             let context = try? await query(ClaudeRuntimeMessage.contextSummary, on: process)
@@ -211,9 +219,9 @@ actor ClaudeRuntime: AgentRuntime {
             let output = try await panelControl(action, on: process)?["output"]?.string ?? ""
             taskOutputs[id] = output.isEmpty ? String(localized: "No output yet.") : output
         case .openFile(let path):
-            await ClaudeRuntimeDesktop.open(URL(fileURLWithPath: path))
+            if let host = launcher.hostPath(forAgent: path) { await ClaudeRuntimeDesktop.open(URL(fileURLWithPath: host)) }
         case .revealFile(let path):
-            await ClaudeRuntimeDesktop.reveal(URL(fileURLWithPath: path))
+            if let host = launcher.hostPath(forAgent: path) { await ClaudeRuntimeDesktop.reveal(URL(fileURLWithPath: host)) }
         case .openUserMemory:
             try await ClaudeRuntimeDesktop.openCreating(configDirectory.appendingPathComponent("CLAUDE.md"))
         case .openProjectMemory:
