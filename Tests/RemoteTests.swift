@@ -260,15 +260,35 @@ import Observation
                     && RemoteScope.resolved(container, among: [container]) == container, "An unknown environment falls back to This Mac")
         print("PASS workspaces are filtered per watched environment with a fallback to This Mac")
 
-        let allowed: Set<UUID> = [container]
-        try require(RemoteScope.permits(.interrupt(terminal: containerTerminal.id), watching: allowed, in: all), "A terminal of the watched environment is reachable")
-        try require(!RemoteScope.permits(.interrupt(terminal: hostTerminal.id), watching: allowed, in: all), "A terminal of another environment is refused")
-        try require(!RemoteScope.permits(.newTerminal(project: hostProject.id, worktree: hostProject.worktrees[0].id, opensShell: nil), watching: allowed, in: all),
+        let inContainer = { (request: RemoteRequest) in RemoteScope.permits(request, in: container, workspace: all) }
+        let onMac = { (request: RemoteRequest) in RemoteScope.permits(request, in: HekaEnvironment.mainID, workspace: all) }
+        try require(inContainer(.interrupt(terminal: containerTerminal.id)), "A terminal of the request's environment is reachable")
+        try require(!inContainer(.interrupt(terminal: hostTerminal.id)), "A terminal of another environment is refused")
+        try require(!inContainer(.newTerminal(project: hostProject.id, worktree: hostProject.worktrees[0].id, opensShell: nil)),
                     "A new terminal in another environment's project is refused")
-        try require(!RemoteScope.permits(.moveProject(project: containerProject.id, folder: hostFolder.id), watching: allowed, in: all), "Moving across environments is refused")
-        try require(!RemoteScope.permits(.remove(removal: .terminal(hostTerminal.id), branch: .keep), watching: allowed, in: all), "Removing a foreign terminal is refused")
-        try require(RemoteScope.permits(.addFolder(name: "x", parent: nil, appearance: nil), watching: allowed, in: all)
-                    && RemoteScope.permits(.interrupt(terminal: UUID()), watching: allowed, in: all), "Unknown identifiers are left to the handler")
+        try require(!inContainer(.moveProject(project: containerProject.id, folder: hostFolder.id)) && !onMac(.moveProject(project: containerProject.id, folder: hostFolder.id)),
+                    "Moving across environments is refused")
+        try require(!inContainer(.remove(removal: .terminal(hostTerminal.id), branch: .keep)), "Removing a foreign terminal is refused")
+        try require(!onMac(.interrupt(terminal: containerTerminal.id)), "A phone on This Mac can't reach an environment's terminal")
+        try require(inContainer(.addFolder(name: "x", parent: nil, appearance: nil)) && inContainer(.interrupt(terminal: UUID())),
+                    "Unknown identifiers are left to the handler")
+        let orphan = Removal.orphanWorktree(path: "/environments/box/home/tree", name: "tree")
+        let ownedByContainer = { (path: String) -> UUID? in path.hasPrefix("/environments/box/") ? container : nil }
+        try require(RemoteScope.permits(.deletableBranch(removal: orphan), in: container, workspace: all, environmentOfHostPath: ownedByContainer)
+                    && !RemoteScope.permits(.deletableBranch(removal: orphan), in: HekaEnvironment.mainID, workspace: all, environmentOfHostPath: ownedByContainer)
+                    && !RemoteScope.permits(.remove(removal: orphan, branch: .keep), in: HekaEnvironment.mainID, workspace: all, environmentOfHostPath: ownedByContainer)
+                    && RemoteScope.permits(.deletableBranch(removal: .orphanWorktree(path: "/Users/me/tree", name: "tree")), in: HekaEnvironment.mainID,
+                                           workspace: all, environmentOfHostPath: ownedByContainer),
+                    "An orphan worktree belongs to the environment of its path")
+        let wrapped = RemoteRequest.interrupt(terminal: containerTerminal.id).scoped(to: container)
+        let decodedWrapped = try JSONDecoder().decode(RemoteRequest.self, from: JSONEncoder().encode(wrapped))
+        guard case .scoped(container, .interrupt(containerTerminal.id)) = decodedWrapped, decodedWrapped.targets == [containerTerminal.id],
+              decodedWrapped.unscoped.environment == container, wrapped.timeout == RemoteRequest.interrupt(terminal: containerTerminal.id).timeout else {
+            throw RemoteError(message: "FAIL: A request carries its environment and keeps its own targets")
+        }
+        let bare = RemoteRequest.interrupt(terminal: hostTerminal.id).unscoped
+        try require(bare.environment == nil && RemoteScope.resolved(bare.environment, among: [container]) == HekaEnvironment.mainID,
+                    "A request without environment is handled as This Mac")
         print("PASS operations outside the watched environment are refused")
     }
 

@@ -6,8 +6,8 @@ struct EnvironmentTemplateField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Picker("Template", selection: $template) {
-                ForEach(EnvironmentTemplate.allCases) { template in
-                    Text(template.title).tag(template)
+                ForEach(EnvironmentTemplate.allCases) { choice in
+                    Text(choice.title).tag(choice)
                 }
             }
             .fixedSize()

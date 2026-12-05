@@ -5,10 +5,7 @@ struct EnvironmentOperationProgress: View {
 
     var body: some View {
         if let error = operation.error {
-            Text(error)
-                .font(.callout).foregroundStyle(Color.danger)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            ErrorMessage(text: error)
         } else {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 ProgressView()

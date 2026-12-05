@@ -26,12 +26,7 @@ struct EnvironmentEditSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            Label {
-                Text("Edit “\(environment.name)”")
-            } icon: {
-                Image(systemName: appearance.displaySymbol.systemName).foregroundStyle(appearance.color)
-            }
-            .font(Font.sheetTitle)
+            SheetHeader(title: "Edit “\(environment.name)”", systemImage: appearance.displaySymbol.systemName, tint: appearance.color)
             NameField(name: $name, placeholder: "Work", isDuplicate: isDuplicate,
                       duplicateMessage: "An environment with this name already exists.")
             SidebarAppearancePicker(appearance: $appearance)
@@ -41,10 +36,7 @@ struct EnvironmentEditSheet: View {
                 .font(.caption).foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let error {
-                Text(error)
-                    .font(Font.callout).foregroundStyle(Color.danger)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                ErrorMessage(text: error)
             }
             HStack(spacing: Spacing.s) {
                 Button("Cancel") { dismiss() }

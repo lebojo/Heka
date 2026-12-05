@@ -2,6 +2,8 @@
 import SwiftUI
 
 struct ShortcutSettingsPane: View {
+    @Environment(EnvironmentStore.self) private var environments
+
     @State private var isConfirmingRestore = false
     @State private var recordingAction: ShortcutAction?
 
@@ -11,7 +13,7 @@ struct ShortcutSettingsPane: View {
         Form {
             ForEach(ShortcutArea.allCases) { area in
                 Section(String(localized: area.title)) {
-                    ForEach(area.actions) { action in
+                    ForEach(visibleActions(in: area)) { action in
                         ShortcutRow(recordingAction: $recordingAction, action: action)
                     }
                 }
@@ -28,6 +30,10 @@ struct ShortcutSettingsPane: View {
         .confirmationDialog("Restore all keyboard shortcuts to their defaults?", isPresented: $isConfirmingRestore) {
             Button("Restore Defaults", role: .destructive) { store.restoreDefaults() }
         }
+    }
+
+    private func visibleActions(in area: ShortcutArea) -> [ShortcutAction] {
+        environments.isFeatureVisible ? area.actions : area.actions.filter { !ShortcutAction.environmentSelections.contains($0) }
     }
 }
 #endif

@@ -20,16 +20,28 @@ enum RemoteScope {
         }?.environment
     }
 
-    static func permits(_ request: RemoteRequest, watching environments: Set<UUID>, in workspace: Workspace) -> Bool {
-        request.targets.allSatisfy { id in
-            environment(of: id, in: workspace).map(environments.contains) ?? true
+    static func permits(_ request: RemoteRequest, in environment: UUID, workspace: Workspace,
+                        environmentOfHostPath: (String) -> UUID? = { _ in nil }) -> Bool {
+        let itemsBelong = request.targets.allSatisfy { id in
+            Self.environment(of: id, in: workspace).map { $0 == environment } ?? true
         }
+        let pathsBelong = request.hostPaths.allSatisfy { (environmentOfHostPath($0) ?? HekaEnvironment.mainID) == environment }
+        return itemsBelong && pathsBelong
     }
 }
 
 extension RemoteRequest {
+    var hostPaths: [String] {
+        switch self {
+        case .scoped(_, let request): request.hostPaths
+        case .deletableBranch(.orphanWorktree(let path, _)), .remove(.orphanWorktree(let path, _), _): [path]
+        default: []
+        }
+    }
+
     var targets: [UUID] {
         switch self {
+        case .scoped(_, let request): request.targets
         case .watch, .workspace, .deletableBranch(.orphanWorktree), .remove(.orphanWorktree, _): []
         case .streamInput(_, let terminal, _, _), .resizeTerminal(let terminal, _), .children(let terminal, _), .text(let terminal, _),
              .git(let terminal), .github(let terminal), .diff(let terminal, _, _), .branches(let terminal), .comparison(let terminal, _),

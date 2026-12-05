@@ -221,7 +221,10 @@ private final class ChangeFlag: @unchecked Sendable {
         environmentStore.busyProjects.insert(insideProject.id)
         try require(fails { try environmentStore.forgetEnvironment(environmentID) } && environmentStore.projects.count == 3,
                     "A busy project blocks forgetting its environment")
+        try require(fails { try environmentStore.ensureEnvironmentCanBeForgotten(environmentID) } && environmentStore.projects.count == 3,
+                    "A busy project is detected before the environment is deleted")
         environmentStore.busyProjects.remove(insideProject.id)
+        try environmentStore.ensureEnvironmentCanBeForgotten(environmentID)
         try environmentStore.forgetEnvironment(environmentID)
         try require(environmentStore.projects.map(\.id) == [hostProject.id, otherProject.id] && fm.fileExists(atPath: root.path),
                     "Forgetting an environment removes only its projects from the sidebar")

@@ -13,19 +13,21 @@ struct EnvironmentStateLabel: View {
                 Label("Stopped", systemImage: "stop.circle")
                     .foregroundStyle(Color.textSecondary)
             case .starting:
-                Label("Starting…", systemImage: "arrow.clockwise.circle")
+                Label("Starting…", systemImage: "arrow.up.circle")
                     .foregroundStyle(Color.textSecondary)
             case .stopping:
-                Label("Stopping…", systemImage: "arrow.clockwise.circle")
+                Label("Stopping…", systemImage: "arrow.down.circle")
                     .foregroundStyle(Color.textSecondary)
             case .missing:
                 Label("Not Created", systemImage: "circle.dashed")
                     .foregroundStyle(Color.textSecondary)
                     .help("Its container doesn’t exist. Starting the environment creates it again and keeps its home folder.")
+                    .accessibilityHint("Its container doesn’t exist. Starting the environment creates it again and keeps its home folder.")
             case .unavailable(let reason):
                 Label("Unavailable", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color.warning)
                     .help(reason)
+                    .accessibilityHint(reason)
             }
         }
         .font(.callout)

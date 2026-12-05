@@ -441,35 +441,32 @@ import Observation
 
     func launch(_ agent: ConversationAgent, in context: TerminalContext) async {
         do {
-            let _: Bool = try await RemoteChannel.call(.launchAgent(terminal: context.terminal.id, agent: agent),
-                                                       route: try requiredRoute(), key: try await requiredPairingKey())
+            let _: Bool = try await call(.launchAgent(terminal: context.terminal.id, agent: agent))
         } catch { self.error = error.localizedDescription }
     }
 
     func sendMessage(_ text: String, terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.sendMessage(terminal: terminal, text: text), route: try requiredRoute(), key: try await requiredPairingKey())
+        let _: Bool = try await call(.sendMessage(terminal: terminal, text: text))
     }
 
     func interrupt(terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.interrupt(terminal: terminal), route: try requiredRoute(), key: try await requiredPairingKey())
+        let _: Bool = try await call(.interrupt(terminal: terminal))
     }
 
     func respond(to approvalID: String, with response: AgentApprovalResponse, terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.respondApproval(terminal: terminal, approval: approvalID, response: response),
-                                                   route: try requiredRoute(), key: try await requiredPairingKey())
+        let _: Bool = try await call(.respondApproval(terminal: terminal, approval: approvalID, response: response))
     }
 
     func setAgentOptions(model: String?, effort: String?, terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.setAgentOptions(terminal: terminal, model: model, effort: effort),
-                                                   route: try requiredRoute(), key: try await requiredPairingKey())
+        let _: Bool = try await call(.setAgentOptions(terminal: terminal, model: model, effort: effort))
     }
 
     func performPanel(_ request: AgentPanelRequest, terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.performPanel(terminal: terminal, request: request), route: try requiredRoute(), key: try await requiredPairingKey())
+        let _: Bool = try await call(.performPanel(terminal: terminal, request: request))
     }
 
     func closePanel(_ id: String, terminal: UUID) async throws {
-        let _: Bool = try await RemoteChannel.call(.closePanel(terminal: terminal, panel: id), route: try requiredRoute(), key: try await requiredPairingKey())
+        let _: Bool = try await call(.closePanel(terminal: terminal, panel: id))
     }
 
     func busy<Value>(_ projectID: UUID, _ operation: () async throws -> Value) async throws -> Value {
@@ -499,8 +496,7 @@ import Observation
 
     func newTerminal(projectID: UUID, worktreeID: UUID, opensShell: Bool = false) async {
         do {
-            let id: UUID = try await RemoteChannel.call(.newTerminal(project: projectID, worktree: worktreeID, opensShell: opensShell),
-                                                        route: try requiredRoute(), key: try await requiredPairingKey())
+            let id: UUID = try await call(.newTerminal(project: projectID, worktree: worktreeID, opensShell: opensShell))
             selection = id
         } catch { self.error = error.localizedDescription }
     }
@@ -515,7 +511,8 @@ import Observation
         guard store.wantsConnection, store.selectedHostID == hostID, let context = store.context, context.worktree.id == worktree else {
             throw RemoteError(message: String(localized: "The Mac is disconnected."))
         }
-        return try await RemoteChannel.call(request(context.terminal.id), route: try store.requiredRoute(), key: try await store.requiredPairingKey())
+        return try await RemoteChannel.call(request(context.terminal.id).scoped(to: store.activeEnvironmentID), route: try store.requiredRoute(),
+                                           key: try await store.requiredPairingKey())
     }
 
     func children(at url: URL) async throws -> ExplorerListing {

@@ -28,7 +28,7 @@ struct SharedVolumeAccessList: View {
 
     private func setAll(_ choice: SharedVolumeAccess?) {
         for environment in store.allEnvironments {
-            access[environment.id] = environment.isMain && choice != nil ? .readWrite : choice
+            access[environment.id] = environment.effectiveAccess(choice)
         }
     }
 }

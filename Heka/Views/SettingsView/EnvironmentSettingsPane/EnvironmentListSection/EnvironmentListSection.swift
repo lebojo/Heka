@@ -6,10 +6,7 @@ struct EnvironmentListSection: View {
     var body: some View {
         Section {
             if let loadError = store.loadError {
-                Text(loadError)
-                    .font(.callout).foregroundStyle(Color.danger)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                ErrorMessage(text: loadError)
                 Button("Try Again") { store.retryLoading() }
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
