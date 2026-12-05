@@ -6,6 +6,7 @@ struct EnvironmentRowActions: View {
     @Environment(EnvironmentController.self) private var controller
 
     @State private var confirmsDeletion = false
+    @State private var isEditing = false
 
     let environment: HekaEnvironment
 
@@ -22,6 +23,8 @@ struct EnvironmentRowActions: View {
                     .disabled(!canChangeState)
             }
             Menu {
+                Button("Edit…") { isEditing = true }
+                    .disabled(store.isReadOnly)
                 Button("Restart") { Task { try? await controller.restart(environment.id) } }
                     .disabled(!canChangeState || !isRunning)
                 Button("Show Home in Finder") { showHome() }
@@ -36,6 +39,7 @@ struct EnvironmentRowActions: View {
             .fixedSize()
             .help("More Actions")
         }
+        .sheet(isPresented: $isEditing) { EnvironmentEditSheet(environment: environment) }
         .sheet(isPresented: $confirmsDeletion) { EnvironmentDeletionSheet(environment: environment) }
     }
 

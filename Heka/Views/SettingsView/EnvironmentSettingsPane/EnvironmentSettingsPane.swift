@@ -9,6 +9,7 @@ struct EnvironmentSettingsPane: View {
             EnvironmentRequirementsSection()
             if store.availability?.isFeatureVisible == true {
                 EnvironmentListSection()
+                SharedVolumeSection()
             }
         }
         .formStyle(.grouped)

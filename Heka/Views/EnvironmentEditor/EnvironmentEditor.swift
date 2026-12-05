@@ -11,11 +11,10 @@ struct EnvironmentEditor: View {
     @State private var cpus: Int?
     @State private var memory: String?
     @State private var permissions = EnvironmentPermissionOverride.followSettings
+    @State private var template = EnvironmentTemplate.clean
     @State private var createdID: UUID?
     @State private var submission: Task<Void, Never>?
     @State private var error: String?
-
-    @FocusState private var focused: Bool
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trimmedImage: String { image.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -41,21 +40,18 @@ struct EnvironmentEditor: View {
                 .font(Font.callout).foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Group {
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    Text("Name").font(Font.label)
-                    TextField("Work", text: $name)
-                        .textFieldStyle(.roundedBorder).focused($focused)
-                        .onSubmit { submit() }
-                    if isDuplicate {
-                        Text("An environment with this name already exists.")
-                            .font(.caption).foregroundStyle(Color.danger)
-                    }
-                }
+                NameField(name: $name, placeholder: "Work", isDuplicate: isDuplicate,
+                          duplicateMessage: "An environment with this name already exists.")
                 SidebarAppearancePicker(appearance: $appearance)
                 EnvironmentImageField(image: $image)
                 EnvironmentResourceFields(cpus: $cpus, memory: $memory, permissions: $permissions)
+                EnvironmentTemplateField(template: $template)
             }
+            .onSubmit { submit() }
             .disabled(isSubmitting || createdID != nil)
+            if let report = createdID.flatMap({ controller.templateReports[$0] }) {
+                EnvironmentTemplateSummary(report: report)
+            }
             if let operation {
                 EnvironmentOperationProgress(operation: operation)
             } else if let error {
@@ -77,7 +73,6 @@ struct EnvironmentEditor: View {
         }
         .padding(Spacing.xxl).modifier(EditorSheetFrame())
         .interactiveDismissDisabled(isSubmitting)
-        .onAppear { focused = true }
     }
 
     private func submit() {
@@ -98,6 +93,6 @@ struct EnvironmentEditor: View {
 
     private func createEnvironment() throws -> UUID {
         try controller.add(name: trimmedName, symbol: appearance.symbol, tint: appearance.tint, image: trimmedImage,
-                           cpus: cpus, memory: memory, skipsPermissions: permissions.skipsPermissions).id
+                           cpus: cpus, memory: memory, skipsPermissions: permissions.skipsPermissions, template: template).id
     }
 }

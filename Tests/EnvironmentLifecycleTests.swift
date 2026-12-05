@@ -42,6 +42,8 @@ struct ShellResult {
         try await inventory(in: root.appendingPathComponent("inventory", isDirectory: true))
         try await lifecycle(in: root.appendingPathComponent("lifecycle", isDirectory: true))
         try await availability(in: root.appendingPathComponent("availability", isDirectory: true))
+        try await specAndVolumes(in: root.appendingPathComponent("volumes", isDirectory: true))
+        try template(in: root.appendingPathComponent("template", isDirectory: true))
     }
 
     static func mounts(in directory: URL) throws {
@@ -68,7 +70,9 @@ struct ShellResult {
         let bare = try EnvironmentMounts.mounts(for: work, sharedVolumes: [], applicationDirectory: directory)
         try require(EnvironmentMounts.fingerprint(bare) != EnvironmentMounts.fingerprint(mounts), "Removing a volume changes the fingerprint")
         let labels = EnvironmentMounts.labels(for: work, mounts: bare)
-        try require(labels == ["heka.environment": work.id.uuidString, "heka.mounts": EnvironmentMounts.fingerprint(bare)], "Labels carry the id and fingerprint")
+        try require(labels == ["heka.environment": work.id.uuidString, "heka.mounts": EnvironmentMounts.fingerprint(bare),
+                               "heka.spec": EnvironmentMounts.specFingerprint(work.container ?? ContainerSpec(environmentID: work.id))],
+                    "Labels carry the id and both fingerprints")
         let refusedHost: Bool
         do {
             _ = try EnvironmentMounts.mounts(for: .main, sharedVolumes: [], applicationDirectory: directory)
@@ -402,5 +406,175 @@ struct ShellResult {
         try require(failing.serviceStart == .failed("kernel not installed"), "A failed service start keeps its message")
 
         print("PASS environment availability and service start")
+    }
+
+    @MainActor static func specAndVolumes(in directory: URL) async throws {
+        let fm = FileManager.default
+        let suite = "heka-environment-volumes-tests-\(UUID())"
+        guard let defaults = UserDefaults(suiteName: suite) else { throw WorkspaceError(message: "FAIL: no defaults suite") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let hostHome = directory.appendingPathComponent("MacHome", isDirectory: true)
+        try fm.createDirectory(at: hostHome, withIntermediateDirectories: true)
+        let store = EnvironmentStore(fileURL: EnvironmentDisk.fileURL(in: directory), defaults: defaults)
+        let engine = FakeContainerEngine()
+        engine.script(EnvironmentBootstrap.markerCommand, output: "\(EnvironmentBootstrap.version)\n")
+        let trash = TrashLog()
+        let trashFolder = directory.appendingPathComponent("Trash", isDirectory: true)
+        try fm.createDirectory(at: trashFolder, withIntermediateDirectories: true)
+        let controller = EnvironmentController(store: store, engineFactory: { _ in engine }, facts: { facts() },
+                                               routing: EnvironmentRouting(applicationDirectory: directory), applicationDirectory: directory,
+                                               serviceStarter: { _ in },
+                                               trashItem: { url in
+                                                   trash.append(url)
+                                                   try FileManager.default.moveItem(at: url, to: trashFolder.appendingPathComponent(UUID().uuidString))
+                                               },
+                                               hostHome: hostHome)
+        await controller.refreshAvailability()
+        let work = try await controller.create(name: "Work")
+        try require(!controller.needsRestart(work.id), "A new environment has nothing to restart")
+
+        var renamed = work
+        renamed.name = "Office"
+        renamed.symbol = .briefcase
+        try controller.update(renamed)
+        try require(!controller.needsRestart(work.id) && store.environment(work.id)?.name == "Office", "Renaming doesn't ask for a restart")
+
+        var edited = renamed
+        guard var spec = edited.container else { throw WorkspaceError(message: "FAIL: container spec") }
+        spec.variables = ["API_URL": "http://localhost:3000"]
+        edited.kind = .container(spec)
+        try controller.update(edited)
+        try require(controller.needsRestart(work.id), "New variables ask for a restart")
+        var badSpec = spec
+        badSpec.variables = ["1BAD": "x"]
+        var bad = edited
+        bad.kind = .container(badSpec)
+        let invalid = await throwsError { try controller.update(bad) }
+        try require(invalid != nil && store.environment(work.id)?.container?.variables == ["API_URL": "http://localhost:3000"],
+                    "An invalid variable name is refused and nothing changes")
+        try await controller.restart(work.id)
+        try require(!controller.needsRestart(work.id) && engine.container(spec.containerName)?.creation.environment == ["API_URL": "http://localhost:3000"],
+                    "Restarting recreates the container with the variables")
+
+        spec.cpus = 3
+        edited.kind = .container(spec)
+        try controller.update(edited)
+        try require(controller.needsRestart(work.id), "Changing the CPUs asks for a restart")
+        spec.cpus = nil
+        edited.kind = .container(spec)
+        try controller.update(edited)
+        try require(!controller.needsRestart(work.id), "Going back to the running configuration clears the restart")
+        spec.skipsPermissions = true
+        edited.kind = .container(spec)
+        try controller.update(edited)
+        try require(!controller.needsRestart(work.id), "The permission override doesn't need a restart")
+
+        let managed = try controller.addSharedVolume(named: " Docs ", source: .managed, access: [work.id: .readOnly, HekaEnvironment.mainID: .readWrite])
+        let managedFolder = EnvironmentDisk.sharedVolumesDirectory(in: directory).appendingPathComponent("Docs", isDirectory: true)
+        let permissions = (try fm.attributesOfItem(atPath: managedFolder.path)[.posixPermissions] as? Int) ?? 0
+        try require(managed.name == "Docs" && managed.isManaged && managed.hostPath == managedFolder.standardizedFileURL.path && permissions == 0o700
+                    && store.sharedVolumes == [managed], "A managed volume gets a private folder in Heka's folder")
+        try require(controller.needsRestart(work.id), "A new volume asks for a restart")
+        let hostMounts = try EnvironmentMounts.mounts(for: edited, sharedVolumes: store.sharedVolumes, applicationDirectory: directory)
+        try require(hostMounts.contains(ContainerMount(source: managedFolder.standardizedFileURL.path, target: "/shared/Docs", readOnly: true)),
+                    "The volume is mounted read-only where it's read-only")
+        try require(managed.accessSummary(in: store.allEnvironments).contains("Office (read only)"), "The access summary lists the environments: \(managed.accessSummary(in: store.allEnvironments))")
+        let duplicate = await throwsError { _ = try controller.addSharedVolume(named: "docs", source: .managed, access: [:]) }
+        try require(duplicate != nil && store.sharedVolumes.count == 1, "Volume names stay unique")
+        let slash = await throwsError { _ = try controller.addSharedVolume(named: "a/b", source: .managed, access: [:]) }
+        try require(slash != nil && !fm.fileExists(atPath: EnvironmentDisk.sharedVolumesDirectory(in: directory).appendingPathComponent("a").path),
+                    "An invalid name creates no folder")
+
+        try await controller.restart(work.id)
+        try require(!controller.needsRestart(work.id), "Restarting applies the volume")
+        var revoked = managed
+        revoked.access[work.id] = nil
+        try store.update(revoked)
+        try require(controller.needsRestart(work.id), "Removing access asks for a restart")
+
+        let environmentHome = EnvironmentDisk.home(for: work.id, in: directory)
+        let refusals: [(URL, String)] = [(environmentHome.appendingPathComponent("Developer"), "inside an environment home"),
+                                         (EnvironmentDisk.environmentsDirectory(in: directory), "the environments folder"),
+                                         (directory, "a folder containing the environments"),
+                                         (hostHome, "the whole home folder"),
+                                         (URL(fileURLWithPath: "/"), "the whole disk"),
+                                         (directory.appendingPathComponent("missing"), "a folder that doesn't exist")]
+        for (url, label) in refusals {
+            let refused = await throwsError { _ = try controller.addSharedVolume(named: "Bad", source: .folder(url), access: [:]) }
+            try require(refused != nil && store.sharedVolumes.count == 1, "A volume can't be \(label)")
+        }
+        let mine = hostHome.appendingPathComponent("Projects/Shared", isDirectory: true)
+        try fm.createDirectory(at: mine, withIntermediateDirectories: true)
+        try Data("mine".utf8).write(to: mine.appendingPathComponent("note.txt"))
+        let chosen = try controller.addSharedVolume(named: "Notes", source: .folder(mine), access: [work.id: .readWrite])
+        try require(!chosen.isManaged && chosen.hostPath == mine.standardizedFileURL.path, "A chosen folder is used as is")
+
+        try controller.deleteSharedVolume(chosen.id)
+        try require(trash.value.isEmpty && fm.fileExists(atPath: mine.appendingPathComponent("note.txt").path) && store.sharedVolumes == [revoked],
+                    "Deleting a volume never touches the user's folder")
+        try Data("kept".utf8).write(to: managedFolder.appendingPathComponent("kept.txt"))
+        try controller.deleteSharedVolume(managed.id)
+        try require(trash.value.count == 1 && trash.value[0].standardizedFileURL.path.hasSuffix("/volumes/Shared/Docs") && !fm.fileExists(atPath: managedFolder.path) && store.sharedVolumes.isEmpty,
+                    "Deleting a managed volume moves its folder to the Trash")
+        try require(controller.needsRestart(work.id), "The running container keeps its mount until it restarts")
+        print("PASS environment variables, volumes and restart detection")
+    }
+
+    static func template(in directory: URL) throws {
+        let fm = FileManager.default
+        let source = directory.appendingPathComponent("source", isDirectory: true)
+        let target = directory.appendingPathComponent("target", isDirectory: true)
+        func write(_ relative: String, _ text: String, in root: URL) throws {
+            let url = root.appendingPathComponent(relative)
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
+        for (path, text) in [(".claude/settings.json", "{}"), (".claude/CLAUDE.md", "rules"), (".claude/agents/reviewer.md", "agent"),
+                             (".claude/commands/ship.md", "command"), (".claude/skills/demo/SKILL.md", "skill"),
+                             (".claude/.credentials.json", "SECRET"), (".claude/history.jsonl", "history"),
+                             (".claude/projects/p/session.jsonl", "session"), (".claude/skills/demo/cache.db", "db"),
+                             (".codex/config.toml", "model = \"x\""), (".codex/AGENTS.md", "codex rules"), (".codex/auth.json", "SECRET"),
+                             (".codex/sessions/a.jsonl", "session"), (".agents/skills/shared/SKILL.md", "skill"),
+                             (".config/opencode/opencode.json", "{}"), (".config/opencode/agent/a.md", "agent"),
+                             (".config/opencode/command/c.md", "command"), (".config/opencode/auth.json", "SECRET"),
+                             (".copilot/config.json", "{\"token\": \"SECRET\"}"), (".ssh/id_ed25519", "SECRET")] {
+            try write(path, text, in: source)
+        }
+        try fm.createSymbolicLink(at: source.appendingPathComponent(".claude/skills/outside"), withDestinationURL: directory)
+        try write("outside.md", "outside", in: directory)
+        try fm.createSymbolicLink(at: source.appendingPathComponent(".claude/commands/link.md"),
+                                  withDestinationURL: directory.appendingPathComponent("outside.md"))
+        try write(".claude.json", "{\"oauthAccount\": {\"email\": \"me@example.com\"}, \"mcpServers\": {\"docs\": {\"command\": \"docs-mcp\"}}}", in: source)
+        try write(".claude.json", "{\"theme\": \"dark\", \"mcpServers\": {\"local\": {\"command\": \"local-mcp\"}}}", in: target)
+
+        let clean = EnvironmentTemplate.clean.apply(from: source, to: target)
+        try require(clean.isEmpty && !fm.fileExists(atPath: target.appendingPathComponent(".claude/settings.json").path), "The clean template copies nothing")
+
+        let report = EnvironmentTemplate.mainConfiguration.apply(from: source, to: target)
+        for path in [".claude/settings.json", ".claude/CLAUDE.md", ".claude/agents/reviewer.md", ".claude/commands/ship.md", ".claude/skills/demo/SKILL.md",
+                     ".codex/config.toml", ".codex/AGENTS.md", ".agents/skills/shared/SKILL.md", ".config/opencode/opencode.json",
+                     ".config/opencode/agent/a.md", ".config/opencode/command/c.md"] {
+            try require(fm.fileExists(atPath: target.appendingPathComponent(path).path), "The template copies \(path)")
+        }
+        for path in [".claude/.credentials.json", ".claude/history.jsonl", ".claude/projects", ".claude/skills/demo/cache.db", ".codex/auth.json",
+                     ".codex/sessions", ".config/opencode/auth.json", ".copilot", ".ssh", ".claude/skills/outside", ".claude/commands/link.md"] {
+            try require(!fm.fileExists(atPath: target.appendingPathComponent(path).path), "The template never copies \(path)")
+        }
+        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: target.appendingPathComponent(".claude.json"))) as? [String: Any]
+        let servers = object?["mcpServers"] as? [String: Any]
+        try require(object?["theme"] as? String == "dark" && object?["oauthAccount"] == nil && Set(servers?.keys.map { $0 } ?? []) == ["docs", "local"],
+                    "Only mcpServers are merged into the existing .claude.json")
+        try require(report.copied.contains("~/.claude/settings.json") && report.copied.contains("~/.claude.json (MCP servers)") && report.failed.isEmpty,
+                    "The report lists what was copied: \(report)")
+        let permissions = (try fm.attributesOfItem(atPath: target.appendingPathComponent(".claude/settings.json").path)[.posixPermissions] as? Int) ?? 0
+        try require(permissions == 0o600, "Copied files are private")
+
+        let custom = directory.appendingPathComponent("custom", isDirectory: true)
+        let customTarget = directory.appendingPathComponent("customTarget", isDirectory: true)
+        try write("settings.json", "{\"custom\": true}", in: custom)
+        _ = EnvironmentTemplate.mainConfiguration.apply(from: source, to: customTarget, environment: ["CLAUDE_CONFIG_DIR": custom.path])
+        try require((try? String(contentsOf: customTarget.appendingPathComponent(".claude/settings.json"), encoding: .utf8)) == "{\"custom\": true}",
+                    "CLAUDE_CONFIG_DIR is respected")
+        print("PASS environment template")
     }
 }

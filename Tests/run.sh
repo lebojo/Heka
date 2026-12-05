@@ -82,7 +82,7 @@ xcrun swiftc "${swift_flags[@]}" \
   Heka/Services/EnvironmentDisk.swift Heka/Services/EnvironmentWriter.swift Heka/Services/EnvironmentSupport.swift Heka/Models/EnvironmentStore.swift \
   Heka/Services/ContainerEngine.swift Heka/Services/ContainerCLIEngine.swift Heka/Services/EnvironmentRouting.swift \
   Heka/Services/EnvironmentMounts.swift Heka/Services/EnvironmentBootstrap.swift Heka/Services/EnvironmentInventory.swift Heka/Services/EnvironmentController.swift \
-  Heka/Models/UI/EnvironmentOperation.swift Heka/Models/UI/EnvironmentServiceStart.swift Heka/Models/UI/EnvironmentDeletionReport.swift \
+  Heka/Services/EnvironmentTemplate.swift Heka/Services/SharedVolumeFolders.swift Heka/Extensions/EnvironmentController+SharedVolumes.swift Heka/Extensions/SharedVolume+Summary.swift Heka/Models/UI/EnvironmentOperation.swift Heka/Models/UI/EnvironmentServiceStart.swift Heka/Models/UI/EnvironmentDeletionReport.swift \
   Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
   Heka/Services/CommandRunner.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
   Tests/FakeContainerEngine.swift Tests/EnvironmentLifecycleTests.swift -o "$environment_lifecycle_binary"
