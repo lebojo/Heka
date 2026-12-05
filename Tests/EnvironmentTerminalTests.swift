@@ -27,6 +27,7 @@ enum EnvironmentTerminalTests {
         try signals()
         try await probeScript(in: root.appendingPathComponent("probe", isDirectory: true))
         try await probeRegistry()
+        try await probeStoppedBeforeStart()
     }
 
     private static func spec() -> ContainerSpec {
@@ -49,8 +50,8 @@ enum EnvironmentTerminalTests {
         try require(variables == [
             "HOME=/home/heka", "USER=heka", "LOGNAME=heka", "SHELL=/bin/bash", "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=Heka",
             "LANG=C.UTF-8", "HEKA_PROJECT_ID=\(projectID.uuidString)", "HEKA_WORKTREE_ID=\(worktreeID.uuidString)",
-            "HEKA_TERMINAL_ID=\(terminalID.uuidString)", "HEKA_INSTANCE=/opt/heka", "HEKA_CLI=/opt/heka/bin/heka",
-            "EDITOR=vim", "PATH=/custom/bin"
+            "HEKA_TERMINAL_ID=\(terminalID.uuidString)", "HEKA_LAUNCH_ID=\(terminal.launchID.uuidString)", "HEKA_INSTANCE=/opt/heka",
+            "HEKA_CLI=/opt/heka/bin/heka", "EDITOR=vim", "PATH=/custom/bin"
         ], "Container terminals get the guest's variables, the environment's own ones, and never a reserved or invalid one")
         let macPath = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin"
         try require(!variables.contains { $0.contains(macPath) } && !variables.contains { $0.hasPrefix("HEKA_INSTANCE=/Users") },
@@ -165,7 +166,62 @@ enum EnvironmentTerminalTests {
         var restarted = ProcessSnapshotParser()
         let mismatched = "#HEKA-PROBE BEGIN 1 0 100\nP\t5\t1\t5\t5\t1\t0\tsh\t/\n#HEKA-PROBE END 2\n"
         try require(restarted.consume(Data(mismatched.utf8)).isEmpty, "A snapshot whose end doesn't match its beginning is dropped")
+        var oversized = ProcessSnapshotParser()
+        var published = oversized.consume(Data("#HEKA-PROBE BEGIN 3 0 100\nP\t5\t1\t5\t5\t1\t0\tsh\t/\nA\t5\t".utf8))
+        published += oversized.consume(Data(repeating: UInt8(ascii: "x"), count: ProcessSnapshotParser.lineLimit + 1))
+        published += oversized.consume(Data("xx\nP\t6\t1\t6\t6\t2\t0\tsh\t/\n#HEKA-PROBE END 3\n".utf8))
+        try require(published.count == 1 && Set(published[0].entries.keys) == [5, 6] && published[0].entries[5]?.arguments.isEmpty == true,
+                    "An oversized line is skipped without dropping the rest of its snapshot")
+        try launchRoots()
         print("PASS container probe parser")
+    }
+
+    private static func launchRoots() throws {
+        let terminal = terminalID.uuidString
+        let current = UUID().uuidString
+        let text = """
+        #HEKA-PROBE BEGIN 1 0 100
+        P\t30\t1\t30\t30\t100\t0\ttmux\t/
+        E\t30\tHEKA_TERMINAL_ID\t\(terminal)
+        E\t30\tHEKA_LAUNCH_ID\told-launch
+        P\t60\t1\t60\t60\t800\t34816\tbash\t/
+        E\t60\tHEKA_TERMINAL_ID\t\(terminal)
+        E\t60\tHEKA_LAUNCH_ID\t\(current)
+        P\t61\t60\t61\t61\t810\t34816\tclaude\t/
+        E\t61\tHEKA_TERMINAL_ID\t\(terminal)
+        E\t61\tHEKA_LAUNCH_ID\t\(current)
+        P\t70\t1\t70\t70\t50\t0\tnohup\t/
+        E\t70\tHEKA_TERMINAL_ID\t\(terminal)
+        P\t71\t1\t71\t71\t60\t34817\tbash\t/
+        E\t71\tHEKA_TERMINAL_ID\t\(terminal)
+        P\t72\t1\t72\t72\t40\t34818\tbash\t/
+        E\t72\tHEKA_TERMINAL_ID\t\(terminal)
+        #HEKA-PROBE END 1
+        
+        """
+        guard let snapshot = ProcessSnapshotParser.parse(text).first else { throw WorkspaceError(message: "FAIL: launch snapshot") }
+        try require(snapshot.root(marked: "HEKA_TERMINAL_ID", value: terminal, launch: current) == 60,
+                    "A reopened terminal's root is its own launch, not an older process left with the same terminal ID")
+        try require(snapshot.root(marked: "HEKA_TERMINAL_ID", value: terminal, launch: UUID().uuidString) == 71,
+                    "Without its launch, the newest unlaunched process with a terminal is the root")
+        try require(snapshot.root(marked: "HEKA_TERMINAL_ID", value: terminal) == 72, "Without a launch ID, the earliest marked root is kept")
+        let marker = ContainerLaunch.Terminal(hostDirectory: "/", terminalID: terminalID, projectID: projectID, worktreeID: worktreeID).marker
+        try require(marker.launch != nil && marker.launch != ContainerLaunch.Terminal(hostDirectory: "/", terminalID: terminalID).marker.launch,
+                    "Every launch of a terminal carries its own launch ID")
+    }
+
+    private static func probeStoppedBeforeStart() async throws {
+        let launches = Recorder<Int>()
+        let probe = ContainerProcessProbe(launch: {
+            launches.append(1)
+            throw WorkspaceError(message: "unused")
+        }) { _ in }
+        await probe.stop()
+        await probe.start()
+        let running = await probe.isRunning
+        try await Task.sleep(for: .milliseconds(100))
+        try require(!running && launches.all.isEmpty, "A probe stopped before it started never starts")
+        print("PASS container probe stop before start")
     }
 
     private static func agentDetection(in root: URL) throws {
@@ -295,7 +351,7 @@ enum EnvironmentTerminalTests {
                          environment: ["PATH=/x", marker, "HOME=/home/heka"], directory: repo, in: proc)
         try writeProcess(77, comm: "odd) name", parent: 40, group: 77, foreground: 77, start: 900,
                          arguments: ["node", "/home/heka/.local/bin/claude", "--append", "a\tb\\c\nd", ""],
-                         environment: [marker, "CLAUDE_CONFIG_DIR=/home/heka/.claude-alt", "SECRET=hidden"], directory: repo, in: proc)
+                         environment: [marker, "HEKA_LAUNCH_ID=launch-1", "CLAUDE_CONFIG_DIR=/home/heka/.claude-alt", "SECRET=hidden"], directory: repo, in: proc)
         try writeProcess(91, comm: "codex", parent: 40, group: 91, foreground: 77, start: 950, arguments: ["codex", "exec"],
                          environment: [marker, "CODEX_HOME=/home/heka/.codex"], directory: repo.deletingLastPathComponent(),
                          files: ["/home/heka/.codex/sessions/2026/12/05/\(rolloutName)", "/home/heka/notes.txt"], in: proc)
@@ -325,7 +381,8 @@ enum EnvironmentTerminalTests {
                         "\(shell) reads names with parentheses and directories with tabs")
             try require(snapshot.entries[77]?.arguments == ["node", "/home/heka/.local/bin/claude", "--append", "a\tb\\c\nd", ""],
                         "\(shell) encodes arguments safely, empty ones included")
-            try require(snapshot.entries[77]?.environment == ["HEKA_TERMINAL_ID": terminalID.uuidString, "CLAUDE_CONFIG_DIR": "/home/heka/.claude-alt"],
+            try require(snapshot.entries[77]?.environment == ["HEKA_TERMINAL_ID": terminalID.uuidString, "HEKA_LAUNCH_ID": "launch-1",
+                                                              "CLAUDE_CONFIG_DIR": "/home/heka/.claude-alt"],
                         "\(shell) reports only the variables Heka needs")
             try require(snapshot.entries[91]?.openFiles == ["/home/heka/.codex/sessions/2026/12/05/\(rolloutName)"]
                         && snapshot.entries[77]?.openFiles.isEmpty == true, "\(shell) reports agent journals only")

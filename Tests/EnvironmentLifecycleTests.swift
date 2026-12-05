@@ -12,6 +12,53 @@ private final class TrashLog: Sendable {
     }
 }
 
+private final class GatedEngine: ContainerEngine {
+    let base: FakeContainerEngine
+    private let state = OSAllocatedUnfairLock(initialState: (held: Set<FakeContainerEngine.Operation>(), entered: Set<FakeContainerEngine.Operation>()))
+
+    init(base: FakeContainerEngine) { self.base = base }
+
+    var executable: URL { base.executable }
+
+    func hold(_ operation: FakeContainerEngine.Operation) { state.withLock { _ = $0.held.insert(operation) } }
+
+    func release(_ operation: FakeContainerEngine.Operation) { state.withLock { _ = $0.held.remove(operation) } }
+
+    func hasEntered(_ operation: FakeContainerEngine.Operation) -> Bool { state.withLock { $0.entered.contains(operation) } }
+
+    func waitUntilEntered(_ operation: FakeContainerEngine.Operation) async {
+        while !hasEntered(operation) { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    private func pass(_ operation: FakeContainerEngine.Operation) async {
+        state.withLock { _ = $0.entered.insert(operation) }
+        while state.withLock({ $0.held.contains(operation) }) { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    func version() async throws -> ContainerVersion { try await base.version() }
+    func serviceStatus() async throws -> ContainerServiceStatus { try await base.serviceStatus() }
+    func list() async throws -> [ContainerSummary] { try await base.list() }
+    func inspect(_ name: String) async throws -> ContainerSummary? { try await base.inspect(name) }
+    func imageExists(_ reference: String) async throws -> Bool { try await base.imageExists(reference) }
+    func pull(_ reference: String, progress: @escaping @Sendable (String) -> Void) async throws { try await base.pull(reference, progress: progress) }
+    func create(_ creation: ContainerCreation) async throws { try await base.create(creation) }
+    func start(_ name: String) async throws { try await base.start(name) }
+
+    func stop(_ name: String, timeout: TimeInterval) async throws {
+        await pass(.stop)
+        try await base.stop(name, timeout: timeout)
+    }
+
+    func delete(_ name: String, force: Bool) async throws {
+        await pass(.delete)
+        try await base.delete(name, force: force)
+    }
+
+    func run(_ exec: ContainerExec, timeout: TimeInterval) async throws -> Data { try await base.run(exec, timeout: timeout) }
+    func createNetwork(_ name: String) async throws { try await base.createNetwork(name) }
+    func deleteNetwork(_ name: String) async throws { try await base.deleteNetwork(name) }
+}
+
 struct ShellResult {
     let status: Int32
     let output: String
@@ -43,6 +90,8 @@ struct ShellResult {
         try await lifecycle(in: root.appendingPathComponent("lifecycle", isDirectory: true))
         try await availability(in: root.appendingPathComponent("availability", isDirectory: true))
         try await specAndVolumes(in: root.appendingPathComponent("volumes", isDirectory: true))
+        try await busyEnvironments(in: root.appendingPathComponent("busy", isDirectory: true))
+        try await launchAvailability(in: root.appendingPathComponent("launch", isDirectory: true))
         try template(in: root.appendingPathComponent("template", isDirectory: true))
     }
 
@@ -518,6 +567,77 @@ struct ShellResult {
                     "Deleting a managed volume moves its folder to the Trash")
         try require(controller.needsRestart(work.id), "The running container keeps its mount until it restarts")
         print("PASS environment variables, volumes and restart detection")
+    }
+
+    @MainActor static func busyEnvironments(in directory: URL) async throws {
+        let fm = FileManager.default
+        let suite = "heka-environment-busy-tests-\(UUID())"
+        guard let defaults = UserDefaults(suiteName: suite) else { throw WorkspaceError(message: "FAIL: no defaults suite") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let hostHome = directory.appendingPathComponent("mac", isDirectory: true)
+        try fm.createDirectory(at: hostHome.appendingPathComponent(".claude"), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: hostHome.appendingPathComponent(".claude/settings.json"))
+        let store = EnvironmentStore(fileURL: EnvironmentDisk.fileURL(in: directory), defaults: defaults)
+        let engine = GatedEngine(base: FakeContainerEngine())
+        let controller = EnvironmentController(store: store, engineFactory: { _ in engine }, facts: { facts() },
+                                               routing: EnvironmentRouting(applicationDirectory: directory), applicationDirectory: directory,
+                                               trashItem: { try FileManager.default.removeItem(at: $0) }, hostHome: hostHome)
+        let deleted = OSAllocatedUnfairLock<[UUID]>(initialState: [])
+        controller.environmentDeleted = { id in deleted.withLock { $0.append(id) } }
+        await controller.refreshAvailability()
+
+        let work = try controller.add(name: "Work", template: .mainConfiguration)
+        let copied = controller.homeFolder(for: work.id).appendingPathComponent(".claude/settings.json")
+        try require(controller.templateReports[work.id] == nil, "The template isn't copied on the main actor while the environment is added")
+        try await controller.start(work.id)
+        try require(fm.fileExists(atPath: copied.path) && controller.templateReports[work.id]?.copied.isEmpty == false,
+                    "The template is copied before the environment starts")
+
+        engine.hold(.stop)
+        let stopping = Task { try await controller.stop(work.id) }
+        await engine.waitUntilEntered(.stop)
+        let refusedWhileStopping = await throwsError { try await controller.ensureRunning(work.id) }
+        try require(refusedWhileStopping as? EnvironmentLifecycleError == .stopping("Work"), "An environment that is stopping isn't started again")
+        engine.release(.stop)
+        try await stopping.value
+        try require(store.state(of: work.id) == .stopped, "The stop finishes")
+        try await controller.ensureRunning(work.id)
+        try require(store.state(of: work.id) == .running, "Once stopped, the environment can start again")
+
+        engine.hold(.delete)
+        let deleting = Task { try await controller.delete(work.id, keepHome: false) }
+        await engine.waitUntilEntered(.delete)
+        let refusedWhileDeleting = await throwsError { try await controller.ensureRunning(work.id) }
+        try require(refusedWhileDeleting as? EnvironmentLifecycleError == .deleting("Work"), "An environment being deleted is never started again")
+        engine.release(.delete)
+        try await deleting.value
+        let containers = engine.base.containers
+        try require(store.environment(work.id) == nil && containers.isEmpty && deleted.withLock { $0 } == [work.id],
+                    "Deleting leaves no container behind and tells the app the environment is gone")
+        print("PASS environment busy states and background template")
+    }
+
+    @MainActor static func launchAvailability(in directory: URL) async throws {
+        let suite = "heka-environment-launch-tests-\(UUID())"
+        guard let defaults = UserDefaults(suiteName: suite) else { throw WorkspaceError(message: "FAIL: no defaults suite") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = EnvironmentStore(fileURL: EnvironmentDisk.fileURL(in: directory), defaults: defaults)
+        let engine = FakeContainerEngine()
+        let controller = EnvironmentController(store: store, engineFactory: { _ in engine }, facts: { facts() },
+                                               routing: EnvironmentRouting(applicationDirectory: directory), applicationDirectory: directory)
+        await controller.prepareAvailability()
+        try require(store.availability == nil && engine.calls.isEmpty && store.isFeatureVisible,
+                    "Without environments, launching checks only the Mac and runs no container command")
+        let intel = EnvironmentStore(fileURL: EnvironmentDisk.fileURL(in: directory), defaults: defaults)
+        let unsupported = EnvironmentController(store: intel, engineFactory: { _ in engine },
+                                                facts: { SystemFacts(isAppleSilicon: false, osMajorVersion: 26, containerExecutable: nil) },
+                                                routing: EnvironmentRouting(applicationDirectory: directory), applicationDirectory: directory)
+        await unsupported.prepareAvailability()
+        try require(!intel.isFeatureVisible, "Environments stay hidden on an unsupported Mac")
+        try store.add(HekaEnvironment(containerNamed: "Work"))
+        await controller.prepareAvailability()
+        try require(store.availability == .ready && engine.operations.contains(.version), "With environments, launching checks the container tool")
+        print("PASS environment launch availability")
     }
 
     static func template(in directory: URL) throws {

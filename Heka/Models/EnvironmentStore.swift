@@ -7,6 +7,7 @@ import Observation
     private(set) var configuration = EnvironmentConfiguration()
     var states: [UUID: EnvironmentState] = [:]
     var availability: EnvironmentAvailability?
+    var isSupportedSystem = false
     var activeEnvironmentID = HekaEnvironment.mainID {
         didSet {
             if environment(activeEnvironmentID) == nil { activeEnvironmentID = HekaEnvironment.mainID }
@@ -44,7 +45,7 @@ import Observation
 
     var environments: [HekaEnvironment] { configuration.environments }
 
-    var isFeatureVisible: Bool { availability?.isFeatureVisible == true || !configuration.environments.isEmpty }
+    var isFeatureVisible: Bool { (availability?.isFeatureVisible ?? isSupportedSystem) || !configuration.environments.isEmpty }
 
     var sharedVolumes: [SharedVolume] { configuration.sharedVolumes }
 

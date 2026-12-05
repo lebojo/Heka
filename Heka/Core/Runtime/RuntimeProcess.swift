@@ -129,6 +129,10 @@ final class RuntimeProcess: @unchecked Sendable {
 
     func stop(grace: Duration = .seconds(2)) async {
         guard process.isRunning else { return }
+        await Task { await terminate(grace: grace) }.value
+    }
+
+    private func terminate(grace: Duration) async {
         closeInput()
         process.interrupt()
         let deadline = ContinuousClock.now + grace

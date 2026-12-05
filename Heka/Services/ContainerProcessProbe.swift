@@ -16,6 +16,7 @@ struct ProcessSnapshotParser: Sendable {
 
     private var buffer = Data()
     private var pending: Pending?
+    private var isSkippingLine = false
 
     mutating func consume(_ data: Data, at date: Date = .now) -> [ProcessSnapshot] {
         buffer.append(data)
@@ -23,11 +24,15 @@ struct ProcessSnapshotParser: Sendable {
         while let newline = buffer.firstIndex(of: 10) {
             let line = String(decoding: buffer[buffer.startIndex..<newline], as: UTF8.self)
             buffer.removeSubrange(buffer.startIndex...newline)
-            if let snapshot = read(line, at: date) { snapshots.append(snapshot) }
+            if isSkippingLine {
+                isSkippingLine = false
+            } else if let snapshot = read(line, at: date) {
+                snapshots.append(snapshot)
+            }
         }
         if buffer.count > Self.lineLimit {
             buffer.removeAll()
-            pending = nil
+            isSkippingLine = true
         }
         return snapshots
     }
@@ -133,6 +138,7 @@ actor ContainerProcessProbe {
     private let backoff: Backoff
     private let publish: @Sendable (ProcessSnapshot) -> Void
     private var loop: Task<Void, Never>?
+    private var isStopped = false
 
     init(backoff: Backoff = Backoff(), launch: @escaping Launcher, publish: @escaping @Sendable (ProcessSnapshot) -> Void) {
         self.launch = launch
@@ -156,11 +162,12 @@ actor ContainerProcessProbe {
     var isRunning: Bool { loop != nil }
 
     func start() {
-        guard loop == nil else { return }
+        guard loop == nil, !isStopped else { return }
         loop = Task { await run() }
     }
 
     func stop() async {
+        isStopped = true
         guard let loop else { return }
         loop.cancel()
         await loop.value
@@ -267,7 +274,7 @@ struct GuestTerminal: Sendable {
     let root: Int32
 
     init?(snapshot: ProcessSnapshot?, marker: ContainerLaunch.Marker, pathMap: EnvironmentPathMap) {
-        guard let snapshot, let root = snapshot.root(marked: marker.key, value: marker.value) else { return nil }
+        guard let snapshot, let root = snapshot.root(marked: marker.key, value: marker.value, launch: marker.launch) else { return nil }
         table = ContainerProcessTable(snapshot: snapshot, pathMap: pathMap)
         self.root = root
     }

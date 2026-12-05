@@ -35,6 +35,17 @@ import Observation
         if isPresented { prepare() }
     }
 
+    func forgetEnvironment(_ id: UUID) {
+        sessions.closeFloatingTerminals(in: id)
+        if environmentID == id {
+            environmentID = HekaEnvironment.mainID
+            homePath = Self.hostHomePath
+            state = Self.savedState(in: defaults, key: Self.mainStateKey)
+            isPresented = false
+        }
+        defaults.removeObject(forKey: Self.stateKey(for: id))
+    }
+
     var isKey: Bool { window?.isKeyWindow == true }
 
     func attach(_ window: NSWindow?) {
