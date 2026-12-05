@@ -93,7 +93,7 @@ enum GitInvoker {
                                                       timeout: timeout, limit: limit, readOnly: false, overflow: overflow,
                                                       observingErrors: errorObserver)
             }
-            return try limited(try await target.engine.run(exec, timeout: timeout), limit: limit, overflow: overflow)
+            return try await target.engine.run(exec, timeout: timeout, limit: limit, overflow: overflow)
         } catch let error as ContainerEngineError {
             if Task.isCancelled { throw CancellationError() }
             throw await failure(error, in: target, readOnly: readOnly)
@@ -189,13 +189,6 @@ enum GitInvoker {
         CommandRunner.environment(readOnly: readOnly, gitConfiguration: gitConfiguration, base: [:])
             .sorted { $0.key < $1.key }
             .map { ContainerExec.Variable(name: $0.key, value: $0.value) }
-    }
-
-    private static func limited(_ data: Data, limit: Int, overflow: CommandRunner.OutputOverflow) throws -> CommandRunner.Output {
-        guard data.count <= limit || overflow != .stop else {
-            throw ReadCommandError(message: String(localized: "The output exceeds the display limit. Open this content in your editor."))
-        }
-        return CommandRunner.Output(data: Data(data.prefix(limit)), isTruncated: data.count > limit)
     }
 
     private static func failure(_ error: ContainerEngineError, in target: EnvironmentTarget, readOnly: Bool) async -> Error {

@@ -29,7 +29,14 @@ enum GitService {
             throw WorkspaceError(message: String(localized: "The branch “\(branch)” is already used by another worktree or by the project folder."))
         }
         if source == .new { _ = try await run(["rev-parse", "--verify", "HEAD"], at: project.path, timeout: 10) }
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        if let home = GitInvoker.pathMap(near: project.path)?.containerHomeHostPath {
+            try? EnvironmentDisk.createGuestFolder(root, in: URL(fileURLWithPath: home, isDirectory: true))
+            guard !EnvironmentPathGuard.hasSymbolicLink(in: root.path, below: home) else {
+                throw WorktreeCreationError(path: root.path, branch: branch, reason: unreachableFolder.message)
+            }
+        } else {
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        }
         let destination = availableDestination(in: root, name: folderName(project: project.name, branch: branch))
         do {
             guard let folder = GitInvoker.containerPath(forHost: destination.path, near: project.path) else { throw unreachableFolder }

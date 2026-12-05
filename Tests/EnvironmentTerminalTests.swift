@@ -113,6 +113,14 @@ enum EnvironmentTerminalTests {
                     && hostScript.line == " /bin/sh \(hostScript.script!.path)", "This Mac keeps its attach scripts in the temporary folder")
         let direct = try TerminalAttachScript.make(command: ["claude"], environment: [:], in: location)
         try require(direct.line == "claude" && direct.script == nil, "Without variables, the attach command is typed directly")
+        let planted = root.appendingPathComponent("planted-home", isDirectory: true)
+        let outside = root.appendingPathComponent("planted-outside", isDirectory: true)
+        try FileManager.default.createDirectory(at: planted, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: planted.appendingPathComponent(".cache"), withDestinationURL: outside)
+        let refused = (try? TerminalAttachScript.make(command: ["opencode"], environment: ["A": "1"], in: .environment(hostHome: planted))) == nil
+        let leaked = (try? FileManager.default.contentsOfDirectory(atPath: outside.path)) ?? []
+        try require(refused && leaked.isEmpty, "An attach script is never written through a link planted in the environment's cache")
         print("PASS container attach script")
     }
 

@@ -124,6 +124,7 @@ enum TerminalAttachScript {
         let directory: URL
         let prefix: String
         let guestDirectory: String?
+        var guestHome: URL? = nil
 
         static var host: Location {
             Location(directory: FileManager.default.temporaryDirectory, prefix: "heka-attach-", guestDirectory: nil)
@@ -131,7 +132,7 @@ enum TerminalAttachScript {
 
         static func environment(hostHome: URL) -> Location {
             Location(directory: hostHome.appendingPathComponent(".cache/heka", isDirectory: true), prefix: "attach-",
-                     guestDirectory: EnvironmentPathMap.containerHome + "/.cache/heka")
+                     guestDirectory: EnvironmentPathMap.containerHome + "/.cache/heka", guestHome: hostHome)
         }
 
         func runPath(of script: URL) -> String {
@@ -142,8 +143,12 @@ enum TerminalAttachScript {
     static func make(command: [String], environment: [String: String], in location: Location = .host) throws -> (line: String, script: URL?) {
         let line = command.map(shellQuoted).joined(separator: " ")
         guard !environment.isEmpty else { return (line, nil) }
-        if location.guestDirectory != nil {
-            try? FileManager.default.createDirectory(at: location.directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        if let home = location.guestHome {
+            try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+            try? EnvironmentDisk.createGuestFolder(location.directory, in: home)
+            guard !EnvironmentPathGuard.hasSymbolicLink(in: location.directory.path, below: home.path) else {
+                throw WorkspaceError(message: String(localized: "Couldn’t prepare the agent’s terminal."))
+            }
         }
         let script = location.directory.appendingPathComponent("\(location.prefix)\(UUID().uuidString).sh")
         let runPath = location.runPath(of: script)
@@ -154,7 +159,7 @@ enum TerminalAttachScript {
     }
 
     static func writePrivately(_ text: String, to url: URL) throws {
-        let descriptor = Darwin.open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        let descriptor = Darwin.open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard descriptor >= 0 else { throw WorkspaceError(message: String(localized: "Couldn’t prepare the agent’s terminal.")) }
         defer { Darwin.close(descriptor) }
         let bytes = Array(text.utf8)

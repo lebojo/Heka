@@ -115,12 +115,21 @@ protocol ContainerEngine: Sendable {
     func stop(_ name: String, timeout: TimeInterval) async throws
     func delete(_ name: String, force: Bool) async throws
     func run(_ exec: ContainerExec, timeout: TimeInterval) async throws -> Data
+    func run(_ exec: ContainerExec, timeout: TimeInterval, limit: Int, overflow: CommandRunner.OutputOverflow) async throws -> CommandRunner.Output
     func execArguments(_ exec: ContainerExec) throws -> [String]
     func createNetwork(_ name: String) async throws
     func deleteNetwork(_ name: String) async throws
 }
 
 extension ContainerEngine {
+    func run(_ exec: ContainerExec, timeout: TimeInterval, limit: Int, overflow: CommandRunner.OutputOverflow) async throws -> CommandRunner.Output {
+        let data = try await run(exec, timeout: timeout)
+        guard data.count <= limit || overflow != .stop else {
+            throw ReadCommandError(message: String(localized: "The output exceeds the display limit. Open this content in your editor."))
+        }
+        return CommandRunner.Output(data: Data(data.prefix(limit)), isTruncated: data.count > limit)
+    }
+
     func execArguments(_ exec: ContainerExec) throws -> [String] {
         try ContainerArguments.exec(exec)
     }

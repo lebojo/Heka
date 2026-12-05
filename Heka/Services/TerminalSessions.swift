@@ -430,7 +430,12 @@ import Observation
                     Self.signalGuest(groups, with: SIGKILL, in: target)
                 }
             } else {
-                Task { await ContainerRuntimeLauncher.signal("HUP", key: ContainerLaunch.launchMarker, marker: containerTerminal.launchID.uuidString, in: target) }
+                let launch = containerTerminal.launchID.uuidString
+                Task {
+                    await ContainerRuntimeLauncher.signal("HUP", key: ContainerLaunch.launchMarker, marker: launch, in: target)
+                    try? await Task.sleep(for: .seconds(2))
+                    await ContainerRuntimeLauncher.signal("KILL", key: ContainerLaunch.launchMarker, marker: launch, in: target)
+                }
             }
         }
         let groups = Set([process.shellPid, tcgetpgrp(process.childfd)]).filter { $0 > 0 }

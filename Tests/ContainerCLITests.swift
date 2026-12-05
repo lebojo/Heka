@@ -205,9 +205,10 @@ enum ContainerCLITests {
         let first = worktreeProject("/tmp/scope-first", environment: environmentID)
         let second = worktreeProject("/tmp/scope-second", environment: otherEnvironmentID)
         let folder = ProjectFolder(name: "Secret")
+        let environmentFolder = ProjectFolder(name: "Inside", environmentID: environmentID)
         var inFolder = worktreeProject("/tmp/scope-folder", environment: nil)
         inFolder.folderID = folder.id
-        let state = Workspace(folders: [folder], projects: [main, first, second, inFolder])
+        let state = Workspace(folders: [folder, environmentFolder], projects: [main, first, second, inFolder])
         let scope = BridgeScope(environmentID: environmentID, pathMap: .identity)
         let otherScope = BridgeScope(environmentID: otherEnvironmentID, pathMap: .identity)
 
@@ -215,7 +216,7 @@ enum ContainerCLITests {
         try CoreTests.require(scope.workspace(state).folders.isEmpty && scope.workspace(state).environmentViews.isEmpty, "An environment sees no folder of This Mac")
         try CoreTests.require(otherScope.workspace(state).projects.map(\.id) == [second.id], "Another environment sees only its own projects")
         try CoreTests.require(BridgeScope.host.workspace(state).projects.map(\.id) == [main.id, inFolder.id], "This Mac sees only its projects")
-        try CoreTests.require(BridgeScope.host.workspace(state).folders.map(\.id) == [folder.id], "This Mac keeps its folders")
+        try CoreTests.require(BridgeScope.host.workspace(state).folders.map(\.id) == [folder.id], "This Mac keeps its folders, never an environment's")
 
         let hostTerminal = main.worktrees[0].terminals[0].id
         let firstTerminal = first.worktrees[0].terminals[0].id

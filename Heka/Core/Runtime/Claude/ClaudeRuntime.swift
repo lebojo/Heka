@@ -215,24 +215,38 @@ actor ClaudeRuntime: AgentRuntime {
             outputStyle = name
         case .authenticateServer(let name):
             let response = try await panelControl(action, on: process)
-            guard let link = response?["authUrl"]?.string, let url = URL(string: link) else { return nil }
+            guard let link = response?["authUrl"]?.string, let url = URL(string: link),
+                  launcher.environmentID == nil || ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
             await ClaudeRuntimeDesktop.open(url)
             return String(localized: "Finish signing in to \(name) in your browser.")
         case .showTaskOutput(let id):
             let output = try await panelControl(action, on: process)?["output"]?.string ?? ""
             taskOutputs[id] = output.isEmpty ? String(localized: "No output yet.") : output
         case .openFile(let path):
-            if let host = launcher.hostPath(forAgent: path) { await ClaudeRuntimeDesktop.open(URL(fileURLWithPath: host)) }
+            if let host = launcher.hostPath(forAgent: path).flatMap({ launcher.confinedHostPath($0) }) { await openFile(URL(fileURLWithPath: host)) }
         case .revealFile(let path):
             if let host = launcher.hostPath(forAgent: path) { await ClaudeRuntimeDesktop.reveal(URL(fileURLWithPath: host)) }
         case .openUserMemory:
-            try await ClaudeRuntimeDesktop.openCreating(configDirectory.appendingPathComponent("CLAUDE.md"))
+            try await openMemory(configDirectory.appendingPathComponent("CLAUDE.md"))
         case .openProjectMemory:
-            try await ClaudeRuntimeDesktop.openCreating(URL(fileURLWithPath: directory).appendingPathComponent("CLAUDE.md"))
+            try await openMemory(URL(fileURLWithPath: directory).appendingPathComponent("CLAUDE.md"))
         default:
             _ = try await panelControl(action, on: process)
         }
         return nil
+    }
+
+    private func openFile(_ url: URL) async {
+        guard launcher.environmentID != nil else { return await ClaudeRuntimeDesktop.open(url) }
+        await ClaudeRuntimeDesktop.openAsText(url)
+    }
+
+    private func openMemory(_ url: URL) async throws {
+        guard launcher.environmentID != nil else { return try await ClaudeRuntimeDesktop.openCreating(url) }
+        guard let confined = launcher.confinedHostPath(url.path) else { throw AgentRuntimeError.protocolError(String(localized: "This folder isn’t visible inside the environment.")) }
+        let file = URL(fileURLWithPath: confined)
+        try ClaudeRuntimeDesktop.createWithoutFollowing(file)
+        await ClaudeRuntimeDesktop.openAsText(file)
     }
 
     private func panelControl(_ action: ClaudeRuntimePanelAction, overrides: [String: String]? = nil, on process: RuntimeProcess) async throws -> RuntimeJSON? {

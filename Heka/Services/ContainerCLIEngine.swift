@@ -96,6 +96,13 @@ struct ContainerCLIEngine: ContainerEngine {
         return try await output(try ContainerArguments.exec(exec), timeout: timeout)
     }
 
+    func run(_ exec: ContainerExec, timeout: TimeInterval, limit: Int, overflow: CommandRunner.OutputOverflow) async throws -> CommandRunner.Output {
+        var exec = exec
+        exec.interactive = false
+        exec.tty = false
+        return try await commandOutput(try ContainerArguments.exec(exec), timeout: timeout, limit: limit, overflow: overflow)
+    }
+
     func createNetwork(_ name: String) async throws {
         _ = try await output(try ContainerArguments.createNetwork(name))
     }
@@ -116,9 +123,14 @@ struct ContainerCLIEngine: ContainerEngine {
     private func output(_ arguments: [String], timeout: TimeInterval = Self.commandTimeout,
                         overflow: CommandRunner.OutputOverflow = .stop,
                         observingErrors observer: @escaping @Sendable (Data) -> Void = { _ in }) async throws -> Data {
+        try await commandOutput(arguments, timeout: timeout, limit: Self.outputLimit, overflow: overflow, observingErrors: observer).data
+    }
+
+    private func commandOutput(_ arguments: [String], timeout: TimeInterval, limit: Int, overflow: CommandRunner.OutputOverflow,
+                               observingErrors observer: @escaping @Sendable (Data) -> Void = { _ in }) async throws -> CommandRunner.Output {
         do {
-            return try await CommandRunner.output(executable, arguments, at: "/", timeout: timeout, limit: Self.outputLimit,
-                                                  readOnly: false, overflow: overflow, observingErrors: observer).data
+            return try await CommandRunner.output(executable, arguments, at: "/", timeout: timeout, limit: limit,
+                                                  readOnly: false, overflow: overflow, observingErrors: observer)
         } catch let error as ReadCommandError {
             throw ContainerEngineError.commandFailed(command: Self.commandName(arguments), exitCode: error.status?.exitCode, detail: error.message)
         } catch let error as POSIXError {
@@ -128,25 +140,25 @@ struct ContainerCLIEngine: ContainerEngine {
 }
 
 final class ContainerProgressLines: Sendable {
-    private let pending = OSAllocatedUnfairLock(initialState: "")
+    private let pending = OSAllocatedUnfairLock(initialState: Data())
     private let report: @Sendable (String) -> Void
 
     init(report: @escaping @Sendable (String) -> Void) { self.report = report }
 
     func append(_ data: Data) {
         let complete = pending.withLock { buffer -> [String] in
-            buffer += String(decoding: data, as: UTF8.self)
-            var parts = buffer.split(omittingEmptySubsequences: false) { $0 == "\n" || $0 == "\r" }.map(String.init)
-            buffer = parts.popLast() ?? ""
-            return parts
+            buffer.append(data)
+            var parts = buffer.split(omittingEmptySubsequences: false) { $0 == 0x0A || $0 == 0x0D }
+            buffer = parts.popLast().map { Data($0) } ?? Data()
+            return parts.map { String(decoding: $0, as: UTF8.self) }
         }
         complete.compactMap(Self.cleaned).forEach(report)
     }
 
     func flush() {
         let rest = pending.withLock { buffer -> String in
-            defer { buffer = "" }
-            return buffer
+            defer { buffer = Data() }
+            return String(decoding: buffer, as: UTF8.self)
         }
         Self.cleaned(rest).map(report)
     }

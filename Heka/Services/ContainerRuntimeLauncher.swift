@@ -91,6 +91,10 @@ final class ContainerRuntimeLauncher: RuntimeLauncher {
         homes.pathMap.hostPath(forContainer: path)
     }
 
+    func confinedHostPath(_ path: String) -> String? {
+        homes.pathMap.confinedHostPath(path)
+    }
+
     func fileContents(atHostPath path: String, limit: Int) -> Data? {
         homes.pathMap.contents(of: path, limit: limit)
     }

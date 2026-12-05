@@ -1,5 +1,7 @@
 import AppKit
+import Darwin
 import Foundation
+import UniformTypeIdentifiers
 
 enum ClaudeRuntimePanelKind: String, CaseIterable, Sendable {
     case mcp, skills, context, usage, permissions, hooks, memory, agents, status, tasks
@@ -121,6 +123,23 @@ enum ClaudeRuntimeDesktop {
             try Data().write(to: url)
         }
         await open(url)
+    }
+
+    static func openAsText(_ url: URL) async {
+        await MainActor.run {
+            guard let editor = NSWorkspace.shared.urlForApplication(toOpen: .plainText) else {
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+                return
+            }
+            NSWorkspace.shared.open([url], withApplicationAt: editor, configuration: NSWorkspace.OpenConfiguration())
+        }
+    }
+
+    static func createWithoutFollowing(_ url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let descriptor = Darwin.open(url.path, O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o644)
+        guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        Darwin.close(descriptor)
     }
 
     static let memoryLimit = 1_048_576

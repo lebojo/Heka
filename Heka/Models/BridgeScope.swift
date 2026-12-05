@@ -23,7 +23,7 @@ struct BridgeScope: Sendable {
     func workspace(_ state: Workspace) -> Workspace {
         let projects = projects(in: state.projects)
         guard !isHost else {
-            return Workspace(version: state.version, folders: state.folders, projects: projects, selection: state.selection.flatMap { id in
+            return Workspace(version: state.version, folders: state.folders(in: environmentID), projects: projects, selection: state.selection.flatMap { id in
                 projects.contains { $0.worktrees.contains { $0.terminals.contains { $0.id == id } } } ? id : nil
             }, collapsed: state.collapsed)
         }

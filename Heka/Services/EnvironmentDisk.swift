@@ -86,7 +86,8 @@ enum EnvironmentDisk {
         for folder in homeSubdirectories(for: id, in: applicationDirectory) { try createGuestFolder(folder, in: home) }
     }
 
-    private static func createGuestFolder(_ url: URL, in home: URL) throws {
+    static func createGuestFolder(_ url: URL, in home: URL) throws {
+        guard url.path.hasPrefix(home.path + "/") else { throw EnvironmentDiskError.writeFailed(url.path) }
         var directory = open(home.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
         guard directory >= 0 else { throw EnvironmentDiskError.writeFailed(String(cString: strerror(errno))) }
         defer { close(directory) }

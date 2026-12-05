@@ -10,6 +10,7 @@ protocol RuntimeLauncher: Sendable {
     func livingProcesses(_ identifiers: [Int32], excluding process: RuntimeProcess?) async -> [Int32]
     func agentPath(forHost path: String) -> String?
     func hostPath(forAgent path: String) -> String?
+    func confinedHostPath(_ path: String) -> String?
     func configDirectory(_ variable: String, default relativePath: String, executable: RuntimeExecutable?) -> URL
     func fileContents(atHostPath path: String, limit: Int) -> Data?
 }
@@ -38,6 +39,8 @@ struct HostRuntimeLauncher: RuntimeLauncher {
     func agentPath(forHost path: String) -> String? { path }
 
     func hostPath(forAgent path: String) -> String? { path }
+
+    func confinedHostPath(_ path: String) -> String? { path }
 
     func fileContents(atHostPath path: String, limit: Int) -> Data? {
         FileManager.default.contents(atPath: path)
