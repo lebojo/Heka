@@ -3,6 +3,7 @@ import AppKit
 
 struct SharedVolumeRow: View {
     @Environment(EnvironmentStore.self) private var store
+    @Environment(EnvironmentController.self) private var controller
 
     @State private var isEditing = false
     @State private var confirmsDeletion = false
@@ -27,6 +28,11 @@ struct SharedVolumeRow: View {
                 Text(volume.accessSummary(in: store.allEnvironments))
                     .font(.caption).foregroundStyle(Color.textSecondary)
                     .lineLimit(1)
+                if controller.unmountableVolumes.contains(volume.id) {
+                    Text("Not mounted: this folder can no longer be shared.")
+                        .font(.caption).foregroundStyle(Color.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button("Edit…") { isEditing = true }

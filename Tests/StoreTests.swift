@@ -860,8 +860,28 @@ private final class ChangeFlag: @unchecked Sendable {
         let macSecond = URL(fileURLWithPath: WorkspacePath.canonical(root)).appendingPathComponent("mac-second", isDirectory: true)
         for directory in [workApp, labTool, macApp, macSecond] { try fm.createDirectory(at: directory, withIntermediateDirectories: true) }
         let environmentFile = root.appendingPathComponent("environments-workspace.json")
-        let switching = WorkspaceStore(fileURL: environmentFile, applicationDirectory: support)
+        let switching = WorkspaceStore(fileURL: environmentFile, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
         switching.environmentName = { [workID: "Work", labID: "Lab"][$0] }
+        let workWorktrees = EnvironmentDisk.home(for: workID, in: support).appendingPathComponent(".heka", isDirectory: true)
+        let orphan = workWorktrees.appendingPathComponent("app-orphan", isDirectory: true)
+        try fm.createDirectory(at: orphan, withIntermediateDirectories: true)
+        let workPlacement = EnvironmentRouting.Placement.environment(workID)
+        try require(switching.isTrashable(orphan.path, in: workPlacement) && switching.isTrashable(macApp.path, in: .host)
+                    && !switching.isTrashable(orphan.path, in: .host) && !switching.isTrashable(EnvironmentDisk.home(for: workID, in: support).path, in: workPlacement),
+                    "A worktree inside its environment's home can be moved to the Trash, the home itself can't")
+        let parked = EnvironmentDisk.home(for: workID, in: support).appendingPathComponent(".heka-parked", isDirectory: true)
+        try fm.moveItem(at: workWorktrees, to: parked)
+        try fm.createSymbolicLink(at: workWorktrees, withDestinationURL: macApp.deletingLastPathComponent())
+        try require(!switching.isTrashable(workWorktrees.appendingPathComponent("mac-second").path, in: workPlacement)
+                    && !switching.isTrashable(workWorktrees.appendingPathComponent("mac-second").path, in: .host),
+                    "A worktree reached through a link planted in the home is never moved to the Trash")
+        try fm.removeItem(at: workWorktrees)
+        try fm.createDirectory(at: workWorktrees, withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: workWorktrees.appendingPathComponent("inner"), withDestinationURL: parked)
+        try require(!switching.isTrashable(workWorktrees.appendingPathComponent("inner/app-orphan").path, in: workPlacement),
+                    "A link inside the home is refused even when it stays in the home")
+        try fm.removeItem(at: workWorktrees)
+        try fm.moveItem(at: parked, to: workWorktrees)
         let macProject = try addProjectWithTerminal(macApp, to: switching)
         let macTerminals = [macProject.worktrees[0].terminals[0].id, try switching.addTerminal(projectID: macProject.id, worktreeID: macProject.worktrees[0].id).terminal.id]
         let macFolder = switching.addFolder("Mac folder")
@@ -915,7 +935,7 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(savedEnvironments.selection == macTerminals[1] && savedEnvironments.collapsed.contains(macProject.id)
                         && savedEnvironments.environmentViews[workID]?.selection == workTerminal && savedEnvironments.environmentViews[workID]?.collapsed.contains(workProject.id) == true
                         && savedEnvironments.environmentViews[HekaEnvironment.mainID] == nil, "This Mac keeps the top-level selection and the active environment is saved live")
-        let relaunchedEnvironments = WorkspaceStore(fileURL: environmentFile, applicationDirectory: support)
+        let relaunchedEnvironments = WorkspaceStore(fileURL: environmentFile, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
         relaunchedEnvironments.switchEnvironment(to: workID)
         try require(relaunchedEnvironments.selection == workTerminal && relaunchedEnvironments.state == savedEnvironments, "Environment views survive a relaunch and a switch")
         print("PASS switching saves and restores each environment's view")
@@ -944,11 +964,11 @@ private final class ChangeFlag: @unchecked Sendable {
         let strayProject = Project(url: workApp.appendingPathComponent("stray"), terminals: [TerminalRecord(name: "Terminal")], environmentID: workID)
         let macOnly = Project(url: macApp.appendingPathComponent("only"), terminals: [TerminalRecord(name: "Terminal")])
         try WorkspaceDisk.save(Workspace(projects: [strayProject, macOnly], selection: strayProject.worktrees[0].terminals[0].id), to: strayView)
-        let stray = WorkspaceStore(fileURL: strayView, applicationDirectory: support)
+        let stray = WorkspaceStore(fileURL: strayView, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
         stray.switchEnvironment(to: workID)
         stray.switchEnvironment(to: HekaEnvironment.mainID)
         try require(stray.selection == macOnly.worktrees[0].terminals[0].id, "A selection pointing outside the environment is repaired to its first terminal")
-        let untagged = WorkspaceStore(fileURL: file, applicationDirectory: support)
+        let untagged = WorkspaceStore(fileURL: file, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
         let showsAllProjects: Bool = untagged.visibleProjects == untagged.projects
         let showsAllFolders: Bool = untagged.visibleFolders == untagged.folders
         try require(showsAllProjects && showsAllFolders && untagged.activeEnvironmentID == HekaEnvironment.mainID,

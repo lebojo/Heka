@@ -17,12 +17,12 @@ struct GitRepository: Sendable {
         if isDirectory.boolValue {
             gitDirectory = marker
         } else {
-            guard let gitfile = smallTextFile(marker), gitfile.hasPrefix("gitdir: ") else { return nil }
-            let location = String(gitfile.dropFirst("gitdir: ".count))
-            gitDirectory = URL(fileURLWithPath: WorkspacePath.canonical(resolve(location, relativeTo: url)))
+            guard let gitfile = smallTextFile(marker), gitfile.hasPrefix("gitdir: "),
+                  let location = resolve(String(gitfile.dropFirst("gitdir: ".count)), relativeTo: url) else { return nil }
+            gitDirectory = URL(fileURLWithPath: WorkspacePath.canonical(location))
         }
-        let common = smallTextFile(gitDirectory.appendingPathComponent("commondir"))
-            .map { resolve($0, relativeTo: gitDirectory) } ?? gitDirectory
+        let commonLink = smallTextFile(gitDirectory.appendingPathComponent("commondir"))
+        guard let common = commonLink.map({ resolve($0, relativeTo: gitDirectory) }) ?? gitDirectory else { return nil }
         var objectsAreDirectory: ObjCBool = false
         guard fm.fileExists(atPath: common.appendingPathComponent("objects").path, isDirectory: &objectsAreDirectory),
               objectsAreDirectory.boolValue,
@@ -35,7 +35,7 @@ struct GitRepository: Sendable {
         guard let repository = containing(repositoryPath) else { return nil }
         for gitDirectory in linkedGitDirectories(in: repository.commonDirectory) {
             guard let link = smallTextFile(gitDirectory.appendingPathComponent("gitdir")),
-                  folder(ofGitLink: resolve(link, relativeTo: gitDirectory)) == path,
+                  let location = resolve(link, relativeTo: gitDirectory), folder(ofGitLink: location) == path,
                   let branch = headBranch(in: gitDirectory) else { continue }
             return GitRepository(root: URL(fileURLWithPath: path), branch: branch,
                                  gitDirectory: URL(fileURLWithPath: WorkspacePath.canonical(gitDirectory)),
@@ -94,10 +94,9 @@ struct GitRepository: Sendable {
         paths.compactMap(containing)
     }
 
-    private static func resolve(_ path: String, relativeTo base: URL) -> URL {
-        (path as NSString).isAbsolutePath
-            ? URL(fileURLWithPath: GitInvoker.hostPath(forContainer: path, near: base.path))
-            : base.appendingPathComponent(path).standardizedFileURL
+    private static func resolve(_ path: String, relativeTo base: URL) -> URL? {
+        guard (path as NSString).isAbsolutePath else { return base.appendingPathComponent(path).standardizedFileURL }
+        return GitInvoker.hostPath(forContainer: path, near: base.path).map { URL(fileURLWithPath: $0) }
     }
 
     static func smallTextFile(_ url: URL) -> String? {
@@ -184,10 +183,23 @@ enum WorktreeFolder {
     @concurrent static func scan(_ roots: [URL], repositories: [String]) async -> [DiscoveredWorktree] {
         let known = mainWorktrees(of: repositories)
         var worktrees: [DiscoveredWorktree] = []
-        for directory in roots.flatMap({ (try? WorkspaceDisk.childDirectories(of: $0)) ?? [] }) {
-            if let worktree = await worktree(at: directory, knownMainWorktrees: known) { worktrees.append(worktree) }
+        for root in roots {
+            let placement = GitInvoker.routing.placement(ofHostPath: root.path)
+            for directory in (try? WorkspaceDisk.childDirectories(of: root)) ?? [] {
+                guard let worktree = await worktree(at: directory, knownMainWorktrees: known),
+                      isConfined(worktree.path, to: placement) else { continue }
+                worktrees.append(worktree)
+            }
         }
         return worktrees
+    }
+
+    private static func isConfined(_ path: String, to root: EnvironmentRouting.Placement) -> Bool {
+        switch root {
+        case .host: true
+        case .environment: GitInvoker.routing.placement(ofHostPath: path) == root
+        case .unroutable: false
+        }
     }
 
     private static func worktree(at url: URL, knownMainWorktrees: [String: String]) async -> DiscoveredWorktree? {

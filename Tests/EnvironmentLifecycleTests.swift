@@ -227,6 +227,22 @@ struct ShellResult {
         let kept = try shell("/usr/bin/git", ["config", "--file", custom.appendingPathComponent("home/heka/.gitconfig").path, "--get-all", "safe.directory"])
         try require(kept.output == "/home/heka/Developer/repo\n", "An existing safe.directory is left alone")
 
+        let planted = directory.appendingPathComponent("planted", isDirectory: true)
+        let outside = directory.appendingPathComponent("outside-config")
+        try fm.createDirectory(at: planted.appendingPathComponent("etc", isDirectory: true), withIntermediateDirectories: true)
+        try fm.createDirectory(at: planted.appendingPathComponent("home/heka", isDirectory: true), withIntermediateDirectories: true)
+        try Data("root:x:0:0:root:/root:/bin/sh\n".utf8).write(to: planted.appendingPathComponent("etc/passwd"))
+        try Data("root:x:0:\n".utf8).write(to: planted.appendingPathComponent("etc/group"))
+        try Data("[user]\n\tname = root\n".utf8).write(to: outside)
+        let plantedConfig = planted.appendingPathComponent("home/heka/.gitconfig")
+        try fm.createSymbolicLink(at: plantedConfig, withDestinationURL: outside)
+        let plantedRun = try shell("/bin/sh", ["-c", EnvironmentBootstrap.script, "heka-bootstrap", uid, gid, "1"],
+                                   environment: ["HEKA_BOOTSTRAP_ROOT": planted.path])
+        try require(plantedRun.status == 0, "The bootstrap replaces a planted .gitconfig link: \(plantedRun.error)")
+        let plantedType = try fm.attributesOfItem(atPath: plantedConfig.path)[.type] as? FileAttributeType
+        try require(plantedType == .typeRegular && (try String(contentsOf: outside, encoding: .utf8)) == "[user]\n\tname = root\n",
+                    "The bootstrap never writes through a .gitconfig link planted by heka")
+
         let invalid = try shell("/bin/sh", ["-c", EnvironmentBootstrap.script, "heka-bootstrap", "abc", gid, "1"],
                                 environment: ["HEKA_BOOTSTRAP_ROOT": custom.path])
         try require(invalid.status != 0 && invalid.error.contains("heka-bootstrap: invalid user ID"), "Invalid arguments fail with a clear message")
@@ -331,7 +347,7 @@ struct ShellResult {
 
         await controller.refreshStates()
         try require(store.state(of: work.id) == .running && !controller.needsRestart(work.id), "Refreshing reads the running state")
-        let volumeFolder = directory.appendingPathComponent("Volume", isDirectory: true)
+        let volumeFolder = directory.deletingLastPathComponent().appendingPathComponent("lifecycle-volume", isDirectory: true)
         try fm.createDirectory(at: volumeFolder, withIntermediateDirectories: true)
         try store.add(SharedVolume(name: "docs", hostPath: volumeFolder.path, access: [work.id: .readOnly]))
         try require(controller.needsRestart(work.id), "A new volume asks for a restart")
@@ -462,7 +478,7 @@ struct ShellResult {
         let suite = "heka-environment-volumes-tests-\(UUID())"
         guard let defaults = UserDefaults(suiteName: suite) else { throw WorkspaceError(message: "FAIL: no defaults suite") }
         defer { defaults.removePersistentDomain(forName: suite) }
-        let hostHome = directory.appendingPathComponent("MacHome", isDirectory: true)
+        let hostHome = directory.deletingLastPathComponent().appendingPathComponent("volumes-home", isDirectory: true)
         try fm.createDirectory(at: hostHome, withIntermediateDirectories: true)
         let store = EnvironmentStore(fileURL: EnvironmentDisk.fileURL(in: directory), defaults: defaults)
         let engine = FakeContainerEngine()
@@ -547,7 +563,12 @@ struct ShellResult {
                                          (directory, "a folder containing the environments"),
                                          (hostHome, "the whole home folder"),
                                          (URL(fileURLWithPath: "/"), "the whole disk"),
-                                         (directory.appendingPathComponent("missing"), "a folder that doesn't exist")]
+                                         (directory.appendingPathComponent("missing"), "a folder that doesn't exist"),
+                                         (directory.appendingPathComponent("Inside", isDirectory: true), "inside Heka's folder"),
+                                         (EnvironmentDisk.sharedVolumesDirectory(in: directory), "Heka's managed volumes folder"),
+                                         (managedFolder.appendingPathComponent("Nested", isDirectory: true), "nested in another volume")]
+        try fm.createDirectory(at: directory.appendingPathComponent("Inside", isDirectory: true), withIntermediateDirectories: true)
+        try fm.createDirectory(at: managedFolder.appendingPathComponent("Nested", isDirectory: true), withIntermediateDirectories: true)
         for (url, label) in refusals {
             let refused = await throwsError { _ = try controller.addSharedVolume(named: "Bad", source: .folder(url), access: [:]) }
             try require(refused != nil && store.sharedVolumes.count == 1, "A volume can't be \(label)")
@@ -557,6 +578,19 @@ struct ShellResult {
         try Data("mine".utf8).write(to: mine.appendingPathComponent("note.txt"))
         let chosen = try controller.addSharedVolume(named: "Notes", source: .folder(mine), access: [work.id: .readWrite])
         try require(!chosen.isManaged && chosen.hostPath == mine.standardizedFileURL.path, "A chosen folder is used as is")
+        let nested = mine.appendingPathComponent("Nested", isDirectory: true)
+        try fm.createDirectory(at: nested, withIntermediateDirectories: true)
+        let overlapping = await throwsError { _ = try controller.addSharedVolume(named: "Nested", source: .folder(nested), access: [:]) }
+        try require(overlapping != nil && store.sharedVolumes.count == 2, "A folder inside another shared volume is refused")
+
+        let swapped = hostHome.appendingPathComponent("Swapped", isDirectory: true)
+        try fm.createDirectory(at: swapped, withIntermediateDirectories: true)
+        let swappedVolume = try controller.addSharedVolume(named: "Swapped", source: .folder(swapped), access: [work.id: .readWrite])
+        try fm.removeItem(at: swapped)
+        try fm.createSymbolicLink(at: swapped, withDestinationURL: hostHome)
+        try require(SharedVolumeFolders.mountable(store.sharedVolumes, applicationDirectory: directory, hostHome: hostHome).map(\.id) == [revoked.id, chosen.id],
+                    "A volume whose folder became a link to the home folder isn't mounted")
+        try controller.deleteSharedVolume(swappedVolume.id)
 
         try controller.deleteSharedVolume(chosen.id)
         try require(trash.value.isEmpty && fm.fileExists(atPath: mine.appendingPathComponent("note.txt").path) && store.sharedVolumes == [revoked],
@@ -689,6 +723,8 @@ struct ShellResult {
         let permissions = (try fm.attributesOfItem(atPath: target.appendingPathComponent(".claude/settings.json").path)[.posixPermissions] as? Int) ?? 0
         try require(permissions == 0o600, "Copied files are private")
 
+        try templateSecrets(in: directory.appendingPathComponent("secrets", isDirectory: true))
+
         let custom = directory.appendingPathComponent("custom", isDirectory: true)
         let customTarget = directory.appendingPathComponent("customTarget", isDirectory: true)
         try write("settings.json", "{\"custom\": true}", in: custom)
@@ -696,5 +732,79 @@ struct ShellResult {
         try require((try? String(contentsOf: customTarget.appendingPathComponent(".claude/settings.json"), encoding: .utf8)) == "{\"custom\": true}",
                     "CLAUDE_CONFIG_DIR is respected")
         print("PASS environment template")
+    }
+
+    static func templateSecrets(in directory: URL) throws {
+        let fm = FileManager.default
+        let source = directory.appendingPathComponent("source", isDirectory: true)
+        let target = directory.appendingPathComponent("target", isDirectory: true)
+        func write(_ relative: String, _ text: String) throws {
+            let url = source.appendingPathComponent(relative)
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
+        func read(_ relative: String) -> String {
+            (try? String(contentsOf: target.appendingPathComponent(relative), encoding: .utf8)) ?? ""
+        }
+        try write(".claude/settings.json", #"{"model": "opus", "env": {"ANTHROPIC_API_KEY": "SECRET1"}, "apiKeyHelper": "SECRET2", "mcpServers": {"s": {"command": "x", "env": {"T": "SECRET3"}}}}"#)
+        try write(".claude.json", #"{"mcpServers": {"web": {"url": "https://example.com", "headers": {"Authorization": "SECRET4"}}, "cli": {"command": "c", "env": {"K": "SECRET5"}}}}"#)
+        try write(".config/opencode/opencode.jsonc", """
+        {
+          // comment with SECRET-free text
+          "provider": {"anthropic": {"options": {"apiKey": "SECRET6", "baseURL": "https://api.example.com"}}},
+          "mcp": {"tool": {"type": "local", "environment": {"K": "SECRET7"}, "headers": {"X": "SECRET8"}}},
+          /* block */ "theme": "dark",
+        }
+        """)
+        try write(".codex/config.toml", """
+        model = "gpt"
+        [mcp_servers.docs]
+        command = "docs"
+        env = { TOKEN = "SECRET9" }
+        bearer_token = "SECRET10"
+        args = [
+          "--flag",
+        ]
+        [mcp_servers.docs.env]
+        API_KEY = "SECRET11"
+        [mcp_servers.web]
+        url = "https://example.com"
+        http_headers = { "Authorization" = "SECRET12" }
+        experimental_bearer_token = \"\"\"
+        SECRET13
+        \"\"\"
+        [shell_environment_policy]
+        set = { KEY = "SECRET14" }
+        [profiles.fast]
+        model = "fast"
+        """)
+        for name in [".env", ".env.local", "server.pem", "signing.key", "cert.p12", "id_ed25519"] {
+            try write(".claude/skills/demo/\(name)", "SECRET-FILE")
+        }
+        try write(".claude/skills/demo/SKILL.md", "skill")
+        try write(".config/opencode/opencode.json", #"{"theme": "light"}"#)
+
+        let report = EnvironmentTemplate.mainConfiguration.apply(from: source, to: target)
+        let copied = [".claude/settings.json", ".claude.json", ".config/opencode/opencode.jsonc", ".codex/config.toml"].map(read).joined()
+        try require(!copied.contains("SECRET"), "Secrets are never copied into an environment: \(copied)")
+        try require(read(".claude/settings.json").contains("opus") && read(".claude.json").contains("example.com")
+                    && read(".config/opencode/opencode.jsonc").contains("https://api.example.com") && read(".config/opencode/opencode.jsonc").contains("dark"),
+                    "Everything else in the configuration is kept")
+        let toml = read(".codex/config.toml")
+        try require(toml.contains("model = \"gpt\"") && toml.contains("[mcp_servers.docs]") && toml.contains("command = \"docs\"")
+                    && toml.contains("\"--flag\",") && toml.contains("[mcp_servers.web]") && toml.contains("url = \"https://example.com\"")
+                    && toml.contains("[profiles.fast]") && toml.contains("model = \"fast\"") && !toml.contains("[mcp_servers.docs.env]"),
+                    "The Codex configuration keeps its other tables and keys: \(toml)")
+        try require(read(".config/opencode/opencode.json") == #"{"theme": "light"}"#, "A file without secrets is copied as is")
+        for name in [".env", ".env.local", "server.pem", "signing.key", "cert.p12", "id_ed25519"] {
+            try require(!fm.fileExists(atPath: target.appendingPathComponent(".claude/skills/demo/\(name)").path), "The secret file \(name) is left out")
+        }
+        try require(fm.fileExists(atPath: target.appendingPathComponent(".claude/skills/demo/SKILL.md").path), "The rest of the folder is copied")
+        let withheld = Set(report.withheld)
+        try require(withheld.isSuperset(of: ["~/.claude/settings.json", "~/.claude.json", "~/.config/opencode/opencode.jsonc", "~/.codex/config.toml",
+                                              "~/.claude/skills/demo/.env", "~/.claude/skills/demo/id_ed25519"])
+                    && !withheld.contains("~/.config/opencode/opencode.json") && !withheld.contains("~/.claude/skills/demo/SKILL.md"),
+                    "The report lists what was left out: \(report.withheld)")
+        print("PASS environment template secrets")
     }
 }

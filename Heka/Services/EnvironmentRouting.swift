@@ -31,6 +31,12 @@ enum EnvironmentRoutingError: LocalizedError, Equatable {
 final class EnvironmentRouting: Sendable {
     typealias Starter = @Sendable (UUID) async throws -> Void
 
+    enum Placement: Equatable, Sendable {
+        case host
+        case environment(UUID)
+        case unroutable
+    }
+
     static let shared = EnvironmentRouting()
 
     private struct State {
@@ -39,10 +45,13 @@ final class EnvironmentRouting: Sendable {
     }
 
     private let environmentsDirectory: String
+    private let lexicalEnvironmentsDirectory: String
     private let state = Mutex(State())
 
     init(applicationDirectory: URL = WorkspaceDisk.applicationDirectory) {
-        environmentsDirectory = EnvironmentDisk.environmentsDirectory(in: applicationDirectory).standardizedFileURL.path
+        let directory = EnvironmentDisk.environmentsDirectory(in: applicationDirectory).standardizedFileURL.path
+        lexicalEnvironmentsDirectory = directory
+        environmentsDirectory = EnvironmentPathGuard.canonical(directory) ?? directory
     }
 
     func update(_ targets: [EnvironmentTarget]) {
@@ -63,10 +72,33 @@ final class EnvironmentRouting: Sendable {
     }
 
     func environmentID(forHostPath path: String) -> UUID? {
+        guard case .environment(let id) = placement(ofHostPath: path) else { return nil }
+        return id
+    }
+
+    func placement(ofHostPath path: String) -> Placement {
         let standardized = URL(fileURLWithPath: path).standardizedFileURL.path
-        let prefix = environmentsDirectory + "/"
-        guard standardized.hasPrefix(prefix) else { return nil }
-        let components = standardized.dropFirst(prefix.count).split(separator: "/", maxSplits: 2, omittingEmptySubsequences: false)
+        let lexical = [environmentsDirectory, lexicalEnvironmentsDirectory].lazy.compactMap { Self.environmentID(of: standardized, in: $0) }.first
+        let isLexicallyInside = [environmentsDirectory, lexicalEnvironmentsDirectory].contains { EnvironmentPathGuard.isPath(standardized, inside: $0) }
+        guard let canonical = EnvironmentPathGuard.canonical(standardized) else { return isLexicallyInside ? .unroutable : .host }
+        let resolved = Self.environmentID(of: canonical, in: environmentsDirectory)
+        if let resolved, lexical == nil || lexical == resolved { return .environment(resolved) }
+        return isLexicallyInside || EnvironmentPathGuard.isPath(canonical, inside: environmentsDirectory) ? .unroutable : .host
+    }
+
+    func isEnvironmentPath(_ path: String) -> Bool {
+        placement(ofHostPath: path) != .host
+    }
+
+    func canonicalHome(of id: UUID) -> String {
+        let home = environmentsDirectory + "/" + id.uuidString + "/home"
+        return EnvironmentPathGuard.canonical(home) ?? home
+    }
+
+    private static func environmentID(of path: String, in directory: String) -> UUID? {
+        let prefix = directory + "/"
+        guard path.hasPrefix(prefix) else { return nil }
+        let components = path.dropFirst(prefix.count).split(separator: "/", maxSplits: 2, omittingEmptySubsequences: false)
         guard components.count >= 2, components[1] == "home", let id = UUID(uuidString: String(components[0])) else { return nil }
         return id
     }

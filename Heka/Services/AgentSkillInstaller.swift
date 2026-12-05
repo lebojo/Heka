@@ -98,6 +98,7 @@ struct AgentSkillInstaller: Installer {
 
 extension AgentSkillInstaller {
     static let environmentSkillDirectories = [".agents/skills/\(name)", ".claude/skills/\(name)"]
+    static let environmentSkillLimit = 262_144
 
     static func installInEnvironmentHome(_ home: URL) throws {
         guard let bundledContent else { return }
@@ -109,7 +110,8 @@ extension AgentSkillInstaller {
             guard !hasSymbolicLink(below: home, path: relative) else { continue }
             let directory = home.appending(path: relative)
             let file = directory.appending(path: fileName)
-            if let installed = try? String(contentsOf: file, encoding: .utf8), version(of: installed) >= version(of: content) { continue }
+            if let installed = EnvironmentPathGuard.contents(of: file.path, within: [home.path], limit: environmentSkillLimit)
+                .map({ String(decoding: $0, as: UTF8.self) }), version(of: installed) >= version(of: content) { continue }
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try Data(content.utf8).write(to: file, options: .atomic)
         }

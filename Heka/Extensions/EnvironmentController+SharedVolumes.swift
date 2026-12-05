@@ -17,7 +17,7 @@ extension EnvironmentController {
             folder = try SharedVolumeFolders.createManaged(named: name, in: applicationDirectory)
             isManaged = true
         case .folder(let url):
-            try SharedVolumeFolders.validate(url, applicationDirectory: applicationDirectory, hostHome: hostHome)
+            try SharedVolumeFolders.validate(url, applicationDirectory: applicationDirectory, hostHome: hostHome, sharedVolumes: store.sharedVolumes)
             folder = url
             isManaged = false
         }

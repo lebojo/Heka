@@ -57,13 +57,9 @@ enum EnvironmentDisk {
         return ["Developer", ".heka", ".cache/heka"].map { home.appendingPathComponent($0, isDirectory: true) }
     }
 
-    static func worktreeFolders(in applicationDirectory: URL = WorkspaceDisk.applicationDirectory) -> [URL] {
-        let directory = environmentsDirectory(in: applicationDirectory)
-        let identifiers = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        return identifiers.sorted().compactMap { name in
-            guard let id = UUID(uuidString: name) else { return nil }
-            let folder = home(for: id, in: applicationDirectory).appendingPathComponent(".heka", isDirectory: true)
-            return WorkspacePath.isFolder(folder) ? folder : nil
+    static func worktreeFolders(for ids: [UUID], in applicationDirectory: URL = WorkspaceDisk.applicationDirectory) -> [URL] {
+        ids.filter { $0 != HekaEnvironment.mainID }.map { id in
+            home(for: id, in: applicationDirectory).appendingPathComponent(".heka", isDirectory: true)
         }
     }
 
@@ -83,10 +79,27 @@ enum EnvironmentDisk {
     }
 
     static func prepareHome(for id: UUID, in applicationDirectory: URL = WorkspaceDisk.applicationDirectory) throws {
+        let home = home(for: id, in: applicationDirectory)
         let folders = [environmentsDirectory(in: applicationDirectory), root(for: id, in: applicationDirectory),
-                       home(for: id, in: applicationDirectory), mailbox(for: id, in: applicationDirectory)]
-            + homeSubdirectories(for: id, in: applicationDirectory)
+                       home, mailbox(for: id, in: applicationDirectory)]
         for folder in folders { try createPrivateFolder(folder) }
+        for folder in homeSubdirectories(for: id, in: applicationDirectory) { try createGuestFolder(folder, in: home) }
+    }
+
+    private static func createGuestFolder(_ url: URL, in home: URL) throws {
+        var directory = open(home.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        guard directory >= 0 else { throw EnvironmentDiskError.writeFailed(String(cString: strerror(errno))) }
+        defer { close(directory) }
+        for component in url.path.dropFirst(home.path.count).split(separator: "/").map(String.init) {
+            if mkdirat(directory, component, mode_t(privateFolderPermissions)) != 0, errno != EEXIST {
+                throw EnvironmentDiskError.writeFailed(String(cString: strerror(errno)))
+            }
+            let next = openat(directory, component, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard next >= 0 else { return }
+            close(directory)
+            directory = next
+        }
+        fchmod(directory, mode_t(privateFolderPermissions))
     }
 
     private static func createPrivateFolder(_ url: URL) throws {

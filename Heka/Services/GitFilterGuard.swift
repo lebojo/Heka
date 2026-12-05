@@ -78,7 +78,7 @@ actor GitFilterGuard {
     }
 
     private static func files(in entries: [GitConfiguration.Entry], root: String) -> Set<String> {
-        var files = Set(GitConfiguration.files(in: entries, root: root).map { GitInvoker.hostPath(forContainer: $0, near: root) })
+        var files = Set(GitConfiguration.files(in: entries, root: root).compactMap { GitInvoker.hostPath(forContainer: $0, near: root) })
             .union(globalFiles(near: root))
         if let repository = GitRepository.containing(root) {
             files.formUnion([repository.commonDirectory.appendingPathComponent("config").path,

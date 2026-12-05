@@ -2,6 +2,8 @@ import Foundation
 import AppKit
 
 @MainActor final class AgentBridge {
+    static let concurrentRequestLimit = 32
+
     let directory: URL
     private let store: WorkspaceStore
     private var watcher: FileSystemWatcher?
@@ -9,6 +11,7 @@ import AppKit
     private var delivered: Set<UUID> = []
     private var environmentWatchers: [UUID: FileSystemWatcher] = [:]
     private var environmentOfRequest: [UUID: UUID] = [:]
+    private var scanningEnvironments: Set<UUID> = []
     private var skillInstalledIn: Set<UUID> = []
     private var environmentPolling: Task<Void, Never>?
 
@@ -92,7 +95,7 @@ import AppKit
     private func reply(to request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
         var request = request
         if scope.context(store.context(for: request.callerTerminalID)) == nil { request.callerTerminalID = nil }
-        var response = try await execute(request, scope: scope)
+        var response = scope.presented(try await execute(request, scope: scope))
         guard !Self.leavesWorkspaceUnchanged(request.action) else { return response }
         do { try await store.flushPersistence() } catch {
             response.ok = false
@@ -162,7 +165,7 @@ import AppKit
         }
         guard !store.isReadOnly else { throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals.")) }
         if request.action == "project.add", let path = request.path {
-            if scope.isHost, EnvironmentRouting.shared.environmentID(forHostPath: WorkspacePath.canonical(URL(fileURLWithPath: path))) != nil {
+            if scope.isHost, store.routing.isEnvironmentPath(path) {
                 throw WorkspaceError(message: String(localized: "This folder belongs to a container environment. Run heka project add from a terminal of that environment."))
             }
             let project = try store.addProject(URL(fileURLWithPath: path), environmentID: scope.environmentID)
@@ -229,8 +232,8 @@ import AppKit
             cleanup = try await store.deleteWorktree(projectID: project.id, worktreeID: worktreeID, branch: branchRemoval) {
                 guard closesCaller else { return }
                 let message = String(localized: "Everything is checked: this terminal closes now, then the worktree is deleted.")
-                await replyBeforeClosingCaller(BridgeResponse(ok: true, message: message, projectID: project.id, worktreeID: worktreeID,
-                                                              path: worktree.path), to: request.id)
+                await replyBeforeClosingCaller(scope.presented(BridgeResponse(ok: true, message: message, projectID: project.id,
+                                                                              worktreeID: worktreeID, path: worktree.path)), to: request.id)
             }
         } catch let error as UnmergedBranchError {
             throw WorkspaceError(message: String(localized: "\(error.localizedDescription) Run again with --force-branch to delete it anyway, or without --delete-branch to keep it."))
@@ -348,6 +351,9 @@ import AppKit
             return response
         }
         guard let session else { throw WorkspaceError(message: String(localized: "This terminal isn’t running.")) }
+        if !scope.isHost, let transcript = session.agent?.transcriptPath, scope.pathMap.confinedHostPath(transcript) == nil {
+            throw WorkspaceError(message: String(localized: "No agent conversation found in this terminal. Read its screen instead, without --reply or --messages."))
+        }
         let conversation = try await session.conversation()
         if let count = request.messages {
             response.messages = Array(conversation.suffix(count))
@@ -372,7 +378,7 @@ import AppKit
         }
         response.running = false
         response.removed = true
-        if closesCaller { await replyBeforeClosingCaller(response, to: request.id) }
+        if closesCaller { await replyBeforeClosingCaller(scope.presented(response), to: request.id) }
         store.closeTerminal(id)
         return response
     }
@@ -472,12 +478,23 @@ import AppKit
     }
 
     private func drainEnvironment(_ environmentID: UUID) {
+        guard scanningEnvironments.insert(environmentID).inserted else { return }
         let mailbox = EnvironmentDisk.mailbox(for: environmentID)
-        for pending in ContainerMailbox.pendingRequests(in: mailbox) where active.insert(pending.id).inserted {
-            environmentOfRequest[pending.id] = environmentID
-            Task { await processContainer(pending, environmentID: environmentID) }
+        let active = active
+        Task {
+            let pending = await ContainerMailbox.drain(mailbox, keeping: active)
+            scanningEnvironments.remove(environmentID)
+            start(pending, in: environmentID)
         }
-        ContainerMailbox.removeStale(in: mailbox, keeping: active)
+    }
+
+    private func start(_ pending: [ContainerMailbox.Pending], in environmentID: UUID) {
+        var available = Self.concurrentRequestLimit - environmentOfRequest.values.filter { $0 == environmentID }.count
+        for request in pending where available > 0 && active.insert(request.id).inserted {
+            available -= 1
+            environmentOfRequest[request.id] = environmentID
+            Task { await processContainer(request, environmentID: environmentID) }
+        }
     }
 
     private func processContainer(_ pending: ContainerMailbox.Pending, environmentID: UUID) async {
@@ -511,7 +528,7 @@ import AppKit
     }
 
     private func containerScope(for environmentID: UUID) -> BridgeScope {
-        let pathMap = EnvironmentRouting.shared.target(for: environmentID)?.pathMap
+        let pathMap = store.routing.target(for: environmentID)?.pathMap
             ?? EnvironmentPathMap(hostHome: EnvironmentDisk.home(for: environmentID).path)
         return BridgeScope(environmentID: environmentID, pathMap: pathMap)
     }

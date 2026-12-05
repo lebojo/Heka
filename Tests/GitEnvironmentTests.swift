@@ -90,6 +90,22 @@ extension CoreTests {
         var unavailable = false
         do { _ = try await GitInvoker.read(["status"], at: missing.path) } catch is EnvironmentRoutingError { unavailable = true }
         try require(unavailable, "An environment that isn’t published is reported, not run on this Mac")
+
+        let escape = fixture.home.appendingPathComponent("Developer/escape")
+        try FileManager.default.createSymbolicLink(at: escape, withDestinationURL: hostFolder)
+        fixture.engine.resetCalls()
+        var refused = false
+        do { _ = try await GitInvoker.read(["status"], at: escape.path) } catch is EnvironmentRoutingError { refused = true }
+        var refusedAction = false
+        do { try await GitInvoker.prepare(at: escape.path) } catch is EnvironmentRoutingError { refusedAction = true }
+        try require(refused && refusedAction && fixture.engine.calls.isEmpty && GitInvoker.isInEnvironment(escape.path),
+                    "A link planted in the home that leads to this Mac never runs Git on this Mac")
+        var mailboxRefused = false
+        do {
+            _ = try await GitInvoker.read(["status"], at: EnvironmentDisk.mailbox(for: fixture.environment.id, in: fixture.applicationDirectory).path)
+        } catch is EnvironmentRoutingError { mailboxRefused = true }
+        try require(mailboxRefused, "A folder of the Environments directory outside a home never runs Git on this Mac")
+        try FileManager.default.removeItem(at: escape)
         print("PASS git invoker routing")
     }
 
@@ -153,6 +169,13 @@ extension CoreTests {
                     "Worktree listings are translated to host paths")
         try require(GitService.worktreeEntries(in: "worktree /Users/me/repo\0", near: "/Users/me/repo").map(\.path) == ["/Users/me/repo"],
                     "Host listings are left alone")
+        let foreign = "worktree /etc\0HEAD abc\0branch refs/heads/stolen\0\0" + porcelain
+        let kept = GitService.worktreeEntries(in: foreign, near: repository.path)
+        try require(kept.map(\.path) == entries.map(\.path) && !kept.contains { $0.branch == "stolen" },
+                    "A worktree outside the environment's mounts is dropped with its fields")
+        try require(GitInvoker.hostPath(forContainer: "/etc", near: repository.path) == nil
+                    && GitInvoker.containerPath(forHost: base.path, near: repository.path) == nil,
+                    "Paths that don't map are never passed through as they are")
 
         let other = HekaEnvironment(containerNamed: "Unpublished")
         let otherHome = EnvironmentDisk.home(for: other.id, in: fixture.applicationDirectory)
@@ -189,6 +212,30 @@ extension CoreTests {
         try await GitService.removeWorktree(project: project, path: folder.path)
         try require(fixture.runs().last?.command == ["git", "worktree", "remove", "--force", "/home/heka/.heka/repo-topic"],
                     "Worktree removal passes the container path")
+
+        let fm = FileManager.default
+        let worktrees = fixture.home.appendingPathComponent(".heka", isDirectory: true)
+        let parked = fixture.home.appendingPathComponent(".heka-parked", isDirectory: true)
+        let outside = fixture.applicationDirectory.deletingLastPathComponent().appendingPathComponent("outside-worktrees", isDirectory: true)
+        try fm.createDirectory(at: outside, withIntermediateDirectories: true)
+        try fm.moveItem(at: worktrees, to: parked)
+        try fm.createSymbolicLink(at: worktrees, withDestinationURL: outside)
+        var escaped = false
+        do { _ = try await GitService.createWorktree(project: project, branch: "escape", root: settingsFolder) } catch is WorktreeCreationError { escaped = true }
+        try fm.removeItem(at: worktrees)
+        try fm.moveItem(at: parked, to: worktrees)
+        try require(escaped, "A worktree that lands outside the environment through a planted link is refused")
+
+        let listed = fixture.home.appendingPathComponent(".heka/repo-listed", isDirectory: true)
+        try fm.createDirectory(at: listed, withIntermediateDirectories: true)
+        try fm.createDirectory(at: outside.appendingPathComponent("repo-outside"), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: fixture.home.appendingPathComponent(".heka/repo-linked"), withDestinationURL: outside.appendingPathComponent("repo-outside"))
+        fixture.engine.script(["git", "worktree", "list", "--porcelain", "-z"],
+                              output: "worktree /home/heka/Developer/repo\0branch refs/heads/main\0\0worktree /home/heka/.heka/repo-listed\0branch refs/heads/listed\0\0"
+                                + "worktree /home/heka/.heka/repo-linked\0branch refs/heads/linked\0\0worktree /Users\0branch refs/heads/host\0\0")
+        let existing = try await GitService.existingWorktrees(project: project)
+        try require(existing.map(\.path) == [WorkspacePath.canonical(listed)],
+                    "Existing worktrees outside the environment are never adopted: \(existing.map(\.path))")
         print("PASS git environment worktrees")
     }
 
@@ -225,10 +272,10 @@ extension CoreTests {
         try fm.createDirectory(at: EnvironmentDisk.home(for: withFolder, in: applicationDirectory).appendingPathComponent(".heka"), withIntermediateDirectories: true)
         try fm.createDirectory(at: EnvironmentDisk.home(for: without, in: applicationDirectory), withIntermediateDirectories: true)
         try fm.createDirectory(at: EnvironmentDisk.environmentsDirectory(in: applicationDirectory).appendingPathComponent("not-an-environment"), withIntermediateDirectories: true)
-        let folders = EnvironmentDisk.worktreeFolders(in: applicationDirectory)
+        let folders = EnvironmentDisk.worktreeFolders(for: [withFolder, HekaEnvironment.mainID], in: applicationDirectory)
         try require(folders == [EnvironmentDisk.home(for: withFolder, in: applicationDirectory).appendingPathComponent(".heka", isDirectory: true)],
-                    "Only environments with a worktree folder are scanned")
-        try require(EnvironmentDisk.worktreeFolders(in: base.appendingPathComponent("none", isDirectory: true)).isEmpty, "No environments, no folders")
+                    "Each container environment's worktree folder is scanned, This Mac has none")
+        try require(EnvironmentDisk.worktreeFolders(for: [], in: base.appendingPathComponent("none", isDirectory: true)).isEmpty, "No environments, no folders")
         print("PASS git environment worktree folders")
     }
 }

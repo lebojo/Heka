@@ -170,10 +170,13 @@ enum EnvironmentBootstrap {
     PROFILE
 
     gitconfig="$root$home/.gitconfig"
+    if [ -L "$gitconfig" ] || { [ -e "$gitconfig" ] && [ ! -f "$gitconfig" ]; }; then
+        rm -f "$gitconfig" 2>/dev/null || fail "couldn't replace $home/.gitconfig"
+    fi
     if ! git config --file "$gitconfig" --get-all safe.directory >/dev/null 2>&1; then
         git config --file "$gitconfig" --add safe.directory '*' || fail "couldn't write $home/.gitconfig"
     fi
-    chown "$uid:$gid" "$gitconfig" 2>/dev/null || printf 'heka-bootstrap: warning: %s still belongs to root\n' "$home/.gitconfig" >&2
+    chown -h "$uid:$gid" "$gitconfig" 2>/dev/null || printf 'heka-bootstrap: warning: %s still belongs to root\n' "$home/.gitconfig" >&2
 
     printf '%s\n' "$version" > "$root/etc/heka-bootstrap" || fail "couldn't write /etc/heka-bootstrap"
     printf 'heka-bootstrap: ready (version %s, user %s %s:%s, group %s)\n' "$version" "$user" "$uid" "$gid" "$group_name"

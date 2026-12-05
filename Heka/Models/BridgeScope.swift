@@ -32,6 +32,38 @@ struct BridgeScope: Sendable {
         return Workspace(version: state.version, folders: state.folders.filter { kept.contains($0.id) }, projects: projects)
     }
 
+    func presented(_ response: BridgeResponse) -> BridgeResponse {
+        guard !isHost else { return response }
+        var response = response
+        response.path = response.path.map(containerPath)
+        response.workspace = response.workspace.map(presented)
+        return response
+    }
+
+    private func presented(_ workspace: Workspace) -> Workspace {
+        var workspace = workspace
+        workspace.folders = workspace.folders.map { folder in
+            var folder = folder
+            folder.sourcePath = folder.sourcePath.flatMap(pathMap.containerPath(forHost:))
+            return folder
+        }
+        workspace.projects = workspace.projects.map { project in
+            var project = project
+            project.path = containerPath(project.path)
+            project.worktrees = project.worktrees.map { worktree in
+                var worktree = worktree
+                worktree.path = containerPath(worktree.path)
+                return worktree
+            }
+            return project
+        }
+        return workspace
+    }
+
+    private func containerPath(_ path: String) -> String {
+        pathMap.containerPath(forHost: path) ?? path
+    }
+
     func hostDirectory(forContainer directory: String?) -> String? {
         directory.flatMap(pathMap.hostPath(forContainer:))
     }

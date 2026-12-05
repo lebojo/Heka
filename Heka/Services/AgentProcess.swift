@@ -173,6 +173,11 @@ struct AgentProcess: Equatable, Sendable {
         func hostPath(_ path: String) -> String? {
             table.pathMap.hostPath(forContainer: path)
         }
+
+        func confined(_ path: String?) -> String? {
+            path.flatMap(table.pathMap.confinedHostPath)
+        }
+
         var guestDirectory: String { table.pathMap.containerPath(forHost: directory) ?? directory }
     }
 
@@ -182,18 +187,18 @@ struct AgentProcess: Equatable, Sendable {
         case .claude:
             let sessions = lookup.claudeConfig.appendingPathComponent("sessions", isDirectory: true)
             let session = pids.lazy.compactMap { pid in
-                (try? Data(contentsOf: sessions.appendingPathComponent("\(pid).json")))
+                lookup.table.pathMap.contents(of: sessions.appendingPathComponent("\(pid).json").path, limit: sessionFileLimit)
                     .flatMap { try? JSONDecoder().decode(ClaudeSession.self, from: $0) }
             }.first
             guard let session else { return (nil, nil, nil) }
             if previous?.agent == .claude, previous?.sessionID == session.sessionId, let known = previous?.transcriptPath,
-               FileManager.default.fileExists(atPath: known) {
+               lookup.confined(known) == known, FileManager.default.fileExists(atPath: known) {
                 return (session.sessionId, known, session.status)
             }
             let projects = lookup.claudeConfig.appendingPathComponent("projects", isDirectory: true)
-            return (session.sessionId, session.transcript(in: projects)?.path, session.status)
+            return (session.sessionId, lookup.confined(session.transcript(in: projects)?.path), session.status)
         case .codex:
-            let rollout = lookup.openFile { codexSessionID(inRolloutPath: $0) != nil }
+            let rollout = lookup.confined(lookup.openFile { codexSessionID(inRolloutPath: $0) != nil })
             if let rollout { return (codexSessionID(inRolloutPath: rollout), rollout, nil) }
             if let previous, let path = previous.transcriptPath { return (previous.sessionID, path, nil) }
             let home = pids.first.flatMap { lookup.table.hostEnvironmentPath("CODEX_HOME", of: $0) }.map { URL(fileURLWithPath: $0) }
@@ -204,7 +209,7 @@ struct AgentProcess: Equatable, Sendable {
             return (match?.id, match?.path, nil)
         case .copilot:
             let file = lookup.openFile { copilotSessionID(inPath: $0) != nil }
-            return (file.flatMap(copilotSessionID(inPath:)), file.flatMap(copilotJournalPath(inPath:)), nil)
+            return (file.flatMap(copilotSessionID(inPath:)), lookup.confined(file.flatMap(copilotJournalPath(inPath:))), nil)
         case .openCode:
             if let previous, let path = previous.transcriptPath { return (previous.sessionID, path, nil) }
             let values = pids.first.map(lookup.environmentValues) ?? [:]
@@ -214,13 +219,16 @@ struct AgentProcess: Equatable, Sendable {
                 let name = URL(fileURLWithPath: $0).lastPathComponent
                 return name.hasPrefix("opencode") && name.hasSuffix(".db")
             }
-            let database = (values["OPENCODE_DB"].flatMap(lookup.hostPath) ?? openDatabase).map { URL(fileURLWithPath: $0) }
+            let candidate = (values["OPENCODE_DB"].flatMap(lookup.hostPath) ?? openDatabase).map { URL(fileURLWithPath: $0) }
                 ?? data.appendingPathComponent("opencode.db")
+            guard let database = lookup.confined(candidate.path).map({ URL(fileURLWithPath: $0) }) else { return (nil, nil, nil) }
             let match = AgentSessionLocator.openCode(database: database, directory: lookup.guestDirectory, startedAt: startedAt,
                                                     sessionID: AgentSessionLocator.explicitSession(in: arguments, agent: agent))
             return (match?.id, match?.path, nil)
         }
     }
+
+    private static let sessionFileLimit = 1_048_576
 
     private struct ClaudeSession: Decodable {
         let sessionId: String
