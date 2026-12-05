@@ -5,8 +5,7 @@ struct EnvironmentRequirementActions: View {
 
     let availability: EnvironmentAvailability
 
-    private let releasesURL = URL(string: EnvironmentSupport.releasesAddress)!
-
+    private var releasesURL: URL? { URL(string: EnvironmentSupport.releasesAddress) }
     private var offersDownload: Bool {
         switch availability {
         case .cliMissing, .cliTooOld: true
@@ -20,7 +19,7 @@ struct EnvironmentRequirementActions: View {
                 if controller.serviceStart.isStarting {
                     ProgressView().controlSize(.small)
                 }
-                if offersDownload {
+                if offersDownload, let releasesURL {
                     Link("Open Releases Page", destination: releasesURL)
                 }
                 if availability == .serviceStopped {
@@ -31,10 +30,7 @@ struct EnvironmentRequirementActions: View {
             .disabled(controller.serviceStart.isStarting)
             .frame(maxWidth: .infinity, alignment: .trailing)
             if let failure = controller.serviceStart.failure {
-                Text(failure)
-                    .font(.callout).foregroundStyle(Color.danger)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                ErrorMessage(text: failure)
                 Text("The first start can ask to install a Linux kernel. Run “container system start” in Terminal to answer, then check again.")
                     .font(.caption).foregroundStyle(Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

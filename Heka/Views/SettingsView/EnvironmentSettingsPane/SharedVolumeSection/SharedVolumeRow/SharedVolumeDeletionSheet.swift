@@ -10,12 +10,7 @@ struct SharedVolumeDeletionSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            Label {
-                Text("Delete “\(volume.name)”?")
-            } icon: {
-                Image(systemName: "trash").foregroundStyle(Color.danger)
-            }
-            .font(Font.sheetTitle)
+            SheetHeader(title: "Delete “\(volume.name)”?", systemImage: "trash", tint: Color.danger)
             if volume.isManaged {
                 Text("The volume disappears from every environment and its folder moves to the Trash: \(volume.hostPath.abbreviatingHome)")
                     .font(Font.callout).foregroundStyle(Color.textSecondary)
@@ -26,10 +21,7 @@ struct SharedVolumeDeletionSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let error {
-                Text(error)
-                    .font(Font.callout).foregroundStyle(Color.danger)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                ErrorMessage(text: error)
             }
             HStack(spacing: Spacing.s) {
                 Button("Cancel") { dismiss() }

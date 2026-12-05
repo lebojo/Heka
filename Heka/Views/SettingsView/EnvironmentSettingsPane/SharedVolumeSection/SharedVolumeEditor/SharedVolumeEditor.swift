@@ -19,17 +19,20 @@ struct SharedVolumeEditor: View {
         store.sharedVolumes.contains { $0.id != volume?.id && $0.name.caseInsensitiveCompare(trimmedName) == .orderedSame }
     }
     private var isNameLocked: Bool { volume?.isManaged == true }
-    private var hasFolder: Bool { volume != nil || usesManagedFolder || folder != nil }
+    private var source: SharedVolumeSource? {
+        if usesManagedFolder { return .managed }
+        return folder.map(SharedVolumeSource.folder)
+    }
+    private var hasFolder: Bool { volume != nil || source != nil }
+    private var title: LocalizedStringKey {
+        guard let volume else { return "New Shared Volume" }
+        return "Edit “\(volume.name)”"
+    }
     private var canSave: Bool { isNameValid && !isDuplicate && hasFolder && !store.isReadOnly }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            Label {
-                Text(volume == nil ? "New Shared Volume" : "Edit “\(volume?.name ?? "")”")
-            } icon: {
-                Image(systemName: "externaldrive").foregroundStyle(Color.textSecondary)
-            }
-            .font(Font.sheetTitle)
+            SheetHeader(title: title, systemImage: "externaldrive", tint: Color.textSecondary)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 NameField(name: $name, placeholder: "Documents", isDuplicate: isDuplicate,
                           duplicateMessage: "A shared volume with this name already exists.")
@@ -47,10 +50,7 @@ struct SharedVolumeEditor: View {
             Text("Environments whose access changed show “Restart to apply”.")
                 .font(.caption).foregroundStyle(Color.textSecondary)
             if let error {
-                Text(error)
-                    .font(Font.callout).foregroundStyle(Color.danger)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                ErrorMessage(text: error)
             }
             HStack(spacing: Spacing.s) {
                 Button("Cancel") { dismiss() }
@@ -79,9 +79,8 @@ struct SharedVolumeEditor: View {
                 edited.name = trimmedName
                 edited.access = access
                 try store.update(edited)
-            } else {
-                try controller.addSharedVolume(named: trimmedName, source: usesManagedFolder ? .managed : .folder(folder ?? URL(fileURLWithPath: "/")),
-                                               access: access)
+            } else if let source {
+                try controller.addSharedVolume(named: trimmedName, source: source, access: access)
             }
             dismiss()
         } catch {

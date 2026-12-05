@@ -20,22 +20,17 @@ struct EnvironmentEditor: View {
     private var trimmedImage: String { image.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isSubmitting: Bool { submission != nil }
     private var isDuplicate: Bool {
-        createdID == nil && store.allEnvironments.contains { $0.name.caseInsensitiveCompare(trimmedName) == .orderedSame }
+        store.allEnvironments.contains { $0.id != createdID && $0.name.caseInsensitiveCompare(trimmedName) == .orderedSame }
     }
     private var operation: EnvironmentOperation? { createdID.flatMap { controller.operations[$0] } }
     private var canSubmit: Bool {
         guard !isSubmitting, store.availability?.isReady == true, !store.isReadOnly else { return false }
-        return createdID != nil || (!trimmedName.isEmpty && !isDuplicate && (trimmedImage.isEmpty || ContainerArguments.isValidImage(trimmedImage)))
+        return !trimmedName.isEmpty && !isDuplicate && (trimmedImage.isEmpty || ContainerArguments.isValidImage(trimmedImage))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            Label {
-                Text("New Environment")
-            } icon: {
-                Image(systemName: appearance.displaySymbol.systemName).foregroundStyle(appearance.color)
-            }
-            .font(Font.sheetTitle)
+            SheetHeader(title: "New Environment", systemImage: appearance.displaySymbol.systemName, tint: appearance.color)
             Text("An environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins. Its home folder stays on this Mac.")
                 .font(Font.callout).foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -46,19 +41,17 @@ struct EnvironmentEditor: View {
                 EnvironmentImageField(image: $image)
                 EnvironmentResourceFields(cpus: $cpus, memory: $memory, permissions: $permissions)
                 EnvironmentTemplateField(template: $template)
+                    .disabled(createdID != nil)
             }
             .onSubmit { submit() }
-            .disabled(isSubmitting || createdID != nil)
+            .disabled(isSubmitting)
             if let report = createdID.flatMap({ controller.templateReports[$0] }) {
                 EnvironmentTemplateSummary(report: report)
             }
             if let operation {
                 EnvironmentOperationProgress(operation: operation)
             } else if let error {
-                Text(error)
-                    .font(Font.callout).foregroundStyle(Color.danger)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                ErrorMessage(text: error)
             }
             HStack(spacing: Spacing.s) {
                 Button(isSubmitting ? "Stop" : "Cancel") {
@@ -80,7 +73,7 @@ struct EnvironmentEditor: View {
         error = nil
         submission = Task {
             do {
-                let id = try createdID ?? createEnvironment()
+                let id = try createdID.map(applyChanges) ?? createEnvironment()
                 createdID = id
                 try await controller.start(id)
                 dismiss()
@@ -89,6 +82,22 @@ struct EnvironmentEditor: View {
             }
             submission = nil
         }
+    }
+
+    private func applyChanges(to id: UUID) throws -> UUID {
+        guard var edited = store.environment(id), var spec = edited.container else {
+            throw WorkspaceError(message: String(localized: "Environment not found."))
+        }
+        spec.image = trimmedImage.isEmpty ? ContainerSpec.defaultImage : trimmedImage
+        spec.cpus = cpus
+        spec.memory = memory
+        spec.skipsPermissions = permissions.skipsPermissions
+        edited.name = trimmedName
+        edited.symbol = appearance.symbol
+        edited.tint = appearance.tint
+        edited.kind = .container(spec)
+        try controller.update(edited)
+        return id
     }
 
     private func createEnvironment() throws -> UUID {

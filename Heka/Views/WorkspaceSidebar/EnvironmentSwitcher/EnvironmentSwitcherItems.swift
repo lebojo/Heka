@@ -16,6 +16,7 @@ struct EnvironmentSwitcherItems: View {
             }
         }
         .pickerStyle(.inline)
+        .labelsHidden()
     }
 }
 #endif

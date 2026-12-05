@@ -6,7 +6,7 @@ struct NewSharedVolumeButton: View {
     @State private var isPresented = false
 
     var body: some View {
-        Button("Add…") { isPresented = true }
+        Button("New Shared Volume…") { isPresented = true }
             .disabled(store.isReadOnly)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .sheet(isPresented: $isPresented) { SharedVolumeEditor(volume: nil) }

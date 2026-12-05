@@ -40,7 +40,6 @@ import SystemConfiguration
     @ObservationIgnored private weak var store: WorkspaceStore?
     @ObservationIgnored private var settings: SettingsStore?
     @ObservationIgnored private weak var environments: EnvironmentStore?
-    @ObservationIgnored private var watchedEnvironments: [UUID: UUID] = [:]
     @ObservationIgnored private var installedAgents: InstalledAgents?
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var listenerStart: Task<Void, Never>?
@@ -307,12 +306,12 @@ import SystemConfiguration
                 }
                 guard self.admitPaired(id) else { return }
                 if case .watch(let version, let terminal, let prefersChat, let environment) = request {
-                    defer { self.watchedEnvironments[id] = nil }
                     try await self.watch(connection, id: id, version: version, terminal: terminal, prefersChat: prefersChat, environment: environment)
                 } else {
                     RemoteChannel.cancelWhenPeerCloses(connection)
                     let reply: RemoteReply
-                    do { reply = try await self.handle(request) }
+                    let scoped = request.unscoped
+                    do { reply = try await self.handle(scoped.request, in: self.resolvedEnvironment(scoped.environment)) }
                     catch { reply = RemoteReply(error: error.localizedDescription) }
                     try await RemoteChannel.push(reply, on: connection)
                 }
@@ -341,7 +340,6 @@ import SystemConfiguration
             return
         }
         let environmentID = resolvedEnvironment(environment)
-        watchedEnvironments[id] = environmentID
         Task { await installedAgents?.refresh() }
         let agentWatch = Task { await store.sessions.watchAgents() }
         defer { agentWatch.cancel() }
@@ -370,7 +368,7 @@ import SystemConfiguration
                     case .streamInput(let requestID, let terminalID, let data, let message) where terminalID == terminal:
                         let failure: String?
                         do {
-                            _ = try await handle(.input(id: terminalID, data: data, message: message))
+                            _ = try await handle(.input(id: terminalID, data: data, message: message), in: environmentID)
                             store.sessions.receiveRemoteInput(data, for: terminalID, viewer: viewer)
                             failure = nil
                         } catch { failure = error.localizedDescription }
@@ -492,11 +490,11 @@ import SystemConfiguration
         }
     }
 
-    private func handle(_ request: RemoteRequest) async throws -> RemoteReply {
+    private func handle(_ request: RemoteRequest, in environmentID: UUID) async throws -> RemoteReply {
         guard let store else { throw RemoteError(message: String(localized: "The Mac isn’t ready.")) }
-        try requireVisible(request)
+        try requireVisible(request, in: environmentID)
         switch request {
-        case .watch, .streamInput, .resizeTerminal: throw RemoteError(message: String(localized: "Invalid request."))
+        case .watch, .streamInput, .resizeTerminal, .scoped: throw RemoteError(message: String(localized: "Invalid request."))
         case .workspace(let version, let environment):
             guard version == RemoteProtocol.version else { throw RemoteError(message: Self.incompatibleVersions) }
             return try .success(scopedWorkspace(in: resolvedEnvironment(environment)))
@@ -591,7 +589,7 @@ import SystemConfiguration
             return try .success(resumed.terminal.id)
         case .addFolder(let name, let parent, let appearance):
             try requireWritable()
-            let folder = store.addFolder(try validatedName(name), parentID: parent, in: allowedEnvironments.count == 1 ? allowedEnvironments.first : HekaEnvironment.mainID)
+            let folder = store.addFolder(try validatedName(name), parentID: parent, in: environmentID)
             if let appearance { store.setAppearance(appearance, for: folder) }
             return try .success(true)
         case .rename(let id, let name, let appearance):
@@ -656,10 +654,6 @@ import SystemConfiguration
 
     private var isWritable: Bool { store?.isReadOnly != true }
 
-    private var allowedEnvironments: Set<UUID> {
-        watchedEnvironments.isEmpty ? [HekaEnvironment.mainID] : Set(watchedEnvironments.values)
-    }
-
     private func resolvedEnvironment(_ requested: UUID?) -> UUID {
         RemoteScope.resolved(requested, among: environments?.allEnvironments.map(\.id) ?? [])
     }
@@ -674,10 +668,11 @@ import SystemConfiguration
         return RemoteScope.environment(of: id, in: Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: [])) == environmentID
     }
 
-    private func requireVisible(_ request: RemoteRequest) throws {
+    private func requireVisible(_ request: RemoteRequest, in environmentID: UUID) throws {
         guard let store else { return }
         let workspace = Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: [])
-        guard RemoteScope.permits(request, watching: allowedEnvironments, in: workspace) else {
+        let hostPathEnvironment = { EnvironmentRouting.shared.environmentID(forHostPath: $0) }
+        guard RemoteScope.permits(request, in: environmentID, workspace: workspace, environmentOfHostPath: hostPathEnvironment) else {
             throw RemoteError(message: String(localized: "This item belongs to another environment."))
         }
     }

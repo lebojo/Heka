@@ -10,6 +10,10 @@ struct EnvironmentSwitcherLabel: View {
         HStack(spacing: Spacing.xs) {
             Image(systemName: environment.displaySymbol.systemName)
             Text(environment.name).lineLimit(1)
+            Image(systemName: "chevron.down")
+                .imageScale(.small)
+                .foregroundStyle(Color.textSecondary)
+                .accessibilityHidden(true)
         }
         .font(Font.m)
         .foregroundStyle(tint)

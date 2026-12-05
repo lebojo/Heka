@@ -124,9 +124,19 @@ enum RemoteRequest: Codable, Sendable {
     case useAutomaticName(terminal: UUID)
     case deletableBranch(removal: Removal)
     case remove(removal: Removal, branch: BranchRemoval)
+    indirect case scoped(environment: UUID?, request: RemoteRequest)
+
+    var unscoped: (environment: UUID?, request: RemoteRequest) {
+        if case .scoped(let environment, let request) = self { (environment, request) } else { (nil, self) }
+    }
+
+    func scoped(to environment: UUID) -> RemoteRequest {
+        .scoped(environment: environment, request: self)
+    }
 
     var waitsForInspectorSlot: Bool {
         switch self {
+        case .scoped(_, let request): request.waitsForInspectorSlot
         case .newTerminal, .launchAgent, .sendMessage, .interrupt, .respondApproval, .setAgentOptions, .performPanel, .closePanel, .resume, .input, .addFolder, .rename, .moveProject,
              .addWorktreeGroup, .createWorktree, .projectBranches, .fetchRemotes, .refreshWorktrees, .deletableBranch, .remove,
              .moveFolder, .removeFolder, .moveWorktree, .removeWorktreeGroup, .useAutomaticName: false
@@ -136,6 +146,7 @@ enum RemoteRequest: Codable, Sendable {
 
     var timeout: Duration {
         switch self {
+        case .scoped(_, let request): request.timeout
         case .git, .github, .diff, .branches, .comparison, .comparisonDiff, .conversations, .resume,
              .projectBranches, .refreshWorktrees, .performPanel: .seconds(60)
         case .createWorktree, .fetchRemotes, .remove: .seconds(150)

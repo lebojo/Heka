@@ -2,19 +2,26 @@
 import SwiftUI
 
 struct EnvironmentSwitcher: View {
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.general
+
+    @Environment(\.openSettings) private var openSettings
     @Environment(EnvironmentStore.self) private var environments
 
-    private var isVisible: Bool {
-        environments.availability?.isFeatureVisible == true || !environments.environments.isEmpty
-    }
+    @State private var isCreating = false
+
+    private var canCreate: Bool { environments.availability?.isReady == true && !environments.isReadOnly }
 
     var body: some View {
-        if isVisible {
+        if environments.isFeatureVisible {
             Menu {
                 EnvironmentSwitcherItems()
                 Divider()
-                EnvironmentSettingsLink(title: "New Environment…", systemImage: "plus")
-                EnvironmentSettingsLink(title: "Manage Environments…", systemImage: "slider.horizontal.3")
+                Button("New Environment…", systemImage: "plus") { isCreating = true }
+                    .disabled(!canCreate)
+                Button("Manage Environments…", systemImage: "slider.horizontal.3") {
+                    settingsTab = .environments
+                    openSettings()
+                }
             } label: {
                 EnvironmentSwitcherLabel(environment: environments.activeEnvironment)
             }
@@ -24,6 +31,8 @@ struct EnvironmentSwitcher: View {
             .fixedSize()
             .help("Switch environment")
             .accessibilityLabel("Switch environment")
+            .accessibilityValue(environments.activeEnvironment.name)
+            .sheet(isPresented: $isCreating) { EnvironmentEditor() }
         }
     }
 }

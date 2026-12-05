@@ -44,6 +44,8 @@ import Observation
 
     var environments: [HekaEnvironment] { configuration.environments }
 
+    var isFeatureVisible: Bool { availability?.isFeatureVisible == true || !configuration.environments.isEmpty }
+
     var sharedVolumes: [SharedVolume] { configuration.sharedVolumes }
 
     var allEnvironments: [HekaEnvironment] { [.main] + configuration.environments }
