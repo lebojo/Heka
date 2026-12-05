@@ -180,21 +180,6 @@ enum RepositoryDiscovery {
     }
 }
 
-enum TerminalProcessDirectory {
-    static func read(pid: Int32) -> String? {
-        guard pid > 0 else { return nil }
-        var info = proc_vnodepathinfo()
-        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { return nil }
-        return withUnsafePointer(to: &info.pvi_cdir.vip_path) { pointer in
-            pointer.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) {
-                let path = String(cString: $0)
-                return path.isEmpty ? nil : path
-            }
-        }
-    }
-}
-
 enum WorktreeFolder {
     @concurrent static func scan(_ roots: [URL], repositories: [String]) async -> [DiscoveredWorktree] {
         let known = mainWorktrees(of: repositories)

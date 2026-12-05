@@ -5,13 +5,21 @@ struct SessionEndedBar<Accessory: View>: View {
     let accessory: Accessory
     let reopen: () -> Void
 
+    private var reopenTitle: LocalizedStringKey {
+        session.isEnvironmentUnavailable ? "Retry" : "Reopen Terminal"
+    }
+
     var body: some View {
         if session.hasExited {
             HStack {
-                SessionExitLabel(code: session.exitCode)
+                if session.isEnvironmentUnavailable {
+                    Label("Environment unavailable", systemImage: "exclamationmark.triangle")
+                } else {
+                    SessionExitLabel(code: session.exitCode)
+                }
                 Spacer()
                 accessory
-                Button("Reopen Terminal", action: reopen)
+                Button(reopenTitle, action: reopen)
             }
             .font(Font.callout).padding(Spacing.l).background(Material.bar)
         }

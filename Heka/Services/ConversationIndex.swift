@@ -43,8 +43,7 @@ actor ConversationIndex {
         let task: Task<Set<String>?, Never>
     }
 
-    private let home: URL
-    private let claudeConfig: URL
+    nonisolated let homes: AgentHomes
     private var claudeCache: [String: Cached<ClaudeTranscript>] = [:]
     private var codexCache: [String: Cached<CodexRollout?>] = [:]
     private var codexListings: [String: DirectoryListing] = [:]
@@ -61,22 +60,19 @@ actor ConversationIndex {
          environment: [String: String] = ProcessInfo.processInfo.environment,
          runningTimes: RunningTimes = RunningTimes(),
          listRunningSessions: @escaping @Sendable (String) async -> Set<String>? = ConversationIndex.runningClaudeSessions(at:)) {
-        self.home = home
-        claudeConfig = ClaudeTranscript.configDirectory(home: home, environment: environment)
+        self.init(homes: .main(home: home, environment: environment), runningTimes: runningTimes, listRunningSessions: listRunningSessions)
+    }
+
+    init(homes: AgentHomes, runningTimes: RunningTimes = RunningTimes(),
+         listRunningSessions: @escaping @Sendable (String) async -> Set<String>?) {
+        self.homes = homes
         self.runningTimes = runningTimes
         self.listRunningSessions = listRunningSessions
     }
 
-    static var watchedDirectories: [String] { shared.watchedDirectories }
+    nonisolated var watchedDirectories: [String] { homes.watchedDirectories }
 
-    nonisolated var watchedDirectories: [String] {
-        [claudeConfig.appendingPathComponent("projects", isDirectory: true).path]
-            + [".codex/sessions", ".copilot/session-state", ".local/share/opencode"].map { home.appendingPathComponent($0, isDirectory: true).path }
-    }
-
-    static func load(at path: String, fresh: Bool = false) async -> [AgentConversation] {
-        await shared.load(at: path, fresh: fresh)
-    }
+    private var claudeConfig: URL { homes.claudeConfig }
 
     func load(at path: String, fresh: Bool) async -> [AgentConversation] {
         let conversations = conversations(at: path)
@@ -90,8 +86,9 @@ actor ConversationIndex {
     }
 
     func conversations(at path: String) -> [AgentConversation] {
-        (claudeConversations(at: path) + codexConversations(at: path) + copilotConversations(at: path) + openCodeConversations(at: path))
-            .sorted { $0.updatedAt > $1.updatedAt }
+        let recorded = homes.lookupPath(forHost: path)
+        return (claudeConversations(at: recorded) + codexConversations(at: recorded) + copilotConversations(at: recorded)
+            + openCodeConversations(at: recorded)).sorted { $0.updatedAt > $1.updatedAt }
     }
 
     static func samePath(_ recorded: String?, _ path: String) -> Bool {
@@ -122,8 +119,8 @@ actor ConversationIndex {
     }
 
     private func codexConversations(at path: String) -> [AgentConversation] {
-        let codex = home.appendingPathComponent(".codex", isDirectory: true)
-        let sessions = codex.appendingPathComponent("sessions", isDirectory: true)
+        let codex = homes.codexHome
+        let sessions = homes.codexSessions
         let rollouts = rolloutFiles(in: sessions)
         Self.prune(&codexCache, under: sessions, keeping: rollouts)
         var found: [String: AgentConversation] = [:]
@@ -185,7 +182,7 @@ actor ConversationIndex {
     }
 
     private func copilotConversations(at path: String) -> [AgentConversation] {
-        let sessions = home.appendingPathComponent(".copilot/session-state", isDirectory: true)
+        let sessions = homes.copilotSessions
         let directories = Self.contents(of: sessions)
         Self.prune(&copilotCache, under: sessions, keeping: directories.map { $0.appendingPathComponent("workspace.yaml") })
         Self.prune(&copilotPromptCache, under: sessions, keeping: directories.map { $0.appendingPathComponent("events.jsonl") })
@@ -219,7 +216,7 @@ actor ConversationIndex {
     }
 
     private func openCodeSessions() -> [OpenCodeSessions.Session] {
-        let database = home.appendingPathComponent(".local/share/opencode/opencode.db")
+        let database = homes.openCodeDatabase
         let stamps = [database, URL(fileURLWithPath: database.path + "-wal")].map(Self.stamp)
         if let openCodeCache, openCodeCache.stamps == stamps { return openCodeCache.sessions }
         guard let sessions = OpenCodeSessions.read(database) else { return openCodeCache?.sessions ?? [] }

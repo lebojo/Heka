@@ -183,6 +183,39 @@ enum ConversationTests {
         try await testRunningRecheck(home: home, path: path)
         try await testFreshLoadStartsItsOwnCheck(home: home, path: path)
         print("PASS conversation index")
+        try await testEnvironmentIndex(root: home.appendingPathComponent("environment", isDirectory: true))
+    }
+
+    private static func testEnvironmentIndex(root: URL) async throws {
+        let home = root.appendingPathComponent("home", isDirectory: true)
+        let worktree = home.appendingPathComponent("Developer/repo", isDirectory: true)
+        try FileManager.default.createDirectory(at: worktree, withIntermediateDirectories: true)
+        let homes = AgentHomes.environment(hostHome: home, pathMap: EnvironmentPathMap(hostHome: home.path))
+        let guestPath = "/home/heka/Developer/repo"
+        let claude = home.appendingPathComponent(".claude/projects/-home-heka-Developer-repo", isDirectory: true)
+        try FileManager.default.createDirectory(at: claude, withIntermediateDirectories: true)
+        try write(claude.appendingPathComponent("guest.jsonl"), [
+            #"{"type":"user","cwd":"\#(guestPath)","message":{"role":"user","content":"Fix the build in the container"}}"#
+        ])
+        let codex = home.appendingPathComponent(".codex/sessions/2026/12/05", isDirectory: true)
+        try FileManager.default.createDirectory(at: codex, withIntermediateDirectories: true)
+        try write(codex.appendingPathComponent("rollout-1-guest.jsonl"), [
+            #"{"type":"session_meta","payload":{"id":"guest","cwd":"\#(guestPath)","source":"cli"}}"#,
+            #"{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Write the guest tests"}]}}"#
+        ])
+        try write(codex.appendingPathComponent("rollout-2-host.jsonl"), [
+            #"{"type":"session_meta","payload":{"id":"host","cwd":"\#(worktree.path)","source":"cli"}}"#
+        ])
+        let index = ConversationIndex(homes: homes, listRunningSessions: { path in path == worktree.path ? ["guest"] : [] })
+        try require(index.watchedDirectories.first == home.path + "/.claude/projects", "An environment index watches the environment's journals")
+        let found = await index.load(at: worktree.path, fresh: true)
+        try require(Set(found.map(\.id)) == ["claude:guest", "codex:guest"],
+                    "An environment's conversations are found by the container path of the worktree, not its path on the Mac")
+        try require(found.first { $0.id == "claude:guest" }?.title == "Fix the build in the container"
+                    && found.first { $0.id == "claude:guest" }?.isRunning == true, "Running guest sessions are reported for the worktree on the Mac")
+        let mac = ConversationIndex(home: home, environment: [:])
+        try require(await mac.conversations(at: worktree.path).map(\.id) == ["codex:host"], "This Mac's index keeps comparing paths on the Mac")
+        print("PASS environment conversation index")
     }
 
     private static func testTitlesBetweenHeadAndTail(in claude: URL, path: String) throws {
