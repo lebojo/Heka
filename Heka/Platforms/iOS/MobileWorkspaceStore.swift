@@ -28,6 +28,8 @@ import Observation
     private(set) var workspace = Workspace() {
         didSet { activityValues.keep(workspace) }
     }
+    private(set) var environments: [EnvironmentSummary] = []
+    private(set) var activeEnvironmentID: UUID
     private(set) var session: MobileTerminalSession?
     private(set) var connectionID = UUID()
     private(set) var repositoryRevision = 0
@@ -65,6 +67,7 @@ import Observation
         let selected = saved.hosts.first { $0.id == saved.selection }
         savedHosts = saved.hosts
         selectedHostID = selected?.id
+        activeEnvironmentID = Self.savedEnvironment(for: selected?.id)
         var loadFailure: String?
         do { pairingCode = try selected.flatMap { try pairingStores($0.pairingAccount).load() } ?? "" } catch {
             pairingCode = ""
@@ -173,6 +176,7 @@ import Observation
         stopStream()
         if saved.id != selectedHostID { resetWorkspace() }
         selectedHostID = saved.id
+        activeEnvironmentID = Self.savedEnvironment(for: saved.id)
         self.relayPassword = relayPassword
         route = saved.routes(relayPassword: relayPassword, relayFirst: !isOnLocalNetwork).first
         pairingCode = code
@@ -185,6 +189,8 @@ import Observation
 
     private func resetWorkspace() {
         workspace = Workspace()
+        environments = []
+        activeEnvironmentID = Self.savedEnvironment(for: selectedHostID)
         installedAgents = []
         agentLaunch = AgentLaunch()
         activity = SidebarActivity()
@@ -251,7 +257,8 @@ import Observation
                 }
             }
             try await withTaskCancellationHandler {
-                let request = RemoteRequest.watch(version: RemoteProtocol.version, terminal: selectedID, prefersChat: prefersChat)
+                let request = RemoteRequest.watch(version: RemoteProtocol.version, terminal: selectedID, prefersChat: prefersChat,
+                                                  environment: activeEnvironmentID)
                 var first = true
                 while !Task.isCancelled {
                     let event: RemoteEvent = try await (first ? RemoteChannel.firstEvent(after: request, on: connection) : RemoteChannel.receive(on: connection))
@@ -275,6 +282,9 @@ import Observation
                     case .workspace(let value):
                         if workspace != value { workspace = value }
                         if selectedID != nil, selection == selectedID, context == nil { selection = nil; session = nil }
+                    case .environments(let summaries, let active):
+                        if environments != summaries { environments = summaries }
+                        if active != activeEnvironmentID { rememberEnvironment(active) }
                     case .terminal(let snapshot):
                         guard selection == selectedID else { continue }
                         if session?.identity != snapshot.identity || session?.isChat != snapshot.isChat {
@@ -317,6 +327,28 @@ import Observation
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
             if generation == token, wantsConnection { connectionID = UUID() }
         }
+    }
+
+    var hasContainerEnvironments: Bool { environments.contains(where: \.isContainer) }
+
+    func switchEnvironment(to id: UUID) {
+        guard id != activeEnvironmentID else { return }
+        rememberEnvironment(id)
+        workspace = Workspace()
+        selection = nil
+        connectionID = UUID()
+    }
+
+    private func rememberEnvironment(_ id: UUID) {
+        activeEnvironmentID = id
+        guard let hostID = selectedHostID else { return }
+        UserDefaults.standard.set(id.uuidString, forKey: Self.environmentKey(for: hostID))
+    }
+
+    private static func environmentKey(for hostID: UUID) -> String { "environment.\(hostID.uuidString)" }
+
+    private static func savedEnvironment(for hostID: UUID?) -> UUID {
+        hostID.flatMap { UserDefaults.standard.string(forKey: environmentKey(for: $0)) }.flatMap(UUID.init(uuidString:)) ?? HekaEnvironment.mainID
     }
 
     func suspend() {

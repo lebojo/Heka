@@ -43,6 +43,8 @@ JSONL transcript reads are incremental and file-event driven; OpenCode reads a b
 
 The workspace and session use a persistent, bidirectional connection. Changes are coalesced at most ten times per second, unchanged workspaces aren't transmitted, Chat doesn't transfer raw terminal bytes, and Terminal doesn't transfer chat messages. The Mac interprets terminal output once: the companion receives changed screen rows and keyboard modes, with a complete checkpoint on reconnect. Scrollback checkpoints retain at most 200 lines / 16,384 cells; Chat history is capped at 256 KiB. Only an explicit grid request from a watching companion changes the Mac’s terminal grid. The terminal mirror carries styled text and input modes; inline terminal images and OSC hyperlink metadata are not transported. Backgrounding the mobile app cancels its connection and inspector queries; the Mac's processes continue running.
 
+The environment shown on a phone is its own choice, remembered per paired Mac: switching it never changes the Mac's active environment and the Mac's choice never changes the phone's. The watch request carries the chosen environment (an unknown one falls back to This Mac), the Mac sends only that environment's projects and folders along with the list of environments, and it refuses requests that target terminals, projects or folders of another environment. The environment menu appears once the Mac has a container environment.
+
 The navigation shell, inspector, diff views and Chat UI are shared. Platform adapters live under `Heka/Platforms`; SDK-specific source exclusions in the Xcode target keep AppKit and UIKit out of shared views.
 
 To validate the local protocol against an isolated Debug Mac app (the fixture binds only to loopback):
