@@ -7,6 +7,10 @@ import AppKit
     private var watcher: FileSystemWatcher?
     private var active: Set<UUID> = []
     private var delivered: Set<UUID> = []
+    private var environmentWatchers: [UUID: FileSystemWatcher] = [:]
+    private var environmentOfRequest: [UUID: UUID] = [:]
+    private var skillInstalledIn: Set<UUID> = []
+    private var environmentPolling: Task<Void, Never>?
 
     init(store: WorkspaceStore) throws {
         self.store = store
@@ -38,11 +42,20 @@ import AppKit
         }
         #endif
         drain()
+        startEnvironmentSupport()
     }
 
     func stop() {
         watcher?.cancel()
         watcher = nil
+        environmentPolling?.cancel()
+        environmentPolling = nil
+        for watcher in environmentWatchers.values { watcher.cancel() }
+        environmentWatchers = [:]
+        for (id, environmentID) in environmentOfRequest {
+            let output = AgentCLI.failureOutput(String(localized: "The app was closed before responding.")) + "\n"
+            try? ContainerMailbox.reply(output, exitCode: 1, to: id, in: EnvironmentDisk.mailbox(for: environmentID))
+        }
         try? FileManager.default.removeItem(at: directory)
     }
 
@@ -64,7 +77,7 @@ import AppKit
             guard request.id == id else { throw WorkspaceError(message: String(localized: "Invalid request ID.")) }
             callerProcessID = request.callerProcessID
             try request.validate()
-            response = try await reply(to: request)
+            response = try await reply(to: request, scope: .host)
         } catch { response = BridgeResponse(ok: false, message: error.localizedDescription) }
         removeExpiredResponses()
         guard delivered.remove(id) == nil, Self.isRunning(callerProcessID) else {
@@ -76,8 +89,10 @@ import AppKit
         } catch { store.errorMessage = String(localized: "Couldn’t reply to heka: \(error.localizedDescription)") }
     }
 
-    private func reply(to request: BridgeRequest) async throws -> BridgeResponse {
-        var response = try await execute(request)
+    private func reply(to request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
+        var request = request
+        if scope.context(store.context(for: request.callerTerminalID)) == nil { request.callerTerminalID = nil }
+        var response = try await execute(request, scope: scope)
         guard !Self.leavesWorkspaceUnchanged(request.action) else { return response }
         do { try await store.flushPersistence() } catch {
             response.ok = false
@@ -103,11 +118,27 @@ import AppKit
         directory.appendingPathComponent("\(id.uuidString).response")
     }
 
+    private func deliveryMarker(for id: UUID) -> URL {
+        environmentOfRequest[id].map { ContainerMailbox.replyMarker(for: id, in: EnvironmentDisk.mailbox(for: $0)) } ?? responseFile(for: id)
+    }
+
+    private func write(_ response: BridgeResponse, for id: UUID) async throws {
+        guard let environmentID = environmentOfRequest[id] else {
+            try await BridgeMailbox.write(response, to: responseFile(for: id))
+            return
+        }
+        try ContainerMailbox.reply(try Self.output(of: response), exitCode: response.ok ? 0 : 1, to: id, in: EnvironmentDisk.mailbox(for: environmentID))
+    }
+
+    private static func output(of response: BridgeResponse) throws -> String {
+        String(decoding: try JSONEncoder().encode(response), as: UTF8.self) + "\n"
+    }
+
     private func replyBeforeClosingCaller(_ response: BridgeResponse, to id: UUID) async {
         var response = response
         response.closesCaller = true
-        let file = responseFile(for: id)
-        do { try await BridgeMailbox.write(response, to: file) } catch { return }
+        let file = deliveryMarker(for: id)
+        do { try await write(response, for: id) } catch { return }
         delivered.insert(id)
         let deadline = ContinuousClock.now + .seconds(5)
         while FileManager.default.fileExists(atPath: file.path), ContinuousClock.now < deadline {
@@ -116,44 +147,47 @@ import AppKit
         try? await Task.sleep(for: .milliseconds(200))
     }
 
-    private func execute(_ request: BridgeRequest) async throws -> BridgeResponse {
+    private func execute(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
         #if DEBUG
         if request.action.hasPrefix("debug."), ProcessInfo.processInfo.environment["HEKA_STATE_DIRECTORY"] != nil {
             return try await DevelopmentCapture.execute(request, store: store)
         }
         #endif
-        if request.action == "list" { return BridgeResponse(ok: true, workspace: store.state) }
+        if request.action == "list" { return BridgeResponse(ok: true, workspace: scope.workspace(store.state)) }
         switch request.action {
-        case "terminal.send": return try await sendInput(request)
-        case "terminal.read": return try await readOutput(request)
-        case "terminal.wait": return try await waitForTerminal(request)
+        case "terminal.send": return try await sendInput(request, scope: scope)
+        case "terminal.read": return try await readOutput(request, scope: scope)
+        case "terminal.wait": return try await waitForTerminal(request, scope: scope)
         default: break
         }
         guard !store.isReadOnly else { throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals.")) }
         if request.action == "project.add", let path = request.path {
-            let project = try store.addProject(URL(fileURLWithPath: path))
+            if scope.isHost, EnvironmentRouting.shared.environmentID(forHostPath: WorkspacePath.canonical(URL(fileURLWithPath: path))) != nil {
+                throw WorkspaceError(message: String(localized: "This folder belongs to a container environment. Run heka project add from a terminal of that environment."))
+            }
+            let project = try store.addProject(URL(fileURLWithPath: path), environmentID: scope.isHost ? nil : scope.environmentID)
             return BridgeResponse(ok: true, projectID: project.id, worktreeID: project.worktrees.first?.id, path: project.path)
         }
-        if request.action == "terminal.close" { return try await closeTerminal(request) }
-        let location = location(of: request.directory)
-        if request.action == "worktree.delete" { return try await deleteWorktree(request, currentLocation: location) }
-        if request.action.hasPrefix("group.") { return try manageGroup(request, location: location) }
-        let request = resolvingContext(of: request, location: location)
+        if request.action == "terminal.close" { return try await closeTerminal(request, scope: scope) }
+        let location = location(of: request.directory, scope: scope)
+        if request.action == "worktree.delete" { return try await deleteWorktree(request, currentLocation: location, scope: scope) }
+        if request.action.hasPrefix("group.") { return try manageGroup(request, location: location, scope: scope) }
+        let request = resolvingContext(of: request, location: location, scope: scope)
         guard let projectID = request.projectID,
-              let project = store.projects.first(where: { $0.id == projectID }) else {
+              let project = projects(in: scope).first(where: { $0.id == projectID }) else {
             throw WorkspaceError(message: String(localized: "Project not found. Use --project UUID, or run the command from a Heka terminal or from the folder of a project open in Heka."))
         }
         let context: TerminalContext
         switch request.action {
         case "terminal.create":
-            guard let worktreeID = request.worktreeID ?? project.worktrees.first?.id else {
+            guard let worktreeID = request.worktreeID ?? project.worktrees.first?.id, project.worktrees.contains(where: { $0.id == worktreeID }) else {
                 throw WorkspaceError(message: String(localized: "Worktree not found. Get its UUID with heka list."))
             }
             context = try store.addTerminal(projectID: projectID, worktreeID: worktreeID, command: request.command, select: false)
             if let name = request.name { store.rename(context.terminal.id, to: name) }
         case "worktree.create":
             guard let branch = request.branch else { throw WorkspaceError(message: String(localized: "A branch name is required: --branch feature/my-task.")) }
-            if let reference = request.group { _ = try targetGroup(reference, in: project) }
+            if let reference = request.group { _ = try targetGroup(reference, in: project, scope: scope) }
             context = try await store.createWorktree(projectID: projectID, branch: branch, command: request.command, select: false)
             if let name = request.name { store.rename(context.terminal.id, to: name) }
         default:
@@ -162,7 +196,7 @@ import AppKit
         var response = BridgeResponse(ok: true, projectID: context.project.id, worktreeID: context.worktree.id,
                                       terminalID: context.terminal.id, path: context.worktree.path)
         if let reference = request.group {
-            response.groupID = place(context.worktree.id, inGroup: reference, of: context.project.id)
+            response.groupID = place(context.worktree.id, inGroup: reference, of: context.project.id, scope: scope)
             if response.groupID == nil {
                 response.message = String(localized: "The worktree was created, but it couldn’t be put in the group “\(reference)”. Use heka group add.")
             }
@@ -170,16 +204,16 @@ import AppKit
         return response
     }
 
-    private func deleteWorktree(_ request: BridgeRequest, currentLocation: (projectID: UUID, worktreeID: UUID)?) async throws -> BridgeResponse {
+    private func deleteWorktree(_ request: BridgeRequest, currentLocation: (projectID: UUID, worktreeID: UUID)?, scope: BridgeScope) async throws -> BridgeResponse {
         guard let worktreeID = request.worktreeID,
-              let project = project(containing: worktreeID),
+              let project = project(containing: worktreeID, scope: scope),
               let worktree = project.worktrees.first(where: { $0.id == worktreeID }) else {
             throw WorkspaceError(message: String(localized: "Worktree not found. Get its UUID with heka list."))
         }
         if let projectID = request.projectID, projectID != project.id {
             throw WorkspaceError(message: String(localized: "This worktree doesn’t belong to the specified project."))
         }
-        let closesCaller = store.context(for: request.callerTerminalID)?.worktree.id == worktreeID
+        let closesCaller = scope.context(store.context(for: request.callerTerminalID))?.worktree.id == worktreeID
         if !closesCaller, currentLocation?.worktreeID == worktreeID {
             throw WorkspaceError(message: String(localized: "The current folder belongs to the worktree to delete. Run the command from another folder."))
         }
@@ -209,18 +243,18 @@ import AppKit
         return worktree.terminals.contains { $0.id != callerID && store.sessions.session($0.id)?.agentStatus == .working }
     }
 
-    private func manageGroup(_ request: BridgeRequest, location: (projectID: UUID, worktreeID: UUID)?) throws -> BridgeResponse {
+    private func manageGroup(_ request: BridgeRequest, location: (projectID: UUID, worktreeID: UUID)?, scope: BridgeScope) throws -> BridgeResponse {
         let worktreeIDs = request.worktreeIDs ?? []
-        let worktreesProject = try worktreeIDs.first.map(existingProject(containing:))
+        let worktreesProject = try worktreeIDs.first.map { try existingProject(containing: $0, scope: scope) }
         let projectID = request.projectID ?? worktreesProject?.id ?? location?.projectID
-        let targetProject = projectID.flatMap { id in store.projects.first { $0.id == id } }
+        let targetProject = projectID.flatMap { id in projects(in: scope).first { $0.id == id } }
         if request.action == "group.create" {
             guard let targetProject else {
                 throw WorkspaceError(message: String(localized: "Project not found. Use --project UUID, or run the command from a Heka terminal or from the folder of a project open in Heka."))
             }
-            try validateGroupable(worktreeIDs, in: targetProject)
+            try validateGroupable(worktreeIDs, in: targetProject, scope: scope)
             let name = request.name ?? ""
-            if let existing = try store.state.worktreeGroup(named: name, in: targetProject) {
+            if let existing = try scope.workspace(store.state).worktreeGroup(named: name, in: targetProject) {
                 guard store.moveWorktrees(worktreeIDs, to: existing.group.id) || worktreeIDs.isEmpty else { throw groupingFailure }
                 return BridgeResponse(ok: true, message: String(localized: "The group “\(existing.group.name)” already existed: it was reused."),
                                       projectID: targetProject.id, groupID: existing.group.id)
@@ -228,10 +262,10 @@ import AppKit
             guard let groupID = store.addWorktreeGroup(name, projectID: targetProject.id, moving: worktreeIDs) else { throw groupingFailure }
             return BridgeResponse(ok: true, projectID: targetProject.id, groupID: groupID)
         }
-        guard let found = try group(request.group ?? "", in: targetProject) else {
+        guard let found = try group(request.group ?? "", in: targetProject, scope: scope) else {
             throw WorkspaceError(message: String(localized: "Worktree group not found. Get its UUID with heka list."))
         }
-        try validateGroupable(worktreeIDs, in: found.project)
+        try validateGroupable(worktreeIDs, in: found.project, scope: scope)
         switch request.action {
         case "group.add":
             guard store.moveWorktrees(worktreeIDs, to: found.group.id) else { throw groupingFailure }
@@ -252,36 +286,36 @@ import AppKit
         WorkspaceError(message: String(localized: "The worktrees couldn’t be moved. Check them with heka list."))
     }
 
-    private func targetGroup(_ reference: String, in project: Project) throws -> WorktreeGroup? {
-        guard let found = try group(reference, in: project) else { return nil }
+    private func targetGroup(_ reference: String, in project: Project, scope: BridgeScope) throws -> WorktreeGroup? {
+        guard let found = try group(reference, in: project, scope: scope) else { return nil }
         guard found.project.id == project.id else {
             throw WorkspaceError(message: String(localized: "This worktree group belongs to another project."))
         }
         return found.group
     }
 
-    private func place(_ worktreeID: UUID, inGroup reference: String, of projectID: UUID) -> UUID? {
-        guard let project = store.projects.first(where: { $0.id == projectID }),
-              let existing = try? targetGroup(reference, in: project) else {
+    private func place(_ worktreeID: UUID, inGroup reference: String, of projectID: UUID, scope: BridgeScope) -> UUID? {
+        guard let project = projects(in: scope).first(where: { $0.id == projectID }),
+              let existing = try? targetGroup(reference, in: project, scope: scope) else {
             return UUID(uuidString: reference) == nil ? store.addWorktreeGroup(reference, projectID: projectID, moving: [worktreeID]) : nil
         }
         return store.moveWorktrees([worktreeID], to: existing.id) ? existing.id : nil
     }
 
-    private func group(_ reference: String, in project: Project?) throws -> (project: Project, group: WorktreeGroup)? {
-        try store.state.worktreeGroup(reference, in: project)
+    private func group(_ reference: String, in project: Project?, scope: BridgeScope) throws -> (project: Project, group: WorktreeGroup)? {
+        try scope.workspace(store.state).worktreeGroup(reference, in: project)
     }
 
-    private func existingProject(containing worktreeID: UUID) throws -> Project {
-        guard let project = project(containing: worktreeID) else {
+    private func existingProject(containing worktreeID: UUID, scope: BridgeScope) throws -> Project {
+        guard let project = project(containing: worktreeID, scope: scope) else {
             throw WorkspaceError(message: String(localized: "Worktree not found. Get its UUID with heka list."))
         }
         return project
     }
 
-    private func validateGroupable(_ worktreeIDs: [UUID], in project: Project) throws {
+    private func validateGroupable(_ worktreeIDs: [UUID], in project: Project, scope: BridgeScope) throws {
         for id in worktreeIDs {
-            guard try existingProject(containing: id).id == project.id,
+            guard try existingProject(containing: id, scope: scope).id == project.id,
                   let worktree = project.worktrees.first(where: { $0.id == id }) else {
                 throw WorkspaceError(message: String(localized: "This worktree doesn’t belong to the group’s project."))
             }
@@ -293,8 +327,8 @@ import AppKit
         ["list", "terminal.send", "terminal.read", "terminal.wait"].contains(action) || action.hasPrefix("debug.")
     }
 
-    private func sendInput(_ request: BridgeRequest) async throws -> BridgeResponse {
-        let id = try existingTerminal(request.terminalID)
+    private func sendInput(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
+        let id = try existingTerminal(request.terminalID, scope: scope)
         guard let context = store.startableContext(for: id) else { throw WorkspaceError(message: String(localized: "This worktree is being deleted.")) }
         let session = store.sessions.start(context)
         if let keys = request.keys {
@@ -305,8 +339,8 @@ import AppKit
         return await state(of: id)
     }
 
-    private func readOutput(_ request: BridgeRequest) async throws -> BridgeResponse {
-        let id = try existingTerminal(request.terminalID)
+    private func readOutput(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
+        let id = try existingTerminal(request.terminalID, scope: scope)
         var response = await state(of: id)
         let session = store.sessions.session(id)
         guard request.reply == true || request.messages != nil else {
@@ -328,8 +362,8 @@ import AppKit
         return conversation[start...].filter { $0.kind == .assistant }.map(\.text).joined(separator: "\n\n")
     }
 
-    private func closeTerminal(_ request: BridgeRequest) async throws -> BridgeResponse {
-        let id = try existingTerminal(request.terminalID)
+    private func closeTerminal(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
+        let id = try existingTerminal(request.terminalID, scope: scope)
         guard store.startableContext(for: id) != nil else { throw WorkspaceError(message: String(localized: "This worktree is being deleted.")) }
         var response = await state(of: id)
         let closesCaller = id == request.callerTerminalID
@@ -343,8 +377,8 @@ import AppKit
         return response
     }
 
-    private func waitForTerminal(_ request: BridgeRequest) async throws -> BridgeResponse {
-        let id = try existingTerminal(request.terminalID)
+    private func waitForTerminal(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
+        let id = try existingTerminal(request.terminalID, scope: scope)
         let timeout = request.timeoutSeconds ?? TerminalWait.defaultTimeout
         if request.waitsForExit != true, store.sessions.session(id)?.isNative == true {
             return try await waitForNativeTurn(of: id, idle: request.idleSeconds ?? 0, timeout: timeout, caller: request.callerProcessID)
@@ -381,8 +415,8 @@ import AppKit
         return await state(of: id)
     }
 
-    private func existingTerminal(_ id: UUID?) throws -> UUID {
-        guard let id, let context = store.context(for: id), !context.isFloating else {
+    private func existingTerminal(_ id: UUID?, scope: BridgeScope) throws -> UUID {
+        guard let id, let context = scope.context(store.context(for: id)), !context.isFloating else {
             throw WorkspaceError(message: String(localized: "Terminal not found. Get its UUID with heka list."))
         }
         return id
@@ -399,17 +433,100 @@ import AppKit
         return response
     }
 
+    func installContainerClient(for environmentID: UUID) {
+        let mailbox = EnvironmentDisk.mailbox(for: environmentID)
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: mailbox.path, isDirectory: &isFolder), isFolder.boolValue else { return }
+        do { try ContainerClient.install(in: mailbox) } catch { store.errorMessage = String(localized: "Couldn’t install the heka command in the environment: \(error.localizedDescription)") }
+        if skillInstalledIn.insert(environmentID).inserted {
+            try? AgentSkillInstaller.installInEnvironmentHome(EnvironmentDisk.home(for: environmentID))
+        }
+        guard environmentWatchers[environmentID] == nil else { return }
+        environmentWatchers[environmentID] = try? FileSystemWatcher(mailbox, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.drainEnvironment(environmentID) }
+        }
+    }
+
+    private func startEnvironmentSupport() {
+        syncEnvironments()
+        environmentPolling = Task { [weak self] in
+            var ticks = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self else { return }
+                ticks += 1
+                if ticks % 4 == 0 { self.syncEnvironments() }
+                for id in self.environmentWatchers.keys { self.drainEnvironment(id) }
+            }
+        }
+    }
+
+    private func syncEnvironments() {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: EnvironmentDisk.environmentsDirectory, includingPropertiesForKeys: nil)) ?? []
+        let ids = Set(folders.compactMap { UUID(uuidString: $0.lastPathComponent) }.filter { $0 != HekaEnvironment.mainID })
+        for id in ids { installContainerClient(for: id) }
+        for id in environmentWatchers.keys where !ids.contains(id) {
+            environmentWatchers.removeValue(forKey: id)?.cancel()
+            skillInstalledIn.remove(id)
+        }
+    }
+
+    private func drainEnvironment(_ environmentID: UUID) {
+        let mailbox = EnvironmentDisk.mailbox(for: environmentID)
+        for pending in ContainerMailbox.pendingRequests(in: mailbox) where active.insert(pending.id).inserted {
+            environmentOfRequest[pending.id] = environmentID
+            Task { await processContainer(pending, environmentID: environmentID) }
+        }
+        ContainerMailbox.removeStale(in: mailbox, keeping: active)
+    }
+
+    private func processContainer(_ pending: ContainerMailbox.Pending, environmentID: UUID) async {
+        let id = pending.id
+        let mailbox = EnvironmentDisk.mailbox(for: environmentID)
+        defer {
+            active.remove(id)
+            environmentOfRequest.removeValue(forKey: id)
+            try? FileManager.default.removeItem(at: pending.file)
+        }
+        var output = ""
+        var exitCode: Int32 = 1
+        do {
+            let container = try await BridgeMailbox.containerRequest(at: pending.file)
+            let scope = containerScope(for: environmentID)
+            switch container.outcome(id: id, scope: scope) {
+            case .output(let text, let code):
+                (output, exitCode) = (text, code)
+            case .request(let request):
+                ContainerMailbox.accept(id, timeout: request.responseTimeout, in: mailbox)
+                try request.validate()
+                let response = try await reply(to: request, scope: scope)
+                (output, exitCode) = (try Self.output(of: response), response.ok ? 0 : 1)
+            }
+        } catch {
+            (output, exitCode) = (AgentCLI.failureOutput(error.localizedDescription) + "\n", 1)
+        }
+        guard delivered.remove(id) == nil else { return }
+        do { try ContainerMailbox.reply(output, exitCode: exitCode, to: id, in: mailbox) }
+        catch { store.errorMessage = String(localized: "Couldn’t reply to heka: \(error.localizedDescription)") }
+    }
+
+    private func containerScope(for environmentID: UUID) -> BridgeScope {
+        let pathMap = EnvironmentRouting.shared.target(for: environmentID)?.pathMap
+            ?? EnvironmentPathMap(hostHome: EnvironmentDisk.home(for: environmentID).path)
+        return BridgeScope(environmentID: environmentID, pathMap: pathMap)
+    }
+
     private static func installLauncher(at url: URL) throws {
         let executable = Bundle.main.executableURL!.path.replacingOccurrences(of: "'", with: "'\\''")
         try "#!/bin/sh\nexec '\(executable)' --cli \"$@\"\n".write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
     }
 
-    private func resolvingContext(of request: BridgeRequest, location: (projectID: UUID, worktreeID: UUID)?) -> BridgeRequest {
+    private func resolvingContext(of request: BridgeRequest, location: (projectID: UUID, worktreeID: UUID)?, scope: BridgeScope) -> BridgeRequest {
         guard request.projectID == nil else { return request }
         var request = request
         if let worktreeID = request.worktreeID {
-            request.projectID = project(containing: worktreeID)?.id
+            request.projectID = project(containing: worktreeID, scope: scope)?.id
         } else if let location {
             request.projectID = location.projectID
             request.worktreeID = location.worktreeID
@@ -417,12 +534,16 @@ import AppKit
         return request
     }
 
-    private func location(of directory: String?) -> (projectID: UUID, worktreeID: UUID)? {
-        directory.flatMap { store.state.location(containing: WorkspacePath.canonical(URL(fileURLWithPath: $0))) }
+    private func location(of directory: String?, scope: BridgeScope) -> (projectID: UUID, worktreeID: UUID)? {
+        directory.flatMap { scope.workspace(store.state).location(containing: WorkspacePath.canonical(URL(fileURLWithPath: $0))) }
     }
 
-    private func project(containing worktreeID: UUID) -> Project? {
-        store.projects.first { $0.worktrees.contains { $0.id == worktreeID } }
+    private func projects(in scope: BridgeScope) -> [Project] {
+        scope.projects(in: store.projects)
+    }
+
+    private func project(containing worktreeID: UUID, scope: BridgeScope) -> Project? {
+        projects(in: scope).first { $0.worktrees.contains { $0.id == worktreeID } }
     }
 }
 

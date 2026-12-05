@@ -31,6 +31,10 @@ enum BridgeMailbox {
         try JSONDecoder().decode(BridgeRequest.self, from: try contents(of: file, as: .request))
     }
 
+    @concurrent static func containerRequest(at file: URL) async throws -> ContainerRequest {
+        try JSONDecoder().decode(ContainerRequest.self, from: try contents(of: file, as: .request))
+    }
+
     @concurrent static func write(_ response: BridgeResponse, to file: URL) async throws {
         try JSONEncoder().encode(response).write(to: file, options: .atomic)
     }

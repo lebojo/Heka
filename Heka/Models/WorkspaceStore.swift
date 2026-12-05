@@ -207,7 +207,7 @@ struct ForgottenWorktree: Sendable {
         save()
     }
 
-    @discardableResult func addProject(_ url: URL, folderID: UUID? = nil) throws -> Project {
+    @discardableResult func addProject(_ url: URL, folderID: UUID? = nil, environmentID: UUID? = nil) throws -> Project {
         let canonical = URL(fileURLWithPath: WorkspacePath.canonical(url))
         let folderID = existingFolderID(folderID)
         var directory: ObjCBool = false
@@ -219,7 +219,7 @@ struct ForgottenWorktree: Sendable {
             save()
             return projects[index]
         }
-        let project = Project(url: canonical, folderID: folderID)
+        let project = Project(url: canonical, folderID: folderID, environmentID: environmentID)
         projects.append(project)
         save()
         Task(priority: .utility) { await refreshWorktrees(project.id) }

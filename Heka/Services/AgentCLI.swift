@@ -48,7 +48,7 @@ enum AgentCLI {
     """)
 
     static func run(arguments: [String]) -> Int32 {
-        if arguments.isEmpty || arguments == ["--help"] || arguments == ["help"] {
+        if isHelp(arguments) {
             print(help)
             return 0
         }
@@ -56,7 +56,7 @@ enum AgentCLI {
             let environment = ProcessInfo.processInfo.environment
             let directory = try instanceDirectory(environment: environment)
             var request = try parse(arguments, environment: environment, currentDirectory: FileManager.default.currentDirectoryPath)
-            if request.action == "terminal.send", request.text == nil, arguments.contains("--stdin") { request.text = try standardInput() }
+            if request.action == "terminal.send", request.text == nil, readsStandardInput(arguments) { request.text = try standardInput() }
             request.callerProcessID = getpid()
             let requestURL = directory.appendingPathComponent("\(request.id.uuidString).request")
             let responseURL = directory.appendingPathComponent("\(request.id.uuidString).response")
@@ -81,10 +81,22 @@ enum AgentCLI {
             }
             throw WorkspaceError(message: String(localized: "Heka didn’t respond within \(Int(request.responseTimeout)) seconds. The operation may still be running; check heka list before trying again."))
         } catch {
-            let response = BridgeResponse(ok: false, message: error.localizedDescription)
-            if let data = try? JSONEncoder().encode(response) { print(String(decoding: data, as: UTF8.self)) }
+            print(failureOutput(error.localizedDescription))
             return 1
         }
+    }
+
+    static func isHelp(_ arguments: [String]) -> Bool {
+        arguments.isEmpty || arguments == ["--help"] || arguments == ["help"]
+    }
+
+    static func readsStandardInput(_ arguments: [String]) -> Bool {
+        arguments.contains("--stdin")
+    }
+
+    static func failureOutput(_ message: String) -> String {
+        let data = (try? JSONEncoder().encode(BridgeResponse(ok: false, message: message))) ?? Data()
+        return String(decoding: data, as: UTF8.self)
     }
 
     private static func send(_ request: BridgeRequest, to file: URL) throws {
@@ -148,7 +160,7 @@ enum AgentCLI {
         if arguments == ["list"] { request.action = "list"; return request }
         if arguments.count == 3, arguments[0...1] == ["project", "add"] {
             request.action = "project.add"
-            request.path = URL(fileURLWithPath: arguments[2]).standardizedFileURL.path
+            request.path = URL(fileURLWithPath: arguments[2], relativeTo: currentDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }).standardizedFileURL.path
             return request
         }
         if arguments.count >= 2, ["send", "read", "wait", "close"].contains(arguments[1]), arguments[0] == "terminal" {
