@@ -15,15 +15,19 @@ actor OpenCodeChatReader {
     }
 
     private let sessionID: String
+    private let pathMap: EnvironmentPathMap
     private var messages: [SessionMessage] = []
     private var stamps: [Stamp]?
 
-    init(sessionID: String) { self.sessionID = sessionID }
+    init(sessionID: String, pathMap: EnvironmentPathMap = .identity) {
+        self.sessionID = sessionID
+        self.pathMap = pathMap
+    }
 
     func read(_ url: URL) -> [SessionMessage] {
         let current = [Stamp(url), Stamp(URL(fileURLWithPath: url.path + "-wal"))]
         guard current != stamps else { return messages }
-        guard let database = SessionDatabase(url) else { return messages }
+        guard let database = SessionDatabase(url, pathMap: pathMap) else { return messages }
         let modern = database.rows("SELECT id FROM session_v2 WHERE id = ?", bindings: [sessionID])?.isEmpty == false
         let table = modern ? "session_message" : "message"
         let partTable = modern ? "session_part" : "part"

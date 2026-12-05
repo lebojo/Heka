@@ -11,6 +11,7 @@ import AppKit
     private var delivered: Set<UUID> = []
     private var environmentWatchers: [UUID: FileSystemWatcher] = [:]
     private var environmentOfRequest: [UUID: UUID] = [:]
+    private var finishedContainerRequests = ContainerMailbox.Finished()
     private var scanningEnvironments: Set<UUID> = []
     private var skillInstalledIn: Set<UUID> = []
     private var environmentPolling: Task<Void, Never>?
@@ -490,7 +491,7 @@ import AppKit
 
     private func start(_ pending: [ContainerMailbox.Pending], in environmentID: UUID) {
         var available = Self.concurrentRequestLimit - environmentOfRequest.values.filter { $0 == environmentID }.count
-        for request in pending where available > 0 && active.insert(request.id).inserted {
+        for request in finishedContainerRequests.unfinished(pending, in: environmentID) where available > 0 && active.insert(request.id).inserted {
             available -= 1
             environmentOfRequest[request.id] = environmentID
             Task { await processContainer(request, environmentID: environmentID) }
@@ -503,6 +504,7 @@ import AppKit
         defer {
             active.remove(id)
             environmentOfRequest.removeValue(forKey: id)
+            finishedContainerRequests.insert(id, in: environmentID)
             try? FileManager.default.removeItem(at: pending.file)
         }
         var output = ""
@@ -520,6 +522,7 @@ import AppKit
                 (output, exitCode) = (try Self.output(of: response), response.ok ? 0 : 1)
             }
         } catch {
+            guard !ContainerMailbox.isMissing(pending.file) else { return }
             (output, exitCode) = (AgentCLI.failureOutput(error.localizedDescription) + "\n", 1)
         }
         guard delivered.remove(id) == nil else { return }

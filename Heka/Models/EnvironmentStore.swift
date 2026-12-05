@@ -43,6 +43,8 @@ import Observation
 
     var isReadOnly: Bool { !canSave }
 
+    var canCreateEnvironment: Bool { availability?.isReady != false && !isReadOnly }
+
     var environments: [HekaEnvironment] { configuration.environments }
 
     var isFeatureVisible: Bool { (availability?.isFeatureVisible ?? isSupportedSystem) || !configuration.environments.isEmpty }

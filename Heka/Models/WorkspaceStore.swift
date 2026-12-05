@@ -58,6 +58,7 @@ struct ForgottenWorktree: Sendable {
     var unmergedRemoval: UnmergedRemoval?
     var busyProjects: Set<UUID> = []
     private(set) var orphanWorktrees: [DiscoveredWorktree] = []
+    @ObservationIgnored private(set) var orphanOwners: [String: UUID?] = [:]
     private(set) var workInProgress: [WorkInProgressGroup] = []
     private(set) var workInProgressRows: [WorkInProgressRow] = []
     private var terminalBlocksByWorktree: [UUID: [SidebarTerminalBlock]] = [:]
@@ -532,6 +533,15 @@ struct ForgottenWorktree: Sendable {
         save()
     }
 
+    func forgetProjects(_ ids: Set<UUID>) {
+        let forgotten = projects.filter { ids.contains($0.id) }
+        guard !forgotten.isEmpty else { return }
+        for terminal in forgotten.flatMap(\.worktrees).flatMap(\.terminals) { sessions.close(terminal.id) }
+        projects.removeAll { ids.contains($0.id) }
+        repairSelection()
+        save()
+    }
+
     func deletableBranch(for removal: Removal) async -> String? {
         guard case .worktree(let projectID, let worktreeID, _) = removal,
               let project = projects.first(where: { $0.id == projectID }),
@@ -959,6 +969,7 @@ struct ForgottenWorktree: Sendable {
         for id in owners { await refreshWorktrees(id) }
         guard scan == orphanScan else { return }
         let orphans = unknown.filter { !isKnownWorktree($0.path) && !belongsToBusyProject($0) }
+        orphanOwners = Dictionary(orphans.map { ($0.path, environmentID(forPath: $0.path)) }, uniquingKeysWith: { first, _ in first })
         if orphanWorktrees != orphans { orphanWorktrees = orphans }
     }
 
@@ -977,14 +988,27 @@ struct ForgottenWorktree: Sendable {
         let registration = Self.ownRegistration(ofWorktreeAt: orphan.path)
         let placement = routing.placement(ofHostPath: orphan.path)
         do {
-            guard isTrashable(orphan.path, in: placement) else { throw Self.unsafeTrash }
-            try FileManager.default.trashItem(at: URL(fileURLWithPath: orphan.path), resultingItemURL: nil)
+            try trash(orphan.path, in: placement)
             orphanScan += 1
             orphanWorktrees.removeAll { $0.path == orphan.path }
-            if let registration, isTrashable(registration.path, in: placement) {
-                try? FileManager.default.trashItem(at: registration, resultingItemURL: nil)
-            }
+            if let registration { try? trash(registration.path, in: placement) }
         } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func trash(_ path: String, in placement: EnvironmentRouting.Placement) throws {
+        guard isTrashable(path, in: placement) else { throw Self.unsafeTrash }
+        guard case .environment(let id) = placement else {
+            try FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)
+            return
+        }
+        let home = routing.canonicalHome(of: id)
+        do {
+            try EnvironmentPathGuard.moveOut(path, below: home, staging: EnvironmentPathGuard.stagingDirectory(forHome: home)) { staged in
+                try FileManager.default.trashItem(at: staged, resultingItemURL: nil)
+            }
+        } catch is POSIXError {
+            throw Self.unsafeTrash
+        }
     }
 
     func isTrashable(_ path: String, in expected: EnvironmentRouting.Placement) -> Bool {

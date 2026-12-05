@@ -40,10 +40,11 @@ struct AgentProcess: Equatable, Sendable {
         }
     }
 
-    var transcriptTitle: String? {
+    func transcriptTitle(pathMap: EnvironmentPathMap) -> String? {
         guard agent == .codex, let sessionID, let home = configDirectory, let transcriptPath else { return nil }
         let rollout = URL(fileURLWithPath: transcriptPath)
-        let title = CodexRollout.titles(in: home.appendingPathComponent("session_index.jsonl"))[sessionID] ?? CodexRollout.read(rollout)?.firstPrompt
+        let title = CodexRollout.titles(in: home.appendingPathComponent("session_index.jsonl"), pathMap: pathMap)[sessionID]
+            ?? CodexRollout.read(rollout, pathMap: pathMap)?.firstPrompt
         return title.map { AgentConversation(agent: agent, sessionID: sessionID, title: $0, updatedAt: .now).shortTitle }
     }
 
@@ -223,7 +224,8 @@ struct AgentProcess: Equatable, Sendable {
                 ?? data.appendingPathComponent("opencode.db")
             guard let database = lookup.confined(candidate.path).map({ URL(fileURLWithPath: $0) }) else { return (nil, nil, nil) }
             let match = AgentSessionLocator.openCode(database: database, directory: lookup.guestDirectory, startedAt: startedAt,
-                                                    sessionID: AgentSessionLocator.explicitSession(in: arguments, agent: agent))
+                                                    sessionID: AgentSessionLocator.explicitSession(in: arguments, agent: agent),
+                                                    pathMap: lookup.table.pathMap)
             return (match?.id, match?.path, nil)
         }
     }

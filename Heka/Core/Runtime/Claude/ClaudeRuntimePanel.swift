@@ -123,8 +123,9 @@ enum ClaudeRuntimeDesktop {
         await open(url)
     }
 
-    static func contents(of path: String, limit: Int = 20_000) -> String? {
-        guard let data = FileManager.default.contents(atPath: path) else { return nil }
+    static let memoryLimit = 1_048_576
+
+    static func text(of data: Data, limit: Int = 20_000) -> String {
         let text = String(decoding: data.prefix(limit * 4), as: UTF8.self)
         return text.count > limit ? String(text.prefix(limit)) + "\n…" : text
     }

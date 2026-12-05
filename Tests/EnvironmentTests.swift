@@ -82,6 +82,14 @@ private final class ProgressLog: Sendable {
         try await require(routing.environmentID(forHostPath: canonicalHome + "/Developer") == environment.id
                           && routing.canonicalHome(of: environment.id) == canonicalHome, "Canonical and plain paths route the same way")
         try await require(routing.placement(ofHostPath: outside.path) == .host, "Folders outside Heka's environments stay on This Mac")
+        let empty = applicationDirectory.deletingLastPathComponent().appendingPathComponent("routing-empty-\(UUID().uuidString)", isDirectory: true)
+        let emptyRouting = EnvironmentRouting(applicationDirectory: empty)
+        try await require(emptyRouting.placement(ofHostPath: shortcut.path) == .host
+                          && emptyRouting.placement(ofHostPath: EnvironmentDisk.mailbox(for: environment.id, in: empty).path) == .unroutable
+                          && emptyRouting.owner(ofHostPath: EnvironmentDisk.mailbox(for: environment.id, in: empty).path) == nil
+                          && emptyRouting.owner(ofHostPath: outside.path) == HekaEnvironment.mainID,
+                          "Without an Environments folder, host paths skip resolution and lexical paths are still refused")
+        try await moveOut(home: home, outside: outside)
         guard let spec = environment.container else { throw WorkspaceError(message: "FAIL: container spec") }
         let engine = FakeContainerEngine()
         routing.update([EnvironmentTarget(environment: environment, spec: spec, engine: engine,
@@ -424,6 +432,38 @@ private final class ProgressLog: Sendable {
         print("PASS environment disk layout and persistence")
     }
 
+    static func moveOut(home: URL, outside: URL) async throws {
+        let fm = FileManager.default
+        let canonicalHome = WorkspacePath.canonical(home)
+        let staging = EnvironmentPathGuard.stagingDirectory(forHome: canonicalHome)
+        let trash = outside.appendingPathComponent("trash", isDirectory: true)
+        try fm.createDirectory(at: trash, withIntermediateDirectories: true)
+        let worktree = URL(fileURLWithPath: canonicalHome).appendingPathComponent(".heka/topic", isDirectory: true)
+        try fm.createDirectory(at: worktree, withIntermediateDirectories: true)
+        try EnvironmentPathGuard.moveOut(worktree.path, below: canonicalHome, staging: staging) { staged in
+            try fm.moveItem(at: staged, to: trash.appendingPathComponent(staged.lastPathComponent))
+        }
+        try await require(!fm.fileExists(atPath: worktree.path) && fm.fileExists(atPath: trash.appendingPathComponent("topic").path)
+                          && ((try? fm.contentsOfDirectory(atPath: staging)) ?? ["x"]).isEmpty,
+                          "An environment folder is staged through host-only folders, then disposed of")
+        try fm.createDirectory(at: worktree, withIntermediateDirectories: true)
+        let failed = (try? EnvironmentPathGuard.moveOut(worktree.path, below: canonicalHome, staging: staging) { _ in
+            throw CocoaError(.fileWriteNoPermission)
+        }) == nil
+        try await require(failed && fm.fileExists(atPath: worktree.path), "A folder that can't be disposed of is put back")
+        let victim = outside.appendingPathComponent("victim", isDirectory: true)
+        try fm.createDirectory(at: victim.appendingPathComponent("topic", isDirectory: true), withIntermediateDirectories: true)
+        try fm.removeItem(at: worktree.deletingLastPathComponent())
+        try fm.createSymbolicLink(at: worktree.deletingLastPathComponent(), withDestinationURL: victim)
+        let swapped = (try? EnvironmentPathGuard.moveOut(worktree.path, below: canonicalHome, staging: staging) { staged in
+            try fm.moveItem(at: staged, to: trash.appendingPathComponent("swapped"))
+        }) == nil
+        try await require(swapped && fm.fileExists(atPath: victim.appendingPathComponent("topic").path),
+                          "A folder swapped for a link to the Mac is never moved")
+        try fm.removeItem(at: worktree.deletingLastPathComponent())
+        print("PASS environment folders move out without following links")
+    }
+
     @MainActor static func store(in directory: URL) async throws {
         let suite = "heka-environment-tests-\(UUID())"
         guard let defaults = UserDefaults(suiteName: suite) else { throw WorkspaceError(message: "FAIL: no defaults suite") }
@@ -432,6 +472,12 @@ private final class ProgressLog: Sendable {
         let store = EnvironmentStore(fileURL: file, defaults: defaults)
         try expect(store.activeEnvironmentID == HekaEnvironment.mainID && store.allEnvironments.map(\.id) == [HekaEnvironment.mainID]
                     && !store.isReadOnly, "A new store has only This Mac, active")
+        try expect(store.availability == nil && store.canCreateEnvironment, "A fresh install can create its first environment before availability is known")
+        store.availability = .cliMissing
+        try expect(!store.canCreateEnvironment, "A known missing requirement disables creation")
+        store.availability = .ready
+        try expect(store.canCreateEnvironment, "A ready system can create environments")
+        store.availability = nil
 
         let work = HekaEnvironment(containerNamed: "Work")
         try store.add(work)
@@ -489,6 +535,7 @@ private final class ProgressLog: Sendable {
         let recovering = EnvironmentStore(fileURL: brokenFile, defaults: defaults)
         try expect(recovering.isReadOnly && recovering.loadError != nil && fails { try recovering.add(HekaEnvironment(containerNamed: "X")) },
                     "A newer file puts the store in read-only mode")
+        try expect(!recovering.canCreateEnvironment, "A read-only store can't create an environment")
         try await recovering.flushPersistence()
         try expect(try Data(contentsOf: brokenFile) == Data(#"{"version":9}"#.utf8), "A newer file is never overwritten")
         try EnvironmentDisk.save(EnvironmentConfiguration(environments: [work]), to: brokenFile)

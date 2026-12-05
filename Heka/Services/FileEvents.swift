@@ -185,13 +185,14 @@ actor RepositoryEventFilter {
 
     private static func ignoredPaths(_ paths: [String], at root: String) async -> Set<String> {
         var ignored: Set<String> = []
+        guard let translation = GitInvoker.translation(near: root) else { return ignored }
         for start in stride(from: 0, to: paths.count, by: batchSize) {
             let batch = Array(paths[start..<min(start + batchSize, paths.count)])
             guard let data = try? await GitInvoker.read(["-c", "core.quotePath=false", "check-ignore", "--"]
-                                                       + batch.compactMap { GitInvoker.containerPath(forHost: $0, near: root) },
+                                                       + batch.compactMap(translation.containerPath(forHost:)),
                                                        at: root, timeout: 10) else { continue }
             ignored.formUnion(String(decoding: data, as: UTF8.self).split(separator: "\n")
-                .compactMap { GitInvoker.hostPath(forContainer: String($0), near: root) })
+                .compactMap { translation.hostPath(forContainer: String($0)) })
         }
         return ignored
     }

@@ -24,4 +24,9 @@ extension WorkspaceStore {
         try ensureEnvironmentCanBeForgotten(id)
         for project in projects(inEnvironment: id) { removeProject(project.id) }
     }
+
+    func forgetDeletedEnvironment(_ id: UUID) {
+        guard id != HekaEnvironment.mainID else { return }
+        forgetProjects(Set(projects(inEnvironment: id).map(\.id)))
+    }
 }

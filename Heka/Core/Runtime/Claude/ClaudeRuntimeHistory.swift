@@ -1,6 +1,8 @@
 import Foundation
 
 enum ClaudeRuntimeHistory {
+    static let guestLimit = 134_217_728
+
     static func configDirectory(environment: [String: String]) -> URL {
         if let custom = environment["CLAUDE_CONFIG_DIR"], !custom.isEmpty {
             return URL(fileURLWithPath: (custom as NSString).expandingTildeInPath)
@@ -31,9 +33,9 @@ enum ClaudeRuntimeHistory {
         return events + mapper.finishReplay()
     }
 
-    static func events(sessionID: String, directory: String, configDirectory: URL) -> [AgentRuntimeEvent] {
+    static func events(sessionID: String, directory: String, configDirectory: URL, read: (URL) -> Data?) -> [AgentRuntimeEvent] {
         guard let url = journal(sessionID: sessionID, directory: directory, configDirectory: configDirectory),
-              let data = try? Data(contentsOf: url) else { return [] }
+              let data = read(url) else { return [] }
         return events(in: data)
     }
 }

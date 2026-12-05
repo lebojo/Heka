@@ -9,6 +9,7 @@ struct AgentJournal: Equatable, Sendable {
     var directory: String? = nil
     var launchOptions = AgentOptionsReport()
     var launchedAt = Date.distantPast
+    var pathMap = EnvironmentPathMap.identity
 
     func continues(_ other: AgentJournal) -> Bool {
         url == other.url && sessionID == other.sessionID
@@ -29,24 +30,26 @@ struct AgentJournal: Equatable, Sendable {
 
     func makeReader() -> @Sendable (URL) async -> ChatJournalRead {
         switch source {
-        case .claude where isSubagent: Self.reader(decoding: ClaudeSubagentChatDecoder.self)
+        case .claude where isSubagent: Self.reader(decoding: ClaudeSubagentChatDecoder.self, pathMap: pathMap)
         case .claude: Self.claudeReader(settings: ClaudeSettings(configDirectory: ClaudeTranscript.configDirectory(ofJournal: url),
-                                                                  projectDirectory: directory), launchOptions: launchOptions)
-        case .codex: Self.reader(decoding: CodexChatDecoder.self)
-        case .copilot: Self.reader(decoding: CopilotChatDecoder.self)
+                                                                  projectDirectory: directory, pathMap: pathMap),
+                                        launchOptions: launchOptions, pathMap: pathMap)
+        case .codex: Self.reader(decoding: CodexChatDecoder.self, pathMap: pathMap)
+        case .copilot: Self.reader(decoding: CopilotChatDecoder.self, pathMap: pathMap)
         case .openCode:
-            Self.openCodeReader(sessionID: sessionID ?? "")
+            Self.openCodeReader(sessionID: sessionID ?? "", pathMap: pathMap)
         case .terminal: { _ in ChatJournalRead(messages: []) }
         }
     }
 
-    private static func openCodeReader(sessionID: String) -> @Sendable (URL) async -> ChatJournalRead {
-        let reader = OpenCodeChatReader(sessionID: sessionID)
+    private static func openCodeReader(sessionID: String, pathMap: EnvironmentPathMap) -> @Sendable (URL) async -> ChatJournalRead {
+        let reader = OpenCodeChatReader(sessionID: sessionID, pathMap: pathMap)
         return { ChatJournalRead(messages: await reader.read($0)) }
     }
 
-    private static func claudeReader(settings: ClaudeSettings, launchOptions: AgentOptionsReport) -> @Sendable (URL) async -> ChatJournalRead {
-        let read = reader(decoding: ClaudeChatDecoder.self)
+    private static func claudeReader(settings: ClaudeSettings, launchOptions: AgentOptionsReport,
+                                     pathMap: EnvironmentPathMap) -> @Sendable (URL) async -> ChatJournalRead {
+        let read = reader(decoding: ClaudeChatDecoder.self, pathMap: pathMap)
         let attachedSize = Mutex<UInt64?>(nil)
         return { url in
             let boundary = attachedSize.withLock { size in
@@ -64,8 +67,9 @@ struct AgentJournal: Equatable, Sendable {
         }
     }
 
-    private static func reader<Decoder: ChatJournalDecoder>(decoding: Decoder.Type) -> @Sendable (URL) async -> ChatJournalRead {
-        let reader = ChatJournalReader<Decoder>()
+    private static func reader<Decoder: ChatJournalDecoder>(decoding: Decoder.Type,
+                                                             pathMap: EnvironmentPathMap) -> @Sendable (URL) async -> ChatJournalRead {
+        let reader = ChatJournalReader<Decoder>(pathMap: pathMap)
         return { url in
             let messages = await reader.read(url)
             return ChatJournalRead(messages: messages, options: await reader.options)

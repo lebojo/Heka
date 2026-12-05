@@ -2,8 +2,9 @@ import Foundation
 
 enum JSONLines {
     @discardableResult
-    static func forEach(_ url: URL, from offset: Int = 0, skippingPartialLine: Bool = false, limit: Int, _ body: (Data) -> Bool) -> Int {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return offset }
+    static func forEach(_ url: URL, from offset: Int = 0, skippingPartialLine: Bool = false, limit: Int,
+                        pathMap: EnvironmentPathMap = .identity, _ body: (Data) -> Bool) -> Int {
+        guard let handle = pathMap.openFile(url.path) else { return offset }
         defer { try? handle.close() }
         var skipping = skippingPartialLine && offset > 0
         var consumed = skipping ? offset - 1 : offset
@@ -123,29 +124,34 @@ struct ClaudeTranscript: Equatable, Sendable {
     }
 
     static func read(_ url: URL, continuing previous: ClaudeTranscript? = nil,
-                     headLimit: Int = 8_388_608, tailLength: Int = 1_048_576) -> ClaudeTranscript {
+                     headLimit: Int = 8_388_608, tailLength: Int = 1_048_576, pathMap: EnvironmentPathMap = .identity) -> ClaudeTranscript {
         var transcript = previous ?? ClaudeTranscript()
-        let headEnd = transcript.readHead(of: url, limit: headLimit)
+        let headEnd = transcript.readHead(of: url, limit: headLimit, pathMap: pathMap)
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         let tailStart = max(headEnd, size - tailLength)
-        if tailStart > headEnd { transcript.readTitles(of: url, from: headEnd, to: tailStart) }
-        transcript.scannedLength = JSONLines.forEach(url, from: tailStart, skippingPartialLine: tailStart > headEnd, limit: .max) { line in
+        let titlesEnd = pathMap.isIdentity ? tailStart : min(tailStart, headEnd + guestReadLimit)
+        if titlesEnd > headEnd { transcript.readTitles(of: url, from: headEnd, to: titlesEnd, pathMap: pathMap) }
+        transcript.scannedLength = JSONLines.forEach(url, from: tailStart, skippingPartialLine: tailStart > headEnd,
+                                                     limit: pathMap.isIdentity ? .max : guestReadLimit,
+                                                     pathMap: pathMap) { line in
             transcript.consume(line)
             return true
         }
         return transcript
     }
 
-    private mutating func readHead(of url: URL, limit: Int) -> Int {
+    static let guestReadLimit = 67_108_864
+
+    private mutating func readHead(of url: URL, limit: Int, pathMap: EnvironmentPathMap) -> Int {
         guard !hasHead else { return scannedLength }
-        return JSONLines.forEach(url, from: scannedLength, limit: limit) { line in
+        return JSONLines.forEach(url, from: scannedLength, limit: limit, pathMap: pathMap) { line in
             consume(line)
             return !hasHead
         }
     }
 
-    private mutating func readTitles(of url: URL, from start: Int, to end: Int) {
-        JSONLines.forEach(url, from: start, limit: end - start) { line in
+    private mutating func readTitles(of url: URL, from start: Int, to end: Int, pathMap: EnvironmentPathMap) {
+        JSONLines.forEach(url, from: start, limit: end - start, pathMap: pathMap) { line in
             if JSONLines.line(line, contains: "-title\"") { consume(line) }
             return true
         }
@@ -199,10 +205,10 @@ struct CodexRollout: Equatable, Sendable {
         let content: MessageContent?
     }
 
-    static func read(_ url: URL, limit: Int = 2_097_152) -> CodexRollout? {
+    static func read(_ url: URL, limit: Int = 2_097_152, pathMap: EnvironmentPathMap = .identity) -> CodexRollout? {
         var header: Payload?
         var prompt: String?
-        JSONLines.forEach(url, limit: limit) { line in
+        JSONLines.forEach(url, limit: limit, pathMap: pathMap) { line in
             guard header != nil else {
                 guard let decoded = try? JSONDecoder().decode(Header.self, from: line), decoded.type == "session_meta",
                       (decoded.payload.sessionID ?? decoded.payload.id) == decoded.payload.id else { return false }
@@ -220,7 +226,7 @@ struct CodexRollout: Equatable, Sendable {
         return CodexRollout(sessionID: header.id, cwd: header.cwd, firstPrompt: prompt)
     }
 
-    static func titles(in index: URL) -> [String: String] {
+    static func titles(in index: URL, pathMap: EnvironmentPathMap = .identity) -> [String: String] {
         struct Entry: Decodable {
             let id: String
             let threadName: String?
@@ -231,7 +237,7 @@ struct CodexRollout: Equatable, Sendable {
             }
         }
         var titles: [String: String] = [:]
-        JSONLines.forEach(index, limit: 16_777_216) { line in
+        JSONLines.forEach(index, limit: 16_777_216, pathMap: pathMap) { line in
             if let entry = try? JSONDecoder().decode(Entry.self, from: line), let title = ConversationTitle.clean(entry.threadName) {
                 titles[entry.id] = title
             }
@@ -253,15 +259,15 @@ struct CopilotWorkspace: Equatable, Sendable {
         let data: Payload?
     }
 
-    static func read(_ url: URL) -> CopilotWorkspace? {
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+    static func read(_ url: URL, pathMap: EnvironmentPathMap = .identity) -> CopilotWorkspace? {
+        guard let text = pathMap.contents(of: url.path, limit: 1_048_576).flatMap({ String(data: $0, encoding: .utf8) }) else { return nil }
         let fields = YAMLFields.parse(text)
         return CopilotWorkspace(cwd: fields["cwd"], title: ConversationTitle.clean(fields["name"]) ?? ConversationTitle.clean(fields["summary"]))
     }
 
-    static func firstPrompt(in events: URL, limit: Int = 2_097_152) -> String? {
+    static func firstPrompt(in events: URL, limit: Int = 2_097_152, pathMap: EnvironmentPathMap = .identity) -> String? {
         var prompt: String?
-        JSONLines.forEach(events, limit: limit) { line in
+        JSONLines.forEach(events, limit: limit, pathMap: pathMap) { line in
             guard JSONLines.line(line, contains: "\"user.message\""),
                   let event = try? JSONDecoder().decode(Event.self, from: line), event.type == "user.message" else { return true }
             prompt = ConversationTitle.clean(event.data?.content?.text)
