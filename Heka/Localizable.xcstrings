@@ -6460,6 +6460,16 @@
         }
       }
     },
+    "This folder is inside Heka’s environments folder but outside an environment’s home, so it can’t be added." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier se trouve dans le dossier des environnements de Heka mais hors du dossier personnel d’un environnement : il ne peut pas être ajouté."
+          }
+        }
+      }
+    },
     "This folder is on This Mac. Projects of “%@” live in its home folder: %@" : {
       "localizations" : {
         "fr" : {
