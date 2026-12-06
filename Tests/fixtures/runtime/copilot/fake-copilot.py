@@ -10,7 +10,7 @@ stdout = sys.stdout.buffer
 next_id = [1000]
 counter = [0]
 waiting = {}
-options = {"enabled": False, "model": None, "effort": "low"}
+options = {"enabled": False, "model": None, "effort": "low", "mode": "interactive"}
 skills = {"hello": True}
 agent = [None]
 
@@ -137,6 +137,15 @@ def main():
         elif options["enabled"] and method == "session.model.setReasoningEffort":
             options["effort"] = params["reasoningEffort"]
             reply(message, {"reasoningEffort": options["effort"]})
+        elif options["enabled"] and method == "session.mode.get":
+            reply(message, options["mode"])
+        elif options["enabled"] and method == "session.mode.set":
+            if params["mode"] not in ("interactive", "plan", "autopilot"):
+                write({"id": message["id"], "error": {"code": -32603, "message": "unknown variant `%s`" % params["mode"]}})
+                continue
+            previous, options["mode"] = options["mode"], params["mode"]
+            reply(message, {"status": "unchanged", "modelChanged": False, "modeApplied": True})
+            event(params["sessionId"], "session.mode_changed", {"previousMode": previous, "newMode": options["mode"]})
         elif options["enabled"] and method == "session.commands.list":
             reply(message, {"commands": [
                 {"name": "compact", "description": "Summarize the conversation", "kind": "builtin", "input": {"hint": "focus"}, "allowDuringAgentExecution": False},

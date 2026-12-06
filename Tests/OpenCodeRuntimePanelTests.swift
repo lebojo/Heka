@@ -41,6 +41,20 @@ enum OpenCodeRuntimePanelTests {
                     "Subagents are listed without a choice")
         try require(OpenCodeRuntimePanels.agents(list, current: nil).sections.first?.items.first?.state == .selected,
                     "Without an agent the first primary one is current")
+        let modes = OpenCodeRuntimeOptions.modes(in: list)
+        try require(modes.map(\.id) == ["build", "plan"], "The picker offers the visible primary agents: \(modes.map(\.id))")
+        try require(modes.map(\.systemImage) == ["hammer", "list.bullet.clipboard"] && modes.first?.name == "Build"
+                    && modes.first?.summary == "The default agent. Executes tools based on configured permissions.", "Each mode has an icon, a name and a summary")
+        let custom: RuntimeJSON = ["data": [["id": "docs", "name": "Docs", "description": "Writes docs\nSecond line", "mode": "all", "hidden": false],
+                                            ["id": "docs", "name": "Again", "mode": "primary"], ["id": "secret", "name": "Secret", "mode": "primary", "hidden": true]]]
+        try require(OpenCodeRuntimeOptions.modes(in: custom) == [NativeAgentMode(id: "docs", name: "Docs", summary: "Writes docs", systemImage: "person.crop.circle")],
+                    "A user agent is a mode once, with the first line of its description, and hidden agents are left out")
+        try require(OpenCodeRuntimeOptions.modes(in: nil).isEmpty, "No agent list means no modes")
+        let start = AgentRuntimeStart(directory: "/tmp/project", model: "opencode/free", mode: "plan")
+        let body = OpenCodeRuntime.sessionBody(for: start, in: "/tmp/project", policy: .openCodeDefaults)
+        try require(body["agent"] == "plan" && body["location"] == ["directory": "/tmp/project"] && body["model"] != nil, "A new session starts with the chosen agent")
+        try require(OpenCodeRuntime.sessionBody(for: AgentRuntimeStart(directory: "/tmp/project"), in: "/tmp/project", policy: .openCodeDefaults)["agent"] == nil,
+                    "A session without a mode leaves the agent to OpenCode")
     }
 
     static func mapsServers(_ list: RuntimeJSON) throws {

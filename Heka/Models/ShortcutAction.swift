@@ -36,6 +36,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case environment7
     case environment8
     case environment9
+    case revealInSidebar
     case newTerminal
     case splitRight
     case splitDown
@@ -65,7 +66,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
 
     var area: ShortcutArea {
         switch self {
-        case .addProject, .importFolder, .newVirtualFolder, .floatingTerminal,
+        case .addProject, .importFolder, .newVirtualFolder, .floatingTerminal, .revealInSidebar,
              .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9: .app
         case .newTerminal, .splitRight, .splitDown, .previousTab, .nextTab,
              .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9: .terminal
@@ -82,6 +83,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .floatingTerminal: "Floating Terminal"
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
             "Switch to Environment \(environmentNumber)"
+        case .revealInSidebar: "Reveal in Sidebar"
         case .newTerminal: "New Terminal"
         case .splitRight: "Split Right"
         case .splitDown: "Split Down"
@@ -102,6 +104,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .floatingTerminal: KeyCombination("t", modifiers: [.command, .shift])
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
             KeyCombination(Character(String(environmentNumber)), modifiers: [.command, .control])
+        case .revealInSidebar: KeyCombination("j")
         case .newTerminal: KeyCombination("t")
         case .splitRight: KeyCombination("d")
         case .splitDown: KeyCombination("d", modifiers: [.command, .shift])

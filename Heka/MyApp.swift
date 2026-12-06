@@ -200,6 +200,7 @@ struct HekaApplication: App {
             NewVirtualFolderCommand(isDisabled: !store.canImport)
             FloatingTerminalCommands(floating: floating)
             EnvironmentCommands(environments: environmentStore)
+            RevealInSidebarCommand(store: store)
             CommandGroup(replacing: .help) {
                 OnboardingReplayButton()
                 Button("Agent Commands") {
@@ -239,6 +240,7 @@ struct HekaApplication: App {
         store.sessions.makeNativeRuntime = { [settings] agent, environmentID in
             settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent, in: environmentID) : nil
         }
+        store.sessions.skipsNativePermissions = { [settings] in settings.agentLaunch.skipsPermissions }
         if delegate.closeCommand == nil { delegate.closeCommand = CloseTerminalCommand(store: store, floating: floating) }
         if delegate.bridge == nil {
             do { delegate.bridge = try AgentBridge(store: store) }

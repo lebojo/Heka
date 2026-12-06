@@ -90,7 +90,10 @@ enum ContainerClient {
     }
 
     wants_stdin() {
-      [ "$1" = terminal ] && [ "$2" = send ] || return 1
+      case "$1 $2" in
+        "terminal send" | "agent create") ;;
+        *) return 1 ;;
+      esac
       shift 2
       for argument in "$@"; do
         case $argument in
@@ -114,6 +117,7 @@ enum ContainerClient {
       if [ -n "$HEKA_TERMINAL_ID" ]; then printf ',"terminalID":'; jstr "$HEKA_TERMINAL_ID"; fi
       if [ -n "$HEKA_PROJECT_ID" ]; then printf ',"projectID":'; jstr "$HEKA_PROJECT_ID"; fi
       if [ -n "$HEKA_WORKTREE_ID" ]; then printf ',"worktreeID":'; jstr "$HEKA_WORKTREE_ID"; fi
+      if [ -n "$HEKA_FORMAT" ]; then printf ',"format":'; jstr "$HEKA_FORMAT"; fi
       if wants_stdin "$@"; then
         input=$(cat; printf .)
         printf ',"stdin":'

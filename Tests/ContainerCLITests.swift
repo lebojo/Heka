@@ -138,7 +138,8 @@ enum ContainerCLITests {
 
     private static func container(_ argv: [String], directory: String? = "/home/heka/app", environment: [String: String] = [:], stdin: String? = nil) -> ContainerRequest {
         ContainerRequest(version: 1, argv: argv, directory: directory, terminalID: environment["HEKA_TERMINAL_ID"],
-                         projectID: environment["HEKA_PROJECT_ID"], worktreeID: environment["HEKA_WORKTREE_ID"], stdin: stdin)
+                         projectID: environment["HEKA_PROJECT_ID"], worktreeID: environment["HEKA_WORKTREE_ID"], stdin: stdin,
+                         format: environment["HEKA_FORMAT"])
     }
 
     private static func runParserParity() throws {
@@ -168,7 +169,7 @@ enum ContainerCLITests {
             var expected = native
             expected.directory = "/host/home/app"
             if expected.action == "project.add" { expected.path = try scope.projectPath(native.path ?? "") }
-            guard case .request(let request) = container(argv, environment: environment).outcome(id: native.id, scope: scope) else {
+            guard case .request(let request, _) = container(argv, environment: environment).outcome(id: native.id, scope: scope) else {
                 throw WorkspaceError(message: "FAIL: container request \(argv) was not parsed")
             }
             let actualJSON = try normalized(request)
@@ -182,11 +183,24 @@ enum ContainerCLITests {
               help == AgentCLI.help + "\n", code == 0 else { throw WorkspaceError(message: "FAIL: container help") }
         guard case .output(let failure, let failureCode) = container(["bogus"]).outcome(id: UUID(), scope: scope),
               failureCode == 1, failure.contains("Unknown command") else { throw WorkspaceError(message: "FAIL: container usage error") }
-        guard case .request(let input) = container(["terminal", "send", "--terminal", ids[3], "--stdin"], stdin: "a\nb\n").outcome(id: UUID(), scope: scope) else {
+        guard case .request(let input, _) = container(["terminal", "send", "--terminal", ids[3], "--stdin"], stdin: "a\nb\n").outcome(id: UUID(), scope: scope) else {
             throw WorkspaceError(message: "FAIL: container stdin")
         }
         try CoreTests.require(input.text == "a\nb", "A container's standard input loses only its final line break")
-        guard case .request(let outside) = container(["terminal", "create"], directory: "/etc").outcome(id: UUID(), scope: scope) else {
+        guard case .request(let prompt, _) = container(["agent", "create", "--agent", "claude", "--stdin"], stdin: "Review\n").outcome(id: UUID(), scope: scope) else {
+            throw WorkspaceError(message: "FAIL: container agent create stdin")
+        }
+        try CoreTests.require(prompt.text == "Review", "heka agent create --stdin reads the prompt in a container")
+        guard case .request(let flagged, let flaggedFormat) = container(["--format", "toon", "list"]).outcome(id: UUID(), scope: scope),
+              case .request(_, let variableFormat) = container(["list"], environment: ["HEKA_FORMAT": "toon"]).outcome(id: UUID(), scope: scope),
+              case .request(_, let overridden) = container(["--format", "json", "list"], environment: ["HEKA_FORMAT": "toon"]).outcome(id: UUID(), scope: scope) else {
+            throw WorkspaceError(message: "FAIL: container format")
+        }
+        try CoreTests.require(flagged.action == "list" && flaggedFormat == .toon && variableFormat == .toon && overridden == .json,
+                              "A container request honours --format and HEKA_FORMAT, the flag winning")
+        guard case .output(let badFormat, 1) = container(["--format", "xml", "list"]).outcome(id: UUID(), scope: scope),
+              badFormat.contains("Unknown format") else { throw WorkspaceError(message: "FAIL: container unknown format") }
+        guard case .request(let outside, _) = container(["terminal", "create"], directory: "/etc").outcome(id: UUID(), scope: scope) else {
             throw WorkspaceError(message: "FAIL: container outside folder")
         }
         try CoreTests.require(outside.directory == nil, "A folder outside the environment's mounts is not translated")
@@ -328,7 +342,7 @@ enum ContainerCLITests {
                         switch request.outcome(id: pending.id, scope: scope) {
                         case .output(let text, let code):
                             try? ContainerMailbox.reply(text, exitCode: code, to: pending.id, in: mailbox)
-                        case .request(let bridge):
+                        case .request(let bridge, _):
                             let message = [bridge.name ?? "-", bridge.command.joined(separator: "\u{1f}"), bridge.text ?? "-", bridge.directory ?? "-"].joined(separator: "\u{1e}")
                             let response = BridgeResponse(ok: bridge.force != true, message: message)
                             let output = String(decoding: (try? JSONEncoder().encode(response)) ?? Data(), as: UTF8.self) + "\n"
@@ -432,6 +446,11 @@ enum ContainerCLITests {
             let input = try execute(shell, script: script, mailbox: mailbox, arguments: ["terminal", "send", "--terminal", UUID().uuidString, "--stdin"], input: text + "\n")
             let typed = try message(of: input)[2]
             try CoreTests.require(typed == text, "--stdin is sent byte for byte, without its final line break (\(shell))")
+            let prompt = try execute(shell, script: script, mailbox: mailbox, arguments: ["agent", "create", "--agent", "claude", "--stdin"], input: text + "\n")
+            let promptText = try message(of: prompt)[2]
+            try CoreTests.require(promptText == text, "heka agent create --stdin sends the standard input (\(shell))")
+            let badFormat = try execute(shell, script: script, mailbox: mailbox, arguments: ["list"], environment: ["HEKA_FORMAT": "xml"])
+            try CoreTests.require(badFormat.status == 1 && badFormat.output.contains("Unknown format"), "The client forwards HEKA_FORMAT (\(shell))")
             let noInput = try execute(shell, script: script, mailbox: mailbox, arguments: ["terminal", "create", "--", "--stdin"], input: "ignored")
             let child = try message(of: noInput)[1]
             try CoreTests.require(child == "--stdin", "--stdin after -- doesn't read the standard input")

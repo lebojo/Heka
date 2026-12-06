@@ -8,6 +8,7 @@ final class FakeRuntime: AgentRuntime {
         var interrupts = 0
         var responses: [(String, AgentApprovalResponse)] = []
         var options: [(String?, String?)] = []
+        var modes: [String] = []
         var stops = 0
         var stopsAfterStart = 0
         var startsFinished = 0
@@ -70,6 +71,16 @@ final class FakeRuntime: AgentRuntime {
         if model == "broken" { throw AgentRuntimeError.protocolError("refused") }
         continuation.yield(.nativeOptions(NativeAgentOptions(models: FakeRuntime.models, model: model ?? "small", effort: effort)))
     }
+
+    func setMode(_ id: String) async throws {
+        state.withLock { $0.modes.append(id) }
+        if id == "broken" { throw AgentRuntimeError.protocolError("refused") }
+        continuation.yield(.nativeOptions(NativeAgentOptions(models: FakeRuntime.models, model: "small", modes: FakeRuntime.modes, mode: id)))
+    }
+
+    static let modes = [NativeAgentMode(id: "build", name: "Build", summary: "Edits", systemImage: "hammer"),
+                        NativeAgentMode(id: "plan", name: "Plan", summary: "Plans", systemImage: "list.bullet.clipboard"),
+                        NativeAgentMode(id: "broken", name: "Broken")]
 
     static let models = [NativeAgentModel(id: "small", name: "Small", efforts: ["low", "high"], defaultEffort: "low", isDefault: true),
                          NativeAgentModel(id: "large", name: "Large", efforts: ["high"]), NativeAgentModel(id: "broken", name: "Broken")]
@@ -137,6 +148,7 @@ final class FakeRuntime: AgentRuntime {
         try await session.respond(to: approvalID, with: response)
     }
     func setAgentOptions(model: String?, effort: String?) async throws { try await session.setOptions(model: model, effort: effort) }
+    func setAgentMode(_ mode: String) async throws { try await session.setMode(mode) }
     func performPanel(_ request: AgentPanelRequest) async throws { try await session.performPanel(request) }
     func closePanel(_ id: String) async throws { session.closePanel(id) }
 }
@@ -178,6 +190,7 @@ final class FakeRuntime: AgentRuntime {
         try await lostAttachedTerminal()
         try await permissionsReachRuntime()
         try await nativeOptions()
+        try await nativeMode()
         try panelReducer()
         try await panelSession()
         try await panelChat()
@@ -291,6 +304,41 @@ final class FakeRuntime: AgentRuntime {
         print("PASS runtime native options")
     }
 
+    @MainActor static func nativeMode() async throws {
+        let runtime = FakeRuntime(provider: .openCode, sessionID: "s-mode")
+        let session = AgentRuntimeSession(agent: .openCode, runtime: runtime, directory: "/tmp/worktree")
+        try await session.start(resuming: "s-mode", mode: "plan")
+        try require(runtime.calls.starts.first?.mode == "plan", "The saved mode reaches the runtime")
+        try require(session.mode == "plan" && session.resume?.mode == "plan", "A resumed session keeps its mode")
+        let reported = NativeAgentOptions(models: FakeRuntime.models, model: "small", modes: FakeRuntime.modes, mode: "plan")
+        runtime.emit(.nativeOptions(reported))
+        try await eventually("options reach the turn") { session.turn.options == reported }
+        let chat = SessionChat(channel: RuntimeChannel(session: session))
+        try require(chat[nativeMode: reported] == "plan", "The reported mode shows")
+        chat[nativeMode: reported] = "build"
+        try require(chat.shownNativeOptions(reported).mode == "build" && chat.shownNativeOptions(reported).currentMode?.name == "Build", "A new mode shows at once")
+        try await eventually("mode switch reaches the runtime") { runtime.calls.modes == ["build"] }
+        try await eventually("the runtime confirms") { session.turn.options?.mode == "build" }
+        try require(session.mode == "build" && session.resume?.mode == "build", "The chosen mode is saved for the next resume")
+        chat.forgetRequestedNativeOptions()
+        chat[nativeMode: reported] = "broken"
+        try await eventually("a refused mode is reverted") { chat.requestedNativeOptions == nil && chat.error != nil }
+        try require(session.resume?.mode == "build", "A refused mode is not saved")
+        do {
+            try await session.setMode("unknown")
+            throw Failure(description: "FAIL: an unlisted mode was sent")
+        } catch AgentRuntimeError.unknownMode(let mode) {
+            try require(mode == "unknown" && runtime.calls.modes == ["build", "broken"], "The unlisted mode is named and never sent")
+        }
+        let plain = FakeRuntime(provider: .claude, sessionID: "s-plain")
+        let bare = AgentRuntimeSession(agent: .claude, runtime: plain, directory: "/tmp/worktree")
+        try await bare.start()
+        try require(bare.resume?.mode == nil, "A session without a mode saves none")
+        await session.stop()
+        await bare.stop()
+        print("PASS runtime native mode")
+    }
+
     static func persistence() throws {
         let native = AgentResume(agent: .codex, sessionID: "thread-1", isNative: true)
         let encoded = try JSONEncoder().encode(native)
@@ -309,6 +357,10 @@ final class FakeRuntime: AgentRuntime {
         try require(legacy.directory == nil && relaunched.inTerminal.directory == nil
                     && !String(decoding: plain, as: UTF8.self).contains("directory"),
                     "Older resumes decode without a folder, and terminal resumes save none")
+        let moded = AgentResume(agent: .claude, sessionID: "abc", isNative: true, mode: "plan")
+        let decodedMode = try JSONDecoder().decode(AgentResume.self, from: JSONEncoder().encode(moded))
+        try require(decodedMode.mode == "plan" && moded.inTerminal.mode == nil, "A native resume keeps its mode and a terminal resume drops it")
+        try require(legacy.mode == nil && !String(decoding: plain, as: UTF8.self).contains(#""mode""#), "Older resumes decode without a mode, and terminal resumes save none")
         var launch = AgentLaunch()
         try require(!launch.usesNativeRuntime(for: .codex), "Native runtimes are off by default")
         launch[nativeRuntime: .codex] = true
@@ -545,10 +597,11 @@ final class FakeRuntime: AgentRuntime {
     }
 
     @MainActor static func stopDuringStart() async throws {
-        let runtime = FakeRuntime(startDelay: .milliseconds(100))
+        let runtime = FakeRuntime(startDelay: .seconds(1))
         let session = AgentRuntimeSession(agent: .codex, runtime: runtime, directory: "/tmp/worktree")
         let starting = Task { try await session.start(prompt: "Hi") }
-        try await Task.sleep(for: .milliseconds(20))
+        try await eventually("the runtime starts") { runtime.calls.starts.count == 1 }
+        try require(runtime.calls.startsFinished == 0, "The session is stopped while its runtime is still starting")
         await session.stop()
         do {
             try await starting.value

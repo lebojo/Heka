@@ -19,12 +19,39 @@ enum ClaudeRuntimeOptions {
         }
     }
 
-    static func options(models: [NativeAgentModel], commands: [NativeAgentCommand], chosen: String?, settings: RuntimeJSON?) -> NativeAgentOptions {
+    static let bypassMode = "bypassPermissions"
+
+    static func modes(allowingBypass: Bool) -> [NativeAgentMode] {
+        [NativeAgentMode(id: "default", name: String(localized: "Ask", comment: "Claude Code mode that asks before editing files or running commands"),
+                         summary: String(localized: "Asks before editing files or running commands.", comment: "Description of the Ask mode"),
+                         systemImage: "hand.raised"),
+         NativeAgentMode(id: "acceptEdits", name: String(localized: "Accept Edits", comment: "Claude Code mode that edits files without asking"),
+                         summary: String(localized: "Edits files without asking, still asks before commands.", comment: "Description of the Accept Edits mode"),
+                         systemImage: "square.and.pencil"),
+         NativeAgentMode(id: "plan", name: String(localized: "Plan", comment: "Agent mode that proposes a plan without editing"),
+                         summary: String(localized: "Explores and proposes a plan, without editing anything.", comment: "Description of the Plan mode"),
+                         systemImage: "list.bullet.clipboard"),
+         NativeAgentMode(id: bypassMode, name: String(localized: "Bypass Permissions", comment: "Claude Code mode that never asks for permission"),
+                         summary: String(localized: "Never asks. Only for a safe environment.", comment: "Description of the Bypass Permissions mode"),
+                         systemImage: "exclamationmark.shield")]
+            .filter { allowingBypass || $0.id != bypassMode }
+    }
+
+    static func mode(in initialize: RuntimeJSON?) -> String? {
+        initialize?["current_permission_mode"]?.string.map(normalized)
+    }
+
+    static func normalized(_ mode: String) -> String {
+        mode == "manual" ? "default" : mode
+    }
+
+    static func options(models: [NativeAgentModel], commands: [NativeAgentCommand], chosen: String?, settings: RuntimeJSON?,
+                        mode: String? = nil, allowsBypass: Bool = false) -> NativeAgentOptions {
         let effective = settings?["effective"]?["model"]?.string
         let known = Set(models.map(\.id))
         let model = chosen ?? effective.flatMap { known.contains($0) ? $0 : nil } ?? (known.contains(defaultModel) ? defaultModel : effective)
         let effort = settings?["applied"]?["effort"]?.string
-        return NativeAgentOptions(models: models, model: model, effort: effort, commands: commands)
+        return NativeAgentOptions(models: models, model: model, effort: effort, commands: commands, modes: modes(allowingBypass: allowsBypass), mode: mode)
     }
 
     private static let hiddenCommands: Set<String> = ["model", "effort", "config", "fast", "color", "heapdump"]

@@ -43,7 +43,10 @@ actor CodexRuntime: AgentRuntime {
         model = request.model
         effort = request.effort
         directory = request.directory
-        if request.skipsPermissions {
+        if let preset = request.mode.flatMap(CodexRuntimePermissions.init(rawValue:)) {
+            approvalPolicy = preset.approvalPolicy
+            sandbox = preset.sandbox
+        } else if request.skipsPermissions {
             approvalPolicy = "never"
             sandbox = "danger-full-access"
         }
@@ -83,6 +86,15 @@ actor CodexRuntime: AgentRuntime {
             current.effort = effort
         }
         publishOptions()
+    }
+
+    func setMode(_ id: String) async throws {
+        guard threadID != nil, !isStopped else { throw AgentRuntimeError.notStarted }
+        guard let preset = CodexRuntimePermissions(rawValue: id) else { throw AgentRuntimeError.unknownMode(id) }
+        guard preset != .fullAccess || CodexRuntimePermissions(sandbox: sandbox) == .fullAccess else {
+            throw AgentRuntimeError.protocolError(String(localized: "Full access can only be chosen when the session starts."))
+        }
+        apply(.permissions(preset))
     }
 
     func openPanel(_ invocation: RuntimeSlashInvocation) async throws -> AgentPanel? {
@@ -298,7 +310,6 @@ actor CodexRuntime: AgentRuntime {
             approvalPolicy = preset.approvalPolicy
             sandbox = preset.sandbox
             overridesPermissions = true
-            return
         }
         publishOptions()
     }
@@ -330,6 +341,9 @@ actor CodexRuntime: AgentRuntime {
 
     private func publishOptions() {
         guard !current.models.isEmpty || !current.commands.isEmpty else { return }
+        let permissions = CodexRuntimePermissions(sandbox: sandbox)
+        current.modes = CodexRuntimeOptions.modes(current: permissions)
+        current.mode = permissions.rawValue
         yield(.nativeOptions(current))
     }
 
@@ -357,13 +371,8 @@ actor CodexRuntime: AgentRuntime {
 
     private func startTurn(_ threadID: String, text: String) async throws {
         if !isLoaded { try await load(threadID) }
-        var params: RuntimeJSON = ["threadId": .string(threadID), "input": CodexRuntimeOptions.input(for: text, skills: skills)]
-        if let model { params = params.setting("model", .string(model)) }
-        if let effort { params = params.setting("effort", .string(effort)) }
-        if overridesPermissions {
-            let permissions = CodexRuntimePermissions(sandbox: sandbox)
-            params = params.setting("approvalPolicy", .string(permissions.approvalPolicy)).setting("sandboxPolicy", permissions.sandboxPolicy)
-        }
+        let params = Self.turnParams(threadID: threadID, input: CodexRuntimeOptions.input(for: text, skills: skills), model: model, effort: effort,
+                                     permissions: overridesPermissions ? CodexRuntimePermissions(sandbox: sandbox) : nil)
         let result: RuntimeJSON
         do {
             result = try await server.request("turn/start", params)
@@ -374,6 +383,16 @@ actor CodexRuntime: AgentRuntime {
         guard let turnID = result["turn"]?["id"]?.string else { return }
         mapper.expectTurn(turnID)
         lastTurn = PromptedTurn(id: turnID, text: text)
+    }
+
+    static func turnParams(threadID: String, input: RuntimeJSON, model: String?, effort: String?, permissions: CodexRuntimePermissions?) -> RuntimeJSON {
+        var params: RuntimeJSON = ["threadId": .string(threadID), "input": input]
+        if let model { params = params.setting("model", .string(model)) }
+        if let effort { params = params.setting("effort", .string(effort)) }
+        if let permissions {
+            params = params.setting("approvalPolicy", .string(permissions.approvalPolicy)).setting("sandboxPolicy", permissions.sandboxPolicy)
+        }
+        return params
     }
 
     static func isUnloaded(_ error: RuntimeRPCError) -> Bool {

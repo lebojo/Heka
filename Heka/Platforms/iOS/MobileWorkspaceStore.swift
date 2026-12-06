@@ -461,6 +461,11 @@ import Observation
         let _: Bool = try await call(.setAgentOptions(terminal: terminal, model: model, effort: effort))
     }
 
+    func setAgentMode(_ mode: String, terminal: UUID) async throws {
+        let _: Bool = try await RemoteChannel.call(.setAgentMode(terminal: terminal, mode: mode),
+                                                   route: try requiredRoute(), key: try await requiredPairingKey())
+    }
+
     func performPanel(_ request: AgentPanelRequest, terminal: UUID) async throws {
         let _: Bool = try await call(.performPanel(terminal: terminal, request: request))
     }

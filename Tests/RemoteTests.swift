@@ -323,7 +323,8 @@ import Observation
                                          .setAgentOptions(terminal: terminal, model: nil, effort: "high"),
                                          .performPanel(terminal: terminal, request: AgentPanelRequest(panelID: "skills", itemID: "pr", actionID: "rename", input: "x")),
                                          .performPanel(terminal: terminal, request: AgentPanelRequest(panelID: "mcp", actionID: "reload")),
-                                         .closePanel(terminal: terminal, panel: "skills")]
+                                         .closePanel(terminal: terminal, panel: "skills"),
+                                         .setAgentMode(terminal: terminal, mode: "plan")]
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         for request in requests {
@@ -343,6 +344,24 @@ import Observation
                                               chatSource: .claude, turn: AgentTurn(options: options))
         let optionedBack = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONEncoder().encode(optioned))
         try require(optionedBack.turn?.options == options, "The native models, effort and commands reach the phone")
+        let moded = options.selecting(mode: "plan")
+        try require(moded.mode == "plan" && options.mode == nil && moded.currentMode == NativeAgentMode(id: "plan", name: "plan"), "Selecting a mode keeps the other options")
+        let modes = [NativeAgentMode(id: "build", name: "Build", summary: "Edits", systemImage: "hammer"), NativeAgentMode(id: "plan", name: "Plan", summary: "Plans", systemImage: "list.bullet.clipboard")]
+        let listed = NativeAgentOptions(models: options.models, model: "opus", modes: modes, mode: "plan")
+        try require(listed.currentMode?.name == "Plan" && listed.modeChoices == modes && listed.hasChoices, "The current mode comes from the listed modes")
+        try require(NativeAgentOptions(modes: modes, mode: "custom").modeChoices.map(\.id) == ["custom", "build", "plan"], "A current mode outside the list is still shown")
+        try require(NativeAgentOptions(models: options.models).currentMode == nil && NativeAgentOptions(modes: modes).hasChoices == false, "Modes alone are not model choices")
+        let withModes = RemoteTerminalSnapshot(identity: UUID(), isChat: true, output: Data(), columns: 80, rows: 24, transcript: [],
+                                               transcriptDropped: 0, transcriptStart: 0, transcriptAppend: nil, hasExited: false, exitCode: nil,
+                                               chatSource: .openCode, turn: AgentTurn(options: listed))
+        let modesBack = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONEncoder().encode(withModes))
+        try require(modesBack.turn?.options == listed, "The agent modes reach the phone")
+        let oldOptions = try JSONDecoder().decode(NativeAgentOptions.self, from: Data(#"{"models":[{"id":"opus","name":"Opus","efforts":[],"isDefault":true}],"commands":[],"model":"opus"}"#.utf8))
+        try require(oldOptions.modes.isEmpty && oldOptions.mode == nil && oldOptions.model == "opus", "Options from a Mac without modes still decode")
+        let bareOptions = try JSONDecoder().decode(NativeAgentOptions.self, from: Data("{}".utf8))
+        try require(bareOptions == NativeAgentOptions(), "Options without any key decode as empty")
+        let oldPeer = try JSONEncoder().encode(NativeAgentOptions(models: options.models, model: "opus"))
+        try require(!String(decoding: oldPeer, as: UTF8.self).contains(#""mode""#) && !String(decoding: oldPeer, as: UTF8.self).contains("modes"), "Options without modes are sent exactly as before")
         let older = try JSONDecoder().decode(AgentTurn.self, from: Data(#"{"state":"idle","approvals":[],"hasExited":false}"#.utf8))
         try require(older.options == nil, "A turn from a Mac without native options still decodes")
         try require(older.panel == nil, "A turn without an open panel still decodes")

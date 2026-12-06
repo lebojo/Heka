@@ -6,6 +6,7 @@ enum ClaudeRuntimeOutput: Equatable, Sendable {
     case unsupportedRequest(requestID: String, subtype: String)
     case backgroundTasks([RuntimeJSON])
     case commandsChanged(RuntimeJSON)
+    case permissionMode(String)
 }
 
 struct ClaudeRuntimeMapper: Sendable {
@@ -46,7 +47,7 @@ struct ClaudeRuntimeMapper: Sendable {
         case "control_cancel_request": cancel(line["request_id"]?.string).map(ClaudeRuntimeOutput.event)
         case "system" where line["subtype"]?.string == "background_tasks_changed": [.backgroundTasks(line["tasks"]?.array ?? [])]
         case "system" where line["subtype"]?.string == "commands_changed": [.commandsChanged(line)]
-        case "system": system(line).map(ClaudeRuntimeOutput.event)
+        case "system": system(line).map(ClaudeRuntimeOutput.event) + Self.permissionMode(in: line)
         case "stream_event" where Self.isMainThread(line): live(stream(line["event"], message: line["api_message_id"]?.string))
         case "assistant" where Self.isMainThread(line): live(assistant(line["message"]))
         case "user" where Self.isMainThread(line): live(toolResults(in: line["message"]?["content"]))
@@ -112,6 +113,11 @@ struct ClaudeRuntimeMapper: Sendable {
     private mutating func cancel(_ requestID: String?) -> [AgentRuntimeEvent] {
         guard let requestID, pendingApprovals.removeValue(forKey: requestID) != nil else { return [] }
         return [.approvalResolved(id: requestID)]
+    }
+
+    private static func permissionMode(in line: RuntimeJSON) -> [ClaudeRuntimeOutput] {
+        guard ["init", "status"].contains(line["subtype"]?.string), let mode = line["permissionMode"]?.string else { return [] }
+        return [.permissionMode(ClaudeRuntimeOptions.normalized(mode))]
     }
 
     private mutating func system(_ line: RuntimeJSON) -> [AgentRuntimeEvent] {

@@ -18,9 +18,30 @@ import os
         try otherApprovals()
         try deltasAndHelpers()
         try optionsAndSkills()
+        try await modes()
         try panelMappings()
         try panelPlans()
         print("PASS Codex runtime")
+    }
+
+    static func modes() async throws {
+        let workspace = CodexRuntimeOptions.modes(current: .workspace)
+        try require(workspace.map(\.id) == ["readOnly", "workspace"] && workspace.allSatisfy { !$0.systemImage.isEmpty && !$0.summary.isEmpty },
+                    "Full access is only offered to a session that started in it")
+        try require(CodexRuntimeOptions.modes(current: .fullAccess).map(\.id) == ["readOnly", "workspace", "fullAccess"], "A full-access session lists its mode")
+        let input: RuntimeJSON = [["type": "text", "text": "hi", "text_elements": []]]
+        let plain = CodexRuntime.turnParams(threadID: "t", input: input, model: "m", effort: "low", permissions: nil)
+        try require(plain["approvalPolicy"] == nil && plain["sandboxPolicy"] == nil && plain["model"] == "m" && plain["effort"] == "low", "Without a mode change the turn keeps the thread's permissions")
+        let readOnly = CodexRuntime.turnParams(threadID: "t", input: input, model: nil, effort: nil, permissions: .readOnly)
+        try require(readOnly["approvalPolicy"] == "on-request" && readOnly["sandboxPolicy"] == ["type": "readOnly", "networkAccess": false], "A read-only turn sends its policy")
+        let workspaceTurn = CodexRuntime.turnParams(threadID: "t", input: input, model: nil, effort: nil, permissions: .workspace)
+        try require(workspaceTurn["sandboxPolicy"]?["type"] == "workspaceWrite" && workspaceTurn["threadId"] == "t", "A workspace turn sends its policy")
+        let runtime = CodexRuntime()
+        do {
+            try await runtime.setMode("readOnly")
+            throw NSError(domain: "A mode was set before the session started", code: 1)
+        } catch AgentRuntimeError.notStarted {
+        }
     }
 
     static func optionsAndSkills() throws {

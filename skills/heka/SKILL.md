@@ -1,8 +1,8 @@
 ---
 name: heka
-description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
+description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "24"
+  version: "25"
 ---
 
 # Heka CLI
@@ -29,6 +29,7 @@ This skill may be newer or older than the installed app. `heka --help` is the re
 
 - **Parallel work on another branch.** A self-contained task that should not touch the current working tree: `heka worktree create --branch <branch> -- <agent> "<prompt>"`.
 - **Review or second opinion.** Another agent reads the current worktree: `heka terminal create --name Review -- <agent> "<prompt>"`.
+- **Child agent in Chat.** When the user turned on the native runtime for that agent (Settings → Agents), `heka agent create --agent <agent> --name "Review" -- "<prompt>"` starts it like a Chat session: the user sees it in Chat, with its tools and approvals, and can answer on the Mac or on a paired iPhone.
 - **Follow-up with a child.** Reply to a child that waits for input, ask it to fix its findings, or collect its result: `heka terminal send`, `wait` and `read` with the `terminalID` returned at creation.
 - **Long-running process.** A dev server, test watcher or log tail that the user should see: `heka terminal create --name "Dev server" -- npm run dev`, instead of a background job in your own shell.
 - **Cleanup.** Close the child terminals whose work is collected. Delete a worktree whose branch is merged into the main branch, after the user agrees, or your own worktree as your last action when the user asks you to merge and delete it.
@@ -52,6 +53,8 @@ heka terminal send --terminal UUID --key KEY [--key KEY…]
 heka terminal read --terminal UUID [--lines N | --reply | --messages N]
 heka terminal wait --terminal UUID [--idle SECONDS | --exit] [--timeout SECONDS]
 heka terminal close --terminal UUID [--force]
+heka agent create --agent claude|codex|copilot|opencode [--name NAME] [--model MODEL] [--effort EFFORT] [--mode MODE] [--project UUID] [--worktree UUID] [-- PROMPT… | --stdin]
+heka agent send|read|wait|close …   # same as heka terminal send|read|wait|close
 heka group create --name NAME [--project UUID] [--worktree UUID…]
 heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
 heka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]
@@ -60,6 +63,26 @@ heka group delete --group UUID|NAME
 
 - Without `--project` or `--worktree`, commands target the current project and worktree. `--project` alone targets that project's main folder; `--worktree` alone finds its project.
 - `heka list` prints the whole workspace as JSON: `projects[].id`, `projects[].path`, `projects[].worktrees[]` with `id`, `name` (the branch), `path`, `isPrimary`, `groupID` and `terminals[]`, and `projects[].worktreeGroups[]` with `id` and `name`.
+- `--format toon|json` (anywhere before `--`) or `HEKA_FORMAT=toon|json` chooses how replies are printed; the flag wins over the variable, and JSON is the default. TOON (toonformat.dev) is a compact, lossless notation of the same data: use it when you read a reply yourself, as it needs fewer tokens than JSON for arrays of uniform records such as `terminal read --messages N` (about 20 % fewer in our measures). On the deeply nested `heka list` it is about as long as JSON, so choose it by reply, not by rule. Keep JSON, the default, for scripts and `jq`. Both formats carry the same fields, with keys in a stable order (`ok`, `message`, `id`, `name`, then alphabetical), and errors are printed in the chosen format. Example of `heka --format toon list`:
+
+```
+ok: true
+workspace:
+  projects[1]:
+    - id: 2D1A0E5B-0003-4000-8000-000000000003
+      name: Heka
+      path: /Users/me/Heka
+      worktreeGroups: []
+      worktrees[1]:
+        - id: 2D1A0E5B-0004-4000-8000-000000000004
+          name: Principal
+          isPrimary: true
+          path: /Users/me/Heka
+          terminals[1]{id,name,hasCustomName}:
+            2D1A0E5B-0006-4000-8000-000000000006,Server,true
+```
+
+  `key[N]{a,b}:` opens an array of N objects with the fields a and b, one row per object; `key[N]: x,y` is an array of N values; indentation nests objects; a string is quoted only when it would be ambiguous.
 - Every other command prints `{"ok": true, "projectID": …, "worktreeID": …, "terminalID": …, "path": …}`. On failure: `{"ok": false, "message": …}` and a non-zero exit code. Read `message` and fix the call instead of retrying blindly.
 - Worktree groups sort a project's worktrees in the sidebar. `worktree create --group NAME` puts the new worktree in that group, created if needed: use it when the user wants several worktrees (e.g. one per PR of a stack) together. A group given by name is looked up in the project of the given worktrees, or the current one; a UUID works anywhere. The main folder can't be grouped. Group names are unique in a project and compared without case: `group create` reuses a group of the same name in the project instead of making a duplicate; `--name` is always a name, even when it looks like a UUID. Without `--worktree`, `group create` makes an empty group in the project (the current one by default) and moves no worktree, not even the current one: pass `--worktree UUID` to fill it. If `worktree create --group` creates the worktree but can't put it in the group, it still replies `ok: true` with the new worktree and a `message` saying so: check for that `message` and run `heka group add`. `group delete` keeps the worktrees. Group commands reply with `groupID`.
 - If a command times out after 120 seconds (`terminal wait`: its `--timeout` plus 30 seconds), the operation may still finish: run `heka list` before trying again.
@@ -77,6 +100,19 @@ heka group delete --group UUID|NAME
 - `worktree create` opens an existing branch as it is. Otherwise it creates the branch from the HEAD of the project's main folder, not from the current worktree. The child does not get your uncommitted changes: commit them first, or push the branch and pass its name.
 - A branch already checked out elsewhere is refused.
 - Worktrees share the repository, so you can follow the child's work with `git log <branch>` or `git -C <path> status` and `git -C <path> diff`, using the `path` returned at creation.
+
+## Starting a child agent
+
+Prefer `heka agent create` when the user enabled the native runtime for that agent: the sub-agent runs on Heka's runtime, not as a process nested in a terminal, and shows up in Chat with its approvals. If it replies that the native runtime is off, fall back to `heka terminal create -- <agent> "<prompt>"`. `--agent` is required; `--mode` picks the agent's mode as in the Chat composer (Claude `default`, `acceptEdits`, `plan`; Codex `readOnly`, `workspace`; Copilot `interactive`, `plan`, `autopilot`; OpenCode its primary agents such as `build` and `plan`), for example `--mode plan` for a read-only exploration. The prompt after `--` (or `--stdin`) is optional and sent once the agent has started. Permissions follow the user's setting; you can't bypass them. The reply adds `agent` and `sessionID` to the usual `terminalID`. `heka agent send`, `read`, `wait` and `close` are the `heka terminal` commands of the same names:
+
+```sh
+CHILD=$(heka agent create --agent claude --name Review -- "Review the changes" | jq -r .terminalID)
+heka agent wait --terminal "$CHILD" --timeout 600
+heka agent read --terminal "$CHILD" --reply
+heka agent send --terminal "$CHILD" --enter -- "Fix the findings, then commit."
+```
+
+`agent wait` returns when the turn ends or the agent asks for an approval (`turn: awaitingApproval`): the user answers it in Chat, then wait again.
 
 ## Talking to another terminal
 
@@ -104,7 +140,7 @@ heka terminal read --terminal "$CHILD" --reply
 
 ## Environments
 
-Heka can run a project in a container environment. Inside one, `heka` (at `/opt/heka/bin/heka`, `HEKA_INSTANCE=/opt/heka`) only sees and drives the projects, worktrees, terminals and groups of that environment: `heka list` shows only them, an ID from anywhere else is refused as not found, and everything you create starts in the environment. Paths are the container's (`/home/heka/…`), in what you pass and in every reply (`path`, `heka list`), and `heka project add` accepts only folders inside `/home/heka`. The commands and options are the same. Likewise, the agents of This Mac only see This Mac's projects, never an environment's: do not look for an environment's terminals from the Mac.
+Heka can run a project in a container environment. Inside one, `heka` (at `/opt/heka/bin/heka`, `HEKA_INSTANCE=/opt/heka`) only sees and drives the projects, worktrees, terminals and groups of that environment: `heka list` shows only them, an ID from anywhere else is refused as not found, and everything you create starts in the environment. Paths are the container's (`/home/heka/…`), in what you pass and in every reply (`path`, `heka list`), and `heka project add` accepts only folders inside `/home/heka`. The commands and options are the same. `heka agent create` runs only Claude and Copilot inside an environment for now; for Codex or OpenCode, use `heka terminal create -- codex "<prompt>"`. Likewise, the agents of This Mac only see This Mac's projects, never an environment's: do not look for an environment's terminals from the Mac.
 
 ## Limits
 

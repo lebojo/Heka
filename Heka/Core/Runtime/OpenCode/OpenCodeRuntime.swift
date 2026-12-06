@@ -115,6 +115,22 @@ actor OpenCodeRuntime: AgentRuntime {
         try await select(model: target, variant: variant, in: id)
     }
 
+    func setMode(_ id: String) async throws {
+        let session = try activeSession()
+        guard current.modes.contains(where: { $0.id == id }) else { throw AgentRuntimeError.unknownMode(id) }
+        do {
+            _ = try await call("POST", "/api/session/\(session)/agent", body: ["agent": .string(id)])
+        } catch {
+            throw Self.runtimeError(error)
+        }
+        adopt(mode: id)
+    }
+
+    func adopt(mode id: String) {
+        current.mode = id
+        publishOptions()
+    }
+
     func select(model target: String, variant: String?, in id: String) async throws {
         let sent = variant ?? (current.model == target && current.effort != nil ? OpenCodeRuntimeOptions.defaultVariant : nil)
         guard let reference = OpenCodeRuntimeOptions.reference(for: target, variant: sent) else { throw AgentRuntimeError.unknownModel(target) }
@@ -175,7 +191,10 @@ actor OpenCodeRuntime: AgentRuntime {
         if let list = try? await call("GET", "/api/model", query: location) {
             current.models = OpenCodeRuntimeOptions.models(in: list, default: fallback?["data"])
         }
+        let agents = try? await call("GET", "/api/agent", query: location)
+        if agents != nil { current.modes = OpenCodeRuntimeOptions.modes(in: agents) }
         if let session = try? await call("GET", "/api/session/\(id)") {
+            current.mode = session["data"]?["agent"]?.string ?? current.mode ?? current.modes.first?.id
             let reference = session["data"]?["model"]
             current.model = OpenCodeRuntimeOptions.identifier(of: reference) ?? current.model ?? current.models.first(where: \.isDefault)?.id
             if reference != nil { current.effort = OpenCodeRuntimeOptions.variant(of: reference) }
@@ -203,20 +222,28 @@ actor OpenCodeRuntime: AgentRuntime {
     }
 
     private func create(_ request: AgentRuntimeStart, in directory: String) async throws -> String {
-        var body: [String: RuntimeJSON] = ["location": ["directory": .string(directory)]]
-        if let model = request.model, let reference = OpenCodeRuntimeOptions.reference(for: model, variant: request.effort) { body["model"] = reference }
-        if let rules = policy.rules(skippingPermissions: request.skipsPermissions) { body["permissions"] = .array(rules) }
-        let reply = try await call("POST", "/api/session", body: .object(body))
+        let reply = try await call("POST", "/api/session", body: Self.sessionBody(for: request, in: directory, policy: policy))
         guard let id = reply["data"]?["id"]?.string else {
             throw AgentRuntimeError.protocolError(String(localized: "OpenCode did not return a session."))
         }
         return id
     }
 
+    static func sessionBody(for request: AgentRuntimeStart, in directory: String, policy: OpenCodeRuntimeApprovalPolicy) -> RuntimeJSON {
+        var body: [String: RuntimeJSON] = ["location": ["directory": .string(directory)]]
+        if let model = request.model, let reference = OpenCodeRuntimeOptions.reference(for: model, variant: request.effort) { body["model"] = reference }
+        if let mode = request.mode, !mode.isEmpty { body["agent"] = .string(mode) }
+        if let rules = policy.rules(skippingPermissions: request.skipsPermissions) { body["permissions"] = .array(rules) }
+        return .object(body)
+    }
+
     private func resume(_ id: String, _ request: AgentRuntimeStart) async throws -> String {
         let session = try await call("GET", "/api/session/\(id)")
         guard session["data"]?["id"]?.string == id else {
             throw AgentRuntimeError.protocolError(String(localized: "OpenCode could not find this session."))
+        }
+        if let mode = request.mode, !mode.isEmpty, session["data"]?["agent"]?.string != mode {
+            _ = try? await call("POST", "/api/session/\(id)/agent", body: ["agent": .string(mode)])
         }
         let current = session["data"]?["permissions"]?.array ?? []
         let kept = request.skipsPermissions ? current : current.filter { $0 != OpenCodeRuntimeApprovalPolicy.allowEverything }

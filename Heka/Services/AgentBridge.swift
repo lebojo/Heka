@@ -11,6 +11,7 @@ import AppKit
     private var delivered: Set<UUID> = []
     private var environmentWatchers: [UUID: FileSystemWatcher] = [:]
     private var environmentOfRequest: [UUID: UUID] = [:]
+    private var formatOfRequest: [UUID: AgentOutputFormat] = [:]
     private var finishedContainerRequests = ContainerMailbox.Finished()
     private var scanningEnvironments: Set<UUID> = []
     private var skillInstalledIn: Set<UUID> = []
@@ -131,11 +132,11 @@ import AppKit
             try await BridgeMailbox.write(response, to: responseFile(for: id))
             return
         }
-        try ContainerMailbox.reply(try Self.output(of: response), exitCode: response.ok ? 0 : 1, to: id, in: EnvironmentDisk.mailbox(for: environmentID))
+        try ContainerMailbox.reply(try Self.output(of: response, as: formatOfRequest[id] ?? .json), exitCode: response.ok ? 0 : 1, to: id, in: EnvironmentDisk.mailbox(for: environmentID))
     }
 
-    private static func output(of response: BridgeResponse) throws -> String {
-        String(decoding: try JSONEncoder().encode(response), as: UTF8.self) + "\n"
+    private static func output(of response: BridgeResponse, as format: AgentOutputFormat) throws -> String {
+        format.render(try JSONEncoder().encode(response)) + "\n"
     }
 
     private func replyBeforeClosingCaller(_ response: BridgeResponse, to id: UUID) async {
@@ -181,6 +182,7 @@ import AppKit
               let project = projects(in: scope).first(where: { $0.id == projectID }) else {
             throw WorkspaceError(message: String(localized: "Project not found. Use --project UUID, or run the command from a Heka terminal or from the folder of a project open in Heka."))
         }
+        if request.action == "agent.create" { return try await createAgent(request, in: project) }
         let context: TerminalContext
         switch request.action {
         case "terminal.create":
@@ -207,6 +209,68 @@ import AppKit
         }
         return response
     }
+
+    private func createAgent(_ request: BridgeRequest, in project: Project) async throws -> BridgeResponse {
+        guard let agent = request.agent else { throw WorkspaceError(message: String(localized: "Specify the agent: --agent claude, codex, copilot or opencode.")) }
+        guard let worktreeID = request.worktreeID ?? project.worktrees.first?.id else {
+            throw WorkspaceError(message: String(localized: "Worktree not found. Get its UUID with heka list."))
+        }
+        if project.environment != HekaEnvironment.mainID, !AgentRuntimes.environmentAgents.contains(agent) {
+            throw WorkspaceError(message: String(localized: "\(agent.title) can’t run with the SDK inside an environment yet."))
+        }
+        guard let runtime = store.sessions.nativeRuntime(for: agent, in: project.environment) else {
+            throw WorkspaceError(message: String(localized: "The native runtime is off for \(agent.title). Turn it on in Settings → Agents → Native Runtime, or use heka terminal create -- \(agent.rawValue)."))
+        }
+        let context = try store.addTerminal(projectID: project.id, worktreeID: worktreeID, name: request.name ?? agent.title, select: false)
+        do {
+            guard let session = store.sessions.session(context.terminal.id) else { throw AgentRuntimeError.exited(nil) }
+            try await startNative(session, runtime: runtime, agent: agent, request: request)
+        } catch {
+            store.closeTerminal(context.terminal.id)
+            throw error
+        }
+        var response = BridgeResponse(ok: true, projectID: context.project.id, worktreeID: context.worktree.id,
+                                      terminalID: context.terminal.id, path: context.worktree.path)
+        response.agent = agent
+        response.sessionID = store.sessions.session(context.terminal.id)?.native?.sessionID
+        return response
+    }
+
+    private func startNative(_ session: TerminalSession, runtime: any AgentRuntime, agent: ConversationAgent, request: BridgeRequest) async throws {
+        var outcome: Result<Void, Error>?
+        let skipsPermissions = store.sessions.skipsNativePermissions()
+        let start = Task {
+            do {
+                try await session.startNative(runtime, agent: agent, skippingPermissions: skipsPermissions)
+                if let native = session.native {
+                    if request.model != nil || request.effort != nil || request.mode != nil { try await Self.awaitOptions(of: native) }
+                    try await native.setOptions(model: request.model, effort: request.effort)
+                    if let mode = request.mode { try await native.setMode(mode) }
+                    if let prompt = request.text, !prompt.isEmpty { try await native.send(prompt) }
+                }
+                outcome = .success(())
+            } catch { outcome = .failure(error) }
+        }
+        let deadline = ContinuousClock.now + Self.nativeStartTimeout
+        while outcome == nil {
+            guard ContinuousClock.now < deadline else {
+                start.cancel()
+                throw WorkspaceError(message: String(localized: "\(agent.title) didn’t start within \(Int(Self.nativeStartTimeout.components.seconds)) seconds."))
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        try outcome?.get()
+    }
+
+    private static func awaitOptions(of native: AgentRuntimeSession) async throws {
+        let deadline = ContinuousClock.now + nativeOptionsTimeout
+        while native.turn.options == nil, native.isLive, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private static let nativeStartTimeout: Duration = .seconds(90)
+    private static let nativeOptionsTimeout: Duration = .seconds(15)
 
     private func deleteWorktree(_ request: BridgeRequest, currentLocation: (projectID: UUID, worktreeID: UUID)?, scope: BridgeScope) async throws -> BridgeResponse {
         guard let worktreeID = request.worktreeID,
@@ -504,6 +568,7 @@ import AppKit
         defer {
             active.remove(id)
             environmentOfRequest.removeValue(forKey: id)
+            formatOfRequest.removeValue(forKey: id)
             finishedContainerRequests.insert(id, in: environmentID)
             try? FileManager.default.removeItem(at: pending.file)
         }
@@ -515,11 +580,12 @@ import AppKit
             switch container.outcome(id: id, scope: scope) {
             case .output(let text, let code):
                 (output, exitCode) = (text, code)
-            case .request(let request):
+            case .request(let request, let format):
+                formatOfRequest[id] = format
                 ContainerMailbox.accept(id, timeout: request.responseTimeout, in: mailbox)
                 try request.validate()
                 let response = try await reply(to: request, scope: scope)
-                (output, exitCode) = (try Self.output(of: response), response.ok ? 0 : 1)
+                (output, exitCode) = (try Self.output(of: response, as: format), response.ok ? 0 : 1)
             }
         } catch {
             guard !ContainerMailbox.isMissing(pending.file) else { return }

@@ -15,6 +15,9 @@ struct SidebarTerminalBlockLabel: View {
                 SidebarSplitBlockLabel(block: block)
             }
         }
+        #if os(macOS)
+        .background(Color.accentColor.opacity(store.highlightedBlockID == block.id ? 0.35 : 0), in: RoundedRectangle(cornerRadius: Radius.s))
+        #endif
         .tag(tag)
         .contextMenu {
             if let terminal = block.singleTerminal { SidebarTerminalMenu(terminal: terminal) }

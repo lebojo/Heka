@@ -5,6 +5,8 @@ extension NativeAgentOptions {
 
     var effortTitle: String { shownEffort.map(Self.title(ofEffort:)) ?? AgentEffort.automatic.title }
 
+    var modeTitle: String { currentMode?.name ?? String(localized: "Mode", comment: "Menu that picks the agent's mode in the chat composer") }
+
     static func title(ofEffort effort: String) -> String {
         if let known = AgentEffort(rawValue: effort), known != .automatic { return known.title }
         switch effort {

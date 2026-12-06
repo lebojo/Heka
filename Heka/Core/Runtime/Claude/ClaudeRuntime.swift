@@ -16,6 +16,8 @@ actor ClaudeRuntime: AgentRuntime {
     private var models: [NativeAgentModel] = []
     private var commands: [NativeAgentCommand] = []
     private var chosenModel: String?
+    private var permissionMode: String?
+    private var allowsBypass = false
     private var reportedOptions: NativeAgentOptions?
     private var directory = ""
     private var configDirectory = ClaudeRuntimeHistory.configDirectory(environment: [:])
@@ -43,8 +45,10 @@ actor ClaudeRuntime: AgentRuntime {
     static func arguments(for request: AgentRuntimeStart, sessionID: String) -> [String] {
         var arguments = ["--output-format", "stream-json", "--verbose", "--input-format", "stream-json",
                          "--permission-prompt-tool", "stdio", "--include-partial-messages"]
+        let mode = request.mode ?? (request.skipsPermissions ? ClaudeRuntimeOptions.bypassMode : nil)
+        if let mode { arguments += ["--permission-mode", mode] }
+        if request.skipsPermissions, mode != ClaudeRuntimeOptions.bypassMode { arguments.append("--allow-dangerously-skip-permissions") }
         arguments += request.resume == nil ? ["--session-id", sessionID] : ["--resume", sessionID]
-        if request.skipsPermissions { arguments += ["--permission-mode", "bypassPermissions"] }
         if let model = request.model, !model.isEmpty, ![AgentModel.automatic.rawValue, ClaudeRuntimeOptions.defaultModel].contains(model) {
             arguments += ["--model", model]
         }
@@ -75,6 +79,8 @@ actor ClaudeRuntime: AgentRuntime {
         }
         self.process = process
         chosenModel = request.model
+        permissionMode = request.mode ?? (request.skipsPermissions ? ClaudeRuntimeOptions.bypassMode : nil)
+        allowsBypass = request.skipsPermissions || permissionMode == ClaudeRuntimeOptions.bypassMode
         mapper.adopt(sessionID: sessionID)
         listen(to: process)
         do {
@@ -120,6 +126,14 @@ actor ClaudeRuntime: AgentRuntime {
         if let effort {
             _ = try await control(ClaudeRuntimeMessage.setEffort(effort, requestID: requestID()), on: process)
         }
+        await refreshOptions(on: process)
+    }
+
+    func setMode(_ id: String) async throws {
+        let process = try runningProcess()
+        guard id != ClaudeRuntimeOptions.bypassMode || allowsBypass else { throw AgentRuntimeError.unknownMode(id) }
+        _ = try await control(ClaudeRuntimeMessage.setPermissionMode(id, requestID: requestID()), on: process)
+        permissionMode = id
         await refreshOptions(on: process)
     }
 
@@ -277,7 +291,8 @@ actor ClaudeRuntime: AgentRuntime {
 
     private func refreshOptions(on process: RuntimeProcess) async {
         let settings = try? await control(ClaudeRuntimeMessage.getSettings(requestID: requestID()), on: process)
-        let options = ClaudeRuntimeOptions.options(models: models, commands: commands, chosen: chosenModel, settings: settings)
+        let options = ClaudeRuntimeOptions.options(models: models, commands: commands, chosen: chosenModel, settings: settings,
+                                                  mode: permissionMode, allowsBypass: allowsBypass)
         guard !options.models.isEmpty || !options.commands.isEmpty, options != reportedOptions else { return }
         reportedOptions = options
         emit([.nativeOptions(options)])
@@ -336,6 +351,7 @@ actor ClaudeRuntime: AgentRuntime {
                 models = ClaudeRuntimeOptions.models(in: response)
                 commands = ClaudeRuntimePanelKind.marking(ClaudeRuntimeOptions.commands(in: response))
                 initialized = response
+                permissionMode = ClaudeRuntimeOptions.mode(in: response) ?? permissionMode
                 outputStyle = response?["output_style"]?.string
                 initialization?.resume()
                 initialization = nil
@@ -354,6 +370,13 @@ actor ClaudeRuntime: AgentRuntime {
             commands = ClaudeRuntimePanelKind.marking(ClaudeRuntimeOptions.commands(in: line))
             guard let process, held == nil, !exited else { return }
             Task { await self.refreshOptions(on: process) }
+        case .permissionMode(let mode):
+            guard mode != permissionMode else { return }
+            permissionMode = mode
+            guard var options = reportedOptions, held == nil, !exited else { return }
+            options.mode = mode
+            reportedOptions = options
+            emit([.nativeOptions(options)])
         case .unsupportedRequest(let requestID, let subtype):
             guard let process else { return }
             try? write(ClaudeRuntimeMessage.unsupported(requestID: requestID, subtype: subtype), to: process)
@@ -418,6 +441,10 @@ enum ClaudeRuntimeMessage {
 
     static func setModel(_ model: String, requestID: String) -> RuntimeJSON {
         ["type": "control_request", "request_id": .string(requestID), "request": ["subtype": "set_model", "model": .string(model)]]
+    }
+
+    static func setPermissionMode(_ mode: String, requestID: String) -> RuntimeJSON {
+        ["type": "control_request", "request_id": .string(requestID), "request": ["subtype": "set_permission_mode", "mode": .string(mode)]]
     }
 
     static func setEffort(_ effort: String, requestID: String) -> RuntimeJSON {

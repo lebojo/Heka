@@ -81,6 +81,26 @@ private final class ChangeFlag: @unchecked Sendable {
         try await store.flushPersistence()
         let reselected = try WorkspaceDisk.load(from: file)
         try require(reselected.selection == p1.worktrees[0].terminals[0].id, "The new selection reaches disk")
+        let deepFolder = ProjectFolder(name: "Child", parentID: folder.id)
+        let deep = Project(url: root.appendingPathComponent("three"), folderID: deepFolder.id, terminals: [TerminalRecord(name: "Terminal")])
+        let deepTerminal = deep.worktrees[0].terminals[0].id
+        try require(Set(SidebarReveal.collapsedAncestors(of: deepTerminal, in: [p1, deep], folders: [folder, deepFolder]))
+                        == [deep.id, deep.worktrees[0].id, deepFolder.id, folder.id]
+                    && SidebarReveal.collapsedAncestors(of: UUID(), in: [p1, deep], folders: [folder, deepFolder]).isEmpty,
+                    "Revealing a terminal lists every ancestor to expand")
+        store.selection = nil
+        store.setExpanded(p1.id, false)
+        store.revealSelectedTerminal()
+        try require(store.revealRequest == nil && !store.isExpanded(p1.id), "Revealing without a current terminal does nothing")
+        store.selection = p1.worktrees[0].terminals[0].id
+        store.setExpanded(p1.id, false)
+        store.setExpanded(folder.id, false)
+        store.revealSelectedTerminal()
+        let firstReveal = store.revealRequest
+        store.revealSelectedTerminal()
+        try require(store.isExpanded(p1.id) && store.isExpanded(folder.id) && store.selection == p1.worktrees[0].terminals[0].id
+                    && firstReveal?.blockID == p1.worktrees[0].terminals[0].id && firstReveal != store.revealRequest,
+                    "Revealing expands collapsed ancestors, keeps the selection and issues a new request each time")
         print("PASS granular observation, coalescing and explicit durable flush")
 
         store.busyProjects.insert(p2.id)

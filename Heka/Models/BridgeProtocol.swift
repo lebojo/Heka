@@ -27,6 +27,10 @@ struct BridgeRequest: Codable, Sendable {
     var idleSeconds: Double?
     var waitsForExit: Bool?
     var timeoutSeconds: Double?
+    var agent: ConversationAgent?
+    var model: String?
+    var effort: String?
+    var mode: String?
 
     static let longestResponseTimeout = TerminalWait.maximumTimeout + 30
 
@@ -110,6 +114,7 @@ struct BridgeResponse: Codable, Sendable {
     var turnError: String?
     var approval: String?
     var panel: String?
+    var sessionID: String?
 }
 
 extension BridgeResponse {

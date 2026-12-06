@@ -10,6 +10,7 @@ import Observation
     private(set) var skipsPermissions = false
     private(set) var model: String?
     private(set) var effort: String?
+    private(set) var mode: String?
     @ObservationIgnored let runtime: any AgentRuntime
     @ObservationIgnored var changed: @MainActor (AgentRuntimeSession) -> Void = { _ in }
     @ObservationIgnored private var consumer: Task<Void, Never>?
@@ -42,18 +43,19 @@ import Observation
     var resume: AgentResume? {
         guard let sessionID, AgentConversation.isValidSessionID(sessionID) else { return nil }
         return AgentResume(agent: agent, sessionID: sessionID, skipsPermissions: skipsPermissions, isNative: true, model: model, effort: effort,
-                           directory: directory)
+                           mode: transcript.nativeOptions?.mode ?? mode, directory: directory)
     }
 
     func start(resuming sessionID: String? = nil, prompt: String? = nil, skippingPermissions: Bool = false,
-               model: String? = nil, effort: String? = nil) async throws {
+               model: String? = nil, effort: String? = nil, mode: String? = nil) async throws {
         guard !isStopped else { throw AgentRuntimeError.exited(nil) }
         skipsPermissions = skippingPermissions
         self.model = model
         self.effort = effort
+        self.mode = mode
         if prompt != nil { update { $0.expectTurn() } }
         do {
-            let request = AgentRuntimeStart(directory: directory, resume: sessionID, model: model, effort: effort, skipsPermissions: skippingPermissions)
+            let request = AgentRuntimeStart(directory: directory, resume: sessionID, model: model, effort: effort, mode: mode, skipsPermissions: skippingPermissions)
             let id = try await runtime.start(request)
             guard !isStopped else {
                 await runtime.stop()
@@ -158,6 +160,16 @@ import Observation
         try await runtime.setOptions(model: model, effort: effort)
         if let model { self.model = model }
         if let effort { self.effort = effort }
+        changed(self)
+    }
+
+    func setMode(_ id: String) async throws {
+        try requireLive()
+        if let options = transcript.nativeOptions, !options.modes.isEmpty, !options.modes.contains(where: { $0.id == id }) {
+            throw AgentRuntimeError.unknownMode(id)
+        }
+        try await runtime.setMode(id)
+        mode = id
         changed(self)
     }
 

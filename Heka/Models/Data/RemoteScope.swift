@@ -46,7 +46,7 @@ extension RemoteRequest {
         case .streamInput(_, let terminal, _, _), .resizeTerminal(let terminal, _), .children(let terminal, _), .text(let terminal, _),
              .git(let terminal), .github(let terminal), .diff(let terminal, _, _), .branches(let terminal), .comparison(let terminal, _),
              .comparisonDiff(let terminal, _, _), .conversations(let terminal, _), .resume(let terminal, _), .launchAgent(let terminal, _),
-             .sendMessage(let terminal, _), .interrupt(let terminal), .respondApproval(let terminal, _, _), .setAgentOptions(let terminal, _, _),
+             .sendMessage(let terminal, _), .interrupt(let terminal), .respondApproval(let terminal, _, _), .setAgentOptions(let terminal, _, _), .setAgentMode(let terminal, _),
              .performPanel(let terminal, _), .closePanel(let terminal, _), .useAutomaticName(let terminal), .input(let terminal, _, _):
             [terminal]
         case .newTerminal(let project, let worktree, _): [project, worktree]
