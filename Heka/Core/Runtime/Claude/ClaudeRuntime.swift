@@ -225,7 +225,7 @@ actor ClaudeRuntime: AgentRuntime {
         case .openFile(let path):
             if let host = launcher.hostPath(forAgent: path).flatMap({ launcher.confinedHostPath($0) }) { await openFile(URL(fileURLWithPath: host)) }
         case .revealFile(let path):
-            if let host = launcher.hostPath(forAgent: path) { await ClaudeRuntimeDesktop.reveal(URL(fileURLWithPath: host)) }
+            if let host = launcher.hostPath(forAgent: path).flatMap({ launcher.confinedHostPath($0) }) { await ClaudeRuntimeDesktop.reveal(URL(fileURLWithPath: host)) }
         case .openUserMemory:
             try await openMemory(configDirectory.appendingPathComponent("CLAUDE.md"))
         case .openProjectMemory:

@@ -542,6 +542,16 @@ struct ForgottenWorktree: Sendable {
         save()
     }
 
+    func forgetEnvironmentLayout(_ id: UUID) {
+        guard id != HekaEnvironment.mainID else { return }
+        let folderIDs = Set(folders.filter { $0.environment == id }.map(\.id))
+        guard !folderIDs.isEmpty || environmentViews[id] != nil else { return }
+        folders.removeAll { folderIDs.contains($0.id) }
+        collapsed.subtract(folderIDs)
+        environmentViews[id] = nil
+        save()
+    }
+
     func deletableBranch(for removal: Removal) async -> String? {
         guard case .worktree(let projectID, let worktreeID, _) = removal,
               let project = projects.first(where: { $0.id == projectID }),

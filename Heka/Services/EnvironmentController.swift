@@ -296,7 +296,8 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         let ids = Set(store.environments.filter(\.isContainer).map(\.id))
         stopping.formUnion(ids)
         defer { stopping.subtract(ids) }
-        for bringUp in bringUps.values { bringUp.task.cancel() }
+        let cancelled = bringUps.values.map(\.task)
+        for task in cancelled { task.cancel() }
         guard let engine, store.availability?.isReady == true else { return }
         let names = Set(store.environments.compactMap(\.container?.containerName))
         let believedRunning = store.environments.filter { store.state(of: $0.id) != .stopped && store.state(of: $0.id) != .missing }
@@ -305,6 +306,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         let stopTimeout = Self.stopTimeout
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
+                for task in cancelled { _ = await task.result }
                 let listed = try? await engine.list()
                 let running = listed.map { $0.filter { $0.isRunning && names.contains($0.name) }.map(\.name) } ?? believedRunning
                 await withTaskGroup(of: Void.self) { stops in
