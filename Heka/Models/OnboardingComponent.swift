@@ -15,7 +15,7 @@ enum OnboardingComponent: CaseIterable, Identifiable, Sendable {
     func load() async throws -> any Installer {
         switch self {
         case .command: try await CommandLineInstaller.load()
-        case .skill: try await AgentSkillInstaller.load()
+        case .skill: try await AgentSkillSet.load()
         }
     }
 }

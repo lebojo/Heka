@@ -71,7 +71,7 @@ EOF
 
 `worktree create` also opens a shell terminal in the new worktree (its `terminalID` in the reply); close it with `heka terminal close` if nobody needs it.
 
-Without the native runtime (`heka agent create` replies that it is off), one command starts the worktree and the agent in a terminal:
+If `heka agent create` replies that the native runtime is off, the worktree already exists: start the agent in a terminal there, `heka terminal create --worktree "$WT" --name "API tests" -- claude --model haiku "<standalone prompt>"`. When you already know the runtime is off, one command creates the worktree and starts the agent in its terminal:
 
 ```sh
 heka worktree create --branch feat/api-tests --group "API tests" -- claude --model haiku "<standalone prompt>"

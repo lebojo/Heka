@@ -21,7 +21,7 @@ The tag must match `MARKETING_VERSION` in `Heka.xcodeproj/project.pbxproj` and p
 
 ## Agent skill
 
-`skills/heka/SKILL.md` documents the `heka` CLI for agents and is bundled in the app. Update it with any change to the CLI (`Heka/Services/AgentCLI.swift`, `Heka/Services/AgentBridge.swift`), and increase `metadata.version` with every change to the file: the app relies on it to offer the new version in Settings (`npx skills update` detects changes on its own).
+`skills/heka/SKILL.md` documents the `heka` CLI for agents and is bundled in the app. Update it with any change to the CLI (`Heka/Services/AgentCLI.swift`, `Heka/Services/AgentBridge.swift`), and increase `metadata.version` with every change to the file: the app relies on it to offer the new version in Settings (`npx skills update` detects changes on its own). `skills/heka-orchestration/SKILL.md` coaches agents on delegating and splitting work with that CLI: keep its commands in line with the CLI too, and increase its own `metadata.version` with every change. A new skill under `skills/` is bundled with the folder; add its name to `AgentSkillInstaller.names` so the app installs it.
 
 ## TODO: remove the AgentUI migration after February 2027
 
