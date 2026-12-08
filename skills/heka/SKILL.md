@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "25"
+  version: "26"
 ---
 
 # Heka CLI
@@ -32,6 +32,7 @@ This skill may be newer or older than the installed app. `heka --help` is the re
 - **Child agent in Chat.** When the user turned on the native runtime for that agent (Settings → Agents), `heka agent create --agent <agent> --name "Review" -- "<prompt>"` starts it like a Chat session: the user sees it in Chat, with its tools and approvals, and can answer on the Mac or on a paired iPhone.
 - **Follow-up with a child.** Reply to a child that waits for input, ask it to fix its findings, or collect its result: `heka terminal send`, `wait` and `read` with the `terminalID` returned at creation.
 - **Long-running process.** A dev server, test watcher or log tail that the user should see: `heka terminal create --name "Dev server" -- npm run dev`, instead of a background job in your own shell.
+- **Orchestration.** To decide what to delegate, which cheaper model to give a child, how to split a big task across worktrees and how to keep working with the children, follow the `heka-orchestration` skill.
 - **Cleanup.** Close the child terminals whose work is collected. Delete a worktree whose branch is merged into the main branch, after the user agrees, or your own worktree as your last action when the user asks you to merge and delete it.
 
 ## When not to use it
