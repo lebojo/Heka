@@ -1,30 +1,41 @@
 import Foundation
 
 struct AgentSkillInstaller: Installer {
-    static let name = "heka"
-    private static let bundledContent: String? = Bundle.main.url(forResource: "SKILL", withExtension: "md")
-        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    static let mainName = "heka"
+    static let names = [mainName, "heka-orchestration"]
     private static let fileName = "SKILL.md"
     private static let claudeConfigurationDirectory = Task {
         await LoginShell.variable("CLAUDE_CONFIG_DIR").map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
     }
 
+    let name: String
     let content: String
     let sharedDirectory: URL
     let claudeDirectory: URL
 
-    init(content: String, home: URL, claudeConfiguration: URL? = nil) {
+    init(name: String = mainName, content: String, home: URL, claudeConfiguration: URL? = nil) {
+        self.name = name
         self.content = content
-        sharedDirectory = home.appending(path: ".agents/skills/\(Self.name)")
-        claudeDirectory = (claudeConfiguration ?? home.appending(path: ".claude")).appending(path: "skills/\(Self.name)")
+        sharedDirectory = home.appending(path: ".agents/skills/\(name)")
+        claudeDirectory = (claudeConfiguration ?? home.appending(path: ".claude")).appending(path: "skills/\(name)")
     }
 
     var version: Int { Self.version(of: content) }
 
-    static func load() async throws -> AgentSkillInstaller {
-        guard let content = bundledContent else { throw WorkspaceError(message: String(localized: "The skill is missing from the app.")) }
+    var updateLabel: String {
+        name == Self.mainName ? "skill \(version)" : "skill \(name) \(version)"
+    }
+
+    static func bundledContent(of name: String) -> String? {
+        Bundle.main.url(forResource: "SKILL", withExtension: "md", subdirectory: "skills/\(name)")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }
+
+    static func load(_ name: String) async throws -> AgentSkillInstaller {
+        guard let content = bundledContent(of: name) else { throw WorkspaceError(message: String(localized: "The skill is missing from the app.")) }
         let claudeConfiguration = await claudeConfigurationDirectory.value
-        return AgentSkillInstaller(content: content, home: FileManager.default.homeDirectoryForCurrentUser, claudeConfiguration: claudeConfiguration)
+        return AgentSkillInstaller(name: name, content: content, home: FileManager.default.homeDirectoryForCurrentUser,
+                                   claudeConfiguration: claudeConfiguration)
     }
 
     var status: InstallationStatus {
@@ -36,7 +47,7 @@ struct AgentSkillInstaller: Installer {
     }
 
     var pendingUpdate: String? {
-        status == .outdated ? "skill \(version)" : nil
+        status == .outdated ? updateLabel : nil
     }
 
     func install() throws {
@@ -97,16 +108,21 @@ struct AgentSkillInstaller: Installer {
 }
 
 extension AgentSkillInstaller {
-    static let environmentSkillDirectories = [".agents/skills/\(name)", ".claude/skills/\(name)"]
     static let environmentSkillLimit = 262_144
 
-    static func installInEnvironmentHome(_ home: URL) throws {
-        guard let bundledContent else { return }
-        try installInEnvironmentHome(home, content: bundledContent)
+    static func environmentSkillDirectories(of name: String) -> [String] {
+        [".agents/skills/\(name)", ".claude/skills/\(name)"]
     }
 
-    static func installInEnvironmentHome(_ home: URL, content: String) throws {
-        for relative in environmentSkillDirectories {
+    static func installInEnvironmentHome(_ home: URL) throws {
+        for name in names {
+            guard let content = bundledContent(of: name) else { continue }
+            try installInEnvironmentHome(home, name: name, content: content)
+        }
+    }
+
+    static func installInEnvironmentHome(_ home: URL, name: String = mainName, content: String) throws {
+        for relative in environmentSkillDirectories(of: name) {
             guard !hasSymbolicLink(below: home, path: relative) else { continue }
             let directory = home.appending(path: relative)
             let file = directory.appending(path: fileName)

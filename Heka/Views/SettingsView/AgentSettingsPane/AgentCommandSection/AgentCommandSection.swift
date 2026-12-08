@@ -4,7 +4,7 @@ struct AgentCommandSection: View {
     var body: some View {
         Section {
             InstallationRow(title: String(localized: "Command in PATH")) { try await CommandLineInstaller.load() }
-            InstallationRow(title: String(localized: "Skill for Agents")) { try await AgentSkillInstaller.load() }
+            InstallationRow(title: String(localized: "Skill for Agents")) { try await AgentSkillSet.load() }
         } header: {
             Text("heka Command")
         } footer: {

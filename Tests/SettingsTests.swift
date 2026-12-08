@@ -213,10 +213,13 @@ enum SettingsTests {
         defer { try? FileManager.default.removeItem(at: home) }
         let skill = { (version: Int) in "---\nname: heka\nmetadata:\n  version: \"\(version)\"\n---\nv\(version)\n" }
         let read = { (directory: URL) in try? String(contentsOf: directory.appending(path: "SKILL.md"), encoding: .utf8) }
-        let repository = try String(contentsOf: URL(fileURLWithPath: "skills/heka/SKILL.md"), encoding: .utf8)
-        try CoreTests.require(AgentSkillInstaller.version(of: repository) > 0, "The repository skill declares a readable version")
-        let description = repository.split(separator: "\n").first { $0.hasPrefix("description: ") }?.dropFirst("description: ".count) ?? ""
-        try CoreTests.require(!description.isEmpty && description.count <= 1024, "The repository skill description fits the 1024-character limit of agent skills")
+        for name in AgentSkillInstaller.names {
+            let repository = try String(contentsOf: URL(fileURLWithPath: "skills/\(name)/SKILL.md"), encoding: .utf8)
+            try CoreTests.require(repository.split(separator: "\n").contains("name: \(name)"), "The repository skill \(name) declares its name")
+            try CoreTests.require(AgentSkillInstaller.version(of: repository) > 0, "The repository skill \(name) declares a readable version")
+            let description = repository.split(separator: "\n").first { $0.hasPrefix("description: ") }?.dropFirst("description: ".count) ?? ""
+            try CoreTests.require(!description.isEmpty && description.count <= 1024, "The repository skill \(name) description fits the 1024-character limit of agent skills")
+        }
         try CoreTests.require(AgentSkillInstaller.version(of: "---\r\nmetadata:\r\n  version: 4 # bump\r\n---\r\n") == 4, "Versions tolerate CRLF and comments")
         try CoreTests.require(AgentSkillInstaller.version(of: "no frontmatter") == 0, "A file without frontmatter has no version")
 
@@ -287,6 +290,24 @@ enum SettingsTests {
         try installer.uninstall()
         try CoreTests.require(installer.status == .notInstalled, "Uninstalling removes both copies")
         try installer.uninstall()
+
+        let orchestration = AgentSkillInstaller(name: "heka-orchestration", content: skill(1), home: home)
+        let set = AgentSkillSet(skills: [installer, orchestration])
+        try CoreTests.require(orchestration.sharedDirectory.lastPathComponent == "heka-orchestration"
+                              && orchestration.claudeDirectory.lastPathComponent == "heka-orchestration", "Each skill has its own folders")
+        try CoreTests.require(set.status == .notInstalled && set.pendingUpdate == nil, "The skills start uninstalled")
+        try installer.install()
+        try CoreTests.require(set.status == .outdated && set.pendingUpdate == "skill heka-orchestration 1",
+                              "A bundled skill missing next to an installed one is offered as an update")
+        try set.install()
+        try CoreTests.require(set.status == .installed && orchestration.status == .installed && set.pendingUpdate == nil, "Installing the set installs every skill")
+        try AgentSkillInstaller(content: skill(1), home: home).uninstall()
+        try AgentSkillInstaller(content: skill(1), home: home).install()
+        try CoreTests.require(set.status == .outdated && set.pendingUpdate == "skill 2", "An outdated main skill keeps its update label")
+        try CoreTests.require(AgentSkillSet.status(combining: [.installed, .incomplete]) == .incomplete
+                              && AgentSkillSet.status(combining: [.incomplete, .outdated]) == .outdated, "The set reports its most urgent status")
+        try set.uninstall()
+        try CoreTests.require(set.status == .notInstalled, "Uninstalling the set removes every skill")
         print("PASS agent skill installer")
 
         let bin = home.appending(path: "bin")

@@ -281,13 +281,17 @@ enum ContainerCLITests {
         let skill = { (version: Int) in "---\nname: heka\nmetadata:\n  version: \"\(version)\"\n---\nv\(version)\n" }
         let read = { (relative: String) in try? String(contentsOf: home.appendingPathComponent(relative + "/SKILL.md"), encoding: .utf8) }
         try AgentSkillInstaller.installInEnvironmentHome(home, content: skill(2))
-        try CoreTests.require(AgentSkillInstaller.environmentSkillDirectories.allSatisfy { read($0) == skill(2) }, "The skill is copied into an environment's home")
+        try CoreTests.require(AgentSkillInstaller.environmentSkillDirectories(of: "heka").allSatisfy { read($0) == skill(2) }, "The skill is copied into an environment's home")
         let isLink = (try? fm.destinationOfSymbolicLink(atPath: home.appendingPathComponent(".claude/skills/heka").path)) != nil
         try CoreTests.require(!isLink, "The environment skill is a copy, not a link")
         try AgentSkillInstaller.installInEnvironmentHome(home, content: skill(1))
-        try CoreTests.require(AgentSkillInstaller.environmentSkillDirectories.allSatisfy { read($0) == skill(2) }, "An environment skill is never downgraded")
+        try CoreTests.require(AgentSkillInstaller.environmentSkillDirectories(of: "heka").allSatisfy { read($0) == skill(2) }, "An environment skill is never downgraded")
         try AgentSkillInstaller.installInEnvironmentHome(home, content: skill(3))
-        try CoreTests.require(AgentSkillInstaller.environmentSkillDirectories.allSatisfy { read($0) == skill(3) }, "An older environment skill is updated")
+        try CoreTests.require(AgentSkillInstaller.environmentSkillDirectories(of: "heka").allSatisfy { read($0) == skill(3) }, "An older environment skill is updated")
+        try AgentSkillInstaller.installInEnvironmentHome(home, name: "heka-orchestration", content: skill(1))
+        try CoreTests.require(AgentSkillInstaller.environmentSkillDirectories(of: "heka-orchestration").allSatisfy { read($0) == skill(1) }
+                              && AgentSkillInstaller.environmentSkillDirectories(of: "heka").allSatisfy { read($0) == skill(3) },
+                              "Each skill is copied into its own folder of an environment's home")
 
         let target = home.appendingPathComponent("target")
         try fm.createDirectory(at: target, withIntermediateDirectories: true)
