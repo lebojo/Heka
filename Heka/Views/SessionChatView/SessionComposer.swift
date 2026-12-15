@@ -126,12 +126,15 @@ struct SessionComposer: View {
                 warning.sendAnyway()
                 send()
             }
+            .keyboardShortcut(.defaultAction)
             Button("Cancel", role: .cancel) {}
         } message: { warning in
             if warning.canSwitch {
                 Text("Chat types this message into the terminal, so slash commands such as /model, approvals, interactive menus and paired devices don’t work. They need \(warning.agent.title) on Heka’s native runtime.")
-            } else {
+            } else if warning.isBusy {
                 Text("Chat types this message into the terminal, so slash commands such as /model, approvals, interactive menus and paired devices don’t work. You can switch \(warning.agent.title) to Heka’s native runtime once its turn has ended.")
+            } else {
+                Text("Chat types this message into the terminal, so slash commands such as /model, approvals, interactive menus and paired devices don’t work. You can switch \(warning.agent.title) to Heka’s native runtime once Heka has found its conversation.")
             }
         }
     }

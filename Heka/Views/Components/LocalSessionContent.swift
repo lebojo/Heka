@@ -24,7 +24,7 @@ struct LocalSessionContent: View {
         guard let agent = relaunchableAgent, !relaunch.isRelaunching, !session.sendsToTerminalWithoutAsking else { return nil }
         let session = session
         return TerminalSendWarning(agent: agent, enablesRuntime: !settings.agentLaunch.usesNativeRuntime(for: agent),
-                                   canSwitch: relaunch.isReady && !isBusy,
+                                   canSwitch: relaunch.isReady && !isBusy, isBusy: isBusy,
                                    switchToRuntime: { switchToRuntime(agent) },
                                    sendAnyway: { session.sendsToTerminalWithoutAsking = true })
     }
