@@ -51,6 +51,7 @@ import Observation
     private(set) var native: AgentRuntimeSession?
     private(set) var nativeExitNotice: String?
     private(set) var relaunchingAgent: ConversationAgent?
+    var sendsToTerminalWithoutAsking = false
     @ObservationIgnored private(set) var hadAgent = false
     @ObservationIgnored private(set) var hasStarted = false
     @ObservationIgnored var resume: AgentResume?

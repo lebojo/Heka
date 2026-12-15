@@ -555,6 +555,28 @@
         }
       }
     },
+    "Chat types this message into the terminal, so slash commands such as /model, approvals, interactive menus and paired devices don’t work. They need %@ on Heka’s native runtime." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat tape ce message dans le terminal : les commandes slash comme /model, les approbations, les menus interactifs et les appareils appairés ne fonctionnent pas. Il leur faut %@ dans le runtime natif de Heka."
+          }
+        }
+      }
+    },
+    "Chat types this message into the terminal, so slash commands such as /model, approvals, interactive menus and paired devices don’t work. You can switch %@ to Heka’s native runtime once its turn has ended." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat tape ce message dans le terminal : les commandes slash comme /model, les approbations, les menus interactifs et les appareils appairés ne fonctionnent pas. Vous pourrez passer %@ au runtime natif de Heka une fois son tour terminé."
+          }
+        }
+      }
+    },
     "Check Again" : {
       "localizations" : {
         "fr" : {
@@ -1033,6 +1055,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifie les fichiers sans demander, mais demande avant les commandes."
+          }
+        }
+      }
+    },
+    "Enable Native Runtime and Switch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer le runtime natif et basculer"
           }
         }
       }
@@ -5430,6 +5463,17 @@
         }
       }
     },
+    "Send Anyway" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer quand même"
+          }
+        }
+      }
+    },
     "Send to %@" : {
       "comment" : "Sends the review fix prompt; the variable is the agent's name.",
       "localizations" : {
@@ -5437,6 +5481,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyer à %@"
+          }
+        }
+      }
+    },
+    "Send to the Terminal?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer dans le terminal ?"
           }
         }
       }
@@ -6335,6 +6390,17 @@
         }
       }
     },
+    "Switch to the Native Runtime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer au runtime natif"
+          }
+        }
+      }
+    },
     "Template" : {
       "localizations" : {
         "fr" : {
@@ -7063,6 +7129,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activer ou désactiver les fonctions expérimentales"
+          }
+        }
+      }
+    },
+    "Turn on %@ in Settings → Agents → Native Runtime to relaunch it with the SDK" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez %@ dans Réglages → Agents → Runtime natif pour le relancer avec le SDK"
           }
         }
       }

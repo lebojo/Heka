@@ -15,17 +15,30 @@ struct LocalSessionContent: View {
     private var relaunch: RuntimeRelaunch { session.runtimeRelaunch }
 
     private var relaunchableAgent: ConversationAgent? {
-        relaunch.agent.flatMap { settings.agentLaunch.usesNativeRuntime(for: $0) && AgentRuntimes.supports($0, in: session.environmentID) ? $0 : nil }
+        relaunch.agent.flatMap { AgentRuntimes.supports($0, in: session.environmentID) ? $0 : nil }
+    }
+
+    private var isBusy: Bool { !(session.agentStatus?.acceptsCommands ?? true) }
+
+    private var sendWarning: TerminalSendWarning? {
+        guard let agent = relaunchableAgent, !relaunch.isRelaunching, !session.sendsToTerminalWithoutAsking else { return nil }
+        let session = session
+        return TerminalSendWarning(agent: agent, enablesRuntime: !settings.agentLaunch.usesNativeRuntime(for: agent),
+                                   canSwitch: relaunch.isReady && !isBusy,
+                                   switchToRuntime: { switchToRuntime(agent) },
+                                   sendAnyway: { session.sendsToTerminalWithoutAsking = true })
     }
 
     var body: some View {
         VStack(spacing: 0) {
             if displayMode == .chat, session.hasChatAgent {
                 LocalSessionChat(session: session)
+                    .environment(\.terminalSendWarning, sendWarning)
                     .simultaneousGesture(TapGesture().onEnded { focus() })
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
                 if let relaunchableAgent {
-                    RuntimeRelaunchBar(agent: relaunchableAgent, relaunch: relaunch, isBusy: !(session.agentStatus?.acceptsCommands ?? true)) {
+                    RuntimeRelaunchBar(agent: relaunchableAgent, relaunch: relaunch, isBusy: isBusy,
+                                       isRuntimeEnabled: settings.agentLaunch.usesNativeRuntime(for: relaunchableAgent)) {
                         relaunchWithRuntime()
                     }
                 }
@@ -75,6 +88,11 @@ struct LocalSessionContent: View {
             do { try await session.relaunchWithRuntime() }
             catch { launchError = error.localizedDescription }
         }
+    }
+
+    private func switchToRuntime(_ agent: ConversationAgent) {
+        settings.agentLaunch[nativeRuntime: agent] = true
+        relaunchWithRuntime()
     }
 
     private func launch(_ agent: ConversationAgent) {

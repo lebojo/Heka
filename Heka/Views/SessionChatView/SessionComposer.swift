@@ -6,7 +6,9 @@ struct SessionComposer: View {
 
     @Environment(ChatDrafts.self) private var drafts
     @Environment(SessionChat.self) private var chat
+    @Environment(\.terminalSendWarning) private var sendWarning
 
+    @State private var isConfirmingSend = false
     @State private var commandMatches: [SlashCommandMatch] = []
     @State private var commandSelection = 0
     @State private var isCommandNavigated = false
@@ -40,6 +42,10 @@ struct SessionComposer: View {
     private var acceptsImages: Bool { isEnabled && source.agent != nil }
 
     private var canSend: Bool { !chat.isSending && !draft.isBlank }
+
+    private var switchTitle: LocalizedStringKey {
+        sendWarning?.enablesRuntime == true ? "Enable Native Runtime and Switch" : "Switch to the Native Runtime"
+    }
 
     private var sendShortcut: KeyboardShortcut? {
         isFocused ? ShortcutStore.shared.combination(for: .sendMessage).keyboardShortcut : nil
@@ -112,10 +118,31 @@ struct SessionComposer: View {
         .frame(maxWidth: .infinity)
         .background(.background)
         .disabled(!isEnabled)
+        .alert("Send to the Terminal?", isPresented: $isConfirmingSend, presenting: sendWarning) { warning in
+            if warning.canSwitch {
+                Button(switchTitle) { warning.switchToRuntime() }
+            }
+            Button("Send Anyway") {
+                warning.sendAnyway()
+                send()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { warning in
+            if warning.canSwitch {
+                Text("Chat types this message into the terminal, so slash commands such as /model, approvals, interactive menus and paired devices don’t work. They need \(warning.agent.title) on Heka’s native runtime.")
+            } else {
+                Text("Chat types this message into the terminal, so slash commands such as /model, approvals, interactive menus and paired devices don’t work. You can switch \(warning.agent.title) to Heka’s native runtime once its turn has ended.")
+            }
+        }
     }
 
     private func submit() {
-        guard isEnabled, !chat.isSending, !draft.isBlank else { return }
+        guard isEnabled, canSend else { return }
+        if sendWarning == nil { send() } else { isConfirmingSend = true }
+    }
+
+    private func send() {
+        guard isEnabled, canSend else { return }
         let terminal = chat.terminal
         let sent = drafts.take(from: terminal)
         let message = sent.prompt(for: source.agent)
