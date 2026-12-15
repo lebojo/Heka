@@ -35,6 +35,7 @@ import Observation
     @ObservationIgnored private var chatViewers = 0
     @ObservationIgnored private var chatRelease: Task<Void, Never>?
     @ObservationIgnored private var transcriptRefresh: Task<Void, Never>?
+    @ObservationIgnored private var promptRefresh: Task<Void, Never>?
     @ObservationIgnored private var pendingWrite: Task<Void, Error>?
     @ObservationIgnored private var containerTerminal: ContainerLaunch.Terminal?
     @ObservationIgnored private var environmentStart: Task<Void, Never>?
@@ -50,6 +51,7 @@ import Observation
     private(set) var subagents: [Subagent] = []
     private(set) var native: AgentRuntimeSession?
     private(set) var nativeExitNotice: String?
+    private(set) var terminalPrompt: TerminalPrompt?
     private(set) var relaunchingAgent: ConversationAgent?
     var skippedSendWarningWithSwitch: Bool?
     @ObservationIgnored private(set) var hadAgent = false
@@ -143,6 +145,7 @@ import Observation
         mirrorModes.append(slice)
         outputRevision += 1
         scheduleTranscriptRefresh()
+        schedulePromptRefresh()
     }
 
     func terminalUsedLocally() {
@@ -159,6 +162,7 @@ import Observation
         chatRelease = nil
         journalMonitor.attach(native == nil ? agentJournal : nil)
         scheduleTranscriptRefresh()
+        updatePrompt()
     }
 
     func releaseChat() {
@@ -180,6 +184,22 @@ import Observation
             transcriptRefresh = nil
             updateTranscript()
         }
+    }
+
+    private func schedulePromptRefresh() {
+        guard chatViewers > 0, promptRefresh == nil else { return }
+        promptRefresh = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard let self else { return }
+            promptRefresh = nil
+            updatePrompt()
+        }
+    }
+
+    private func updatePrompt() {
+        let prompt = chatViewers > 0 && native == nil && agent != nil && !hasExited
+            ? TerminalPrompt(screen: view.visibleLines, isWaiting: agentStatus == .waitingForInput) : nil
+        if terminalPrompt != prompt { terminalPrompt = prompt }
     }
 
     private func updateTranscript() {
@@ -363,7 +383,7 @@ import Observation
                                       transcript: delta.messages, transcriptDropped: delta.dropped, transcriptStart: delta.start,
                                       transcriptAppend: delta.append,
                                       hasExited: hasExited, exitCode: exitCode, chatSource: transcript.source,
-                                      agentOptions: transcript.options, turn: transcript.turn)
+                                      agentOptions: transcript.options, turn: transcript.turn, terminalPrompt: chat ? terminalPrompt : nil)
     }
 
     func terminalResized() {
@@ -407,6 +427,7 @@ import Observation
         if agentKind != running?.agent { agentKind = running?.agent }
         if agentStatus != status { agentStatus = status }
         if self.subagents != children { self.subagents = children }
+        updatePrompt()
         if running == nil || chatViewers > 0 || chatRelease != nil { journalMonitor.attach(running.flatMap(journal(of:))) }
         if agentChanged { scheduleTranscriptRefresh() }
         return owner?.recordAgent(agentKind, status: agentStatus, of: terminalID) ?? false

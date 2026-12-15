@@ -17,7 +17,7 @@ struct LocalSessionChat: View {
     var body: some View {
         SessionChatView(channel: session, messages: session.transcript.messages, source: session.transcript.source,
                         options: session.transcript.options, commands: shownCommands, isEnabled: !session.hasExited,
-                        status: session.agentStatus, turn: session.transcript.turn)
+                        status: session.agentStatus, turn: session.transcript.turn, prompt: session.terminalPrompt)
         .id(session.identity)
         .task(id: session.identity) {
             session.acquireChat()

@@ -15,6 +15,7 @@ struct SessionChatView: View {
     let status: AgentStatus?
     let turn: AgentTurn?
     let canRespond: Bool
+    let prompt: TerminalPrompt?
 
     private var activity: ChatActivity {
         ChatActivity(status: status, isSending: chat.isSending || chat.awaitsAgent, isEnabled: isEnabled)
@@ -41,9 +42,18 @@ struct SessionChatView: View {
                               isNative: turn != nil, canRespond: isEnabled && canRespond, showsTypingIndicator: isAgentWorking)
         .background(.background)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SessionComposer(source: source, options: options, nativeOptions: turn?.options, commands: commands, isEnabled: isEnabled, isNative: turn != nil,
-                            isBusy: !(status?.acceptsCommands ?? true), isWorking: isAgentWorking,
-                            isInterruptible: activity.allowsInterrupt(from: source, status: status))
+            VStack(spacing: 0) {
+                if let prompt, turn == nil {
+                    SessionTerminalPromptCard(prompt: prompt, isEnabled: isEnabled && canRespond)
+                        .frame(maxWidth: Dimension.Chat.readableWidth)
+                        .padding([.horizontal, .top], Spacing.xl)
+                        .frame(maxWidth: .infinity)
+                        .background(.background)
+                }
+                SessionComposer(source: source, options: options, nativeOptions: turn?.options, commands: commands, isEnabled: isEnabled, isNative: turn != nil,
+                                isBusy: !(status?.acceptsCommands ?? true), isWorking: isAgentWorking,
+                                isInterruptible: activity.allowsInterrupt(from: source, status: status))
+            }
         }
         .backgroundStyle(theme.surface)
         .environment(\.colorScheme, theme.colorScheme(following: colorScheme))
@@ -79,7 +89,8 @@ struct SessionChatView: View {
     }
 
     init(channel: any SessionChannel, messages: [SessionMessage], source: SessionChatSource, options: AgentOptions,
-         commands: [SlashCommand], isEnabled: Bool, status: AgentStatus?, turn: AgentTurn? = nil, canRespond: Bool = true) {
+         commands: [SlashCommand], isEnabled: Bool, status: AgentStatus?, turn: AgentTurn? = nil, canRespond: Bool = true,
+         prompt: TerminalPrompt? = nil) {
         _chat = State(initialValue: SessionChat(channel: channel))
         self.messages = messages
         self.source = source
@@ -89,5 +100,6 @@ struct SessionChatView: View {
         self.status = status
         self.turn = turn
         self.canRespond = canRespond
+        self.prompt = prompt
     }
 }

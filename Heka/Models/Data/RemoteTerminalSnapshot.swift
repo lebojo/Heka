@@ -19,6 +19,7 @@ struct RemoteTerminalSnapshot: Codable, Sendable {
     var agentOptions: AgentOptions?
     var turn: AgentTurn?
     var isReadOnly = false
+    var terminalPrompt: TerminalPrompt?
 
     var mirroredColumns: Int { min(max(columns, 1), Self.maximumColumns) }
     var mirroredRows: Int { min(max(rows, 1), Self.maximumRows) }

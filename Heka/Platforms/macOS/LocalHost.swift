@@ -12,6 +12,7 @@ import SystemConfiguration
         var source: SessionChatSource?
         var options: AgentOptions?
         var turn: AgentTurn?
+        var prompt: TerminalPrompt?
         var revision = -1
         var hasExited: Bool?
     }
@@ -396,6 +397,7 @@ import SystemConfiguration
                     _ = session?.transcript.source
                     _ = session?.transcript.options
                     _ = session?.transcript.turn
+                    _ = session?.terminalPrompt
                 } else {
                     _ = session?.outputRevision
                 }
@@ -453,6 +455,7 @@ import SystemConfiguration
             let changed = chat
                 ? exitChanged || streamed.messages != session.transcript.messages || streamed.source != session.transcript.source
                     || streamed.options != session.transcript.options || streamed.turn != session.transcript.turn
+                    || streamed.prompt != session.terminalPrompt
                 : exitChanged || streamed.revision != session.outputRevision
             streamed.revision = session.outputRevision
             if changed {
@@ -471,6 +474,7 @@ import SystemConfiguration
                     streamed.source = source
                     streamed.options = options
                     streamed.turn = turn
+                    streamed.prompt = snapshot.terminalPrompt
                 }
             }
         }

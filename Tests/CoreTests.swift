@@ -1236,6 +1236,20 @@ import Foundation
                     "A quiet agent without prompt is ready")
         print("PASS agent status")
 
+        let menu = TerminalPrompt(screen: ["1. Earlier list item", "", "╭──────────╮", "│ Which database? │", "│ ❯ 1. SQLite │", "│   2. Postgres │",
+                                           "│   3. Type something. │", "╰──────────╯", "Enter to select · Esc to cancel"], isWaiting: false)
+        try require(menu?.options.map(\.label) == ["SQLite", "Postgres", "Type something."] && menu?.options.first?.isSelected == true
+                        && menu?.lines.first == "1. Earlier list item" && menu?.lines.contains("Which database?") == true && menu?.lines.contains("") == false,
+                    "A selection menu on screen becomes a prompt with its options, without the frame")
+        try require(TerminalPrompt(screen: ["Here are the steps:", "1. Build", "2. Test", "❯ "], isWaiting: false) == nil,
+                    "A numbered list without a selected option is not a menu")
+        let waiting = TerminalPrompt(screen: ["Do you want to proceed? (y/n)"], isWaiting: true)
+        try require(waiting?.options == [] && waiting?.lines == ["Do you want to proceed? (y/n)"],
+                    "A waiting agent without a menu still shows its prompt")
+        try require(TerminalPrompt(screen: (1...40).map { "line \($0)" }, isWaiting: true)?.lines.count == TerminalPrompt.maximumLines,
+                    "A prompt keeps only the last lines of the screen")
+        print("PASS terminal prompt")
+
         let fm = FileManager.default
         let sessionJournal = root.appendingPathComponent("claude/session.jsonl")
         let subagents = sessionJournal.deletingPathExtension().appendingPathComponent("subagents")

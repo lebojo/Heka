@@ -749,6 +749,17 @@
         }
       }
     },
+    "Confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valider"
+          }
+        }
+      }
+    },
     "Container Tool" : {
       "localizations" : {
         "fr" : {
@@ -4110,6 +4121,17 @@
         }
       }
     },
+    "Next Choice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choix suivant"
+          }
+        }
+      }
+    },
     "No" : {
       "comment" : "Answer to an OpenCode yes or no question",
       "localizations" : {
@@ -4949,6 +4971,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aperçu"
+          }
+        }
+      }
+    },
+    "Previous Choice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choix précédent"
           }
         }
       }
@@ -6543,6 +6576,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’agent ne propose pas le modèle %@."
+          }
+        }
+      }
+    },
+    "The agent is waiting for an answer in the terminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent attend une réponse dans le terminal"
           }
         }
       }

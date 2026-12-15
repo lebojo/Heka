@@ -15,7 +15,7 @@ struct MobileSessionContent: View {
                             commands: session.turn.map { session.chatSource.nativeSlashCommands(reported: $0.options) } ?? session.chatSource.slashCommands,
                             isEnabled: store.isConnected && !session.hasExited,
                             status: store.terminalSummary(context.terminal.id)?.status,
-                            turn: session.turn, canRespond: !session.isReadOnly)
+                            turn: session.turn, canRespond: !session.isReadOnly, prompt: session.terminalPrompt)
             .id(context.terminal.id)
         } else {
             MobileTerminalViewport(session: session)

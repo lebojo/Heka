@@ -9,6 +9,7 @@ import Observation
     private(set) var chatSource: SessionChatSource = .terminal
     private(set) var agentOptions = AgentOptions()
     private(set) var turn: AgentTurn?
+    private(set) var terminalPrompt: TerminalPrompt?
     private(set) var isReadOnly = false
     private(set) var hasExited = false
     private(set) var exitCode: Int32?
@@ -47,6 +48,7 @@ import Observation
         let options = snapshot.agentOptions ?? AgentOptions()
         if agentOptions != options { agentOptions = options }
         if turn != snapshot.turn { turn = snapshot.turn }
+        if terminalPrompt != snapshot.terminalPrompt { terminalPrompt = snapshot.terminalPrompt }
         if isReadOnly != snapshot.isReadOnly { isReadOnly = snapshot.isReadOnly }
         guard (0...messages.count).contains(snapshot.transcriptDropped),
               (0...(messages.count - snapshot.transcriptDropped)).contains(snapshot.transcriptStart) else { return false }

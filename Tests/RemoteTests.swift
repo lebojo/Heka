@@ -315,6 +315,12 @@ import Observation
                                              transcriptDropped: 0, transcriptStart: 0, transcriptAppend: nil, hasExited: false, exitCode: nil)
         let journalDecoded = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONEncoder().encode(journal))
         try require(journalDecoded.turn == nil, "A terminal agent snapshot has no native turn")
+        var prompted = journal
+        prompted.terminalPrompt = TerminalPrompt(screen: ["Which one?", "❯ 1. First", "  2. Second"], isWaiting: false)
+        let promptedDecoded = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONEncoder().encode(prompted))
+        try require(promptedDecoded.terminalPrompt == prompted.terminalPrompt && prompted.terminalPrompt?.options.count == 2
+                        && journalDecoded.terminalPrompt == nil,
+                    "A terminal agent snapshot carries the menu waiting on screen, and none without one")
         let terminal = UUID()
         let requests: [RemoteRequest] = [.sendMessage(terminal: terminal, text: "Hi"), .interrupt(terminal: terminal),
                                          .respondApproval(terminal: terminal, approval: "a1", response: .decision(.allowForSession)),
