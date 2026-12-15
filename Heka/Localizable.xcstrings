@@ -5631,6 +5631,30 @@
         }
       }
     },
+    "Show Less" : {
+      "comment" : "Collapses the Copilot models breakdown in the Usage sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher moins"
+          }
+        }
+      }
+    },
+    "Show More" : {
+      "comment" : "Expands the Copilot models breakdown in the Usage sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher plus"
+          }
+        }
+      }
+    },
     "Show Output" : {
       "localizations" : {
         "fr" : {

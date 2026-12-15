@@ -169,6 +169,13 @@ struct UsageBreakdown: Equatable, Sendable {
     let kind: Kind
     let items: [UsageBreakdownItem]
 
+    var collapsedLimit: Int? {
+        switch kind {
+        case .copilotModels: 3
+        case .openCodeSessions: nil
+        }
+    }
+
     static func periodStartText(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
         date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, timeZone: .gmt))
     }

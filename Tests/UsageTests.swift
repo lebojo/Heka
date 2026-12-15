@@ -196,6 +196,9 @@ enum UsageTests {
                     "Without a reset date, the period starts with the calendar month")
         let periodStart = inTimeZone("America/Los_Angeles") { UsageBreakdown.periodStartText(january, locale: Locale(identifier: "en_US")) }
         try require(periodStart == "Jan 1, 2027", "The Copilot period start is shown as its UTC day, west of UTC too")
+        try require(UsageBreakdown(kind: .copilotModels(since: january), items: []).collapsedLimit == 3
+                        && UsageBreakdown(kind: .openCodeSessions, items: []).collapsedLimit == nil,
+                    "Only the Copilot models breakdown collapses to its 3 most-used models")
         print("PASS Copilot usage parsing")
 
         let limited = try ProviderUsage.copilot(from: Data(#"{"quota_snapshots":{"chat":{"entitlement":50,"remaining":10},"completions":{"entitlement":2000,"remaining":1800}}}"#.utf8),
