@@ -231,6 +231,12 @@ enum UsageTests {
         try require(items.first?.title == "Untitled session" && items.first?.cost == 0.42 && items.first?.tokens.total == 294_298
                         && items.last?.cost == nil && items.first?.date == Date(timeIntervalSince1970: 1_795_901_300.665),
                     "OpenCode session tokens, cost and update time are kept; a zero cost is not shown")
+        try require(signedOut.tokenTotal == 294_313,
+                    "Without plan limits, OpenCode shows the token total of its sessions")
+        let many = (0..<7).map { #"{"id":"ses_\#($0)","tokens":{"input":100},"time":{"updated":\#(1795000000000 + $0)}}"# }
+        let total = try ProviderUsage.openCode(sessions: Data(#"{"data":[\#(many.joined(separator: ","))]}"#.utf8), limits: nil, now: now)
+        try require(total.breakdown?.items.count == ProviderUsage.openCodeSessionLimit && total.tokenTotal == 700,
+                    "The OpenCode token total covers every fetched session, not only the listed ones")
 
         let limits = """
         {"data":{"go":{"rolling":{"percent":12.5,"resetsAt":1800003600000,"limited":false},"weekly":{"percent":40},"monthly":{"percent":101}},
@@ -245,6 +251,7 @@ enum UsageTests {
         try require(console.windows.last?.amount == UsageAmount(used: 5, limit: 20, unit: .currency("USD")) && console.windows.last?.usedPercent == 25,
                     "OpenCode budgets show their spend")
         try require(console.gaps == [.openCodeSessions] && console.breakdown == nil, "No OpenCode token usage is stated, not shown as zero")
+        try require(console.tokenTotal == nil, "OpenCode without token usage has no total")
         let unreachable = try ProviderUsage.openCode(sessions: Data(#"{"data":[]}"#.utf8), limits: nil, now: now)
         try require(unreachable.gaps == [.openCodeLimits, .openCodeSessions], "Unavailable OpenCode limits are stated")
         print("PASS OpenCode usage parsing")

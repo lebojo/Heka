@@ -5,9 +5,10 @@ extension ProviderUsage {
 
     static func openCode(sessions: Data, limits: Data?, now: Date = .now) throws -> ProviderUsage {
         let list = try JSONDecoder().decode(OpenCodeSessionsPayload.self, from: sessions)
-        let items = (list.data ?? [])
+        let recorded = (list.data ?? [])
             .compactMap(\.item)
             .filter { $0.tokens.total > 0 }
+        let items = recorded
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
             .prefix(openCodeSessionLimit)
         let console = limits.flatMap { try? JSONDecoder().decode(OpenCodeLimitsPayload.self, from: $0) }?.data
@@ -18,7 +19,8 @@ extension ProviderUsage {
         if console == nil { gaps.append(.openCodeLimits) }
         if items.isEmpty { gaps.append(.openCodeSessions) }
         return ProviderUsage(provider: .openCode, plan: go?.isEmpty == false ? "Go" : nil, windows: windows, spend: nil, updatedAt: now,
-                             breakdown: items.isEmpty ? nil : UsageBreakdown(kind: .openCodeSessions, items: Array(items)), gaps: gaps)
+                             breakdown: items.isEmpty ? nil : UsageBreakdown(kind: .openCodeSessions, items: Array(items)), gaps: gaps,
+                             tokenTotal: items.isEmpty ? nil : recorded.reduce(0) { $0 + $1.tokens.total })
     }
 }
 

@@ -78,10 +78,12 @@ extension UsageBreakdownItem {
 }
 
 extension ProviderUsage {
+    var tokenTotalText: String? {
+        tokenTotal.map { String(localized: "\(UsageTokens.compact($0)) tokens") }
+    }
+
     var compactSummary: String {
-        if case .openCodeSessions = breakdown?.kind, let session = breakdown?.items.first {
-            return String(localized: "Last session: \(session.totalText)")
-        }
+        if let tokenTotalText { return tokenTotalText }
         if facts.contains(where: \.isUnlimited) { return String(localized: "Unlimited") }
         return String(localized: "No limits reported")
     }
