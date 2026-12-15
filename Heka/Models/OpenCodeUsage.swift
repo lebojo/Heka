@@ -20,7 +20,7 @@ extension ProviderUsage {
         if items.isEmpty { gaps.append(.openCodeSessions) }
         return ProviderUsage(provider: .openCode, plan: go?.isEmpty == false ? "Go" : nil, windows: windows, spend: nil, updatedAt: now,
                              breakdown: items.isEmpty ? nil : UsageBreakdown(kind: .openCodeSessions, items: Array(items)), gaps: gaps,
-                             tokenTotal: items.isEmpty ? nil : recorded.reduce(0) { $0 + $1.tokens.total })
+                             tokenTotal: items.isEmpty ? nil : recorded.reduce(0) { $0 + $1.tokens.total }, tokenTotalSessions: recorded.count)
     }
 }
 

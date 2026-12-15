@@ -21,12 +21,14 @@ struct LocalSessionContent: View {
     private var isBusy: Bool { !(session.agentStatus?.acceptsCommands ?? true) }
 
     private var sendWarning: TerminalSendWarning? {
-        guard let agent = relaunchableAgent, !relaunch.isRelaunching, !session.sendsToTerminalWithoutAsking else { return nil }
+        guard let agent = relaunchableAgent, !relaunch.isRelaunching else { return nil }
+        let canSwitch = relaunch.isReady && !isBusy
+        if let skipped = session.skippedSendWarningWithSwitch, skipped || !canSwitch { return nil }
         let session = session
         return TerminalSendWarning(agent: agent, enablesRuntime: !settings.agentLaunch.usesNativeRuntime(for: agent),
-                                   canSwitch: relaunch.isReady && !isBusy, isBusy: isBusy,
+                                   canSwitch: canSwitch, isBusy: isBusy,
                                    switchToRuntime: { switchToRuntime(agent) },
-                                   sendAnyway: { session.sendsToTerminalWithoutAsking = true })
+                                   sendAnyway: { session.skippedSendWarningWithSwitch = canSwitch })
     }
 
     var body: some View {

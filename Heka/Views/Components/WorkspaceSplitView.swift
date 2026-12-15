@@ -21,6 +21,7 @@ struct WorkspaceSplitView<Sidebar: View, Detail: View, Inspector: View>: View {
                                                 max: Dimension.Sidebar.maxWidth)
         } detail: {
             detail
+                #if os(macOS)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Right Panel", systemImage: "sidebar.right") { inspectorVisible.toggle() }
@@ -29,6 +30,7 @@ struct WorkspaceSplitView<Sidebar: View, Detail: View, Inspector: View>: View {
                             .accessibilityLabel("Show or hide the right panel")
                     }
                 }
+                #endif
         }
         .navigationSplitViewStyle(.balanced)
         #if os(macOS)

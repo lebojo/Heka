@@ -15,6 +15,7 @@ struct UsageCollapsedItem: View {
                     .foregroundStyle(window.level == .comfortable ? Color.textSecondary : window.level.tint)
             } else if let total = state.usage?.tokenTotalText {
                 Text(total).monospacedDigit().foregroundStyle(Color.textSecondary)
+                    .help(state.usage?.compactSummary ?? "")
             } else {
                 Text("—").foregroundStyle(Color.textSecondary)
             }

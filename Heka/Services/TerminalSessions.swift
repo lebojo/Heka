@@ -51,7 +51,7 @@ import Observation
     private(set) var native: AgentRuntimeSession?
     private(set) var nativeExitNotice: String?
     private(set) var relaunchingAgent: ConversationAgent?
-    var sendsToTerminalWithoutAsking = false
+    var skippedSendWarningWithSwitch: Bool?
     @ObservationIgnored private(set) var hadAgent = false
     @ObservationIgnored private(set) var hasStarted = false
     @ObservationIgnored var resume: AgentResume?
@@ -462,7 +462,11 @@ extension TerminalSession {
         do {
             try await session.start(resuming: sessionID, prompt: prompt, skippingPermissions: skippingPermissions, model: model, effort: effort, mode: mode)
         } catch {
-            if sessionID == nil, !session.isStarted { await endNative() }
+            if sessionID == nil, !session.isStarted {
+                await endNative()
+                let detail = error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n")
+                view.feed(text: "\r\n\u{1b}[1m" + String(localized: "Couldn’t start \(agent.title)") + "\u{1b}[0m\r\n" + detail + "\r\n")
+            }
             throw error
         }
     }

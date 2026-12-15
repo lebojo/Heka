@@ -175,6 +175,67 @@
         }
       }
     },
+    "%@ tokens over the last %lld sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tokens over %#@sessions@"
+          },
+          "substitutions" : {
+            "sessions" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "the last session"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "the last %arg sessions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tokens sur %#@sessions@"
+          },
+          "substitutions" : {
+            "sessions" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "la dernière session"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "les %arg dernières sessions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@, resets %@" : {
       "localizations" : {
         "fr" : {
@@ -884,6 +945,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d’enregistrer les environnements : %@"
+          }
+        }
+      }
+    },
+    "Couldn’t start %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lancer %@"
           }
         }
       }

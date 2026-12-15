@@ -238,7 +238,7 @@ enum UsageTests {
                     "Without plan limits, OpenCode shows the token total of its sessions")
         let many = (0..<7).map { #"{"id":"ses_\#($0)","tokens":{"input":100},"time":{"updated":\#(1795000000000 + $0)}}"# }
         let total = try ProviderUsage.openCode(sessions: Data(#"{"data":[\#(many.joined(separator: ","))]}"#.utf8), limits: nil, now: now)
-        try require(total.breakdown?.items.count == ProviderUsage.openCodeSessionLimit && total.tokenTotal == 700,
+        try require(total.breakdown?.items.count == ProviderUsage.openCodeSessionLimit && total.tokenTotal == 700 && total.tokenTotalSessions == 7,
                     "The OpenCode token total covers every fetched session, not only the listed ones")
 
         let limits = """

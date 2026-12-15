@@ -18,7 +18,7 @@ struct MobileWorkspaceView: View {
         WorkspaceSplitView(
             inspectorVisible: $inspectorVisible,
             sidebar: MobileSidebar(settingsVisible: $settingsVisible, store: store),
-            detail: MobileSessionDetail(settingsVisible: $settingsVisible, mode: mode, store: store),
+            detail: MobileSessionDetail(settingsVisible: $settingsVisible, inspectorVisible: $inspectorVisible, mode: mode, store: store),
             inspector: MobileInspectorPanel(store: store)
         )
         .sheet(isPresented: $settingsVisible) { MobileSettingsView(store: store) }

@@ -1,7 +1,10 @@
 import SwiftUI
 
 struct MobileSessionDetail: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     @Binding var settingsVisible: Bool
+    @Binding var inspectorVisible: Bool
 
     let mode: SessionDisplayMode
     let store: MobileWorkspaceStore
@@ -23,19 +26,32 @@ struct MobileSessionDetail: View {
                     }
                 }
                 .navigationTitle(context.terminal.name)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Settings", systemImage: "gearshape") { settingsVisible = true }
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("New Terminal", systemImage: "plus") { Task { await store.newTerminal(in: context) } }
-                            .disabled(!store.isConnected)
-                    }
-                }
             } else {
                 MobileSessionPlaceholder(settingsVisible: $settingsVisible, isConnected: store.isConnected)
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let context = store.context {
+                if sizeClass == .compact {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Settings", systemImage: "gearshape") { settingsVisible = true }
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("New Terminal", systemImage: "plus") { Task { await store.newTerminal(in: context) } }
+                        .disabled(!store.isConnected)
+                }
+                if #available(iOS 26, *) {
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Right Panel", systemImage: "sidebar.right") { inspectorVisible.toggle() }
+                    .labelStyle(.iconOnly)
+                    .help(inspectorVisible ? "Hide Right Panel" : "Show Right Panel")
+                    .accessibilityLabel("Show or hide the right panel")
+            }
+        }
     }
 }

@@ -214,6 +214,7 @@ struct ProviderUsage: Equatable, Sendable {
     var breakdown: UsageBreakdown? = nil
     var gaps: [UsageGap] = []
     var tokenTotal: Int? = nil
+    var tokenTotalSessions = 0
 
     var session: UsageWindow? { windows.first { $0.kind.isSession } }
     var weekly: UsageWindow? { windows.first { $0.kind == .weekly } }

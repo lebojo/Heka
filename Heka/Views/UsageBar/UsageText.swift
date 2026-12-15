@@ -83,7 +83,7 @@ extension ProviderUsage {
     }
 
     var compactSummary: String {
-        if let tokenTotalText { return tokenTotalText }
+        if let tokenTotal { return String(localized: "\(UsageTokens.compact(tokenTotal)) tokens over the last \(tokenTotalSessions) sessions") }
         if facts.contains(where: \.isUnlimited) { return String(localized: "Unlimited") }
         return String(localized: "No limits reported")
     }
