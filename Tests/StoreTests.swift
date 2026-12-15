@@ -475,19 +475,23 @@ private final class ChangeFlag: @unchecked Sendable {
         let searched = WorkInProgress.groups(WorkInProgress.groups(in: [busy], statuses: statuses, agents: [:]), matching: "feature")
         try require(searched.map(\.status) == [.waitingForInput] && searched[0].items.map(\.id) == [waiting.id], "The sidebar filter applies to work in progress")
         try require(WorkInProgress.groups(progress, matching: "") == progress, "An empty filter keeps every group")
-        try require(progress.flatMap(\.rows).map(\.id) == [.status(.waitingForInput), .terminal(waiting.id), .status(.working), .terminal(working.id),
-                                                          .status(.ready), .terminal(ready.id)]
+        try require(progress.flatMap(\.rows).map(\.id) == [.status(.waitingForInput), .project(.waitingForInput, busy.id), .terminal(waiting.id),
+                                                          .status(.working), .project(.working, busy.id), .terminal(working.id),
+                                                          .status(.ready), .project(.ready, busy.id), .terminal(ready.id)]
                         && progress[0].rows.first == .status(.waitingForInput, count: 1),
-                    "Work in progress flattens into one list of status headers and terminals with stable identities")
+                    "Work in progress flattens into one list of status headers, project labels and terminals with stable identities")
         var otherBusy = Project(url: root.appendingPathComponent("other"), terminals: [TerminalRecord(name: "Terminal")])
         let otherWorking = TerminalRecord(name: "Lint")
         let otherSecond = TerminalRecord(name: "Format")
         otherBusy.worktrees[0].terminals = [otherWorking, otherSecond]
         let mixed = WorkInProgress.groups(in: [busy, otherBusy], statuses: [working.id: .working, otherWorking.id: .working, otherSecond.id: .working], agents: [:])
-        let starts = mixed[0].rows.compactMap { row -> Bool? in
-            if case .terminal(_, let startsProject) = row { startsProject } else { nil }
+        let labels = mixed[0].rows.compactMap { row -> String? in
+            if case .project(let name, _, _, let divided) = row { "\(name):\(divided)" } else { nil }
         }
-        try require(starts == [false, true, false], "A divider marks only the first terminal of each following project")
+        try require(labels == ["busy:false", "other:true"] && mixed[0].rows.count == 6,
+                    "Each project in a status group is labeled once, with a divider only after the first project")
+        let filteredRows = WorkInProgress.groups(mixed, matching: "Format").flatMap(\.rows).map(\.id)
+        try require(filteredRows == [.status(.working), .project(.working, otherBusy.id), .terminal(otherSecond.id)], "A filtered group still labels its project")
         let splitTerminal = split.projects[0].worktrees[0].terminals[0]
         let progressChanged = ChangeFlag()
         withObservationTracking { _ = split.workInProgress } onChange: { progressChanged.mark() }
@@ -501,7 +505,7 @@ private final class ChangeFlag: @unchecked Sendable {
                     "An agent status change updates the cached work in progress")
         split.rename(splitTerminal.id, to: "Renamed Again")
         try require(split.workInProgress[0].items.map(\.name) == ["Renamed Again"], "Renaming a terminal running an agent updates work in progress")
-        try require(split.workInProgressRows == split.workInProgress.flatMap(\.rows) && split.workInProgressRows.count == 2,
+        try require(split.workInProgressRows == split.workInProgress.flatMap(\.rows) && split.workInProgressRows.count == 3,
                     "The cached work in progress rows follow the groups")
         var renamedProject = busy
         renamedProject.name = "elsewhere"

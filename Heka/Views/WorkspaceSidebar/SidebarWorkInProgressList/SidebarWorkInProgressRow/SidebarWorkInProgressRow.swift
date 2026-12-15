@@ -4,14 +4,13 @@ struct SidebarWorkInProgressRow: View {
     let row: WorkInProgressRow
 
     var body: some View {
-        VStack(spacing: 0) {
+        Group {
             switch row {
             case .status(let status, let count):
                 SidebarStatusHeader(status: status, count: count)
-            case .terminal(let item, let startsProject):
-                if startsProject {
-                    Divider().padding(.horizontal, Spacing.xs).padding(.bottom, Spacing.xxs).accessibilityHidden(true)
-                }
+            case .project(let name, _, _, let divided):
+                SidebarProjectGroupHeader(name: name, divided: divided)
+            case .terminal(let item):
                 SidebarWorkInProgressItemRow(item: item)
             }
         }

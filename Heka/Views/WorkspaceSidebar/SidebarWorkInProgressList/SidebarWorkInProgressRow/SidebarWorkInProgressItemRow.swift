@@ -13,7 +13,7 @@ struct SidebarWorkInProgressItemRow: View {
                 TerminalIcon(agent: item.agent)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(item.name).lineLimit(1)
-                    Text(item.location)
+                    Text(item.worktreeName)
                         .font(Font.s).foregroundStyle(Color.textSecondary)
                         .lineLimit(1).truncationMode(.middle)
                 }

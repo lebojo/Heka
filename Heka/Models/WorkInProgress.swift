@@ -21,8 +21,10 @@ struct WorkInProgressGroup: Identifiable, Equatable, Sendable {
 
     var id: AgentStatus { status }
     var rows: [WorkInProgressRow] {
-        [.status(status, count: items.count)] + items.indices.map { index in
-            .terminal(items[index], startsProject: index > 0 && items[index - 1].projectID != items[index].projectID)
+        [.status(status, count: items.count)] + items.indices.flatMap { index -> [WorkInProgressRow] in
+            let item = items[index]
+            guard index == 0 || items[index - 1].projectID != item.projectID else { return [.terminal(item)] }
+            return [.project(item.projectName, id: item.projectID, status: status, divided: index > 0), .terminal(item)]
         }
     }
 
@@ -34,17 +36,20 @@ struct WorkInProgressGroup: Identifiable, Equatable, Sendable {
 
 enum WorkInProgressRow: Identifiable, Equatable, Sendable {
     case status(AgentStatus, count: Int)
-    case terminal(WorkInProgressItem, startsProject: Bool)
+    case project(String, id: UUID, status: AgentStatus, divided: Bool)
+    case terminal(WorkInProgressItem)
 
     enum ID: Hashable, Sendable {
         case status(AgentStatus)
+        case project(AgentStatus, UUID)
         case terminal(UUID)
     }
 
     var id: ID {
         switch self {
         case .status(let status, _): .status(status)
-        case .terminal(let item, _): .terminal(item.id)
+        case .project(_, let id, let status, _): .project(status, id)
+        case .terminal(let item): .terminal(item.id)
         }
     }
 }
