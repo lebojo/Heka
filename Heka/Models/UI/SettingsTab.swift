@@ -4,4 +4,28 @@ enum SettingsTab: String, CaseIterable, Sendable {
     case general, display, agents, environments, prompts, shortcuts, mobileControl
 
     static let storageKey = "settings.tab"
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .general: "General"
+        case .display: "Display"
+        case .agents: "Agents"
+        case .environments: "Environments"
+        case .prompts: "Prompts"
+        case .shortcuts: "Shortcuts"
+        case .mobileControl: "Mobile Control"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .general: "gearshape"
+        case .display: "rectangle.split.2x1"
+        case .agents: "sparkles"
+        case .environments: "cube"
+        case .prompts: "text.bubble"
+        case .shortcuts: "keyboard"
+        case .mobileControl: "iphone"
+        }
+    }
 }

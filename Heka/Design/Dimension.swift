@@ -98,7 +98,8 @@ enum Dimension {
     }
 
     enum Settings {
-        static let width: CGFloat = 580
+        static let width: CGFloat = 760
+        static let sidebarWidth: CGFloat = 180
         static let minHeight: CGFloat = 460
         static let idealHeight: CGFloat = 640
         static let themeCardMinWidth: CGFloat = 112

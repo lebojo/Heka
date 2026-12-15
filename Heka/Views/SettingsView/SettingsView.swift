@@ -5,24 +5,41 @@ struct SettingsView: View {
 
     @Environment(EnvironmentStore.self) private var environments
 
-    private var selection: Binding<SettingsTab> {
+    private var tab: SettingsTab {
+        storedTab == .environments && !environments.isFeatureVisible ? .general : storedTab
+    }
+
+    private var tabs: [SettingsTab] {
+        SettingsTab.allCases.filter { $0 != .environments || environments.isFeatureVisible }
+    }
+
+    private var selection: Binding<SettingsTab?> {
         Binding(
-            get: { storedTab == .environments && !environments.isFeatureVisible ? .general : storedTab },
-            set: { storedTab = $0 }
+            get: { tab },
+            set: { if let newTab = $0 { storedTab = newTab } }
         )
     }
 
     var body: some View {
-        TabView(selection: selection) {
-            Tab("General", systemImage: "gearshape", value: SettingsTab.general) { GeneralSettingsPane() }
-            Tab("Display", systemImage: "rectangle.split.2x1", value: SettingsTab.display) { TerminalSettingsPane() }
-            Tab("Agents", systemImage: "sparkles", value: SettingsTab.agents) { AgentSettingsPane() }
-            if environments.isFeatureVisible {
-                Tab("Environments", systemImage: "cube", value: SettingsTab.environments) { EnvironmentSettingsPane() }
+        NavigationSplitView(columnVisibility: .constant(.all)) {
+            List(tabs, id: \.self, selection: selection) { tab in
+                Label { Text(tab.title) } icon: { Image(systemName: tab.systemImage) }
             }
-            Tab("Prompts", systemImage: "text.bubble", value: SettingsTab.prompts) { PromptSettingsPane() }
-            Tab("Shortcuts", systemImage: "keyboard", value: SettingsTab.shortcuts) { ShortcutSettingsPane() }
-            Tab("Mobile Control", systemImage: "iphone", value: SettingsTab.mobileControl) { HostSettingsPane() }
+            .navigationSplitViewColumnWidth(Dimension.Settings.sidebarWidth)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            Group {
+                switch tab {
+                case .general: GeneralSettingsPane()
+                case .display: TerminalSettingsPane()
+                case .agents: AgentSettingsPane()
+                case .environments: EnvironmentSettingsPane()
+                case .prompts: PromptSettingsPane()
+                case .shortcuts: ShortcutSettingsPane()
+                case .mobileControl: HostSettingsPane()
+                }
+            }
+            .navigationTitle(Text(tab.title))
         }
         .frame(width: Dimension.Settings.width)
         .frame(minHeight: Dimension.Settings.minHeight, idealHeight: Dimension.Settings.idealHeight)
