@@ -219,6 +219,9 @@ final class FakeRuntime: AgentRuntime {
         transcript.apply(.commandResult(command: "skills", text: "builtin:\n  - pr-stack"))
         try require(transcript.messages.last?.kind == .commandResult && transcript.messages.last?.title == "/skills",
                     "A command result keeps its command name")
+        var replayed = AgentRuntimeTranscript()
+        replayed.apply(.history([.userMessage(id: "u1", text: "Fix it"), .assistantText(id: "a1", text: "Done")]))
+        try require(replayed.messages.map(\.text) == ["Fix it", "Done"], "Replayed history applies in one update, in order")
         var waiting = AgentRuntimeTranscript()
         waiting.expectTurn()
         try require(waiting.isAwaitingTurnStart && waiting.state == .running, "A sent message waits for its turn")

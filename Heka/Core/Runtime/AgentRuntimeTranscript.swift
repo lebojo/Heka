@@ -80,6 +80,8 @@ struct AgentRuntimeTranscript: Sendable {
         switch event {
         case .sessionStarted(let id):
             sessionID = id
+        case .history(let events):
+            events.forEach { apply($0) }
         case .turnStarted:
             isTurnRunning = true
             expectsTurn = false

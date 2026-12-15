@@ -228,7 +228,7 @@ actor CopilotRuntime: AgentRuntime {
     private func begin(_ id: String, listening stream: AsyncStream<CopilotRuntimeServer.Delivery>, history: [RuntimeJSON] = []) {
         sessionID = id
         continuation.yield(.sessionStarted(id: id))
-        for event in history { forward(mapper.map(event, replaying: true)) }
+        forward(history.flatMap { mapper.map($0, replaying: true) }, asHistory: true)
         listener = Task { [weak self] in
             for await delivery in stream { await self?.handle(delivery) }
         }
@@ -262,7 +262,8 @@ actor CopilotRuntime: AgentRuntime {
         if !isKnown { continuation.yield(.approvalRequested(approval)) }
     }
 
-    private func forward(_ mapped: [AgentRuntimeEvent]) {
+    private func forward(_ mapped: [AgentRuntimeEvent], asHistory: Bool = false) {
+        var kept: [AgentRuntimeEvent] = []
         for event in mapped {
             switch event {
             case .approvalRequested(let approval) where approvesAll && approval.kind != .question:
@@ -276,8 +277,9 @@ actor CopilotRuntime: AgentRuntime {
             default:
                 break
             }
-            continuation.yield(event)
+            kept.append(event)
         }
+        if asHistory { continuation.yield(.history(kept)) } else { kept.forEach { continuation.yield($0) } }
     }
 
     private func approve(_ id: String) {

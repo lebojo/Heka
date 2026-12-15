@@ -11,7 +11,7 @@ struct RuntimeRelaunchBar: View {
         if !isRuntimeEnabled { return "Turn on \(agent.title) in Settings → Agents → Native Runtime to relaunch it with the SDK" }
         if isBusy { return "Available once the agent’s turn has ended" }
         if !relaunch.isReady { return "Available once Heka has found this conversation" }
-        return "Stop the agent in the terminal and resume the conversation on Heka’s native runtime"
+        return "Stop the agent in the terminal and resume the conversation on Heka’s native runtime (experimental)"
     }
 
     var body: some View {
@@ -25,7 +25,7 @@ struct RuntimeRelaunchBar: View {
                     .controlSize(.mini)
                     .accessibilityLabel("Relaunching with the SDK")
             } else {
-                Button("Relaunch with SDK", action: action)
+                Button("Relaunch with SDK (experimental)", action: action)
                     .disabled(!isRuntimeEnabled || !relaunch.isReady || isBusy)
                     .help(buttonHelp)
             }

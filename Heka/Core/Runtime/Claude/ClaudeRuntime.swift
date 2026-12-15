@@ -91,7 +91,7 @@ actor ClaudeRuntime: AgentRuntime {
             throw error
         }
         continuation.yield(.sessionStarted(id: sessionID))
-        history.forEach { continuation.yield($0) }
+        if !history.isEmpty { continuation.yield(.history(history)) }
         await refreshOptions(on: process)
         release()
         return sessionID

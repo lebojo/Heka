@@ -12,6 +12,7 @@ struct AgentRuntimeTool: Equatable, Sendable {
 enum AgentRuntimeEvent: Equatable, Sendable {
     case sessionStarted(id: String)
     case turnStarted(id: String?)
+    case history([AgentRuntimeEvent])
     case userMessage(id: String, text: String)
     case assistantText(id: String, text: String)
     case reasoning(id: String, text: String)

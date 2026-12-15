@@ -297,7 +297,7 @@ actor CopilotEventLog {
         let resumedID = try await resumed.start(AgentRuntimeStart(directory: directory, resume: "s1"))
         try require(resumedID == "s1", "resume id")
         events = try await wait(resumedLog, from: 0, "resume model") { if case .options = $0 { true } else { false } }
-        try require(Array(events.prefix(3)) == [.sessionStarted(id: "s1"), .userMessage(id: "hu", text: "earlier"), .assistantText(id: "hm", text: "before")],
+        try require(Array(events.prefix(2)) == [.sessionStarted(id: "s1"), .history([.userMessage(id: "hu", text: "earlier"), .assistantText(id: "hm", text: "before")])],
                     "history replays before live events \(events)")
         try require(!events.contains { if case .turnStarted = $0 { true } else { false } }, "replay opens no turn")
 

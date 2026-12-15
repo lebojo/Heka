@@ -201,7 +201,7 @@ actor CodexRuntime: AgentRuntime {
             guard !isStopped else { throw AgentRuntimeError.exited(nil) }
             threadID = id
             yield(.sessionStarted(id: id))
-            mapper.history(turns).forEach(yield)
+            yield(.history(mapper.history(turns)))
         } catch {
             await release(id)
             throw error

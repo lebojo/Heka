@@ -55,7 +55,10 @@ struct SessionTranscriptList: View {
                 position.scrollTo(edge: .bottom)
             }
         }
-        .onChange(of: messages, initial: true) { items = SessionTranscriptItem.items(from: messages) }
+        .onChange(of: messages, initial: true) { old, new in
+            items = SessionTranscriptItem.items(from: new)
+            if !new.isEmpty && Set(old.map(\.id)).isDisjoint(with: new.map(\.id)) { landOnLatest() }
+        }
         .onChange(of: pending.count) { old, new in
             if new > old { jumpToLatest() }
         }
@@ -63,6 +66,11 @@ struct SessionTranscriptList: View {
             SessionJumpToLatestSlot(isVisible: !follow.isFollowing, unseenCount: follow.unseenCount(of: itemIDs)) { jumpToLatest() }
         }
         .environment(expansion)
+    }
+
+    private func landOnLatest() {
+        follow.resume()
+        position.scrollTo(edge: .bottom)
     }
 
     private func jumpToLatest() {

@@ -242,7 +242,8 @@ import os
         try require(started == sessionID, "The session resumes inside the environment")
         await runtime.stop()
         let events = await collected.value
-        try require(events.contains { if case .userMessage(_, let text) = $0 { text.hasPrefix("Create an empty file") } else { false } },
+        let replayed = events.flatMap { if case .history(let history) = $0 { history } else { [$0] } }
+        try require(replayed.contains { if case .userMessage(_, let text) = $0 { text.hasPrefix("Create an empty file") } else { false } },
                     "History is read from the environment’s home with the guest folder: \(events.prefix(4))")
         try require(events.last == .exited(error: nil), "The runtime stops cleanly: \(events.suffix(2))")
 

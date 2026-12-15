@@ -257,7 +257,7 @@ actor OpenCodeRuntime: AgentRuntime {
     private func synchronize(_ id: String, window: Int?) async throws {
         isSynchronizing = true
         let messages = if let window { try await latestMessages(id, count: window) } else { try await allMessages(id) }
-        forward(mapper.history(messages))
+        continuation.yield(.history(mapper.history(messages)))
         let active = try await call("GET", "/api/session/active")
         let running = active["data"]?[id]?["type"]?.string == "running"
         let outcome = running ? nil : try await call("GET", "/api/session/\(id)")["data"]?["outcome"]?.string

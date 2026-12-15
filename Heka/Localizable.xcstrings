@@ -5010,6 +5010,17 @@
         }
       }
     },
+    "Relaunch with SDK (experimental)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relancer avec le SDK (expérimental)"
+          }
+        }
+      }
+    },
     "Reload configuration" : {
       "localizations" : {
         "fr" : {
@@ -6236,6 +6247,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Étapes"
+          }
+        }
+      }
+    },
+    "Stop the agent in the terminal and resume the conversation on Heka’s native runtime (experimental)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l’agent dans le terminal et reprendre la conversation dans le runtime natif de Heka (expérimental)"
           }
         }
       }
@@ -18441,16 +18463,6 @@
         }
       }
     },
-    "Relaunch with SDK" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relancer avec le SDK"
-          }
-        }
-      }
-    },
     "Relaunching with the SDK" : {
       "localizations" : {
         "fr" : {
@@ -18467,16 +18479,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disponible une fois la conversation trouvée par Heka"
-          }
-        }
-      }
-    },
-    "Stop the agent in the terminal and resume the conversation on Heka’s native runtime" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter l’agent dans le terminal et reprendre la conversation dans le runtime natif de Heka"
           }
         }
       }
