@@ -15,7 +15,9 @@ extension WorkspaceStore: WorkspaceEditing {
     }
 
     func openWorktree(projectID: UUID, branch: String, remote: String?, launch: AgentLaunch) async throws {
-        _ = try await createWorktree(projectID: projectID, branch: branch, remote: remote, command: launch.command(on: .newWorktree))
+        let runtime = nativeRuntime(for: launch, on: .newWorktree, projectID: projectID)
+        let context = try await createWorktree(projectID: projectID, branch: branch, remote: remote, command: runtime == nil ? launch.command(on: .newWorktree) : [])
+        startNative(runtime, launch: launch, in: context)
     }
 
     func report(_ error: Error) {

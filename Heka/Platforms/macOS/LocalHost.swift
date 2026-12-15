@@ -506,8 +506,10 @@ import SystemConfiguration
         case .newTerminal(let project, let worktree, let opensShell):
             try requireWritable()
             let launch = settings?.agentLaunch ?? AgentLaunch()
+            let runtime = opensShell == true ? nil : store.nativeRuntime(for: launch, on: .newTerminal, projectID: project)
             let id = try store.addTerminal(projectID: project, worktreeID: worktree,
-                                           command: opensShell == true ? [] : launch.command(on: .newTerminal), select: false)
+                                           command: opensShell == true || runtime != nil ? [] : launch.command(on: .newTerminal), select: false)
+            store.startNative(runtime, launch: launch, in: id)
             return try .success(id.terminal.id)
         case .children(let id, let path):
             let entries = try await InspectorService.children(at: validatedURL(path, terminal: id))
@@ -613,9 +615,12 @@ import SystemConfiguration
             let branch = try validatedName(branch)
             let remote = try await validatedRemote(remote, of: branch, in: project)
             let launch = try launch(agent)
+            let runtime = store.nativeRuntime(for: launch, on: .newWorktree, projectID: project)
             let created = try await Task {
-                try await store.createWorktree(projectID: project, branch: branch, remote: remote, command: launch.command(on: .newWorktree), select: false)
+                try await store.createWorktree(projectID: project, branch: branch, remote: remote,
+                                               command: runtime == nil ? launch.command(on: .newWorktree) : [], select: false)
             }.value
+            store.startNative(runtime, launch: launch, in: created)
             return try .success(created.terminal.id)
         case .projectBranches(let project):
             return try await Self.reply(fitting: await store.availableBranches(projectID: project)) { branches, _ in branches }

@@ -35,17 +35,16 @@ struct TerminalHeader: View {
 
     private func addTerminal() {
         guard let current = store.selectedContext else { return }
-        do {
-            _ = try store.addTerminal(projectID: current.project.id, worktreeID: current.worktree.id,
-                                      command: settings.agentLaunch.command(on: .newTerminal))
-        }
-        catch { store.errorMessage = error.localizedDescription }
+        store.openTerminal(projectID: current.project.id, worktreeID: current.worktree.id, launch: settings.agentLaunch)
     }
 
     private func split(_ axis: SplitAxis) {
         guard let current = store.selectedContext else { return }
+        let launch = settings.agentLaunch
+        let runtime = store.nativeRuntime(for: launch, on: .newTerminal, projectID: current.project.id)
         do {
-            _ = try store.splitTerminal(current.terminal.id, axis: axis, command: settings.agentLaunch.command(on: .newTerminal))
+            let added = try store.splitTerminal(current.terminal.id, axis: axis, command: runtime == nil ? launch.command(on: .newTerminal) : [])
+            store.startNative(runtime, launch: launch, in: added)
         }
         catch { store.errorMessage = error.localizedDescription }
     }
