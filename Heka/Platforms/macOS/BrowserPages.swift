@@ -9,8 +9,6 @@ import WebKit
 
     private var pages: [UUID: BrowserPage] = [:]
 
-    var liveCount: Int { pages.values.filter(\.isLive).count }
-
     func page(for paneID: UUID) -> BrowserPage {
         if let page = pages[paneID] { return page }
         let page = BrowserPage(paneID: paneID)

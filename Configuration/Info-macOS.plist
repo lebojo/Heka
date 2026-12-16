@@ -17,6 +17,11 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
 	<key>HekaReleaseTag</key>
 	<string>$(HEKA_RELEASE_TAG)</string>
 	<key>UTImportedTypeDeclarations</key>
