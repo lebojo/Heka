@@ -64,6 +64,8 @@ enum BotParser {
         switch code {
         case 401, 404:
             throw BotConnectorError.auth(String(localized: "Telegram refused the bot token (\(detail)). Create a new one with BotFather (/token), paste it in the bot and save."))
+        case 409 where !detail.localizedCaseInsensitiveContains("webhook"):
+            throw BotConnectorError.failed(String(localized: "Telegram says another request is reading this bot’s messages (\(detail)). Heka tries again; if it keeps happening, stop the other program using this bot token."))
         case 409:
             throw BotConnectorError.auth(String(localized: "Another program or a webhook is already reading this Telegram bot’s messages (\(detail)). Stop it, or use one bot token per Heka bot."))
         case 429:

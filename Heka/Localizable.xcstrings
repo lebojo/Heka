@@ -10382,6 +10382,17 @@
         }
       }
     },
+    "Telegram says another request is reading this bot’s messages (%@). Heka tries again; if it keeps happening, stop the other program using this bot token." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telegram indique qu’une autre requête lit les messages de ce bot (%@). Heka réessaie ; si cela continue, arrêtez l’autre programme qui utilise ce jeton de bot."
+          }
+        }
+      }
+    },
     "Template" : {
       "localizations" : {
         "fr" : {
@@ -11334,6 +11345,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’est peut-être pas démarré. Démarre-le dans un terminal, puis réessaie."
+          }
+        }
+      }
+    },
+    "The service didn’t answer in time. Heka tries again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service n’a pas répondu à temps. Heka réessaie."
           }
         }
       }

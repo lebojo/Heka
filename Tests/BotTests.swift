@@ -158,7 +158,8 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         try require(try BotParser.telegram(Data(#"{"ok":true,"result":[]}"#.utf8)).next == nil, "No update keeps the offset")
         func failure(_ status: Int, _ json: String) -> BotConnectorError? { BotParser.telegramStatus(status, data: Data(json.utf8), retryAfter: nil) }
         try require(failure(401, #"{"ok":false,"error_code":401,"description":"Unauthorized"}"#)?.stopsRetrying == true, "A revoked token stops the connector")
-        try require(failure(409, #"{"ok":false,"error_code":409,"description":"Conflict"}"#)?.stopsRetrying == true, "A getUpdates conflict stops the connector")
+        try require(failure(409, #"{"ok":false,"error_code":409,"description":"Conflict: can't use getUpdates method while webhook is active"}"#)?.stopsRetrying == true
+                    && failure(409, #"{"ok":false,"error_code":409,"description":"Conflict: terminated by other getUpdates request"}"#)?.stopsRetrying == false, "An active webhook stops the connector, a transient getUpdates conflict is retried")
         try require(failure(429, #"{"ok":false,"error_code":429,"description":"Too Many Requests","parameters":{"retry_after":7}}"#) == .rateLimited(retryAfter: 7), "A 429 carries its retry time")
         try require(failure(502, "<html>") != nil && failure(502, "<html>")?.stopsRetrying == false, "A gateway error is retried")
         try require(BotParser.telegramStatus(200, data: Data(), retryAfter: nil) == nil, "A 200 is fine")

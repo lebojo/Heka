@@ -11,8 +11,9 @@ struct URLSessionBotTransport: BotTransport {
         } catch let error as URLError {
             switch error.code {
             case .cancelled: throw CancellationError()
-            case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .timedOut, .internationalRoamingOff:
+            case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .internationalRoamingOff:
                 throw BotConnectorError.offline
+            case .timedOut: throw BotConnectorError.failed(String(localized: "The service didn’t answer in time. Heka tries again."))
             default: throw BotConnectorError.failed(error.localizedDescription)
             }
         }
