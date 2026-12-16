@@ -14,6 +14,7 @@ import Observation
     private(set) var incomingSide: CGFloat = 0
     private(set) var phase = Phase.idle
     private(set) var peekOpacity: CGFloat = 1
+    private(set) var fades = false
     var width: CGFloat = 0
     var reducesMotion = false
     @ObservationIgnored private var order: [UUID] = []
@@ -70,8 +71,9 @@ import Observation
         self.active = active
         phase = .settling
         incoming = target
-        incomingSide = to < from ? -1 : 1
+        incomingSide = reduceMotion ? 0 : (to < from ? -1 : 1)
         if reduceMotion {
+            fades = true
             peekOpacity = 0
             offset = 0
             try? await Task.sleep(for: .milliseconds(30))
@@ -89,6 +91,7 @@ import Observation
         incoming = nil
         incomingSide = 0
         peekOpacity = 1
+        fades = false
         travel = 0
         phase = .idle
     }

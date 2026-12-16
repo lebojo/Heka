@@ -396,14 +396,14 @@ struct ForgottenWorktree: Sendable {
 
     private func importRootFolder(for plan: RepositoryImport) -> UUID {
         if let target = plan.targetFolderID, folders.contains(where: { $0.id == target }) { return target }
-        if let folder = folders.first(where: { $0.sourcePath == plan.tree.path }) { return folder.id }
+        if let folder = folders.first(where: { $0.sourcePath == plan.tree.path && $0.workspace == activeEnvironmentID }) { return folder.id }
         let folder = ProjectFolder(name: plan.destinationName, sourcePath: plan.tree.path, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
         folders.append(folder)
         return folder.id
     }
 
     private func importedFolder(named name: String, path: String, parentID: UUID) -> UUID {
-        guard let index = folders.firstIndex(where: { $0.sourcePath == path }) else {
+        guard let index = folders.firstIndex(where: { $0.sourcePath == path && $0.workspace == activeEnvironmentID }) else {
             let folder = ProjectFolder(name: name, sourcePath: path, parentID: parentID, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
             folders.append(folder)
             return folder.id
