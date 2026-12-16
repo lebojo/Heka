@@ -61,7 +61,7 @@ struct WorkspaceEditor: View {
     }
 
     private var worktreeLaunchDescription: String {
-        launch.launches(on: .newWorktree) ? String(localized: "\(launch.agent.title) will be launched there.") : String(localized: "A terminal will be opened there.")
+        launch.launches(on: .newWorktree) ? String(localized: "\(launch.title) will be launched there.") : String(localized: "A terminal will be opened there.")
     }
 
     var body: some View {

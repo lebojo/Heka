@@ -71,7 +71,7 @@ extension RemoteRequest {
         case .rename(let id, _, _): [id]
         case .moveProject(let project, let folder): [project] + (folder.map { [$0] } ?? [])
         case .addWorktreeGroup(_, let project, let worktree): [project] + (worktree.map { [$0] } ?? [])
-        case .createWorktree(let project, _, _, _), .projectBranches(let project), .fetchRemotes(let project), .refreshWorktrees(let project): [project]
+        case .createWorktree(let project, _, _, _, _), .projectBranches(let project), .fetchRemotes(let project), .refreshWorktrees(let project): [project]
         case .moveFolder(let folder, let parent): [folder] + (parent.map { [$0] } ?? [])
         case .removeFolder(let folder): [folder]
         case .moveWorktree(let worktree, let group): [worktree] + (group.map { [$0] } ?? [])

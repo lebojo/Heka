@@ -81,11 +81,25 @@ struct AgentMatcher: Equatable, Sendable {
         "pi": ["@mariozechner/pi-coding-agent", "/.pi/"],
     ]
     static let ambiguousExecutables: Set<String> = ["amp", "cmd", "cn", "pi"]
+    static let lookalikeCommands: [String: Set<String>] = [
+        "goose": ["up", "down", "up-by-one", "up-to", "down-to", "redo", "reset", "status", "create", "fix", "validate", "version"],
+    ]
+    static let lookalikeScriptSuffixes: [String: [String]] = ["hermes": [".js", ".mjs", ".cjs", ".bc", ".hbc"]]
+
+    static func isLookalike(_ definition: AgentDefinition, arguments: [String]) -> Bool {
+        if let commands = lookalikeCommands[definition.id] {
+            let words = arguments.dropFirst().filter { !$0.hasPrefix("-") }.prefix(3)
+            if let first = words.first, !["session", "run"].contains(first), words.contains(where: commands.contains) { return true }
+        }
+        if let suffixes = lookalikeScriptSuffixes[definition.id] { return arguments.dropFirst().contains { argument in suffixes.contains { argument.hasSuffix($0) } } }
+        return false
+    }
 
     func agent(named names: [String], arguments: [String], executablePath: @autoclosure () -> String? = nil) -> AgentDefinition? {
         for name in names {
             guard let definition = byExecutable[name] else { continue }
             if let subcommand = definition.subcommand, !arguments.dropFirst().contains(subcommand) { continue }
+            if !definition.isCustom, Self.isLookalike(definition, arguments: arguments) { continue }
             if !definition.isCustom, Self.ambiguousExecutables.contains(name), let proofs = Self.evidence[definition.id],
                !(arguments + [executablePath()].compactMap { $0 }).contains(where: { value in proofs.contains { value.contains($0) } }) { continue }
             return definition

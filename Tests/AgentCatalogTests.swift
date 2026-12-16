@@ -69,6 +69,10 @@ enum AgentCatalogTests {
                     && matcher.agent(named: ["cmd"], arguments: ["cmd", "/c", "dir"]) == nil
                     && AgentMatcher(custom: [AgentDefinition(id: "custom.2", name: "Pi", executables: ["pi"], command: ["pi"])]).agent(named: ["pi"], arguments: ["pi"])?.id == "custom.2",
                     "Look-alike processes stay plain, a custom agent chosen by the user is trusted")
+        try require(matcher.agent(named: ["goose"], arguments: ["goose", "up"]) == nil && matcher.agent(named: ["goose"], arguments: ["goose", "-dir", "db", "status"]) == nil
+                    && matcher.agent(named: ["goose"], arguments: ["goose"])?.id == "goose" && matcher.agent(named: ["goose"], arguments: ["goose", "session"])?.id == "goose"
+                    && matcher.agent(named: ["hermes"], arguments: ["hermes", "app.js"]) == nil && matcher.agent(named: ["hermes"], arguments: ["hermes", "chat"])?.id == "hermes",
+                    "The database migration tool goose and the Hermes JavaScript engine are not agents")
         let mine = AgentDefinition(id: "custom.1", name: "Mine", executables: ["gemini"], command: ["gemini"])
         try require(AgentMatcher(custom: [mine]).agent(named: ["gemini"], arguments: [])?.id == "custom.1", "A custom agent wins over the catalog")
         try require(AgentProcess.launcherNames(processName: "node", arguments: ["node", "/x/bin/qwen"]) == ["node", "node", "qwen"]
@@ -109,6 +113,19 @@ enum AgentCatalogTests {
         try require(ShellWords.line(["a b", "c'd", "", "plain-1.2"]) == #"'a b' 'c'\''d' '' plain-1.2"#, "Quote only what needs it")
         try require(ShellWords.split(#"my-agent --flag "two words" 'single \n' esc\ aped"#) == ["my-agent", "--flag", "two words", #"single \n"#, "esc aped"]
                     && ShellWords.split("a \"open") == nil && ShellWords.split("   ") == [], "Split shell words, refusing an open quote")
+        let homed = AgentDefinition(id: "custom.3", name: "Homed", executables: ["tool"], command: ["~/bin/tool", "--x"], promptCommand: ["~/bin/tool", "{prompt}"])
+        try require(homed.launchCommand == [NSHomeDirectory() + "/bin/tool", "--x"] && homed.promptCommand("p") == [NSHomeDirectory() + "/bin/tool", "p"],
+                    "A launcher in the home folder is expanded in the arguments the terminal runs")
+        try require(ShellWords.split(#"a "x\dy" "q\"r" "c\\d""#) == ["a", #"x\dy"#, #"q"r"#, #"c\d"#], "Inside double quotes a backslash only escapes $, backtick, quote and backslash")
+        var running = AgentLaunch()
+        running = running.running(.generic(AgentCatalog.definition(id: "amp")!.reference))
+        try require(running.generic == nil && running.running(.generic(AgentCatalog.definition(id: "gemini")!.reference)).generic?.id == "gemini",
+                    "A running agent that takes no prompt is not offered as the target of a new terminal")
+        var geminiDefault = AgentLaunch()
+        geminiDefault.choose("gemini", among: [AgentCatalog.definition(id: "gemini")!])
+        try require(geminiDefault.draftingAgent(among: [.codex]) == .codex && geminiDefault.draftingAgent(among: [.claude]) == .claude
+                    && AgentLaunch().draftingAgent(among: [.codex]) == .claude && geminiDefault.draftingAgent(among: []) == .claude,
+                    "A reply drafted with AI uses an integrated agent even when the default one is another agent")
         try require(AgentCatalog.definition(id: "amp")!.promptCommand("x") == nil && !AgentCatalog.definition(id: "amp")!.acceptsPrompt, "An agent without prompt form refuses one")
         let sneaky = AgentDefinition(id: "x", name: "x", executables: ["x"], command: ["x"], promptCommand: ["x", "{prompt}"])
         try require(sneaky.promptCommand("{prompt} {prompt}") == ["x", "{prompt} {prompt}"], "A placeholder inside the prompt is not expanded again")

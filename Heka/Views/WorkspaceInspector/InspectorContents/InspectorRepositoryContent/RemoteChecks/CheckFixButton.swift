@@ -12,7 +12,7 @@ struct CheckFixButton: View {
 
     var body: some View {
         if let check, let review = model.review, source.canWriteRepository {
-            Button("Fix with \(settings.agentLaunch.agent.title)…", systemImage: "wand.and.sparkles") { open(check, in: review) }
+            Button("Fix with \(settings.agentLaunch.title)…", systemImage: "wand.and.sparkles") { open(check, in: review) }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .help("Send this failing check and the end of its log to an agent")

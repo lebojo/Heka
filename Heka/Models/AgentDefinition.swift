@@ -25,7 +25,15 @@ struct AgentDefinition: Codable, Hashable, Identifiable, Sendable {
     var acceptsPrompt: Bool { promptCommand != nil }
 
     func promptCommand(_ prompt: String) -> [String]? {
-        promptCommand?.map { $0.replacingOccurrences(of: Self.promptPlaceholder, with: prompt) }
+        guard let words: [String] = promptCommand else { return nil }
+        return Self.expandingHome(words.map { $0.replacingOccurrences(of: Self.promptPlaceholder, with: prompt) })
+    }
+
+    var launchCommand: [String] { Self.expandingHome(command) }
+
+    static func expandingHome(_ words: [String]) -> [String] {
+        guard let first = words.first, first.hasPrefix("~/") else { return words }
+        return [AgentLookup.name(of: first)] + words.dropFirst()
     }
 
     static func restored(_ saved: AgentDefinition) -> AgentDefinition? {
@@ -62,6 +70,7 @@ enum ShellWords {
         var escapes = false
         for character in line {
             if escapes {
+                if quote == "\"", !"$`\"\\".contains(character) { current.append("\\") }
                 current.append(character)
                 escapes = false
             } else if let open = quote {

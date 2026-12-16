@@ -41,13 +41,12 @@ import Observation
             guard definition.acceptsPrompt else {
                 return .broken(String(localized: "\(reference.name) can’t take a prompt as an argument. Edit the automation to choose another agent."))
             }
-            if project.environment == installedAgents.environmentID, !installedAgents.generic.isEmpty, installedAgents.definition(id: reference.id) == nil {
+            if let detected = installedAgents.detected(in: project.environment), !detected.generic.isEmpty, !detected.generic.contains(where: { $0.id == reference.id }) {
                 return .broken(String(localized: "\(reference.name) isn’t installed in this workspace. Install it, or edit the automation to use another agent."))
             }
             return nil
         }
-        let installed = installedAgents.agents
-        if project.environment == installedAgents.environmentID, !installed.isEmpty, !installed.contains(automation.agent) {
+        if let installed = installedAgents.detected(in: project.environment)?.agents, !installed.isEmpty, !installed.contains(automation.agent) {
             return .broken(String(localized: "\(automation.agent.title) isn’t installed on this Mac. Install it, or edit the automation to use another agent."))
         }
         return nil

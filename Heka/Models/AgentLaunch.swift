@@ -45,6 +45,11 @@ struct AgentLaunch: Codable, Hashable, Sendable {
         return choices
     }
 
+    func draftingAgent(among installed: [ConversationAgent]) -> ConversationAgent {
+        guard generic != nil, !installed.isEmpty, !installed.contains(agent) else { return agent }
+        return installed[0]
+    }
+
     func running(_ running: TerminalAgent?) -> AgentLaunch {
         var launch = self
         switch running {
@@ -52,7 +57,7 @@ struct AgentLaunch: Codable, Hashable, Sendable {
             launch.agent = agent
             launch.generic = nil
         case .generic(let agent):
-            if let definition = AgentCatalog.definition(id: agent.id) { launch.generic = definition }
+            if let definition = AgentCatalog.definition(id: agent.id), definition.acceptsPrompt { launch.generic = definition }
         case nil: break
         }
         return launch
@@ -81,7 +86,7 @@ struct AgentLaunch: Codable, Hashable, Sendable {
 
     func command(on trigger: Trigger) -> [String] {
         guard launches(on: trigger) else { return [] }
-        return generic?.command ?? agent.launchCommand(skippingPermissions: skipsPermissions)
+        return generic?.launchCommand ?? agent.launchCommand(skippingPermissions: skipsPermissions)
     }
 }
 

@@ -25,7 +25,7 @@ import Foundation
     func draftReply(_ prompt: String, terminal: UUID) async throws -> String {
         try RemoteActionPolicy.validatePrompt(prompt)
         let root = try await InspectorService.root(at: context(terminal).worktree.path)
-        return try await ReviewService.draft(prompt, agent: settings.agentLaunch.agent, at: root)
+        return try await ReviewService.draft(prompt, agent: settings.agentLaunch.draftingAgent(among: installedAgents?.agents ?? []), at: root)
     }
 
     func fixOptions(threads ids: [String], terminal: UUID) async throws -> RemoteFixOptions {

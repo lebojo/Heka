@@ -115,7 +115,7 @@ enum RemoteRequest: Codable, Sendable {
     case rename(id: UUID, name: String, appearance: SidebarAppearance?)
     case moveProject(project: UUID, folder: UUID?)
     case addWorktreeGroup(name: String, project: UUID, worktree: UUID?)
-    case createWorktree(project: UUID, branch: String, remote: String?, agent: ConversationAgent?)
+    case createWorktree(project: UUID, branch: String, remote: String?, agent: ConversationAgent?, genericAgent: String? = nil)
     case projectBranches(project: UUID)
     case fetchRemotes(project: UUID)
     case refreshWorktrees(project: UUID)

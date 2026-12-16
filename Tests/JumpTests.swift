@@ -51,7 +51,10 @@ enum JumpTests {
         var source = JumpSource(environments: [.main, work], activeWorkspace: HekaEnvironment.mainID, folders: [folder], projects: [heka, remote],
                                 commands: [JumpCommand(target: .command(.newTerminal), title: "New Terminal", symbol: "command", shortcut: "⌘T")],
                                 recentTerminals: [sidebar, palette, UUID()], selectedTerminal: sidebar)
-        source.summary = { $0 == deploy ? TerminalSummary(agent: .claude, status: .waitingForInput) : nil }
+        source.summary = {
+            if $0 == deploy { return TerminalSummary(agent: .claude, status: .waitingForInput) }
+            return $0 == palette ? TerminalSummary(agent: .generic(GenericAgent(id: "gemini", name: "Gemini CLI")), status: .working) : nil
+        }
         source.branch = { $0 == "/tmp/jump/heka-jump" ? GitBranch(name: "feat/jump") : nil }
         let index = JumpIndex(source)
 
@@ -61,6 +64,7 @@ enum JumpTests {
         try CoreTests.require(deployItem?.subtitle == "Work · api · Main" && deployItem?.agent == .claude && deployItem?.status == .waitingForInput,
                               "A terminal shows its environment, project, worktree and agent status")
         let paletteItem = index.items.first { $0.target == .terminal(palette) }
+        try CoreTests.require(paletteItem?.agent?.title == "Gemini CLI" && paletteItem?.status == .working, "A catalog agent shows in Jump Anywhere with its status")
         try CoreTests.require(paletteItem?.subtitle == "heka · feat/jump", "A terminal shows the branch of its worktree when it is known")
         let targets = Set(index.items.map(\.target))
         try CoreTests.require(targets.isSuperset(of: [.environment(work.id), .pane(notes.id), .folder(folder.id), .project(heka.id),

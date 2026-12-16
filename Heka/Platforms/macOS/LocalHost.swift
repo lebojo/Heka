@@ -620,11 +620,11 @@ import SystemConfiguration
         case .addWorktreeGroup(let name, let project, let worktree):
             try requireWritable()
             return try .success(store.addWorktreeGroup(try validatedName(name), projectID: project, moving: worktree))
-        case .createWorktree(let project, let branch, let remote, let agent):
+        case .createWorktree(let project, let branch, let remote, let agent, let generic):
             try requireWritable()
             let branch = try validatedName(branch)
             let remote = try await validatedRemote(remote, of: branch, in: project)
-            let launch = try launch(agent)
+            let launch = try launch(agent, generic: generic)
             let runtime = store.nativeRuntime(for: launch, on: .newWorktree, projectID: project)
             let created = try await Task {
                 try await store.createWorktree(projectID: project, branch: branch, remote: remote,
@@ -744,9 +744,18 @@ import SystemConfiguration
         return remote
     }
 
-    private func launch(_ agent: ConversationAgent?) throws -> AgentLaunch {
+    private func launch(_ agent: ConversationAgent?, generic: String? = nil) throws -> AgentLaunch {
         var launch = settings?.agentLaunch ?? AgentLaunch()
-        launch.onNewWorktree = agent != nil
+        launch.onNewWorktree = agent != nil || generic != nil
+        if let generic {
+            guard let definition = installedAgents?.definition(id: generic) else {
+                let name = AgentCatalog.definition(id: generic)?.name ?? settings?.customAgents.first { $0.id == generic }?.name
+                throw RemoteError(message: name.map { String(localized: "\($0) isn’t installed on the Mac.") }
+                                  ?? String(localized: "The Mac doesn’t know the agent “\(generic.prefix(GenericAgent.maximumIDLength))”."))
+            }
+            launch.generic = definition
+            return launch
+        }
         guard let agent else { return launch }
         guard installedAgents?.agents.contains(agent) == true else {
             throw RemoteError(message: String(localized: "\(agent.title) isn’t installed on the Mac."))

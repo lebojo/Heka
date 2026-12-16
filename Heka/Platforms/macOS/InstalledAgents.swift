@@ -23,6 +23,8 @@ import Observation
     var agents: [ConversationAgent] { results[environmentID]?.agents ?? [] }
     var generic: [AgentDefinition] { results[environmentID]?.generic ?? [] }
 
+    func detected(in id: UUID) -> Detected? { results[id] }
+
     func use(environment id: UUID) {
         guard id != environmentID else { return }
         environmentID = id
@@ -45,15 +47,15 @@ import Observation
                 attemptedAt[id] = nil
                 return
             }
-            guard id == environmentID else { return }
-            lookupFailure = nil
+            let isCurrent = id == environmentID
+            if isCurrent { lookupFailure = nil }
             switch lookup {
             case .found(let detected):
-                stoppedEnvironment = nil
+                if isCurrent { stoppedEnvironment = nil }
                 detectedAt[id] = .now
                 if results[id] != detected { results[id] = detected }
             case .environmentStopped(let name):
-                stoppedEnvironment = name
+                if isCurrent { stoppedEnvironment = name }
                 attemptedAt[id] = nil
             }
         } catch {
@@ -88,7 +90,8 @@ import Observation
 
     @concurrent private static func detect(custom: [AgentDefinition], in target: EnvironmentTarget?) async throws -> Lookup {
         let definitions = AgentCatalog.agents.filter { catalogued in !custom.contains { $0.launcher == catalogued.launcher } } + custom
-        let names = ConversationAgent.allCases.map(\.rawValue) + definitions.map { AgentLookup.name(of: $0.launcher) }
+        let home = target == nil ? NSHomeDirectory() : EnvironmentPathMap.containerHome
+        let names = ConversationAgent.allCases.map(\.rawValue) + definitions.map { AgentLookup.name(of: $0.launcher, home: home) }
         let script = AgentLookup.script(for: names)
         let output: Data
         if let target {
@@ -105,6 +108,6 @@ import Observation
         }
         let found = AgentLookup.installed(in: String(decoding: output, as: UTF8.self))
         return .found(Detected(agents: ConversationAgent.allCases.filter { found.contains($0.rawValue) },
-                               generic: definitions.filter { found.contains(AgentLookup.name(of: $0.launcher)) }))
+                               generic: definitions.filter { found.contains(AgentLookup.name(of: $0.launcher, home: home)) }))
     }
 }
