@@ -713,8 +713,7 @@ struct ForgottenWorktree: Sendable {
 
     @discardableResult func openPane(_ content: PaneContent, in worktreeID: UUID, reveal: Bool = true) -> Bool {
         guard !isReadOnly, let worktree = worktree(worktreeID) else { return false }
-        let selected = selectedContext.flatMap { $0.worktree.id == worktreeID ? $0.terminal.id : nil }
-        guard let terminal = selected ?? worktree.terminals.first?.id else {
+        guard let terminal = anchorTerminal(in: worktree) else {
             errorMessage = String(localized: "Open a terminal in this worktree first: a pane is shown beside a terminal.")
             return false
         }
@@ -728,8 +727,14 @@ struct ForgottenWorktree: Sendable {
 
     @discardableResult func openBrowser(_ url: String = "", in worktreeID: UUID, reveal: Bool = true) -> UUID? {
         let content = PaneContent.browser(BrowserPane(url: url))
-        guard openPane(content, in: worktreeID, reveal: reveal) else { return nil }
-        return worktree(worktreeID)?.layouts.lazy.flatMap(\.panes).first { $0.content == content }?.id
+        guard openPane(content, in: worktreeID, reveal: reveal), let worktree = worktree(worktreeID) else { return nil }
+        let anchor = anchorTerminal(in: worktree).flatMap { worktree.layout(containing: $0) }
+        return (anchor ?? worktree.layouts.first)?.panes.first { $0.content == content }?.id
+    }
+
+    private func anchorTerminal(in worktree: Worktree) -> UUID? {
+        let selected = selectedContext.flatMap { $0.worktree.id == worktree.id ? $0.terminal.id : nil }
+        return selected ?? worktree.terminals.first?.id
     }
 
     func setBrowserURL(_ url: String, ofPane id: UUID) {

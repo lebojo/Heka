@@ -65,8 +65,11 @@ struct DesignSelectionPopover: View {
                 let current = drafts[terminal: target.terminal.id].text
                 drafts[terminal: target.terminal.id].text = current.isEmpty ? block : current + "\n\n" + block
             } else {
-                let singleLine = block.split(whereSeparator: \.isNewline).joined(separator: " ")
-                try await session.type(session.isShellInForeground ? singleLine : block, submitting: false, from: .local)
+                guard !session.isShellInForeground else {
+                    failure = String(localized: "This terminal is a plain shell: the page’s text could run as commands. Use Copy, or start an agent in the terminal.")
+                    return
+                }
+                try await session.type(block, submitting: false, from: .local)
             }
             page.notice = String(localized: "Added the element to “\(target.terminal.name)”. Review it, then press Return to send.")
             page.selection = nil

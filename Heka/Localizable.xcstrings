@@ -8483,6 +8483,17 @@
         }
       }
     },
+    "This terminal is a plain shell: the page’s text could run as commands. Use Copy, or start an agent in the terminal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce terminal est un shell simple : le texte de la page pourrait s’exécuter comme des commandes. Utilisez Copier, ou lancez un agent dans le terminal."
+          }
+        }
+      }
+    },
     "Thread" : {
       "localizations" : {
         "fr" : {

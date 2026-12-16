@@ -27,6 +27,7 @@ extension AgentBridge {
             state.result = result
             return BridgeResponse(ok: true, browser: state)
         case "browser.close":
+            guard !store.isReadOnly else { throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app.")) }
             store.closePane(found.pane.id)
             BrowserPages.shared.remove(found.pane.id)
             return BridgeResponse(ok: true, worktreeID: found.worktree.id, removed: true)
