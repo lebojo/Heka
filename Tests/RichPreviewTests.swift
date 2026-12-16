@@ -11,6 +11,7 @@ import UniformTypeIdentifiers
         setbuf(stdout, nil)
         if CommandLine.arguments.count == 3 { return try await bench(mode: CommandLine.arguments[1], path: CommandLine.arguments[2]) }
         try classification()
+        try routing()
         try sizeCaps()
         try paths()
         try await images()
@@ -20,6 +21,20 @@ import UniformTypeIdentifiers
 
     static func kind(_ identifier: String, text: Bool = false) -> RichPreviewKind? {
         UTType(identifier).flatMap { RichPreviewKind(type: $0, looksLikeText: text) }
+    }
+
+    static func routing() throws {
+        let table: [(markdown: Bool, rich: RichPreviewKind?, canEdit: Bool, route: FileOpenRoute, name: String)] = [
+            (true, nil, true, .markdown, "Markdown stays in the Markdown editor"),
+            (true, nil, false, .markdown, "Markdown on a read-only source"),
+            (false, .image, true, .rich, "Image"), (false, .pdf, true, .rich, "PDF"), (false, .video, false, .rich, "Media"),
+            (false, .document, true, .rich, "Quick Look document"),
+            (false, nil, true, .editor, "Other UTF-8 text goes to the code editor"),
+            (false, nil, false, .text, "Read-only source shows the text preview"),
+        ]
+        for row in table {
+            try require(FileOpenRoute.decide(isMarkdown: row.markdown, rich: row.rich, canEdit: row.canEdit) == row.route, row.name)
+        }
     }
 
     static func classification() throws {
