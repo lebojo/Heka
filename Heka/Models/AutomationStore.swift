@@ -156,10 +156,12 @@ import Observation
     func committing<Result>(_ change: () throws -> Result) async throws -> Result {
         let previous = (automations, runs)
         let result = try change()
+        let touched = Set(runs.keys).union(previous.1.keys).filter { runs[$0] != previous.1[$0] }
         do {
             try await flushPersistence()
         } catch {
-            (automations, runs) = previous
+            automations = previous.0
+            for key in touched { runs[key] = previous.1[key] }
             revision += 1
             persistedRevision = revision
             hasUnsavedChanges = false

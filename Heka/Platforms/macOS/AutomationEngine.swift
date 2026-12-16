@@ -86,6 +86,7 @@ import Observation
         polls = [:]
         waitWatchers.values.forEach { $0.cancel() }
         waitWatchers = [:]
+        blocks = [:]
         for (center, observer) in observers { center.removeObserver(observer) }
         observers = []
     }
@@ -222,6 +223,7 @@ import Observation
     private func fireDueSchedules() {
         let now = clock.now()
         let calendar = clock.calendar()
+        blocks = blocks.filter { id, _ in store.automations.contains { $0.id == id && $0.isEnabled } }
         for automation in store.automations where automation.isEnabled {
             let blocker = launcher.blocker(for: automation)
             noteProblem(of: automation, blocker: blocker, now: now)

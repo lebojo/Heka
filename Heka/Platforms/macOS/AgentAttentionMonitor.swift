@@ -10,6 +10,8 @@ import Observation
     private var backgroundWatch: Task<Void, Never>?
     private var windowChanges: [Task<Void, Never>] = []
     private var badge = 0
+    private var waitingRuns: Set<UUID> = []
+    private var isStopped = false
 
     init(store: WorkspaceStore, settings: SettingsStore, automations: AutomationStore) {
         self.store = store
@@ -29,6 +31,7 @@ import Observation
     }
 
     func stop() {
+        isStopped = true
         windowChanges.forEach { $0.cancel() }
         AgentNotifications.remove(attention.posted)
         attention = AgentAttention()
@@ -48,8 +51,11 @@ import Observation
     }
 
     private func evaluate() {
+        guard !isStopped else { return }
         let options = settings.notifications
-        AgentNotifications.remove(Array(store.frontTerminals.intersection(automations.waitingTerminals)))
+        let waiting = automations.waitingTerminals
+        AgentNotifications.remove(Array(store.frontTerminals.intersection(waiting).union(waitingRuns.subtracting(waiting))))
+        waitingRuns = waiting
         guard options.isActive || !isIdle else { return }
         let statuses = store.sessions.agentStatuses
         let events = attention.update(statuses: statuses, focused: options.notifies ? store.frontTerminals : [],

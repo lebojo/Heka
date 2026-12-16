@@ -5,6 +5,8 @@ struct PendingReveal {
     let workspace: UUID
     let target: JumpTarget
     let revealingOnly: Bool
+    var requestedAt = Date.now
+    static let lifetime: TimeInterval = 5
 }
 
 struct ForgottenWorktree: Sendable {
@@ -934,7 +936,7 @@ struct ForgottenWorktree: Sendable {
     func applyPendingReveal(afterSwitchingTo workspace: UUID) {
         guard let pending = pendingReveal else { return }
         pendingReveal = nil
-        guard pending.workspace == workspace else { return }
+        guard pending.workspace == workspace, Date.now.timeIntervalSince(pending.requestedAt) < PendingReveal.lifetime else { return }
         do { try place(pending.target, revealingOnly: pending.revealingOnly) }
         catch { errorMessage = error.localizedDescription }
     }

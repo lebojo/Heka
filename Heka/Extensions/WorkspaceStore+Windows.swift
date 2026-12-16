@@ -39,7 +39,10 @@ extension WorkspaceStore {
 
     func windowSelectionChanged(_ window: WindowState, persistedBefore: UUID?) {
         updateOwnership(of: window)
-        if persistedBefore != window.persistedSelection { recordRecentTerminal(of: window) }
+        if persistedBefore != window.persistedSelection {
+            recordRecentTerminal(of: window)
+            if window !== activeWindow { save() }
+        }
         if window === activeWindow, persistedBefore != window.persistedSelection { save() }
     }
 

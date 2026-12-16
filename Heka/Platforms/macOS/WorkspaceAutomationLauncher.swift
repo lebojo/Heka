@@ -123,7 +123,10 @@ import Observation
     }
 
     func waitChange(of launch: AutomationLaunch) async {
-        guard let session = store.sessions.session(launch.terminalID) else { return }
+        guard let session = store.sessions.session(launch.terminalID) else {
+            try? await Task.sleep(for: Self.closedTerminalCheck)
+            return
+        }
         await Self.nextChange { _ = (session.hasExited, session.native?.transcript.wait, self.store.sessions.agentStatuses[launch.terminalID]) }
     }
 
