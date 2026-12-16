@@ -33,7 +33,9 @@ final class AccessorView: NSView {
         let state = state
         let store = store
         state.focusWindow = { [weak window] in
-            window?.makeKeyAndOrderFront(nil)
+            guard let window else { return }
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
         }
         state.isVisible = window.occlusionState.contains(.visible)
         if window.isKeyWindow { store.activate(state) }
