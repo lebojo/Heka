@@ -31,6 +31,7 @@ struct SidebarTasksList: View {
         }
         .task(id: RefreshKey(inputs: inputs, isActive: workspaceVisible && scenePhase != .background, requests: work.refreshRequests)) {
             guard workspaceVisible, scenePhase != .background else { return }
+            try? await Task.sleep(for: .milliseconds(500))
             while !Task.isCancelled {
                 await work.refresh(inputs)
                 try? await Task.sleep(for: WorkItemStore.refreshInterval)
