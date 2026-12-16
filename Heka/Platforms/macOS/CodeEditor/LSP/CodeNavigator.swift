@@ -77,6 +77,14 @@ import Observation
         return location.resolvingSymlinksInPath().path.hasPrefix(prefix.hasSuffix("/") ? prefix : prefix + "/")
     }
 
+    func rebased(_ location: URL) -> URL {
+        let resolvedRoot = root.resolvingSymlinksInPath().path
+        let prefix = resolvedRoot.hasSuffix("/") ? resolvedRoot : resolvedRoot + "/"
+        let path = location.resolvingSymlinksInPath().path
+        guard path.hasPrefix(prefix) else { return location }
+        return URL(fileURLWithPath: root.path).appending(path: String(path.dropFirst(prefix.count)))
+    }
+
     func willChange(_ range: NSRange, replacement: String) {
         guard let client, let buffer, client.isOpen(url) else { return }
         let index = buffer.lineIndex()

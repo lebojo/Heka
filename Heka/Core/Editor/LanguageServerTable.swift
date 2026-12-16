@@ -23,7 +23,7 @@ struct LanguageServerSpec: Equatable, Sendable {
         case "go": go
         case "rust": rust
         case "python": python
-        case "c", "cpp", "objective-c": clangd
+        case "c", "cpp", "objective-c", "objective-cpp": clangd
         default: nil
         }
     }

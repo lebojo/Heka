@@ -43,11 +43,11 @@ struct TextEdit: Equatable, Sendable {
         }
     }
 
-    static func newline(_ text: NSString, at location: Int, indentation: TextFileFormat.Indentation) -> TextEdit {
+    static func newline(_ text: NSString, at location: Int, indentation: TextFileFormat.Indentation, colonOpensBlock: Bool = false) -> TextEdit {
         let lineStart = text.lineRange(for: NSRange(location: location, length: 0)).location
         let line = text.substring(with: NSRange(location: lineStart, length: location - lineStart))
         let lead = String(line.prefix { $0 == " " || $0 == "\t" })
-        let opensBlock = location > 0 && "{([:".utf16.contains(text.character(at: location - 1))
+        let opensBlock = location > 0 && (colonOpensBlock ? "{([:" : "{([").utf16.contains(text.character(at: location - 1))
         let extra = opensBlock ? indentation.unit : ""
         let insertion = "\n" + lead + extra
         return TextEdit(range: NSRange(location: location, length: 0), replacement: insertion,
@@ -69,6 +69,10 @@ struct TextEdit: Equatable, Sendable {
         let hasNewline = text.substring(with: range).hasSuffix("\n")
         let replacement = lines.map(transform).joined(separator: "\n") + (hasNewline ? "\n" : "")
         let end = range.location + replacement.utf16.count - (hasNewline ? 1 : 0)
+        if selection.length == 0 {
+            let caret = min(max(selection.location + replacement.utf16.count - range.length, range.location), end)
+            return TextEdit(range: range, replacement: replacement, selection: NSRange(location: caret, length: 0))
+        }
         return TextEdit(range: range, replacement: replacement,
                         selection: NSRange(location: range.location, length: max(0, end - range.location)))
     }

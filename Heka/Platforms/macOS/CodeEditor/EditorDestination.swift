@@ -29,10 +29,10 @@ struct ReferenceRow: Identifiable, Sendable {
 
     @concurrent static func rows(for locations: [LSPLocation], root: URL, source: any InspectorSource) async -> (rows: [ReferenceRow], omitted: Int) {
         let shown = Array(locations.prefix(locationLimit))
-        var files: [URL: [Substring]] = [:]
+        var files: [URL: [String]] = [:]
         for url in Set(shown.map(\.url)).sorted(by: { $0.path < $1.path }).prefix(fileLimit) {
             guard let content = try? await source.editableTextContent(url) else { continue }
-            files[url] = content.text.split(separator: "\n", omittingEmptySubsequences: false)
+            files[url] = content.text.components(separatedBy: "\n")
         }
         let resolvedRoot = root.resolvingSymlinksInPath().path
         let prefix = resolvedRoot.hasSuffix("/") ? resolvedRoot : resolvedRoot + "/"
@@ -43,7 +43,7 @@ struct ReferenceRow: Identifiable, Sendable {
             let text = lines.flatMap { $0.indices.contains(location.range.start.line) ? $0[location.range.start.line] : nil }
             return ReferenceRow(url: location.url, displayPath: inside ? String(path.dropFirst(prefix.count)) : location.url.path,
                                 line: location.range.start.line + 1, column: location.range.start.character + 1,
-                                snippet: text.map { String($0.trimmingCharacters(in: .whitespaces).prefix(200)) } ?? "", isReadOnly: !inside)
+                                snippet: text.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) } ?? "", isReadOnly: !inside)
         }
         return (rows.sorted { ($0.displayPath, $0.line) < ($1.displayPath, $1.line) }, locations.count - shown.count)
     }

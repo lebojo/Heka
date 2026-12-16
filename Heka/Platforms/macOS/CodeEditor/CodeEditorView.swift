@@ -101,7 +101,7 @@ struct CodeEditorView: NSViewRepresentable {
             if let scrollObserver { NotificationCenter.default.removeObserver(scrollObserver) }
             scrollObserver = nil
             highlightTask?.cancel()
-            buffer.captureText()
+            if buffer.textView === textView { buffer.captureText() }
         }
 
         func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {

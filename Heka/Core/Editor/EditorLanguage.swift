@@ -26,6 +26,7 @@ struct EditorLanguage: Equatable, Sendable {
     private static let c = make("C", "c", "c", "//")
     private static let cpp = make("C++", "cpp", "cpp", "//")
     private static let objectiveC = make("Objective-C", "objective-c", "c", "//")
+    private static let objectiveCpp = make("Objective-C++", "objective-cpp", "cpp", "//")
 
     private static let byFileName: [String: EditorLanguage] = [
         "dockerfile": make("Dockerfile", "dockerfile", "sh", "#"),
@@ -36,7 +37,7 @@ struct EditorLanguage: Equatable, Sendable {
         "swift": swift, "js": javascript, "mjs": javascript, "cjs": javascript, "jsx": javascriptReact,
         "ts": typescript, "mts": typescript, "cts": typescript, "tsx": typescriptReact,
         "py": python, "pyi": python, "sh": shell, "bash": shell, "zsh": shell,
-        "c": c, "h": c, "cc": cpp, "cpp": cpp, "cxx": cpp, "hpp": cpp, "hh": cpp, "m": objectiveC, "mm": objectiveC,
+        "c": c, "h": c, "cc": cpp, "cpp": cpp, "cxx": cpp, "hpp": cpp, "hh": cpp, "m": objectiveC, "mm": objectiveCpp,
         "go": make("Go", "go", "go", "//"), "rs": make("Rust", "rust", "rust", "//"),
         "java": make("Java", "java", "java", "//"), "kt": make("Kotlin", "kotlin", "kotlin", "//"),
         "cs": make("C#", "csharp", "cs", "//"), "rb": make("Ruby", "ruby", "ruby", "#"),

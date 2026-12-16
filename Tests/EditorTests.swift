@@ -56,10 +56,17 @@ import Foundation
         try require(mixed == "// // a\n// b", "Toggling a mix comments every line")
         let (newline, position) = apply(.newline("    foo {" as NSString, at: 9, indentation: spaces), to: "    foo {")
         try require(newline == "    foo {\n        " && position.location == 18, "Return keeps the indentation and adds one after an opening brace")
+        let (colon, _) = apply(.newline("if x:" as NSString, at: 5, indentation: spaces, colonOpensBlock: true), to: "if x:")
+        let (prose, _) = apply(.newline("Note:" as NSString, at: 5, indentation: spaces), to: "Note:")
+        try require(colon == "if x:\n    " && prose == "Note:\n", "A colon opens a block only where the language uses it")
         let (plain, _) = apply(.newline("\tfoo" as NSString, at: 4, indentation: .tabs), to: "\tfoo")
         try require(plain == "\tfoo\n\t", "Return keeps tab indentation")
         let (emoji, _) = apply(.toggleComment("😀 x" as NSString, selection: NSRange(location: 0, length: 0), prefix: "#"), to: "😀 x")
         try require(emoji == "# 😀 x", "Editing works on UTF-16 text with emoji")
+        let (caretComment, caretAfter) = apply(.toggleComment("  foo" as NSString, selection: NSRange(location: 4, length: 0), prefix: "//"), to: "  foo")
+        try require(caretComment == "  // foo" && caretAfter == NSRange(location: 7, length: 0), "Commenting a line with only a caret keeps the caret instead of selecting the line")
+        let (caretOutdent, caretOutdented) = apply(.outdent("    ab" as NSString, selection: NSRange(location: 1, length: 0), indentation: spaces), to: "    ab")
+        try require(caretOutdent == "ab" && caretOutdented == NSRange(location: 0, length: 0), "Outdenting with a caret keeps an empty selection")
         print("PASS text edits")
     }
 

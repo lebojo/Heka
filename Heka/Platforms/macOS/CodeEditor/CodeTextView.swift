@@ -140,7 +140,7 @@ final class CodeTextView: NSTextView {
 
     override func insertNewline(_ sender: Any?) {
         guard selectedRange().length == 0 else { return super.insertNewline(sender) }
-        apply(.newline(storageText, at: selectedRange().location, indentation: indentation))
+        apply(.newline(storageText, at: selectedRange().location, indentation: indentation, colonOpensBlock: commentPrefix == "#"))
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {

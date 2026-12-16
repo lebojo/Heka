@@ -479,7 +479,7 @@ import Observation
         let originalCursor = buffer.cursor
         var yanked = text.substring(with: range)
         if linewise, !yanked.hasSuffix("\n") { yanked += "\n" }
-        register = Register(text: yanked, isLinewise: linewise)
+        if !yanked.isEmpty { register = Register(text: yanked, isLinewise: linewise) }
         mode = .normal
         if !wasVisual { didChange = didChange || op != "y" } else { log = []; isUnrepeatable = true }
         switch op {

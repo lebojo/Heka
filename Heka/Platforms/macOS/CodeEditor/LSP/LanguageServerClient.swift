@@ -132,6 +132,7 @@ import os
         } catch let error as RuntimeRPCError {
             throw RequestError.unavailable(error.message)
         } catch AgentRuntimeError.exited(let diagnostic) {
+            lost(connection)
             throw RequestError.unavailable(String(localized: "The \(spec.name) language server stopped. \(diagnostic ?? "")"))
         }
     }
@@ -201,7 +202,12 @@ import os
                 }
             }
         }
-        guard !Task.isCancelled, self.connection != nil else { return }
+        guard !Task.isCancelled else { return }
+        lost(connection)
+    }
+
+    private func lost(_ connection: LanguageServerConnection) {
+        guard self.connection?.processIdentifier == connection.processIdentifier else { return }
         self.connection = nil
         idleTask?.cancel()
         for url in documents.keys { documents[url]?.isOpen = false }

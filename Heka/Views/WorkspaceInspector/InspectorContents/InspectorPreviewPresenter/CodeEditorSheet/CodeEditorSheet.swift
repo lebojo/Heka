@@ -163,7 +163,8 @@ struct CodeEditorSheet: View {
         go(to: location.url, line: location.range.start.line + 1, column: location.range.start.character + 1, isReadOnly: !inside)
     }
 
-    private func go(to url: URL, line: Int, column: Int, isReadOnly: Bool) {
+    private func go(to location: URL, line: Int, column: Int, isReadOnly: Bool) {
+        let url = navigator?.rebased(location) ?? location
         if url.standardizedFileURL == fileURL.standardizedFileURL {
             buffer.initialLocation = (line, column)
             buffer.placeInitialLocation()
