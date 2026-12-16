@@ -29,11 +29,41 @@ enum AutomationBlocker: Equatable, Sendable {
     }
 }
 
+enum BotTurn: Equatable, Sendable {
+    case awaiting(AgentApproval)
+    case resumed
+    case finished(reply: String?, pullRequest: String?, failure: String?)
+    case ended(failure: String?)
+}
+
 @MainActor protocol AutomationLaunching: AnyObject {
     func blocker(for automation: Automation) -> AutomationBlocker?
     func repository(of automation: Automation) -> String?
     func launch(_ automation: Automation, prompt: String, branch: String?) async throws -> AutomationLaunch
     func ending(of launch: AutomationLaunch) async -> AutomationEnding
+    func settledTurn(of launch: AutomationLaunch, ignoring approvalID: String?) async -> BotTurn
+    func isConversational(_ launch: AutomationLaunch) -> Bool
+    func send(_ text: String, to launch: AutomationLaunch) async throws
+    func answer(_ response: AgentApprovalResponse, approvalID: String, to launch: AutomationLaunch) async throws
+}
+
+extension AutomationLaunching {
+    func settledTurn(of launch: AutomationLaunch, ignoring approvalID: String?) async -> BotTurn {
+        switch await ending(of: launch) {
+        case .finished: .ended(failure: nil)
+        case .failed(let message): .ended(failure: message)
+        }
+    }
+
+    func isConversational(_ launch: AutomationLaunch) -> Bool { false }
+
+    func send(_ text: String, to launch: AutomationLaunch) async throws {
+        throw WorkspaceError(message: String(localized: "This run can’t take follow-up messages."))
+    }
+
+    func answer(_ response: AgentApprovalResponse, approvalID: String, to launch: AutomationLaunch) async throws {
+        throw WorkspaceError(message: String(localized: "This run can’t be answered from here."))
+    }
 }
 
 extension AutomationRunContext.Cause {

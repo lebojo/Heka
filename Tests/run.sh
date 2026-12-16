@@ -10,7 +10,7 @@ swift_flags=(-parse-as-library -swift-version 6 -enable-upcoming-feature Nonisol
   -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature MemberImportVisibility)
 trap 'rm -f "$test_binary" "$store_binary" "$conversation_binary" "$remote_binary" "$claude_binary"' EXIT
 xcrun swiftc "${swift_flags[@]}" \
-  Heka/Models/Workspace.swift Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/WebAddress.swift Heka/Models/DesignSelection.swift Heka/Models/BrowserFailure.swift Heka/Extensions/PaneContent+Presentation.swift Heka/Models/SidebarAppearance.swift Heka/Models/BridgeProtocol.swift Heka/Models/AutomationCommand.swift Heka/Models/Data/Automation.swift Heka/Models/TerminalKey.swift Heka/Models/Data/SessionMessage.swift Heka/Models/Data/AgentOptions.swift Heka/Models/Data/CopilotModel.swift Heka/Models/FloatingTerminal.swift \
+  Heka/Models/Workspace.swift Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/WebAddress.swift Heka/Models/DesignSelection.swift Heka/Models/BrowserFailure.swift Heka/Extensions/PaneContent+Presentation.swift Heka/Models/SidebarAppearance.swift Heka/Models/BridgeProtocol.swift Heka/Models/AutomationCommand.swift Heka/Models/Data/Automation.swift Heka/Models/Data/Bot.swift Heka/Models/TerminalKey.swift Heka/Models/Data/SessionMessage.swift Heka/Models/Data/AgentOptions.swift Heka/Models/Data/CopilotModel.swift Heka/Models/FloatingTerminal.swift \
   Heka/Services/GitService.swift Heka/Services/GitRepository.swift Heka/Models/DiscoveredWorktree.swift Heka/Models/RepositoryImport.swift Heka/Models/GitBranch.swift Heka/Models/WorktreeBranch.swift Heka/Models/BranchMergeState.swift Heka/Services/DefaultBranch.swift Heka/Services/AgentCLI.swift Heka/Services/BridgeMailbox.swift Heka/Models/BridgeScope.swift Heka/Models/ContainerRequest.swift Heka/Services/ContainerMailbox.swift Heka/Services/ContainerClient.swift Heka/Services/EnvironmentPathMap.swift Heka/Services/FileSystemWatcher.swift Heka/Services/GitInvoker.swift Heka/Services/EnvironmentRouting.swift Heka/Services/EnvironmentDisk.swift Heka/Services/ContainerEngine.swift Heka/Services/AgentOutputFormat.swift Heka/Services/ToonEncoder.swift \
   "Heka/Extensions/URL+Markdown.swift" "Heka/Extensions/Data+ByteOrderMark.swift" Heka/Models/InspectorModels.swift Heka/Models/ReviewThread.swift Heka/Models/ForgeDate.swift Heka/Models/ReviewPrompt.swift Heka/Models/Data/GitHubReviewThreads.swift Heka/Models/Data/GitLabDiscussion.swift Heka/Services/ReviewService.swift Heka/Models/PreviewSheetKind.swift Heka/Design/Dimension.swift Heka/Models/AgentPrompts.swift Heka/Models/AgentRequest.swift Heka/Models/GitAction.swift Heka/Models/GitChangeFolder.swift Heka/Models/RemoteWebAddress.swift "Heka/Extensions/String+QueryValue.swift" Heka/Models/GitDiff.swift Heka/Models/IntraLineDiff.swift Heka/Services/ReadCommand.swift Heka/Services/CommandRunner.swift Heka/Services/GitConfiguration.swift Heka/Services/GitFilterGuard.swift Heka/Services/GitStatus.swift Heka/Services/GitRootCache.swift Heka/Services/GitBranchProtection.swift Heka/Services/BranchMergeCache.swift Heka/Services/FileEvents.swift Heka/Services/InspectorService.swift \
   Heka/Models/InspectorStore.swift Heka/Models/GitActionQueue.swift Heka/Models/GitActionQueues.swift Heka/Models/ReviewSession.swift Heka/Models/ReviewFixDraft.swift Heka/Models/UI/ReviewReplyPhase.swift Heka/Models/InspectorPreviews.swift Heka/Services/WorkspaceWriter.swift \
@@ -162,10 +162,20 @@ xcrun swiftc "${swift_flags[@]}" \
 "$runtime_integration_binary" || { rm -f "$runtime_integration_binary"; exit 1; }
 rm -f "$runtime_integration_binary"
 
+bot_binary="$(mktemp -t heka-bot-tests)"
+xcrun swiftc "${swift_flags[@]}" \
+  Heka/Models/Workspace.swift Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/SidebarAppearance.swift Heka/Models/AgentConversation.swift \
+  Heka/Models/Data/Automation.swift Heka/Models/AutomationSchedule.swift Heka/Models/AutomationValidation.swift Heka/Models/AutomationLaunching.swift Heka/Models/AutomationEvents.swift Heka/Models/AutomationCommand.swift Heka/Models/AutomationStore.swift Heka/Services/AutomationDisk.swift Heka/Platforms/macOS/AutomationEngine.swift \
+  Heka/Models/Data/Bot.swift Heka/Models/AutomationStore+Bots.swift Heka/Models/Bots/BotMessages.swift Heka/Models/Bots/BotPolicy.swift Heka/Models/Bots/BotParser.swift Heka/Models/Bots/BotConnectors.swift Heka/Models/Bots/BotSetup.swift Heka/Platforms/macOS/BotEngine.swift Heka/Models/Data/AgentApproval.swift \
+  Tests/BotTests.swift -o "$bot_binary"
+"$bot_binary" || { rm -f "$bot_binary"; exit 1; }
+rm -f "$bot_binary"
+
 automation_binary="$(mktemp -t heka-automation-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Models/Workspace.swift Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/SidebarAppearance.swift Heka/Models/AgentConversation.swift \
   Heka/Models/Data/Automation.swift Heka/Models/AutomationSchedule.swift Heka/Models/AutomationValidation.swift Heka/Models/AutomationLaunching.swift Heka/Models/AutomationEvents.swift Heka/Models/AutomationCommand.swift Heka/Models/AutomationStore.swift Heka/Services/AutomationDisk.swift Heka/Platforms/macOS/AutomationEngine.swift \
+  Heka/Models/Data/Bot.swift Heka/Models/AutomationStore+Bots.swift Heka/Models/Bots/BotMessages.swift Heka/Models/Bots/BotPolicy.swift Heka/Models/Data/AgentApproval.swift \
   Tests/AutomationTests.swift -o "$automation_binary"
 "$automation_binary" || { rm -f "$automation_binary"; exit 1; }
 rm -f "$automation_binary"

@@ -38,6 +38,7 @@ import UserNotifications
     var cloner: RepositoryCloner?
     var environments: EnvironmentController?
     var automations: AutomationEngine?
+    var bots: BotEngine?
 
     private var finishingTermination = false
 
@@ -126,6 +127,7 @@ import UserNotifications
 
     func applicationWillTerminate(_ notification: Notification) {
         automations?.stop()
+        bots?.stop()
         CommandRunner.terminateAll()
         floating?.persist()
         store?.sessions.stopAll()
@@ -154,6 +156,7 @@ struct HekaApplication: App {
     @State private var host = LocalHost()
     @State private var installedAgents: InstalledAgents
     @State private var automations: AutomationEngine
+    @State private var bots: BotEngine
     @State private var gitActionQueues = GitActionQueues()
     @State private var chatDrafts = ChatDrafts()
     @State private var unsavedEdits = UnsavedEdits()
@@ -172,7 +175,10 @@ struct HekaApplication: App {
         _settings = State(initialValue: settings)
         _installedAgents = State(initialValue: installedAgents)
         let launcher = WorkspaceAutomationLauncher(store: store, settings: settings, environments: environmentStore, installedAgents: installedAgents)
-        _automations = State(initialValue: AutomationEngine(store: AutomationStore(), launcher: launcher, fetchEvents: AutomationEventSource.fetch))
+        let automationStore = AutomationStore()
+        _automations = State(initialValue: AutomationEngine(store: automationStore, launcher: launcher, fetchEvents: AutomationEventSource.fetch))
+        _bots = State(initialValue: BotEngine(store: automationStore, launcher: launcher, secrets: KeychainBotSecrets(),
+                                                         makeConnector: BotConnectors.maker(secrets: KeychainBotSecrets(), launcher: launcher)))
     }
 
     var body: some Scene {
@@ -224,6 +230,7 @@ struct HekaApplication: App {
                 .environment(store)
                 .environment(settings)
                 .environment(automations)
+                .environment(bots)
         }
         .defaultSize(width: 900, height: 560)
         DocumentGroup(newDocument: MarkdownDocument()) { file in
@@ -254,6 +261,7 @@ struct HekaApplication: App {
         delegate.cloner = cloner
         delegate.environments = environments
         delegate.automations = automations
+        delegate.bots = bots
         host.configure(store: store, settings: settings, installedAgents: installedAgents, environments: environmentStore)
         store.sessions.makeNativeRuntime = { [settings] agent, environmentID in
             settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent, in: environmentID) : nil
@@ -268,6 +276,9 @@ struct HekaApplication: App {
         automations.allowsSkippingPermissions = { [settings] in settings.agentLaunch.skipsPermissions }
         automations.notify = { AutomationNotifier.post(title: $0, body: $1) }
         automations.start()
+        bots.knowledge = { BotDisk.knowledge(of: $0.id) }
+        bots.notify = { AutomationNotifier.post(title: $0, body: $1) }
+        bots.start()
         environments.environmentDeleted = { [floating] id in
             floating.forgetEnvironment(id)
             Task { await CopilotRuntimeServers.discard(id) }

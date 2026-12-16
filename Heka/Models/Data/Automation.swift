@@ -153,6 +153,7 @@ struct AutomationFile: Codable, Equatable, Sendable {
 
     var version = AutomationFile.currentVersion
     var automations: [Automation] = []
+    var bots: [Bot] = []
     var runs: [AutomationRun] = []
 }
 
@@ -161,6 +162,7 @@ extension AutomationFile {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
         automations = try container.decodeIfPresent([Automation].self, forKey: .automations) ?? []
+        bots = try container.decodeIfPresent([Bot].self, forKey: .bots) ?? []
         runs = try container.decodeIfPresent([AutomationRun].self, forKey: .runs) ?? []
     }
 }

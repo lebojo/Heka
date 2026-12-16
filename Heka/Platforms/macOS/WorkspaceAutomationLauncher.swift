@@ -108,6 +108,52 @@ import Observation
         }
     }
 
+    func settledTurn(of launch: AutomationLaunch, ignoring approvalID: String?) async -> BotTurn {
+        while true {
+            guard store.context(for: launch.terminalID) != nil, let session = store.sessions.session(launch.terminalID) else { return .ended(failure: nil) }
+            guard let native = session.native else {
+                switch await ending(of: launch) {
+                case .finished: return .ended(failure: nil)
+                case .failed(let message): return .ended(failure: message)
+                }
+            }
+            if !native.isLive && native.isStarted {
+                return .ended(failure: String(localized: "The agent stopped before finishing. Open its terminal to see where it stopped."))
+            }
+            if let approvalID, !native.transcript.isPending(approvalID) { return .resumed }
+            switch native.transcript.wait {
+            case .awaitingApproval(let approval) where approval.id != approvalID:
+                return .awaiting(approval)
+            case .finished(let outcome, let error):
+                let failure = error ?? (outcome == .failed ? String(localized: "The agent ended its turn with an error. Open its terminal to see why.")
+                                        : outcome == .interrupted ? String(localized: "The turn was interrupted.") : nil)
+                let tail = native.transcript.messages.reversed().prefix { $0.kind != .input }
+                return .finished(reply: tail.first { $0.kind == .assistant }?.text,
+                                 pullRequest: BotFormat.pullRequestLink(in: tail.filter { $0.kind == .assistant || $0.kind == .tool }.map(\.text).reversed()),
+                                 failure: failure)
+            default:
+                break
+            }
+            await Self.nextChange { _ = (session.hasExited, session.native?.transcript.wait, session.native?.isLive) }
+        }
+    }
+
+    func isConversational(_ launch: AutomationLaunch) -> Bool {
+        store.sessions.session(launch.terminalID)?.native?.isLive == true
+    }
+
+    func send(_ text: String, to launch: AutomationLaunch) async throws {
+        guard let native = store.sessions.session(launch.terminalID)?.native, native.isLive else {
+            throw WorkspaceError(message: String(localized: "The agent’s session is closed."))
+        }
+        try await native.send(text)
+    }
+
+    func answer(_ response: AgentApprovalResponse, approvalID: String, to launch: AutomationLaunch) async throws {
+        guard let session = store.sessions.session(launch.terminalID) else { throw WorkspaceError(message: String(localized: "The agent’s session is closed.")) }
+        try await session.respond(to: approvalID, with: response)
+    }
+
     private func nativeRuntime(for agent: ConversationAgent, in project: Project) -> (any AgentRuntime)? {
         guard project.environment == HekaEnvironment.mainID || AgentRuntimes.environmentAgents.contains(agent) else { return nil }
         return store.sessions.nativeRuntime(for: agent, in: project.environment)
