@@ -963,6 +963,17 @@
         }
       }
     },
+    "%lld more results aren’t shown." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld autres résultats ne sont pas affichés."
+          }
+        }
+      }
+    },
     "%lld notes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1086,6 +1097,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld spaces" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld espaces"
           }
         }
       }
@@ -1309,6 +1331,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accès"
+          }
+        }
+      }
+    },
+    "Actual Size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille réelle"
           }
         }
       }
@@ -1844,6 +1877,39 @@
         }
       }
     },
+    "Can’t Play This File" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire ce fichier"
+          }
+        }
+      }
+    },
+    "Can’t Show This Image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’afficher cette image"
+          }
+        }
+      }
+    },
+    "Can’t Show This PDF" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’afficher ce PDF"
+          }
+        }
+      }
+    },
     "Cancel Download" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1894,6 +1960,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les changements de processeurs, de mémoire et de variables s’appliquent après un redémarrage, qui arrête les terminaux de l’environnement."
+          }
+        }
+      }
+    },
+    "Character not found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caractère introuvable."
           }
         }
       }
@@ -2219,6 +2296,17 @@
         }
       }
     },
+    "Close References" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer les références"
+          }
+        }
+      }
+    },
     "Close View" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2226,6 +2314,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer la vue"
+          }
+        }
+      }
+    },
+    "Code Editor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éditeur de code"
+          }
+        }
+      }
+    },
+    "Code navigation is available on This Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La navigation dans le code est disponible sur ce Mac."
+          }
+        }
+      }
+    },
+    "Code navigation isn’t available for this kind of file." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La navigation dans le code n’est pas disponible pour ce type de fichier."
           }
         }
       }
@@ -2505,6 +2626,17 @@
         }
       }
     },
+    "Couldn’t Add Files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ajouter les fichiers"
+          }
+        }
+      }
+    },
     "Couldn’t change “%@”" : {
       "localizations" : {
         "fr" : {
@@ -2556,6 +2688,17 @@
         }
       }
     },
+    "Couldn’t check this file for changes: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier si ce fichier a changé : %@"
+          }
+        }
+      }
+    },
     "Couldn’t copy: %@" : {
       "localizations" : {
         "fr" : {
@@ -2583,6 +2726,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d’installer la commande heka dans l’environnement : %@"
+          }
+        }
+      }
+    },
+    "Couldn’t open %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir %@"
           }
         }
       }
@@ -2861,6 +3015,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Debian 12 (slim)"
+          }
+        }
+      }
+    },
+    "Definitions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définitions"
           }
         }
       }
@@ -3196,6 +3361,17 @@
         }
       }
     },
+    "Enter a line between 1 and %lld." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez une ligne entre 1 et %lld."
+          }
+        }
+      }
+    },
     "Enter a name." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3460,6 +3636,28 @@
         }
       }
     },
+    "File Not Found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier introuvable"
+          }
+        }
+      }
+    },
+    "File Too Large to Preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier trop volumineux pour l’aperçu"
+          }
+        }
+      }
+    },
     "Filter tasks" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3471,6 +3669,28 @@
         }
       }
     },
+    "Find References" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher les références"
+          }
+        }
+      }
+    },
+    "Finding references…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche des références…"
+          }
+        }
+      }
+    },
     "Finished" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3478,6 +3698,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminée"
+          }
+        }
+      }
+    },
+    "Fit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuster"
           }
         }
       }
@@ -3638,6 +3869,39 @@
         }
       }
     },
+    "Go to Definition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à la définition"
+          }
+        }
+      }
+    },
+    "Go to Line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à la ligne"
+          }
+        }
+      }
+    },
+    "Go to Line (⌘L)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à la ligne (⌘L)"
+          }
+        }
+      }
+    },
     "Go to That Window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3699,6 +3963,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka ne peut pas passer à l’espace de travail de cet élément, car il n’existe plus. Vérifiez Réglages → Espaces de travail."
+          }
+        }
+      }
+    },
+    "Heka can’t tell where this agent runs. Reopen the terminal, then drop the files again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne sait pas où s’exécute cet agent. Rouvre le terminal, puis dépose à nouveau les fichiers."
           }
         }
       }
@@ -3818,6 +4093,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka vous prévient quand un agent s’arrête dans un terminal que vous ne regardez pas. Un clic sur la notification ouvre ce terminal. Un tour de moins de 5 secondes n’est pas signalé."
+          }
+        }
+      }
+    },
+    "Heka previews images, PDFs, audio and video on the Mac that holds the project. Open this file there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka prévisualise les images, PDF, sons et vidéos sur le Mac qui contient le projet. Ouvre ce fichier là-bas."
           }
         }
       }
@@ -4136,6 +4422,28 @@
         }
       }
     },
+    "Image not loaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image non chargée"
+          }
+        }
+      }
+    },
+    "Image outside this folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image hors de ce dossier"
+          }
+        }
+      }
+    },
     "Installed in the current workspace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4338,6 +4646,17 @@
         }
       }
     },
+    "It stopped without a message." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il s’est arrêté sans message."
+          }
+        }
+      }
+    },
     "Its container doesn’t exist. Starting the environment creates it again and keeps its home folder." : {
       "localizations" : {
         "fr" : {
@@ -4403,6 +4722,17 @@
         }
       }
     },
+    "Keep My Version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder ma version"
+          }
+        }
+      }
+    },
     "Label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4432,6 +4762,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laisser les agents exécuter du JavaScript dans les panneaux navigateur"
+          }
+        }
+      }
+    },
+    "Line %lld, Column %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligne %lld, colonne %lld"
+          }
+        }
+      }
+    },
+    "Line number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numéro de ligne"
           }
         }
       }
@@ -4498,6 +4850,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lister les notes laissées dans ce worktree"
+          }
+        }
+      }
+    },
+    "Load Remote Images" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charger les images distantes"
           }
         }
       }
@@ -6497,6 +6860,28 @@
         }
       }
     },
+    "Looking up documentation…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de la documentation…"
+          }
+        }
+      }
+    },
+    "Looking up the definition…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de la définition…"
+          }
+        }
+      }
+    },
     "Main folder" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7156,6 +7541,17 @@
         }
       }
     },
+    "Next Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page suivante"
+          }
+        }
+      }
+    },
     "Next: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7261,6 +7657,17 @@
         }
       }
     },
+    "No definition found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune définition trouvée."
+          }
+        }
+      }
+    },
     "No description." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7268,6 +7675,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune description."
+          }
+        }
+      }
+    },
+    "No documentation here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune documentation ici."
           }
         }
       }
@@ -7329,6 +7747,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de connexion Internet. Vérifiez votre réseau, puis actualisez."
+          }
+        }
+      }
+    },
+    "No language server found for %@. Install %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun serveur de langage trouvé pour %@. Installez %@."
           }
         }
       }
@@ -7441,6 +7870,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun projet pour l’instant"
+          }
+        }
+      }
+    },
+    "No references found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune référence trouvée."
           }
         }
       }
@@ -7581,6 +8021,28 @@
         }
       }
     },
+    "Normal, insert and visual modes with the usual motions, operators and text objects. The mode shows in the editor’s status bar." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modes normal, insertion et visuel avec les déplacements, opérateurs et objets de texte usuels. Le mode s’affiche dans la barre d’état de l’éditeur."
+          }
+        }
+      }
+    },
+    "Not an editor command: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commande d’éditeur inconnue : %@"
+          }
+        }
+      }
+    },
     "Not available in environments yet" : {
       "localizations" : {
         "fr" : {
@@ -7611,6 +8073,17 @@
         }
       }
     },
+    "Not inserted because the name contains control characters: %@. Rename these items, then drop them again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non insérés car le nom contient des caractères de contrôle : %@. Renomme ces éléments, puis dépose-les à nouveau."
+          }
+        }
+      }
+    },
     "Not loaded. Refresh to try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7628,6 +8101,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non monté : ce dossier ne peut plus être partagé."
+          }
+        }
+      }
+    },
+    "Not reachable from this environment: %@. Move these items into the environment’s home or a shared volume, then drop them again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inaccessible depuis cet environnement : %@. Déplace ces éléments dans le dossier personnel de l’environnement ou dans un volume partagé, puis dépose-les à nouveau."
           }
         }
       }
@@ -7661,6 +8145,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien où aller pour l’instant. Ajoutez un projet pour voir ici ses worktrees et ses terminaux."
+          }
+        }
+      }
+    },
+    "Nothing to paste." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à coller."
           }
         }
       }
@@ -7818,6 +8313,17 @@
         }
       }
     },
+    "Only the first 4 MB of this file is shown, so it is read-only. Open it in its app to see or edit all of it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls les 4 premiers Mo de ce fichier sont affichés, il est donc en lecture seule. Ouvrez-le dans son application pour le voir ou le modifier en entier."
+          }
+        }
+      }
+    },
     "Only the first 128 KB of this file is shown. Open it in its app to see or edit all of it." : {
       "localizations" : {
         "fr" : {
@@ -7889,6 +8395,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir un panneau navigateur"
+          }
+        }
+      }
+    },
+    "Open in Default App" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir avec l’app par défaut"
           }
         }
       }
@@ -8069,6 +8586,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir la pull request dans le navigateur"
+          }
+        }
+      }
+    },
+    "Open this file in its default app to enter the password." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre ce fichier dans son app par défaut pour saisir le mot de passe."
+          }
+        }
+      }
+    },
+    "Open This File on the Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre ce fichier sur le Mac"
+          }
+        }
+      }
+    },
+    "Open this file on the Mac to preview it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre ce fichier sur le Mac pour le prévisualiser."
           }
         }
       }
@@ -8256,6 +8806,17 @@
         }
       }
     },
+    "Opening %@…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverture de %@…"
+          }
+        }
+      }
+    },
     "Opens a panel" : {
       "localizations" : {
         "fr" : {
@@ -8368,6 +8929,17 @@
         }
       }
     },
+    "Page %lld of %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
     "Password" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8375,6 +8947,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mot de passe"
+          }
+        }
+      }
+    },
+    "Password-Protected PDF" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF protégé par mot de passe"
           }
         }
       }
@@ -8416,6 +8999,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Pattern not found: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motif introuvable : %@"
           }
         }
       }
@@ -8477,6 +9071,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pipeline échoué sur %@"
+          }
+        }
+      }
+    },
+    "Plain Text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texte brut"
           }
         }
       }
@@ -8558,6 +9163,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choix précédent"
+          }
+        }
+      }
+    },
+    "Previous Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page précédente"
           }
         }
       }
@@ -8746,6 +9362,17 @@
         }
       }
     },
+    "References" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Références"
+          }
+        }
+      }
+    },
     "Refresh Tasks" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8815,6 +9442,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recharge opencode.json, les skills, les agents, les commandes et les serveurs MCP pour ce dossier. Les sessions en cours continuent avec la nouvelle configuration ; les approbations et questions en attente sont annulées."
+          }
+        }
+      }
+    },
+    "Remote image not loaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image distante non chargée"
           }
         }
       }
@@ -9787,6 +10425,17 @@
         }
       }
     },
+    "Show Documentation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la documentation"
+          }
+        }
+      }
+    },
     "Show Here" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10585,6 +11234,17 @@
         }
       }
     },
+    "Starting the %@ language server…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrage du serveur de langage %@…"
+          }
+        }
+      }
+    },
     "Statistics" : {
       "localizations" : {
         "fr" : {
@@ -10820,6 +11480,17 @@
         }
       }
     },
+    "Tabs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabulations"
+          }
+        }
+      }
+    },
     "Template" : {
       "localizations" : {
         "fr" : {
@@ -10848,6 +11519,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Test de la connexion…"
+          }
+        }
+      }
+    },
+    "The %@ language server couldn’t start: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage %@ n’a pas pu démarrer : %@"
+          }
+        }
+      }
+    },
+    "The %@ language server didn’t start. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage %@ n’a pas démarré. %@"
           }
         }
       }
@@ -11556,6 +12249,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’adresse du site Jira n’est pas valide. Vérifiez-la dans Réglages › Tâches."
+          }
+        }
+      }
+    },
+    "The language server didn’t answer in time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage n’a pas répondu à temps."
+          }
+        }
+      }
+    },
+    "The language server is indexing…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage indexe le code…"
+          }
+        }
+      }
+    },
+    "The language server isn’t available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage n’est pas disponible."
+          }
+        }
+      }
+    },
+    "The language server stopped %lld times. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage s’est arrêté %lld fois. %@"
+          }
+        }
+      }
+    },
+    "The language server stopped: %@ It restarts on your next request." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage s’est arrêté : %@ Il redémarrera à votre prochaine demande."
           }
         }
       }
@@ -12476,6 +13224,17 @@
         }
       }
     },
+    "This document links to images on the web. They aren’t loaded so no server is contacted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce document renvoie à des images sur le web. Elles ne sont pas chargées afin qu’aucun serveur ne soit contacté."
+          }
+        }
+      }
+    },
     "this environment" : {
       "localizations" : {
         "fr" : {
@@ -12502,6 +13261,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce fichier ne peut pas être enregistré. Ouvrez-le depuis le Finder."
+          }
+        }
+      }
+    },
+    "This file changed on disk. Your edits are kept until you reload or save." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier a changé sur le disque. Vos modifications sont conservées jusqu’à ce que vous rechargiez ou enregistriez."
+          }
+        }
+      }
+    },
+    "This file is %@. Heka previews files of this kind up to %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier fait %@. Heka prévisualise les fichiers de ce type jusqu’à %@."
+          }
+        }
+      }
+    },
+    "This file is damaged or in a format the system can’t decode." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier est endommagé ou dans un format que le système ne sait pas décoder."
+          }
+        }
+      }
+    },
+    "This file was moved or deleted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier a été déplacé ou supprimé."
+          }
+        }
+      }
+    },
+    "This file was moved or deleted. The preview comes back if the file reappears." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier a été déplacé ou supprimé. L’aperçu revient si le fichier réapparaît."
           }
         }
       }
@@ -13322,6 +14136,17 @@
         }
       }
     },
+    "Unsupported image address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse d’image non prise en charge"
+          }
+        }
+      }
+    },
     "Unsupported Pane" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13653,6 +14478,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir l’utilisation et les limites"
+          }
+        }
+      }
+    },
+    "Vim keys in the code editor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touches Vim dans l’éditeur de code"
           }
         }
       }
