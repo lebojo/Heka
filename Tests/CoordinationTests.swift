@@ -141,6 +141,10 @@ import Foundation
         var user = CoordinationState()
         for index in 0..<CoordinationState.mailboxMessageLimit { _ = try user.send(from: from, to: nil, kind: .question, text: "q\(index)") }
         try fails("Too many pending questions to the user", containing: "unanswered questions") { _ = try user.send(from: from, to: nil, kind: .question, text: "q") }
+        let pending = user.mailboxes[from]![0].id
+        _ = try user.reply(to: pending, from: nil, text: "answer")
+        try require(user.inbox(of: from).last?.text == "answer" && user.attention[from] == CoordinationState.mailboxMessageLimit - 1,
+                    "The user can answer when a terminal has filled its mailbox with questions")
 
         var oversized = CoordinationState()
         oversized.mailboxes[to] = (0..<(CoordinationState.mailboxMessageLimit + 20)).map { CoordinationMessage(thread: UUID(), from: from, to: to, kind: .info, text: "\($0)") }

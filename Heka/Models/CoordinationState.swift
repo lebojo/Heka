@@ -135,12 +135,14 @@ struct CoordinationState: Codable, Equatable, Sendable {
         guard original.from != nil || from != nil else {
             throw WorkspaceError(message: String(localized: "This message has no terminal to reply to."))
         }
-        let sent = try send(from: from, to: original.from, kind: .reply, text: text, thread: original.thread, replyTo: original.id)
-        if let index = mailboxes[mailbox]?.firstIndex(where: { $0.id == messageID }) {
-            mailboxes[mailbox]![index].isAnswered = original.kind == .question ? true : original.isAnswered
-            mailboxes[mailbox]![index].isRead = true
+        mailboxes[mailbox]![index].isAnswered = original.kind == .question ? true : original.isAnswered
+        mailboxes[mailbox]![index].isRead = true
+        do {
+            return try send(from: from, to: original.from, kind: .reply, text: text, thread: original.thread, replyTo: original.id)
+        } catch {
+            mailboxes[mailbox]?[index] = original
+            throw error
         }
-        return sent
     }
 
     private func location(of messageID: UUID, addressedTo recipient: UUID?) -> (mailbox: UUID, index: Int)? {
