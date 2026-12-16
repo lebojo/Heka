@@ -85,6 +85,7 @@ private actor Counter {
             try await store()
             try await engine()
             try await eventEngine()
+            try commands()
             try parsers()
             try benchmark()
             print("PASS automations")
@@ -305,6 +306,12 @@ private actor Counter {
         try require(launcher.launched.filter { $0.name == "Catcher" }.count == 1 && launcher.launched.count > launchedBefore,
                     "After a long sleep, a catch-up automation runs once, not once per missed day")
         try require(store.history(of: sleeper.id).first?.cause.contains("Catch-up") == true || store.history(of: sleeper.id).first?.cause.contains("missed") == true, "The history says it was a catch-up")
+        let skipper = try store.add(automation("Skipper", activeSince: clock.now, project: project), projects: [project], now: clock.now)
+        clock.now = clock.now.addingTimeInterval(3 * 86_400)
+        engine.rearm()
+        try await Task.sleep(for: .milliseconds(150))
+        try require(!launcher.launched.contains { $0.name == "Skipper" } && store.history(of: skipper.id).first?.outcome == .skipped,
+                    "A missed schedule without catch-up is skipped and recorded")
         var others: [Automation] = []
         for index in 0..<4 { others.append(try store.add(automation("Other \(index)", project: project), projects: [project], now: clock.now)) }
         var outcomes: [AutomationRun.Outcome] = []
@@ -350,6 +357,24 @@ private actor Counter {
         try await Task.sleep(for: .milliseconds(200))
         try require(launcher.launched.count == 2 && store.automation(watcher.id)?.progress.seenEvents == ["run:2"] && twin.id != watcher.id, "A seen event never fires again")
         engine.stop()
+    }
+
+    static func commands() throws {
+        try require(try AutomationCommand.interval("90m") == .interval(minutes: 90) && AutomationCommand.interval("6h") == .interval(minutes: 360)
+                    && AutomationCommand.interval("1d") == .interval(minutes: 1440), "Intervals accept m, h and d")
+        for bad in ["4m", "0", "8d", "abc", "-5m", ""] {
+            try require((try? AutomationCommand.interval(bad)) == nil, "Interval \(bad) is refused")
+        }
+        try require(try AutomationCommand.weekly("Fri,mon@8:15") == .weekly(weekdays: [2, 6], hour: 8, minute: 15), "A weekly trigger parses days and time")
+        try require((try? AutomationCommand.weekly("mon")) == nil && (try? AutomationCommand.weekly("xyz@08:00")) == nil && (try? AutomationCommand.time("24:00")) == nil
+                    && (try? AutomationCommand.time("8:5")) == nil, "Invalid weekly and time values are refused")
+        try require(try AutomationCommand.event("issue-label=good first issue") == .issueLabeled(label: "good first issue")
+                    && AutomationCommand.event("check-failed") == .checkFailed && (try? AutomationCommand.event("issue-label=")) == nil, "Events parse")
+        var command = AutomationCommand()
+        command.every = "30m"
+        command.daily = "03:00"
+        try require((try? command.trigger()) == nil, "Two triggers at once are refused")
+        try require(AutomationTrigger.weekly(weekdays: [2, 6], hour: 8, minute: 5).summary == "weekly mon,fri@08:05", "A trigger summary round-trips the CLI syntax")
     }
 
     static func parsers() throws {

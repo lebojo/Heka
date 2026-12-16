@@ -8494,6 +8494,17 @@
         }
       }
     },
+    "Skipped: the Mac was asleep or Heka was closed at that time. Turn on catch-up in the automation to run it once after a missed time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorée : le Mac était en veille ou Heka était fermé à ce moment-là. Activez le rattrapage dans l’automatisation pour l’exécuter une fois après une heure manquée."
+          }
+        }
+      }
+    },
     "Skipped: the previous run of this automation is still going. Wait for it, or close its terminal to end it." : {
       "extractionState" : "manual",
       "localizations" : {

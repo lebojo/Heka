@@ -218,6 +218,19 @@ import Foundation
         try require(floating.tabs.map(\.layout) == [.terminal(first.id)] && floating.focusedID == first.id, "Closing a tab falls back to the last used one")
         floating.close(first.id)
         try require(floating.isEmpty && floating.focusedID == nil && floating.panes.isEmpty, "Closing the last pane empties the floating terminal")
+        let automationProject = UUID()
+        let created = try AgentCLI.parse(["automation", "create", "--name", "Nightly", "--project", automationProject.uuidString, "--daily", "03:00", "--catch-up", "--branch", "auto/<name>-<date>", "--", "Bump", "deps"],
+                                         environment: [:], currentDirectory: "/one")
+        try require(created.action == "automation.create" && created.projectID == automationProject && created.text == "Bump deps" && created.automation?.catchesUp == true
+                    && created.automation?.usesWorktree == true && created.automation?.daily == "03:00", "automation create parses its options and prompt")
+        for bad in [["automation", "create", "--name", "A", "--daily", "03:00"],
+                    ["automation", "create", "--name", "A", "--daily", "03:00", "--every", "5m", "--", "x"], ["automation", "run"], ["automation", "history", "--automation", "A", "--limit", "0"],
+                    ["automation", "list", "--name", "A"], ["automation", "delete", "--automation", "A", "--bogus", "1"]] {
+            try require((try? AgentCLI.parse(bad, environment: [:], currentDirectory: "/one")) == nil,
+                        "automation rejects invalid arguments: \(bad)")
+        }
+        let automationHistory = try AgentCLI.parse(["automation", "history", "--automation", "Nightly", "--limit", "5"], environment: [:], currentDirectory: "/one")
+        try require(automationHistory.automation?.reference == "Nightly" && automationHistory.automation?.limit == 5, "automation history parses its reference and limit")
         print("PASS floating terminal tabs, splits and focus")
 
         let projectID = UUID(), worktreeID = UUID()

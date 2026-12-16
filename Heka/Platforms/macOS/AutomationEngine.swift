@@ -184,7 +184,11 @@ import Observation
             let context: AutomationRunContext?
             switch AutomationPlan.schedule(for: automation, now: now, calendar: calendar) {
             case .idle, .wait: continue
-            case .skipMissed: context = nil
+            case .skipMissed(let date):
+                context = nil
+                store.record(AutomationRun(automationID: automation.id, startedAt: now, endedAt: now, outcome: .skipped,
+                                           cause: AutomationRunContext.Cause.schedule(date).title,
+                                           error: String(localized: "Skipped: the Mac was asleep or Heka was closed at that time. Turn on catch-up in the automation to run it once after a missed time.")))
             case .run(let date): context = AutomationRunContext(cause: .schedule(date))
             case .catchUp(let date): context = AutomationRunContext(cause: .missedSchedule(date))
             }
