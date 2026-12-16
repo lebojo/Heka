@@ -95,6 +95,7 @@ private actor Counter {
         }
     }
 
+            try await rollback()
     static func nextFireDates() throws {
         let daily = AutomationTrigger.daily(hour: 2, minute: 30)
         let springForward = daily.nextFireDate(after: date("2026-03-07 12:00"), anchor: date("2026-01-01 00:00"), calendar: newYork)
@@ -298,6 +299,36 @@ private actor Counter {
                     "A launch failure is recorded with its reason")
         launcher.failure = nil
         launcher.finishesImmediately = false
+    @MainActor static func rollback() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("automations-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let url = directory.appendingPathComponent("automations.json")
+        let project = UUID()
+        let store = AutomationStore(fileURL: url)
+        let kept = try await store.committing { try store.add(automation("Kept", project: project), projects: [project]) }
+        try require(store.automations.count == 1 && (try AutomationDisk.load(from: url)).automations.count == 1, "A committed change is on disk")
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+        func refused(_ change: () async throws -> Void, _ message: String) async throws {
+            do { try await change(); throw AutomationTestFailure(description: "FAIL \(message): no error") }
+            catch let error as WorkspaceError { try require(error.message.contains("Nothing was changed") && error.message.contains(url.path), "\(message): \(error.message)") }
+        }
+        try await refused({ _ = try await store.committing { try store.add(automation("Lost", project: project), projects: [project]) } }, "create reports the write error")
+        try require(store.automations.map(\.name) == ["Kept"] && !store.hasUnsavedChanges && store.persistenceError == nil, "A failed create is rolled back")
+        var renamed = kept
+        renamed.name = "Renamed"
+        try await refused({ _ = try await store.committing { try store.update(renamed, projects: [project]) } }, "update reports the write error")
+        try require(store.automation(kept.id)?.name == "Kept", "A failed update is rolled back")
+        try await refused({ _ = try await store.committing { try store.remove(kept.id) } }, "delete reports the write error")
+        try require(store.automation(kept.id) != nil, "A failed delete is rolled back")
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+        _ = try await store.committing { try store.remove(kept.id) }
+        try require(store.automations.isEmpty && (try AutomationDisk.load(from: url)).automations.isEmpty, "The store works again once the file is writable")
+    }
+
         let sleeper = try store.add(automation("Catcher", trigger: .daily(hour: 3, minute: 0), activeSince: clock.now, catchesUp: true, project: project), projects: [project], now: clock.now)
         let launchedBefore = launcher.launched.count
         clock.now = clock.now.addingTimeInterval(3 * 86_400 + 4 * 3600)

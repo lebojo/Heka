@@ -229,21 +229,18 @@ import AppKit
             let location = location(of: request.directory, scope: scope)
             let projectID = request.projectID ?? request.worktreeID.flatMap { project(containing: $0, scope: scope)?.id } ?? location?.projectID
             let draft = try engine.automation(from: command, prompt: request.text, projectID: projectID, base: nil, createdBy: creator(of: request, scope: scope))
-            let added = try automationStore.add(draft, projects: visible)
-            try await automationStore.flushPersistence()
+            let added = try await automationStore.committing { try automationStore.add(draft, projects: visible) }
             engine.rearm()
             return BridgeResponse(ok: true, projectID: added.projectID, automationID: added.id, automations: [engine.info(of: added)])
         case "automation.update":
             let current = try engine.find(command.reference, visibleProjects: visible)
             let draft = try engine.automation(from: command, prompt: request.text, projectID: request.projectID, base: current)
-            let updated = try automationStore.update(draft, projects: visible)
-            try await automationStore.flushPersistence()
+            let updated = try await automationStore.committing { try automationStore.update(draft, projects: visible) }
             engine.rearm()
             return BridgeResponse(ok: true, projectID: updated.projectID, automationID: updated.id, automations: [engine.info(of: updated)])
         case "automation.delete":
             let current = try engine.find(command.reference, visibleProjects: visible)
-            try automationStore.remove(current.id)
-            try await automationStore.flushPersistence()
+            try await automationStore.committing { try automationStore.remove(current.id) }
             engine.rearm()
             return BridgeResponse(ok: true, message: String(localized: "The automation “\(current.name)” and its history were deleted."), automationID: current.id)
         case "automation.run":

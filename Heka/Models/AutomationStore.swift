@@ -153,6 +153,22 @@ import Observation
         return history.filter { run in
             guard excess > 0, run.outcome != .running else { return true }
             excess -= 1
+    func committing<Result>(_ change: () throws -> Result) async throws -> Result {
+        let previous = (automations, runs)
+        let result = try change()
+        do {
+            try await flushPersistence()
+        } catch {
+            (automations, runs) = previous
+            revision += 1
+            persistedRevision = revision
+            hasUnsavedChanges = false
+            persistenceError = nil
+            throw WorkspaceError(message: String(localized: "Nothing was changed: Heka couldn’t write the automations file (\(fileURL.path)). \(error.localizedDescription)"))
+        }
+        return result
+    }
+
             return false
         }
     }

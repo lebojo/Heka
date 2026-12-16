@@ -7480,6 +7480,17 @@
         }
       }
     },
+    "Nothing was changed: Heka couldn’t write the automations file (%@). %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été modifié : Heka n’a pas pu écrire le fichier des automatisations (%@). %@"
+          }
+        }
+      }
+    },
     "Off: the bot is disabled." : {
       "extractionState" : "manual",
       "localizations" : {
