@@ -43,11 +43,13 @@ enum JumpTests {
         heka.worktrees.append(Worktree(name: "feature-jump", path: "/tmp/jump/heka-jump", terminals: [TerminalRecord(name: "Palette agent")], groupID: group.id))
         let remote = Project(url: URL(fileURLWithPath: "/tmp/jump/api"), terminals: [TerminalRecord(name: "Deploy")], environmentID: work.id)
         let shell = heka.worktrees[0].terminals[0].id
+        let notes = LayoutPane(content: .file(FilePane(path: "docs/notes.md")))
+        heka.worktrees[0].layouts = heka.worktrees[0].layouts(moving: .pane(notes), beside: shell, edge: .trailing)
         let sidebar = heka.worktrees[0].terminals[1].id
         let palette = heka.worktrees[1].terminals[0].id
         let deploy = remote.worktrees[0].terminals[0].id
-        var source = JumpSource(environments: [.main, work], folders: [folder], projects: [heka, remote],
-                                commands: [JumpCommand(action: .newTerminal, title: "New Terminal", shortcut: "⌘T")],
+        var source = JumpSource(environments: [.main, work], activeWorkspace: HekaEnvironment.mainID, folders: [folder], projects: [heka, remote],
+                                commands: [JumpCommand(target: .command(.newTerminal), title: "New Terminal", symbol: "command", shortcut: "⌘T")],
                                 recentTerminals: [sidebar, palette, UUID()], selectedTerminal: sidebar)
         source.summary = { $0 == deploy ? TerminalSummary(agent: .claude, status: .waitingForInput) : nil }
         source.branch = { $0 == "/tmp/jump/heka-jump" ? GitBranch(name: "feat/jump") : nil }
@@ -59,27 +61,38 @@ enum JumpTests {
         try CoreTests.require(deployItem?.subtitle == "Work · api · Main" && deployItem?.agent == .claude && deployItem?.status == .waitingForInput,
                               "A terminal shows its environment, project, worktree and agent status")
         let paletteItem = index.items.first { $0.target == .terminal(palette) }
-        try CoreTests.require(paletteItem?.subtitle == "This Mac · heka · feat/jump", "A terminal shows the branch of its worktree when it is known")
+        try CoreTests.require(paletteItem?.subtitle == "heka · feat/jump", "A terminal shows the branch of its worktree when it is known")
         let targets = Set(index.items.map(\.target))
-        try CoreTests.require(targets.isSuperset(of: [.environment(work.id), .environment(HekaEnvironment.mainID), .folder(folder.id), .project(heka.id),
+        try CoreTests.require(targets.isSuperset(of: [.environment(work.id), .pane(notes.id), .folder(folder.id), .project(heka.id),
                                                       .project(remote.id), .worktreeGroup(projectID: heka.id, groupID: group.id),
                                                       .worktree(projectID: heka.id, worktreeID: heka.worktrees[1].id), .command(.newTerminal)])
                                 && !targets.contains(.worktree(projectID: heka.id, worktreeID: heka.worktrees[0].id))
+                                && !targets.contains(.environment(HekaEnvironment.mainID))
                                 && index.items.count == 12,
                               "The index lists environments, folders, projects, groups, worktrees, terminals and commands of every environment")
         try CoreTests.require(index.results(matching: "heka").first?.target == .project(heka.id), "A match in the title beats a match in the details")
         try CoreTests.require(index.results(matching: "work deploy").map(\.target) == [.terminal(deploy)]
                                 && index.results(matching: "featjump").contains { $0.target == .terminal(palette) },
                               "The environment, project and branch of an item are searchable")
+        let paneItem = index.items.first { $0.target == .pane(notes.id) }
+        try CoreTests.require(paneItem?.title == "notes.md" && paneItem?.subtitle == "heka · Main" && index.results(matching: "notes").first?.target == .pane(notes.id),
+                              "A pane is found by its title and shows its project and worktree")
         try CoreTests.require(index.results(matching: "zzzz").isEmpty, "A query without a match gives no result")
 
+        var other = source
+        other.activeWorkspace = work.id
+        let fromWork = JumpIndex(other)
+        try CoreTests.require(fromWork.items.first { $0.target == .terminal(deploy) }?.subtitle == "api · Main"
+                                && fromWork.items.first { $0.target == .terminal(shell) }?.subtitle == "This Mac · heka · Main"
+                                && fromWork.items.contains { $0.target == .environment(HekaEnvironment.mainID) },
+                              "A result outside the active workspace names its workspace, and the active one is not offered as a destination")
         var single = source
         single.environments = [.main]
         single.projects = [heka]
         let local = JumpIndex(single)
         try CoreTests.require(!local.items.contains { if case .environment = $0.target { true } else { false } }
                                 && local.items.first { $0.target == .terminal(shell) }?.subtitle == "heka · Main",
-                              "Without container environments, the environment is neither listed nor shown")
+                              "With a single workspace, no destination is offered and none is shown")
         try CoreTests.require(JumpIndex(JumpSource()).isEmpty, "An empty workspace gives an empty index")
 
         try CoreTests.require(Workspace.recentTerminals([shell, sidebar], using: sidebar) == [sidebar, shell]
@@ -123,6 +136,6 @@ enum JumpTests {
         print(String(format: "BENCH Jump Anywhere, 5,000 items: index built in %.2f ms; per keystroke %.2f ms average, %.2f ms slowest (%d queries)",
                      milliseconds(build), milliseconds(total) / Double(keystrokes.count), milliseconds(slowest), keystrokes.count))
         fflush(stdout)
-        try CoreTests.require(slowest < .seconds(2) && build < .seconds(2), "Searching 5,000 items stays bounded even unoptimized (about 1 ms per keystroke optimized)")
+        try CoreTests.require(slowest < .milliseconds(250) && build < .seconds(1), "Searching 5,000 items stays under 250 ms per keystroke even unoptimized (about 0.15 ms optimized)")
     }
 }

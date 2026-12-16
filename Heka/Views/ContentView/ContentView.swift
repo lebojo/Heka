@@ -99,7 +99,7 @@ struct ContentView: View {
         } message: { Text("Your changes to \((store.discardRequest?.titles ?? []).formatted()) will be lost.") }
         .background { RemovalConfirmation() }
         .overlay {
-            if presentation.isJumping { JumpPalette() }
+            if presentation.isJumping { JumpPalette(inspectorVisible: $inspectorVisible) }
         }
         .environment(presentation)
         .focusedSceneValue(\.workspacePresentation, presentation)

@@ -95,6 +95,14 @@ enum WindowTests {
         b.selection.id = second
         try require(store.displayOwnership.displays(a.id), "Leaving a terminal hands it back to the window waiting for it")
 
+        var focused: [UUID] = []
+        a.focusWindow = { focused.append(a.id) }
+        try store.reveal(.terminal(first))
+        try require(b.selection.id == second && a.selection.id == first && focused == [a.id],
+                    "Revealing a terminal that another window shows brings that window forward instead of taking the terminal")
+        try store.reveal(.terminal(other))
+        try require(b.selection.id == other && focused == [a.id], "A terminal nobody shows opens in the key window")
+        b.selection.id = second
         store.activate(a)
         store.selection = other
         try require(a.selection.id == other && b.selection.id == second && store.persistedSelection == other, "Store actions apply to the key window only")

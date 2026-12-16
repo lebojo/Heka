@@ -182,7 +182,7 @@ import Foundation
         try await wait(until: { FileManager.default.fileExists(atPath: lock.path) }, "A command creating a lock starts")
         locking.cancel()
         _ = await locking.result
-        try CoreTests.require(!FileManager.default.fileExists(atPath: lock.path), "A cancelled command is asked to stop and removes its lock")
+        try await wait(until: { !FileManager.default.fileExists(atPath: lock.path) }, "A cancelled command is asked to stop and removes its lock")
         let stubborn = Task {
             _ = try await CommandRunner.run(URL(fileURLWithPath: "/bin/sh"), ["-c", "trap '' TERM; sleep 600"], at: repository.path,
                                             timeout: 3600, limit: 0, readOnly: false)

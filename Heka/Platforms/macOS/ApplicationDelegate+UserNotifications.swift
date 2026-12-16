@@ -25,20 +25,16 @@ extension ApplicationDelegate: UNUserNotificationCenterDelegate {
         }
         notifiedTerminal = nil
         NSApp.activate()
-        if let window = NSApp.windows.first(where: { $0.isWorkspace && ($0.isVisible || $0.isMiniaturized) }) {
-            window.makeKeyAndOrderFront(nil)
-        } else {
-            openWorkspace?()
-        }
         guard let context = store.context(for: id) else {
             store.errorMessage = String(localized: "The terminal of this notification is no longer open.")
             return
         }
-        if context.environmentID != store.activeEnvironmentID {
-            environments?.store.activeEnvironmentID = context.environmentID
-            store.switchEnvironment(to: context.environmentID)
+        if store.windows.isEmpty {
+            environments?.store.activeEnvironmentID = context.workspaceID
+            openWorkspace?()
         }
-        store.selection = id
-        store.revealSelectedTerminal()
+        store.activeWindow.focusWindow?()
+        do { try store.reveal(.terminal(id)) }
+        catch { store.errorMessage = error.localizedDescription }
     }
 }

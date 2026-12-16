@@ -58,7 +58,7 @@ import UserNotifications
             Self.remove(cleared)
             for post in posts {
                 do {
-                    if try await Self.post(post.content, for: post.terminal) { self?.hasReportedFailure = false }
+                    if try await Self.post(post.content, identifier: Self.identifier(for: post.terminal), terminal: post.terminal) { self?.hasReportedFailure = false }
                 } catch {
                     guard let self, !self.hasReportedFailure else { continue }
                     self.hasReportedFailure = true
@@ -75,8 +75,8 @@ import UserNotifications
         notification.subtitle = content.subtitle
         notification.body = content.body
         notification.sound = .default
-        notification.userInfo = [terminalKey: terminal.uuidString]
-        try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier(for: terminal), content: notification, trigger: nil))
+        if let terminal { notification.userInfo = [terminalKey: terminal.uuidString] }
+        try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: notification, trigger: nil))
         return true
     }
 }

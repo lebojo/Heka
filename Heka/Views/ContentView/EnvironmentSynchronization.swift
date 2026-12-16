@@ -5,6 +5,7 @@ struct EnvironmentSynchronization: ViewModifier {
     @Environment(WorkspaceStore.self) private var store
     @Environment(FloatingTerminalStore.self) private var floating
     @Environment(EnvironmentStore.self) private var environments
+    @Environment(WorkspaceSlide.self) private var slide
 
     func body(content: Content) -> some View {
         content
@@ -23,6 +24,7 @@ struct EnvironmentSynchronization: ViewModifier {
     private func wireStores() {
         store.environmentName = { [environments] id in environments.environment(id)?.name }
         store.executionEnvironment = { [environments] id in environments.executionID(of: id) }
+        store.showWorkspace = { [environments, slide] id in slide.go(to: id, in: environments) }
         environments.activeAgentCount = { [store] id in store.activeAgentCount(in: id) }
     }
 }

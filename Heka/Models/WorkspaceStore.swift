@@ -1,6 +1,12 @@
 import AppKit
 import Observation
 
+struct PendingReveal {
+    let workspace: UUID
+    let target: JumpTarget
+    let revealingOnly: Bool
+}
+
 struct ForgottenWorktree: Sendable {
     let worktree: Worktree
     let index: Int
@@ -86,6 +92,8 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored var environmentName: @MainActor (UUID) -> String? = { _ in nil }
     @ObservationIgnored var executionEnvironment: @MainActor (UUID) -> UUID = { $0 }
     @ObservationIgnored var agentsObserved: @MainActor () -> Void = {}
+    @ObservationIgnored var showWorkspace: (@MainActor (UUID) -> Void)?
+    @ObservationIgnored private var pendingReveal: PendingReveal?
     private var canSave = true
 
     init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"),
@@ -910,43 +918,75 @@ struct ForgottenWorktree: Sendable {
         projects.lazy.flatMap(\.worktrees).first { $0.hasLeaf(leafID) }
     }
 
-    func jump(to target: JumpTarget, revealingOnly: Bool = false) throws {
+    func reveal(_ target: JumpTarget, revealingOnly: Bool = false) throws {
+        guard let workspace = try workspace(of: target) else { return }
+        guard workspace != activeEnvironmentID else {
+            try place(target, revealingOnly: revealingOnly)
+            return
+        }
+        guard workspace == HekaEnvironment.mainID || environmentName(workspace) != nil else {
+            throw WorkspaceError(message: String(localized: "Heka can’t switch to this item’s workspace because it no longer exists. Check Settings → Workspaces."))
+        }
+        pendingReveal = PendingReveal(workspace: workspace, target: target, revealingOnly: revealingOnly)
+        if let showWorkspace { showWorkspace(workspace) } else { switchEnvironment(to: workspace) }
+    }
+
+    func applyPendingReveal(afterSwitchingTo workspace: UUID) {
+        guard let pending = pendingReveal else { return }
+        pendingReveal = nil
+        guard pending.workspace == workspace else { return }
+        do { try place(pending.target, revealingOnly: pending.revealingOnly) }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    private func workspace(of target: JumpTarget) throws -> UUID? {
         switch target {
-        case .environment(let id):
-            try enterEnvironment(id)
-        case .command:
+        case .environment(let id): return id
+        case .command, .settings, .toggleInspector: return nil
+        case .folder(let id): return try found(folders.first { $0.id == id }?.workspace)
+        case .project(let id): return try found(projects.first { $0.id == id }?.workspace)
+        case .worktreeGroup(let projectID, _), .worktree(let projectID, _): return try found(projects.first { $0.id == projectID }?.workspace)
+        case .terminal(let id): return try found(context(for: id)?.workspaceID)
+        case .pane(let id): return try found(projects.first { $0.worktrees.contains { $0.hasLeaf(id) } }?.workspace)
+        }
+    }
+
+    private func found(_ workspace: UUID?) throws -> UUID {
+        guard let workspace else { throw Self.jumpTargetMissing }
+        return workspace
+    }
+
+    private func place(_ target: JumpTarget, revealingOnly: Bool) throws {
+        switch target {
+        case .environment, .command, .settings, .toggleInspector:
             return
         case .folder(let id):
-            guard let folder = folders.first(where: { $0.id == id }) else { throw Self.jumpTargetMissing }
-            try enterEnvironment(folder.environment)
+            guard folders.contains(where: { $0.id == id }) else { throw Self.jumpTargetMissing }
             revealFolder(id)
-            revealRequest = SidebarReveal(blockID: id)
+            activeWindow.selection.revealRequest = SidebarReveal(blockID: id)
         case .project(let id):
             guard let project = projects.first(where: { $0.id == id }) else { throw Self.jumpTargetMissing }
-            try enterEnvironment(project.environment)
             if revealingOnly {
                 if let folderID = project.folderID { revealFolder(folderID) }
-                revealRequest = SidebarReveal(blockID: id)
+                activeWindow.selection.revealRequest = SidebarReveal(blockID: id)
             } else {
                 try openFirstTerminal(inProject: id)
             }
         case .worktreeGroup(let projectID, let groupID):
             guard let project = projects.first(where: { $0.id == projectID }),
                   project.worktreeGroups.contains(where: { $0.id == groupID }) else { throw Self.jumpTargetMissing }
-            try enterEnvironment(project.environment)
             collapsed.subtract([projectID, groupID])
             if let folderID = project.folderID { revealFolder(folderID) }
-            revealRequest = SidebarReveal(blockID: groupID)
+            activeWindow.selection.revealRequest = SidebarReveal(blockID: groupID)
         case .worktree(let projectID, let worktreeID):
             guard let project = projects.first(where: { $0.id == projectID }),
                   let worktree = project.worktrees.first(where: { $0.id == worktreeID }),
                   !removingWorktrees.contains(worktreeID) else { throw Self.jumpTargetMissing }
-            try enterEnvironment(project.environment)
             reveal(projectID: projectID, worktreeID: worktreeID)
             if revealingOnly {
-                revealRequest = SidebarReveal(blockID: worktreeID)
+                activeWindow.selection.revealRequest = SidebarReveal(blockID: worktreeID)
             } else if let terminal = worktree.terminals.first(where: { $0.id == selectedContext?.terminal.id }) ?? worktree.terminals.first {
-                selection = terminal.id
+                display(terminal.id, in: worktree)
             } else {
                 guard !isReadOnly else {
                     throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals."))
@@ -954,23 +994,36 @@ struct ForgottenWorktree: Sendable {
                 try addTerminal(projectID: projectID, worktreeID: worktreeID)
             }
         case .terminal(let id):
-            guard let context = context(for: id) else { throw Self.jumpTargetMissing }
-            try enterEnvironment(context.environmentID)
+            guard let context = context(for: id), let worktree = worktree(containing: id) else { throw Self.jumpTargetMissing }
             reveal(projectID: context.project.id, worktreeID: context.worktree.id)
             if revealingOnly {
-                revealRequest = SidebarReveal(blockID: terminalBlocksByWorktree[context.worktree.id]?.first { $0.contains(id) }?.id ?? id)
+                activeWindow.selection.revealRequest = SidebarReveal(blockID: terminalBlocksByWorktree[context.worktree.id]?.first { $0.contains(id) }?.id ?? id)
             } else {
-                selection = id
+                display(id, in: worktree)
+            }
+        case .pane(let id):
+            guard let worktree = worktree(holding: id), let projectID = projects.first(where: { $0.worktrees.contains { $0.id == worktree.id } })?.id else {
+                throw Self.jumpTargetMissing
+            }
+            reveal(projectID: projectID, worktreeID: worktree.id)
+            if revealingOnly {
+                activeWindow.selection.revealRequest = SidebarReveal(blockID: worktree.id)
+            } else {
+                display(id, in: worktree)
             }
         }
         save()
     }
 
-    private func enterEnvironment(_ id: UUID) throws {
-        guard id == HekaEnvironment.mainID || environmentName(id) != nil else {
-            throw WorkspaceError(message: String(localized: "Heka can’t switch to this item’s environment because it no longer exists. Check Settings → Environments."))
-        }
-        switchEnvironment(to: id)
+    private func display(_ leafID: UUID, in worktree: Worktree) {
+        let layout = worktree.layout(containing: leafID) ?? .terminal(leafID)
+        let isTerminal = worktree.terminals.contains { $0.id == leafID }
+        let owner = displayOwnership.owner(of: layout.id).flatMap { id in windows.first { $0.id == id } }
+        let window = owner ?? activeWindow!
+        let terminal = isTerminal ? leafID : layout.firstTerminalID
+        if window.selection.id != terminal || window.selectedSubagent != nil { window.selection.id = terminal }
+        if !isTerminal { window.focusPane(leafID) }
+        if window !== activeWindow { window.focusWindow?() }
     }
 
     private static var jumpTargetMissing: WorkspaceError {

@@ -2,8 +2,11 @@
 import SwiftUI
 
 struct JumpPalette: View {
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.general
+
     @Environment(WorkspaceStore.self) private var store
     @Environment(EnvironmentStore.self) private var environments
+    @Environment(\.openSettings) private var openSettings
     @Environment(SettingsStore.self) private var settings
     @Environment(FloatingTerminalStore.self) private var floating
     @Environment(WorkspacePresentation.self) private var presentation
@@ -11,10 +14,13 @@ struct JumpPalette: View {
     @State private var index = JumpIndex(JumpSource())
     @State private var results: [JumpItem] = []
     @State private var query = ""
+    @State private var generation = 0
     @State private var selection: JumpTarget?
     @State private var keyboard = JumpPaletteKeyboard()
 
     @FocusState private var isSearching: Bool
+
+    @Binding var inspectorVisible: Bool
 
     private var emptyMessage: String? {
         guard results.isEmpty else { return nil }
@@ -25,7 +31,15 @@ struct JumpPalette: View {
     private var commands: [JumpCommand] {
         let imports: [ShortcutAction] = store.canImport ? [.addProject, .importFolder, .newVirtualFolder] : []
         let terminal: [ShortcutAction] = store.selectedContext == nil ? [] : [.newTerminal, .splitRight, .splitDown, .revealInSidebar]
-        return (terminal + imports + [.floatingTerminal]).map { JumpCommand(action: $0, title: String(localized: $0.title), shortcut: $0.symbols) }
+        let actions = (terminal + imports + [.floatingTerminal]).map {
+            JumpCommand(target: .command($0), title: String(localized: $0.title), symbol: "command", shortcut: $0.symbols)
+        }
+        let panes = SettingsTab.allCases.map {
+            JumpCommand(target: .settings($0), title: String(localized: "Settings: \(String(localized: $0.title))"), symbol: $0.systemImage)
+        }
+        let inspector = JumpCommand(target: .toggleInspector, title: inspectorVisible ? String(localized: "Hide Inspector") : String(localized: "Show Inspector"),
+                                    symbol: "sidebar.right")
+        return actions + panes + [inspector]
     }
 
     var body: some View {
@@ -92,19 +106,26 @@ struct JumpPalette: View {
         .onDisappear {
             keyboard.stop(focusing: store.selectedContext.flatMap { store.sessions.session($0.terminal.id)?.view })
         }
-        .onChange(of: query) { search() }
+        .task(id: Search(query: query, generation: generation)) { await search() }
+    }
+
+    private struct Search: Equatable {
+        var query: String
+        var generation: Int
     }
 
     private func rebuildIndex() {
-        index = JumpIndex(JumpSource(environments: environments.allEnvironments, folders: store.folders, projects: store.projects,
+        index = JumpIndex(JumpSource(environments: environments.allEnvironments, activeWorkspace: store.activeEnvironmentID, folders: store.folders, projects: store.projects,
                                      commands: commands, recentTerminals: store.recentTerminals,
                                      selectedTerminal: store.selectedContext?.terminal.id,
                                      summary: store.terminalSummary, branch: store.branch(at:)))
-        search()
+        generation += 1
     }
 
-    private func search() {
-        results = index.results(matching: query)
+    private func search() async {
+        let found = await index.search(query)
+        guard !Task.isCancelled else { return }
+        results = found
         selection = results.first?.id
     }
 
@@ -132,14 +153,25 @@ struct JumpPalette: View {
     }
 
     private func open(_ item: JumpItem, revealingOnly: Bool) {
-        if case .command(let action) = item.target {
+        switch item.target {
+        case .command(let action):
             close()
             run(action)
             return
+        case .settings(let tab):
+            close()
+            settingsTab = tab
+            openSettings()
+            return
+        case .toggleInspector:
+            close()
+            inspectorVisible.toggle()
+            return
+        default:
+            break
         }
         do {
-            try store.jump(to: item.target, revealingOnly: revealingOnly)
-            environments.activeEnvironmentID = store.activeEnvironmentID
+            try store.reveal(item.target, revealingOnly: revealingOnly)
             close()
         } catch {
             store.errorMessage = error.localizedDescription

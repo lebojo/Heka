@@ -66,6 +66,6 @@ import AppKit
     }
 }
 
-private extension NSWindow {
+extension NSWindow {
     var isWorkspace: Bool { identifier?.rawValue.hasPrefix("workspace") == true }
 }

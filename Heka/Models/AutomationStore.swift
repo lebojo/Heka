@@ -153,22 +153,6 @@ import Observation
         save()
     }
 
-    func flushPersistence() async throws {
-        pendingSave?.cancel()
-        pendingSave = nil
-        try await persistSnapshot()
-    }
-
-    private static var notFound: WorkspaceError {
-        WorkspaceError(message: String(localized: "Automation not found. It may have been deleted."))
-    }
-
-    private static func bounded(_ history: [AutomationRun]) -> [AutomationRun] {
-        guard history.count > AutomationRun.historyLimit else { return history }
-        var excess = history.count - AutomationRun.historyLimit
-        return history.filter { run in
-            guard excess > 0, run.outcome != .running else { return true }
-            excess -= 1
     func committing<Result>(_ change: () throws -> Result) async throws -> Result {
         let previous = (automations, runs)
         let result = try change()
@@ -185,6 +169,22 @@ import Observation
         return result
     }
 
+    func flushPersistence() async throws {
+        pendingSave?.cancel()
+        pendingSave = nil
+        try await persistSnapshot()
+    }
+
+    private static var notFound: WorkspaceError {
+        WorkspaceError(message: String(localized: "Automation not found. It may have been deleted."))
+    }
+
+    private static func bounded(_ history: [AutomationRun]) -> [AutomationRun] {
+        guard history.count > AutomationRun.historyLimit else { return history }
+        var excess = history.count - AutomationRun.historyLimit
+        return history.filter { run in
+            guard excess > 0, run.outcome != .running else { return true }
+            excess -= 1
             return false
         }
     }

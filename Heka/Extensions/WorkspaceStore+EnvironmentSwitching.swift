@@ -82,6 +82,7 @@ extension WorkspaceStore {
         repairSelection()
         updateWorkInProgress()
         save()
+        applyPendingReveal(afterSwitchingTo: id)
     }
 }
 #endif

@@ -290,7 +290,7 @@ struct HekaApplication: App {
         }
         Task { await environments.prepareAvailability() }
         store.restoreSessions()
-        if delegate.attention == nil { delegate.attention = AgentAttentionMonitor(store: store, settings: settings) }
+        if delegate.attention == nil { delegate.attention = AgentAttentionMonitor(store: store, settings: settings, automations: automations.store) }
         if let terminal = delegate.notifiedTerminal { delegate.showTerminal(terminal) }
         if !WorkspaceDisk.usesTestState { updates.startMonitoring() }
     }

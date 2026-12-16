@@ -95,11 +95,13 @@ private actor Counter {
             try validation()
             try decoding()
             try await store()
+            try await rollback()
             try await engine()
+            try await missedCauses()
             try await eventEngine()
+            try await waitingRuns()
             try commands()
             try parsers()
-            try await waitingRuns()
             try benchmark()
             print("PASS automations")
         } catch {
@@ -108,9 +110,7 @@ private actor Counter {
         }
     }
 
-            try await rollback()
     static func nextFireDates() throws {
-            try await missedCauses()
         let daily = AutomationTrigger.daily(hour: 2, minute: 30)
         let springForward = daily.nextFireDate(after: date("2026-03-07 12:00"), anchor: date("2026-01-01 00:00"), calendar: newYork)
         try require(springForward != nil && newYork.dateComponents([.month, .day], from: springForward!) == DateComponents(month: 3, day: 8),
@@ -140,19 +140,6 @@ private actor Counter {
         try require(AutomationTrigger.checkFailed.nextFireDate(after: reference, anchor: reference, calendar: newYork) == nil, "Event triggers have no fire date")
     }
 
-    static func catchUpPolicy() throws {
-        var skipper = automation(catchesUp: false)
-        let now = date("2026-12-16 09:00")
-        skipper.progress.lastFire = date("2026-12-14 03:00")
-        try require(AutomationPlan.schedule(for: skipper, now: now, calendar: newYork) == .skipMissed(scheduled: date("2026-12-15 03:00")), "A missed schedule is skipped by default")
-        var catcher = skipper
-        catcher.catchesUp = true
-        try require(AutomationPlan.schedule(for: catcher, now: now, calendar: newYork) == .catchUp(scheduled: date("2026-12-15 03:00")), "A missed schedule runs once with catch-up")
-        let onTime = date("2026-12-16 03:00").addingTimeInterval(20)
-        try require(AutomationPlan.schedule(for: skipper, now: onTime, calendar: newYork) == .run(scheduled: date("2026-12-16 03:00")), "A schedule due a few seconds ago runs")
-        var upToDate = skipper
-        upToDate.progress.lastFire = date("2026-12-16 03:00")
-        try require(AutomationPlan.schedule(for: upToDate, now: now, calendar: newYork) == .wait(until: date("2026-12-17 03:00")), "A fired schedule waits for the next day")
     @MainActor static func missedCauses() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("automations-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
@@ -179,6 +166,19 @@ private actor Counter {
         engine.stop()
     }
 
+    static func catchUpPolicy() throws {
+        var skipper = automation(catchesUp: false)
+        let now = date("2026-12-16 09:00")
+        skipper.progress.lastFire = date("2026-12-14 03:00")
+        try require(AutomationPlan.schedule(for: skipper, now: now, calendar: newYork) == .skipMissed(scheduled: date("2026-12-15 03:00")), "A missed schedule is skipped by default")
+        var catcher = skipper
+        catcher.catchesUp = true
+        try require(AutomationPlan.schedule(for: catcher, now: now, calendar: newYork) == .catchUp(scheduled: date("2026-12-15 03:00")), "A missed schedule runs once with catch-up")
+        let onTime = date("2026-12-16 03:00").addingTimeInterval(20)
+        try require(AutomationPlan.schedule(for: skipper, now: onTime, calendar: newYork) == .run(scheduled: date("2026-12-16 03:00")), "A schedule due a few seconds ago runs")
+        var upToDate = skipper
+        upToDate.progress.lastFire = date("2026-12-16 03:00")
+        try require(AutomationPlan.schedule(for: upToDate, now: now, calendar: newYork) == .wait(until: date("2026-12-17 03:00")), "A fired schedule waits for the next day")
         var disabled = skipper
         disabled.isEnabled = false
         try require(AutomationPlan.schedule(for: disabled, now: now, calendar: newYork) == .idle, "A disabled automation is idle")
@@ -299,6 +299,36 @@ private actor Counter {
         try require(store.automations.isEmpty && store.history(of: added.id).isEmpty, "Deleting an automation deletes its history")
     }
 
+    @MainActor static func rollback() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("automations-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let url = directory.appendingPathComponent("automations.json")
+        let project = UUID()
+        let store = AutomationStore(fileURL: url)
+        let kept = try await store.committing { try store.add(automation("Kept", project: project), projects: [project]) }
+        try require(store.automations.count == 1 && (try AutomationDisk.load(from: url)).automations.count == 1, "A committed change is on disk")
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+        func refused(_ change: () async throws -> Void, _ message: String) async throws {
+            do { try await change(); throw AutomationTestFailure(description: "FAIL \(message): no error") }
+            catch let error as WorkspaceError { try require(error.message.contains("Nothing was changed") && error.message.contains(url.path), "\(message): \(error.message)") }
+        }
+        try await refused({ _ = try await store.committing { try store.add(automation("Lost", project: project), projects: [project]) } }, "create reports the write error")
+        try require(store.automations.map(\.name) == ["Kept"] && !store.hasUnsavedChanges && store.persistenceError == nil, "A failed create is rolled back")
+        var renamed = kept
+        renamed.name = "Renamed"
+        try await refused({ _ = try await store.committing { try store.update(renamed, projects: [project]) } }, "update reports the write error")
+        try require(store.automation(kept.id)?.name == "Kept", "A failed update is rolled back")
+        try await refused({ _ = try await store.committing { try store.remove(kept.id) } }, "delete reports the write error")
+        try require(store.automation(kept.id) != nil, "A failed delete is rolled back")
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+        _ = try await store.committing { try store.remove(kept.id) }
+        try require(store.automations.isEmpty && (try AutomationDisk.load(from: url)).automations.isEmpty, "The store works again once the file is writable")
+    }
+
     @MainActor static func engine() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("automations-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
@@ -339,36 +369,6 @@ private actor Counter {
                     "A launch failure is recorded with its reason")
         launcher.failure = nil
         launcher.finishesImmediately = false
-    @MainActor static func rollback() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("automations-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
-            try? FileManager.default.removeItem(at: directory)
-        }
-        let url = directory.appendingPathComponent("automations.json")
-        let project = UUID()
-        let store = AutomationStore(fileURL: url)
-        let kept = try await store.committing { try store.add(automation("Kept", project: project), projects: [project]) }
-        try require(store.automations.count == 1 && (try AutomationDisk.load(from: url)).automations.count == 1, "A committed change is on disk")
-        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
-        func refused(_ change: () async throws -> Void, _ message: String) async throws {
-            do { try await change(); throw AutomationTestFailure(description: "FAIL \(message): no error") }
-            catch let error as WorkspaceError { try require(error.message.contains("Nothing was changed") && error.message.contains(url.path), "\(message): \(error.message)") }
-        }
-        try await refused({ _ = try await store.committing { try store.add(automation("Lost", project: project), projects: [project]) } }, "create reports the write error")
-        try require(store.automations.map(\.name) == ["Kept"] && !store.hasUnsavedChanges && store.persistenceError == nil, "A failed create is rolled back")
-        var renamed = kept
-        renamed.name = "Renamed"
-        try await refused({ _ = try await store.committing { try store.update(renamed, projects: [project]) } }, "update reports the write error")
-        try require(store.automation(kept.id)?.name == "Kept", "A failed update is rolled back")
-        try await refused({ _ = try await store.committing { try store.remove(kept.id) } }, "delete reports the write error")
-        try require(store.automation(kept.id) != nil, "A failed delete is rolled back")
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
-        _ = try await store.committing { try store.remove(kept.id) }
-        try require(store.automations.isEmpty && (try AutomationDisk.load(from: url)).automations.isEmpty, "The store works again once the file is writable")
-    }
-
         let sleeper = try store.add(automation("Catcher", trigger: .daily(hour: 3, minute: 0), activeSince: clock.now, catchesUp: true, project: project), projects: [project], now: clock.now)
         let launchedBefore = launcher.launched.count
         clock.now = clock.now.addingTimeInterval(3 * 86_400 + 4 * 3600)

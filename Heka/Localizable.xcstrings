@@ -3324,13 +3324,13 @@
         }
       }
     },
-    "Heka can’t switch to this item’s environment because it no longer exists. Check Settings → Environments." : {
+    "Heka can’t switch to this item’s workspace because it no longer exists. Check Settings → Workspaces." : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Heka ne peut pas passer à l’environnement de cet élément, car il n’existe plus. Vérifiez Réglages → Environnements."
+            "value" : "Heka ne peut pas passer à l’espace de travail de cet élément, car il n’existe plus. Vérifiez Réglages → Espaces de travail."
           }
         }
       }
@@ -3471,6 +3471,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka a refusé d’exécuter la commande container : %@"
+          }
+        }
+      }
+    },
+    "Hide Inspector" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer l’inspecteur"
           }
         }
       }
@@ -7469,6 +7480,17 @@
         }
       }
     },
+    "Nothing was changed: Heka couldn’t write the automations file (%@). %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été modifié : Heka n’a pas pu écrire le fichier des automatisations (%@). %@"
+          }
+        }
+      }
+    },
     "Notifications" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7498,17 +7520,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les notifications n’arrivent que tant que Heka est ouvert sur cet appareil : iOS coupe la connexion au Mac dès que l’app passe en arrière-plan. Elles couvrent les sessions de l’environnement affiché ici, sauf celle à l’écran. Un tour de moins de 5 secondes n’est pas signalé."
-          }
-        }
-      }
-    },
-    "Nothing was changed: Heka couldn’t write the automations file (%@). %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien n’a été modifié : Heka n’a pas pu écrire le fichier des automatisations (%@). %@"
           }
         }
       }
@@ -7709,17 +7720,6 @@
         }
       }
     },
-    "Open Link" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir le lien"
-          }
-        }
-      }
-    },
     "Open its terminal to approve or answer. The run stays paused until you do." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7727,6 +7727,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrez son terminal pour approuver ou répondre. L’exécution reste en pause tant que vous ne le faites pas."
+          }
+        }
+      }
+    },
+    "Open Link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le lien"
           }
         }
       }
@@ -9403,6 +9414,17 @@
         }
       }
     },
+    "Settings: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages : %@"
+          }
+        }
+      }
+    },
     "Setup" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9531,6 +9553,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher le dossier personnel dans le Finder"
+          }
+        }
+      }
+    },
+    "Show Inspector" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher l’inspecteur"
           }
         }
       }
@@ -10067,6 +10100,17 @@
         }
       }
     },
+    "Skipped: the previous run of this automation was still going at that time. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorée : l’exécution précédente de cette automatisation était encore en cours à ce moment-là. %@"
+          }
+        }
+      }
+    },
     "Slack answered with an error: %@." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10129,17 +10173,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une personne autorisée commente le déclencheur sur un ticket qui vous est assigné. Ajoutez son identifiant Linear aux personnes autorisées : un commentaire d’une personne non autorisée ne reçoit aucune réponse, il apparaît sous Mentions ignorées dans le bot, où vous pouvez l’autoriser."
-          }
-        }
-      }
-    },
-    "Skipped: the previous run of this automation was still going at that time. %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignorée : l’exécution précédente de cette automatisation était encore en cours à ce moment-là. %@"
           }
         }
       }
@@ -10634,6 +10667,28 @@
         }
       }
     },
+    "Testing a connection never deletes credentials." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester une connexion ne supprime jamais d’identifiants."
+          }
+        }
+      }
+    },
+    "Testing a connection never saves credentials." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester une connexion n’enregistre jamais d’identifiants."
+          }
+        }
+      }
+    },
     "The agent calls subagents on its own; mention one with @ in a message." : {
       "localizations" : {
         "fr" : {
@@ -10722,28 +10777,6 @@
     },
     "The agent is waiting for your approval or your answer." : {
       "extractionState" : "manual",
-    "Testing a connection never deletes credentials." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tester une connexion ne supprime jamais d’identifiants."
-          }
-        }
-      }
-    },
-    "Testing a connection never saves credentials." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tester une connexion n’enregistre jamais d’identifiants."
-          }
-        }
-      }
-    },
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -12709,6 +12742,17 @@
         }
       }
     },
+    "Turn on catch-up in the automation to run it once after a missed time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez le rattrapage dans l’automatisation pour l’exécuter une fois après une heure manquée."
+          }
+        }
+      }
+    },
     "Turn skills on or off and use them" : {
       "localizations" : {
         "fr" : {
@@ -12775,17 +12819,6 @@
       "localizations" : {
         "fr" : {
           "stringUnit" : {
-    "Turn on catch-up in the automation to run it once after a missed time." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez le rattrapage dans l’automatisation pour l’exécuter une fois après une heure manquée."
-          }
-        }
-      }
-    },
             "state" : "translated",
             "value" : "Ubuntu 24.04 LTS"
           }
@@ -13304,6 +13337,28 @@
         }
       }
     },
+    "Waiting for your approval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de votre approbation"
+          }
+        }
+      }
+    },
+    "Waiting for your approval or answer since %@. Open its terminal to continue. It no longer counts toward the %lld runs at once, but this automation won’t start again until it ends." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de votre approbation ou de votre réponse depuis %@. Ouvrez son terminal pour continuer. Elle ne compte plus parmi les %lld exécutions simultanées, mais cette automatisation ne redémarrera pas avant sa fin."
+          }
+        }
+      }
+    },
     "Waiting since %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13337,28 +13392,6 @@
     },
     "Weekly %@ at %@" : {
       "extractionState" : "manual",
-    "Waiting for your approval" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En attente de votre approbation"
-          }
-        }
-      }
-    },
-    "Waiting for your approval or answer since %@. Open its terminal to continue. It no longer counts toward the %lld runs at once, but this automation won’t start again until it ends." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En attente de votre approbation ou de votre réponse depuis %@. Ouvrez son terminal pour continuer. Elle ne compte plus parmi les %lld exécutions simultanées, mais cette automatisation ne redémarrera pas avant sa fin."
-          }
-        }
-      }
-    },
       "localizations" : {
         "fr" : {
           "stringUnit" : {

@@ -33,13 +33,15 @@ struct JumpItem: Identifiable, Equatable, Sendable {
 }
 
 struct JumpCommand: Equatable, Sendable {
-    let action: ShortcutAction
+    let target: JumpTarget
     let title: String
-    let shortcut: String
+    let symbol: String
+    var shortcut: String? = nil
 }
 
 struct JumpSource {
     var environments: [HekaEnvironment] = [.main]
+    var activeWorkspace = HekaEnvironment.mainID
     var folders: [ProjectFolder] = []
     var projects: [Project] = []
     var commands: [JumpCommand] = []
@@ -58,26 +60,24 @@ struct JumpIndex: Sendable {
     var isEmpty: Bool { items.isEmpty }
 
     init(_ source: JumpSource) {
-        let showsEnvironment = source.environments.count > 1
         let environmentNames = Dictionary(source.environments.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let folderNames = Dictionary(source.folders.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        func environmentName(_ id: UUID) -> String? { showsEnvironment ? environmentNames[id] : nil }
+        func environmentName(_ id: UUID) -> String? { id == source.activeWorkspace ? nil : environmentNames[id] }
 
         var terminals: [JumpItem] = []
         var places: [JumpItem] = []
-        if showsEnvironment {
-            places += source.environments.map { environment in
-                JumpItem(target: .environment(environment.id), title: environment.name,
-                         details: [String(localized: "Environment")], symbol: environment.displaySymbol.rawValue)
-            }
+        places += source.environments.filter { $0.id != source.activeWorkspace }.map { environment in
+            JumpItem(target: .environment(environment.id), title: environment.name,
+                     details: [environment.isLocal ? String(localized: "Workspace") : String(localized: "Environment")],
+                     symbol: environment.displaySymbol.rawValue)
         }
         places += source.folders.map { folder in
             JumpItem(target: .folder(folder.id), title: folder.name,
-                     details: [environmentName(folder.environment), folder.parentID.flatMap { folderNames[$0] }, String(localized: "Virtual Folder")],
+                     details: [environmentName(folder.workspace), folder.parentID.flatMap { folderNames[$0] }, String(localized: "Virtual Folder")],
                      symbol: folder.appearance.displaySymbol.rawValue)
         }
         for project in source.projects {
-            let environment = environmentName(project.environment)
+            let environment = environmentName(project.workspace)
             places.append(JumpItem(target: .project(project.id), title: project.name,
                                    details: [environment, project.folderID.flatMap { folderNames[$0] }, String(localized: "Project")],
                                    symbol: project.appearance.displaySymbol.rawValue))
@@ -93,6 +93,10 @@ struct JumpIndex: Sendable {
                                            details: [environment, project.name, branch == worktree.displayName ? nil : branch],
                                            symbol: "arrow.triangle.branch"))
                 }
+                places += worktree.layouts.flatMap(\.panes).map { pane in
+                    JumpItem(target: .pane(pane.id), title: pane.content.title, details: [environment, project.name, location],
+                             symbol: pane.content.systemImage)
+                }
                 terminals += worktree.terminals.map { terminal in
                     let summary = source.summary(terminal.id)
                     return JumpItem(target: .terminal(terminal.id), title: terminal.name, details: [environment, project.name, location],
@@ -101,10 +105,14 @@ struct JumpIndex: Sendable {
             }
         }
         let commands = source.commands.map { command in
-            JumpItem(target: .command(command.action), title: command.title, details: [String(localized: "Command")],
-                     symbol: "command", shortcut: command.shortcut)
+            JumpItem(target: command.target, title: command.title, details: [String(localized: "Command")],
+                     symbol: command.symbol, shortcut: command.shortcut)
         }
         items = Self.byRecency(terminals, recent: source.recentTerminals, selected: source.selectedTerminal) + places + commands
+    }
+
+    @concurrent func search(_ query: String) async -> [JumpItem] {
+        results(matching: query)
     }
 
     func results(matching query: String) -> [JumpItem] {
@@ -112,6 +120,7 @@ struct JumpIndex: Sendable {
         guard !matcher.isEmpty else { return Array(items.prefix(Self.resultLimit)) }
         var matches: [(score: Int, index: Int)] = []
         for index in items.indices {
+            if index & 0xFF == 0, Task.isCancelled { return [] }
             if let score = matcher.score(items[index].searchableTitle) {
                 matches.append((score + Self.titleBonus, index))
             } else if let score = matcher.score(items[index].searchableText) {
