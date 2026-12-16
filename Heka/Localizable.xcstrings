@@ -10001,13 +10001,24 @@
         }
       }
     },
-    "Skipped: the Mac was asleep or Heka was closed at that time. Turn on catch-up in the automation to run it once after a missed time." : {
+    "Skipped: it couldn’t run at that time. %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorée : le Mac était en veille ou Heka était fermé à ce moment-là. Activez le rattrapage dans l’automatisation pour l’exécuter une fois après une heure manquée."
+            "value" : "Ignorée : elle ne pouvait pas s’exécuter à ce moment-là. %@ %@"
+          }
+        }
+      }
+    },
+    "Skipped: the Mac was asleep or Heka was closed at that time. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorée : le Mac était en veille ou Heka était fermé à ce moment-là. %@"
           }
         }
       }
@@ -10085,6 +10096,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une personne autorisée commente le déclencheur sur un ticket qui vous est assigné. Ajoutez son identifiant Linear aux personnes autorisées : un commentaire d’une personne non autorisée ne reçoit aucune réponse, il apparaît sous Mentions ignorées dans le bot, où vous pouvez l’autoriser."
+          }
+        }
+      }
+    },
+    "Skipped: the previous run of this automation was still going at that time. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorée : l’exécution précédente de cette automatisation était encore en cours à ce moment-là. %@"
           }
         }
       }
@@ -12720,6 +12742,17 @@
       "localizations" : {
         "fr" : {
           "stringUnit" : {
+    "Turn on catch-up in the automation to run it once after a missed time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez le rattrapage dans l’automatisation pour l’exécuter une fois après une heure manquée."
+          }
+        }
+      }
+    },
             "state" : "translated",
             "value" : "Ubuntu 24.04 LTS"
           }

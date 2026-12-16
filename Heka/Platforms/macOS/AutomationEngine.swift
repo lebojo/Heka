@@ -35,6 +35,8 @@ import Observation
     @ObservationIgnored var notify: @MainActor (_ title: String, _ body: String) -> Void = { _, _ in }
     @ObservationIgnored private let launcher: any AutomationLaunching
     @ObservationIgnored private let fetchEvents: EventFetch
+    @ObservationIgnored private var blocks: [UUID: (since: Date, reason: String)] = [:]
+    @ObservationIgnored private var waitWatchers: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private let clock: Clock
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var polls: [String: Poll] = [:]
@@ -195,7 +197,12 @@ import Observation
         for automation in store.automations where automation.isEnabled {
             let blocker = launcher.blocker(for: automation)
             noteProblem(of: automation, blocker: blocker, now: now)
-            guard blocker == nil, automation.trigger.isSchedule else { continue }
+            if let blocker {
+                if blocks[automation.id] == nil { blocks[automation.id] = (now, blocker.reason) }
+                continue
+            }
+            let block = blocks.removeValue(forKey: automation.id)
+            guard automation.trigger.isSchedule else { continue }
             let context: AutomationRunContext?
             switch AutomationPlan.schedule(for: automation, now: now, calendar: calendar) {
             case .idle, .wait: continue
@@ -203,7 +210,7 @@ import Observation
                 context = nil
                 store.record(AutomationRun(automationID: automation.id, startedAt: now, endedAt: now, outcome: .skipped,
                                            cause: AutomationRunContext.Cause.schedule(date).title,
-                                           error: String(localized: "Skipped: the Mac was asleep or Heka was closed at that time. Turn on catch-up in the automation to run it once after a missed time.")))
+                                           error: Self.missedMessage(cause: missedCause(of: automation, at: date, block: block))))
             case .run(let date): context = AutomationRunContext(cause: .schedule(date))
             case .catchUp(let date): context = AutomationRunContext(cause: .missedSchedule(date))
             }
@@ -241,6 +248,29 @@ import Observation
             } else if case .wait(let date) = AutomationPlan.schedule(for: automation, now: now, calendar: calendar) {
                 plan.nextRuns[automation.id] = date
             }
+    private enum MissedCause {
+        case blocked(String)
+        case previousRun
+        case unknown
+    }
+
+    private func missedCause(of automation: Automation, at date: Date, block: (since: Date, reason: String)?) -> MissedCause {
+        if let block, date >= block.since { return .blocked(block.reason) }
+        let wasRunning = store.history(of: automation.id).contains { run in
+            run.outcome != .skipped && run.startedAt <= date && (run.endedAt ?? .distantFuture) > date
+        }
+        return wasRunning ? .previousRun : .unknown
+    }
+
+    private static func missedMessage(cause: MissedCause) -> String {
+        let advice = String(localized: "Turn on catch-up in the automation to run it once after a missed time.")
+        switch cause {
+        case .blocked(let reason): return String(localized: "Skipped: it couldn’t run at that time. \(reason) \(advice)")
+        case .previousRun: return String(localized: "Skipped: the previous run of this automation was still going at that time. \(advice)")
+        case .unknown: return String(localized: "Skipped: the Mac was asleep or Heka was closed at that time. \(advice)")
+        }
+    }
+
         }
         return plan
     }

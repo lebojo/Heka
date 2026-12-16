@@ -97,6 +97,7 @@ private actor Counter {
 
             try await rollback()
     static func nextFireDates() throws {
+            try await missedCauses()
         let daily = AutomationTrigger.daily(hour: 2, minute: 30)
         let springForward = daily.nextFireDate(after: date("2026-03-07 12:00"), anchor: date("2026-01-01 00:00"), calendar: newYork)
         try require(springForward != nil && newYork.dateComponents([.month, .day], from: springForward!) == DateComponents(month: 3, day: 8),
@@ -139,6 +140,32 @@ private actor Counter {
         var upToDate = skipper
         upToDate.progress.lastFire = date("2026-12-16 03:00")
         try require(AutomationPlan.schedule(for: upToDate, now: now, calendar: newYork) == .wait(until: date("2026-12-17 03:00")), "A fired schedule waits for the next day")
+    @MainActor static func missedCauses() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("automations-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let project = UUID()
+        let clock = TestClock(date("2026-12-16 09:00"))
+        let store = AutomationStore(fileURL: url, now: clock.now)
+        let launcher = FakeLauncher()
+        let engine = AutomationEngine(store: store, launcher: launcher, fetchEvents: { _, _ in [] }, clock: clock.clock)
+        engine.start()
+        let blocked = try store.add(automation("Blocked", project: project), projects: [project], now: clock.now)
+        let asleep = try store.add(automation("Asleep", project: project), projects: [project], now: clock.now)
+        launcher.blockers[blocked.id] = .paused("The environment “Work” isn’t running.")
+        clock.now = date("2026-12-17 02:00")
+        engine.rearm()
+        clock.now = date("2026-12-17 04:30")
+        launcher.blockers[blocked.id] = nil
+        engine.rearm()
+        try await Task.sleep(for: .milliseconds(150))
+        let blockedMessage = store.history(of: blocked.id).first?.error ?? ""
+        try require(store.history(of: blocked.id).first?.outcome == .skipped && blockedMessage.contains("environment “Work”") && !blockedMessage.contains("asleep"),
+                    "A schedule missed while a blocker held it names the blocker: \(blockedMessage)")
+        let asleepMessage = store.history(of: asleep.id).first?.error ?? ""
+        try require(asleepMessage.contains("asleep or Heka was closed"), "Without another cause, the Mac asleep or Heka closed is named: \(asleepMessage)")
+        engine.stop()
+    }
+
         var disabled = skipper
         disabled.isEnabled = false
         try require(AutomationPlan.schedule(for: disabled, now: now, calendar: newYork) == .idle, "A disabled automation is idle")
