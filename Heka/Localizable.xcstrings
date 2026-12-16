@@ -1343,17 +1343,6 @@
         }
       }
     },
-    "A container keeps its home folder on this Mac. Quitting Heka stops the running containers and disconnects SSH hosts; their tmux sessions keep running on the host." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un conteneur garde son dossier personnel sur ce Mac. Quitter Heka arrête les conteneurs en cours et déconnecte les hôtes SSH ; leurs sessions tmux continuent de tourner sur l’hôte."
-          }
-        }
-      }
-    },
     "A decision gate can’t be assigned: only the user completes it, in Heka." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1826,6 +1815,17 @@
         }
       }
     },
+    "Also the number of lines you can scroll back in a new terminal (each terminal uses about 0.6 MB per 1,000 lines once full). Saved in ~/Library/Application Support/Heka/Scrollback, readable only by you. It can include secrets printed in a terminal. Turning this off deletes the saved files. Full-screen programs, terminals that resume an agent session and SSH host terminals (they reattach to tmux) are not restored." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est aussi le nombre de lignes que l’on peut remonter dans un nouveau terminal (environ 0,6 Mo par tranche de 1 000 lignes une fois plein). Enregistré dans ~/Library/Application Support/Heka/Scrollback, lisible par vous seul. Il peut contenir des secrets affichés dans un terminal. Désactiver cette option supprime les fichiers enregistrés. Les programmes plein écran, les terminaux qui reprennent une session d’agent et les terminaux d’hôtes SSH (ils se rattachent à tmux) ne sont pas restaurés."
+          }
+        }
+      }
+    },
     "An account name fits on one line." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1961,6 +1961,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un serveur MCP peut renvoyer une vue interactive avec le résultat d’un outil. Heka affiche une carte et ne charge la vue que si vous l’ouvrez. Avec cette option, la vue s’ouvre toute seule quand aucune autre vue n’est ouverte. Les vues s’exécutent dans une vue web verrouillée : ni cookies, ni fichiers, ni caméra ni micro, et les liens s’ouvrent dans votre navigateur après confirmation."
+          }
+        }
+      }
+    },
+    "An SSH host is a remote machine reached with your own SSH keys. Its terminals live in tmux on the host, so they survive a dropped connection. Projects, Git and files on the host aren’t supported yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un hôte SSH est une machine distante atteinte avec vos propres clés SSH. Ses terminaux vivent dans tmux sur l’hôte et survivent donc à une connexion coupée. Les projets, Git et les fichiers de l’hôte ne sont pas encore pris en charge."
           }
         }
       }
@@ -2234,6 +2245,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les automatisations ne sont pas encore disponibles. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Automations can’t run on the SSH host “%@”: projects, Git and agents on SSH hosts aren’t supported yet. Edit the automation to choose a project on This Mac or in a container." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les automatisations ne peuvent pas s’exécuter sur l’hôte SSH « %@ » : les projets, Git et les agents sur les hôtes SSH ne sont pas encore pris en charge. Modifiez l’automatisation pour choisir un projet sur This Mac ou dans un conteneur."
           }
         }
       }
@@ -5055,6 +5077,17 @@
         }
       }
     },
+    "Heka doesn’t look for installed agents on the SSH host “%@” yet. Type an agent’s command in a terminal on the host to start it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne cherche pas encore les agents installés sur l’hôte SSH « %@ ». Tapez la commande d’un agent dans un terminal de l’hôte pour le démarrer."
+          }
+        }
+      }
+    },
     "Heka fetches the logs of the first %lld checks only." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6016,17 +6049,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lignes conservées par terminal"
-          }
-        }
-      }
-    },
-    "Linux Container…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conteneur Linux…"
           }
         }
       }
@@ -8806,6 +8828,17 @@
         }
       }
     },
+    "New SSH Host…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel hôte SSH…"
+          }
+        }
+      }
+    },
     "New Window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9939,6 +9972,17 @@
         }
       }
     },
+    "Open Floating Terminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le terminal flottant"
+          }
+        }
+      }
+    },
     "Open in Default App" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10846,6 +10890,17 @@
         }
       }
     },
+    "Projects, Git and files on an SSH host aren’t supported yet. Open a floating terminal to work on the host." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les projets, Git et les fichiers d’un hôte SSH ne sont pas encore pris en charge. Ouvrez un terminal flottant pour travailler sur l’hôte."
+          }
+        }
+      }
+    },
     "Prompt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11708,17 +11763,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer les modifications de « %@ » ?"
-          }
-        }
-      }
-    },
-    "Saved in ~/Library/Application Support/Heka/Scrollback, readable only by you. It can include secrets printed in a terminal. Turning this off deletes the saved files. Full-screen programs and terminals that resume an agent session are not restored." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistré dans ~/Library/Application Support/Heka/Scrollback, lisible par vous seul. Il peut contenir des secrets affichés dans un terminal. La désactivation supprime les fichiers enregistrés. Les programmes plein écran et les terminaux qui reprennent une session d’agent ne sont pas restaurés."
           }
         }
       }
@@ -12957,6 +13001,17 @@
         }
       }
     },
+    "SSH Host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôte SSH"
+          }
+        }
+      }
+    },
     "SSH Host…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12964,6 +13019,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hôte SSH…"
+          }
+        }
+      }
+    },
+    "SSH Hosts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôtes SSH"
           }
         }
       }
@@ -12997,6 +13063,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les hôtes SSH n’ont besoin que de l’outil ssh fourni avec macOS : ils fonctionnent sur tous les Mac."
+          }
+        }
+      }
+    },
+    "SSH hosts only need the ssh tool that comes with macOS, so they work on every Mac. Quitting Heka disconnects them; their tmux sessions keep running on the host." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les hôtes SSH n’ont besoin que de l’outil ssh fourni avec macOS : ils fonctionnent sur tous les Mac. Quitter Heka les déconnecte ; leurs sessions tmux continuent sur l’hôte."
           }
         }
       }
@@ -13059,6 +13136,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Démarrer l’environnement s’il est arrêté"
+          }
+        }
+      }
+    },
+    "Start Work needs a project, and SSH hosts don’t support projects yet. Switch to This Mac or a container workspace." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer le travail demande un projet, et les hôtes SSH ne prennent pas encore en charge les projets. Passez à This Mac ou à un espace de travail conteneur."
           }
         }
       }
@@ -13455,6 +13543,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminal introuvable parmi ceux que celui-ci peut atteindre (son espace de travail ou son environnement). Obtenez son UUID avec heka list."
+          }
+        }
+      }
+    },
+    "Terminals on this SSH host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminaux sur cet hôte SSH"
           }
         }
       }

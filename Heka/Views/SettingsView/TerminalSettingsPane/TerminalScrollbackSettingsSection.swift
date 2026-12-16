@@ -17,7 +17,7 @@ struct TerminalScrollbackSettingsSection: View {
         } header: {
             Text("Content")
         } footer: {
-            Text("Saved in ~/Library/Application Support/Heka/Scrollback, readable only by you. It can include secrets printed in a terminal. Turning this off deletes the saved files. Full-screen programs and terminals that resume an agent session are not restored.")
+            Text("Also the number of lines you can scroll back in a new terminal (each terminal uses about 0.6 MB per 1,000 lines once full). Saved in ~/Library/Application Support/Heka/Scrollback, readable only by you. It can include secrets printed in a terminal. Turning this off deletes the saved files. Full-screen programs, terminals that resume an agent session and SSH host terminals (they reattach to tmux) are not restored.")
                 .font(.caption).foregroundStyle(Color.textSecondary)
         }
         .onChange(of: settings.scrollback.isEnabled) { _, isEnabled in

@@ -59,7 +59,6 @@ struct SpeechAnalyzerRecognizer: DictationRecognizer {
         return session
     }
 
-    /// The analyzer refuses a locale the app has not reserved ("unallocated locales"); the system caps the number of reservations.
     private func reserve(_ locale: Locale) async throws {
         guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { throw DictationFailure.unsupportedLocale(locale.identifier) }
         let reserved = await AssetInventory.reservedLocales

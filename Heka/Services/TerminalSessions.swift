@@ -118,7 +118,6 @@ import OSLog
     }
 
     var isNative: Bool { native != nil }
-    // An SSH terminal reattaches to its tmux session, which repaints the screen: a snapshot would show the content twice.
     var keepsScrollback: Bool { native == nil && resume == nil && !SSHTargets.shared.isSSH(environmentID) }
     var isInContainer: Bool { containerTerminal != nil }
 
@@ -1191,7 +1190,6 @@ struct AgentScan: Sendable {
         try await task.value
     }
 
-    /// Quitting never waits longer than `limit` for the snapshots: the ones not yet written are skipped and logged.
     func saveScrollbacks(upTo limit: Duration) async throws {
         let (finished, continuation) = AsyncStream<Result<Void, any Error>?>.makeStream()
         Task {

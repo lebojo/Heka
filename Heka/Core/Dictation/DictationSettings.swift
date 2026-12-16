@@ -14,7 +14,6 @@ struct DictationSettings: Equatable, Sendable {
 
     var locale: Locale { language.isEmpty ? .current : Locale(identifier: language) }
 
-    /// Chinese, Japanese, Thai, Lao, Khmer and Burmese are written without spaces between words or phrases.
     var joiner: String {
         ["zh", "yue", "ja", "th", "lo", "km", "my"].contains(locale.language.languageCode?.identifier ?? "") ? "" : " "
     }
