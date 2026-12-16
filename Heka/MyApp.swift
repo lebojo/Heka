@@ -76,7 +76,7 @@ import UserNotifications
             store.beginTermination()
             let scrollbackError: (any Error)?
             do {
-                try await store.sessions.saveScrollbacks()
+                try await store.sessions.saveScrollbacks(upTo: .seconds(3))
                 scrollbackError = nil
             } catch { scrollbackError = error }
             try? await store.flushPersistence()
@@ -241,7 +241,7 @@ struct HekaApplication: App {
             NewVirtualFolderCommand(isDisabled: !store.canImport)
             FloatingTerminalCommands(floating: floating)
             EnvironmentCommands(environments: environmentStore, slide: slide)
-            DictationCommands(dictation: dictation)
+            DictationCommands(dictation: dictation, store: store)
             RevealInSidebarCommand(store: store)
             OpenBrowserCommand(store: store)
             AutomationsCommand()

@@ -3,13 +3,14 @@ import SwiftUI
 struct SessionDictationButton: View {
     @Environment(DictationController.self) private var dictation
     @Environment(SessionChat.self) private var chat
+    @Environment(WindowState.self) private var window
 
     private var target: DictationTarget { .composer(chat.terminal) }
 
     private var isListening: Bool { dictation.state.isActive && dictation.target == target }
 
     var body: some View {
-        Button { dictation.press(in: target) } label: {
+        Button { dictation.press(in: target, window: window.id) } label: {
             Image(systemName: isListening ? "stop.circle.fill" : "mic")
                 .foregroundStyle(isListening ? Color.danger : Color.textSecondary)
                 .frame(width: Dimension.Chat.sendSize, height: Dimension.Chat.sendSize)

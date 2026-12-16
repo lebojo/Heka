@@ -1,10 +1,11 @@
 import AppKit
 
 @MainActor enum DictationFocus {
-    static func target(composer: UUID?) -> DictationTarget? {
+    static func target(composer: UUID?, composerWindow: UUID?, window: UUID) -> DictationTarget? {
         if let terminal = NSApp.keyWindow?.firstResponder as? SharedProcessTerminalView, let session = terminal.receiver as? TerminalSession {
             return .terminal(session.terminalID)
         }
+        guard composerWindow == window else { return nil }
         return composer.map(DictationTarget.composer)
     }
 }
@@ -12,7 +13,7 @@ import AppKit
 extension ChatDrafts: DictationComposerOutput {
     func appendDictation(_ text: String, to terminal: UUID) {
         var draft = self[terminal: terminal]
-        draft.text = DictationInsertion.inserting(text, into: draft.text, at: nil).text
+        draft.text = DictationInsertion.inserting(text, into: draft.text, at: nil, joiner: DictationSettings(defaults: .standard).joiner).text
         self[terminal: terminal] = draft
     }
 }

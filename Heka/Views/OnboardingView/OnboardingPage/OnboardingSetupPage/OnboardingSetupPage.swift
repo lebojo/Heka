@@ -53,11 +53,8 @@ struct OnboardingSetupPage: View {
                             .textSelection(.enabled)
                     }
                 }
-                Section("Environments") {
-                    Text("SSH hosts need nothing more than the ssh tool that comes with macOS. Containers are optional and need Apple’s container tool.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    if environments.availability?.isFeatureVisible == true {
+                if environments.availability?.isFeatureVisible == true {
+                    Section("Environments") {
                         OnboardingCheckRow(title: "Containers", status: containerStatus, accessory: OnboardingContainerActions())
                         if let failure = environmentController.serviceStart.failure {
                             Text(failure)

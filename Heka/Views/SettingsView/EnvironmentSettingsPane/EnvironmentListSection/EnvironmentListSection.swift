@@ -17,7 +17,7 @@ struct EnvironmentListSection: View {
         } header: {
             Text("Container Environments")
         } footer: {
-            Text("A container keeps its home folder on this Mac. Quitting Heka stops the running containers and disconnects SSH hosts; their tmux sessions keep running on the host.")
+            Text("Each environment keeps its home folder on this Mac. Quitting Heka stops the running environments.")
                 .font(.caption).foregroundStyle(Color.textSecondary)
         }
     }

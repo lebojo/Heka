@@ -3,13 +3,18 @@ import Foundation
 struct DictationTranscript: Equatable, Sendable {
     private(set) var finals: [String] = []
     private(set) var partial = ""
+    let joiner: String
+
+    init(joiner: String = " ") {
+        self.joiner = joiner
+    }
 
     var live: String {
-        (finals + [partial]).filter { !$0.isEmpty }.joined(separator: " ")
+        (finals + [partial]).filter { !$0.isEmpty }.joined(separator: joiner)
     }
 
     var insertion: String? {
-        let text = finals.joined(separator: " ")
+        let text = finals.joined(separator: joiner)
         return text.isEmpty ? nil : text
     }
 

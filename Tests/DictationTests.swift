@@ -193,6 +193,12 @@ struct FakeDictationRecognizer: DictationRecognizer {
         try require(!KeyCombination(.named(.space)).isReleased(keyUp: " "), "Named keys end with their modifiers only")
         try require(DictationMeter.level(rms: 0) == 0 && DictationMeter.level(rms: 1) == 1 && DictationMeter.level(rms: 0.1) > 0.5 && DictationMeter.level(rms: 0.1) < 0.7
                         && DictationMeter.level(rms: 0.00001) == 0, "The meter maps loudness to 0...1")
+        try require(DictationInsertion.inserting("世界", into: "你好", at: nil, joiner: "").text == "你好世界", "No space is inserted between phrases of a language written without spaces")
+        var japanese = DictationTranscript(joiner: DictationSettings(language: "ja-JP").joiner)
+        japanese.apply(.final("こんにちは"))
+        japanese.apply(.final("世界"))
+        try require(japanese.insertion == "こんにちは世界" && DictationSettings(language: "en-US").joiner == " " && DictationSettings(language: "th-TH").joiner == "",
+                    "Phrases are joined without a space for Japanese and Thai, with one for English")
         print("PASS dictation insertion")
     }
 

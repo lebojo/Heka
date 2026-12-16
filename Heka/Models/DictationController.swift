@@ -13,7 +13,9 @@ final class DictationController {
     private(set) var delivery: DictationDelivery?
     private(set) var download: DictationModelDownload?
     private(set) var target: DictationTarget?
+    private(set) var windowID: UUID?
     var focusedComposer: UUID?
+    var composerWindow: UUID?
     @ObservationIgnored var terminals: (any DictationTerminalOutput)?
     @ObservationIgnored var composers: (any DictationComposerOutput)?
     @ObservationIgnored private var mountedComposers: Set<UUID> = []
@@ -45,17 +47,17 @@ final class DictationController {
 
     var isVisible: Bool { state != .idle || download != nil }
 
-    func press(in target: DictationTarget?, isRepeat: Bool = false) {
+    func press(in target: DictationTarget?, window: UUID? = nil, isRepeat: Bool = false) {
         guard !isRepeat else { return }
         switch state {
-        case .idle, .failed: start(in: target)
+        case .idle, .failed: start(in: target, window: window)
         case .preparing: cancel()
         case .listening: stop()
         case .finishing: break
         }
     }
 
-    func start(in target: DictationTarget?) {
+    func start(in target: DictationTarget?, window: UUID? = nil) {
         guard !state.isActive else { return }
         download = nil
         guard let target else {
@@ -64,7 +66,8 @@ final class DictationController {
         }
         let settings = DictationSettings(defaults: defaults)
         self.target = target
-        transcript = DictationTranscript()
+        windowID = window
+        transcript = DictationTranscript(joiner: settings.joiner)
         level = 0
         state = state.applying(.start)
         let id = UUID()
@@ -117,7 +120,10 @@ final class DictationController {
 
     func composerDisappeared(_ terminal: UUID) {
         mountedComposers.remove(terminal)
-        if focusedComposer == terminal { focusedComposer = nil }
+        if focusedComposer == terminal {
+            focusedComposer = nil
+            composerWindow = nil
+        }
     }
 
     func downloadModel(for identifier: String) {

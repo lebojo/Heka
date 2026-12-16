@@ -21,6 +21,7 @@ struct SpeechAnalyzerRecognizer: DictationRecognizer {
 
     func installModel(for locale: Locale, progress: @escaping @Sendable (Double) -> Void) async throws {
         guard let transcriber = await transcriber(for: locale) else { throw DictationFailure.unsupportedLocale(locale.identifier) }
+        try await reserve(locale)
         guard let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) else { return }
         let observation = request.progress.observe(\.fractionCompleted, options: [.initial, .new]) { value, _ in
             progress(value.fractionCompleted)
@@ -41,6 +42,7 @@ struct SpeechAnalyzerRecognizer: DictationRecognizer {
         guard await AssetInventory.status(forModules: [transcriber]) == .installed else {
             throw DictationFailure.modelNotInstalled(locale.identifier)
         }
+        try await reserve(locale)
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
             throw DictationFailure.unsupportedLocale(locale.identifier)
         }
@@ -55,6 +57,19 @@ struct SpeechAnalyzerRecognizer: DictationRecognizer {
             throw error as? DictationFailure ?? DictationFailure.recognizerFailed(error.localizedDescription)
         }
         return session
+    }
+
+    /// The analyzer refuses a locale the app has not reserved ("unallocated locales"); the system caps the number of reservations.
+    private func reserve(_ locale: Locale) async throws {
+        guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { throw DictationFailure.unsupportedLocale(locale.identifier) }
+        let reserved = await AssetInventory.reservedLocales
+        if reserved.contains(where: { $0.identifier(.bcp47) == supported.identifier(.bcp47) }) { return }
+        if reserved.count >= AssetInventory.maximumReservedLocales, let oldest = reserved.first {
+            _ = await AssetInventory.release(reservedLocale: oldest)
+        }
+        do { _ = try await AssetInventory.reserve(locale: supported) } catch {
+            throw DictationFailure.recognizerFailed(error.localizedDescription)
+        }
     }
 
     private func transcriber(for locale: Locale) async -> SpeechTranscriber? {

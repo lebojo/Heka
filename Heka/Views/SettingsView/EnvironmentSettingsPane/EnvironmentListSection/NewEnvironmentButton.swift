@@ -6,8 +6,8 @@ struct NewEnvironmentButton: View {
     @State private var creating: NewEnvironmentKind?
 
     var body: some View {
-        Button("New Container Environment…") { isPresented = true }
-            .disabled(store.availability?.isReady != true || store.isReadOnly)
+        Button("New Container Environment…") { creating = .container }
+            .disabled(store.availability?.isReady != true || !store.canCreateEnvironment)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .sheet(item: $creating) { NewEnvironmentSheet(kind: $0) }
     }

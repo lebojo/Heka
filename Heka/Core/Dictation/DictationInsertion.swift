@@ -24,14 +24,14 @@ enum DictationInsertion {
         return lower..<upper
     }
 
-    static func inserting(_ text: String, into existing: String, at range: Range<String.Index>?) -> Edit {
+    static func inserting(_ text: String, into existing: String, at range: Range<String.Index>?, joiner: String = " ") -> Edit {
         let insertion = normalized(text)
         let range = clamped(range, in: existing)
         guard !insertion.isEmpty else { return Edit(text: existing, caret: existing.distance(from: existing.startIndex, to: range.upperBound)) }
         let before = existing[..<range.lowerBound]
         let after = existing[range.upperBound...]
-        let leading = before.last.map { !$0.isWhitespace } == true ? " " : ""
-        let trailing = after.first.map { !$0.isWhitespace } == true ? " " : ""
+        let leading = !joiner.isEmpty && before.last.map { !$0.isWhitespace } == true ? " " : ""
+        let trailing = !joiner.isEmpty && after.first.map { !$0.isWhitespace } == true ? " " : ""
         let inserted = leading + insertion + trailing
         let result = String(before) + inserted + String(after)
         return Edit(text: result, caret: before.count + leading.count + insertion.count)

@@ -86,7 +86,7 @@ struct ForgottenWorktree: Sendable {
     private var terminalBlocksByWorktree: [UUID: [SidebarTerminalBlock]] = [:]
     @ObservationIgnored private var orphanScan: UInt64 = 0
     private(set) var isImporting = false
-    var canImport: Bool { !isReadOnly && !isImporting }
+    var canImport: Bool { !isReadOnly && !isImporting && !isSSHEnvironment(activeExecutionID) }
     var pendingImport: RepositoryImport?
     @ObservationIgnored private var queuedImports: [RepositoryImport] = []
     let sessions = TerminalSessions()

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DictationComposerInput: ViewModifier {
     @Environment(DictationController.self) private var dictation
+    @Environment(WindowState.self) private var window
 
     @Binding var text: String
     @Binding var selection: TextSelection?
@@ -16,8 +17,13 @@ struct DictationComposerInput: ViewModifier {
                 insert(delivery.text)
             }
             .onChange(of: isFocused.wrappedValue) { _, focused in
-                if focused { dictation.focusedComposer = terminal }
-                else if dictation.focusedComposer == terminal { dictation.focusedComposer = nil }
+                if focused {
+                    dictation.focusedComposer = terminal
+                    dictation.composerWindow = window.id
+                } else if dictation.focusedComposer == terminal {
+                    dictation.focusedComposer = nil
+                    dictation.composerWindow = nil
+                }
             }
             .onAppear { dictation.composerAppeared(terminal) }
             .onDisappear { dictation.composerDisappeared(terminal) }
@@ -26,7 +32,7 @@ struct DictationComposerInput: ViewModifier {
     private func insert(_ dictated: String) {
         var range: Range<String.Index>?
         if case .selection(let selected) = selection?.indices { range = selected }
-        let edit = DictationInsertion.inserting(dictated, into: text, at: range)
+        let edit = DictationInsertion.inserting(dictated, into: text, at: range, joiner: DictationSettings(defaults: .standard).joiner)
         text = edit.text
         selection = TextSelection(insertionPoint: edit.text.index(edit.text.startIndex, offsetBy: edit.caret))
         isFocused.wrappedValue = true

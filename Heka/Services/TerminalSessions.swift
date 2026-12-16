@@ -1,6 +1,7 @@
 import AppKit
 import SwiftTerm
 import Observation
+import OSLog
 
 @MainActor @Observable final class TerminalSession: NSObject, TerminalProcessReceiver {
     enum InputOrigin: Sendable {
@@ -117,7 +118,8 @@ import Observation
     }
 
     var isNative: Bool { native != nil }
-    var keepsScrollback: Bool { native == nil && resume == nil }
+    // An SSH terminal reattaches to its tmux session, which repaints the screen: a snapshot would show the content twice.
+    var keepsScrollback: Bool { native == nil && resume == nil && !SSHTargets.shared.isSSH(environmentID) }
     var isInContainer: Bool { containerTerminal != nil }
 
     var isEnvironmentUnavailable: Bool {
@@ -1189,6 +1191,28 @@ struct AgentScan: Sendable {
         try await task.value
     }
 
+    /// Quitting never waits longer than `limit` for the snapshots: the ones not yet written are skipped and logged.
+    func saveScrollbacks(upTo limit: Duration) async throws {
+        let (finished, continuation) = AsyncStream<Result<Void, any Error>?>.makeStream()
+        Task {
+            do { try await saveScrollbacks(); continuation.yield(.success(())) } catch { continuation.yield(.failure(error)) }
+        }
+        let timeout = Task {
+            try? await Task.sleep(for: limit)
+            continuation.yield(nil)
+        }
+        defer { timeout.cancel() }
+        for await result in finished {
+            switch result {
+            case .success?: return
+            case .failure(let error)?: throw error
+            case nil:
+                Logger(subsystem: "ch.jordanchap.heka", category: "scrollback").error("Quitting without waiting for the terminal content to be saved")
+                return
+            }
+        }
+    }
+
     func saveScrollbacksInBackground() {
         guard scrollbackSettings().isEnabled, !isSavingInBackground else { return }
         isSavingInBackground = true
@@ -1258,7 +1282,7 @@ struct AgentScan: Sendable {
         let runtime = saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent, in: context.environmentID, accountDirectory: $0.accountDirectory) : nil }
         let resume = runtime == nil ? saved.map(\.inTerminal).flatMap { $0.command == nil ? nil : $0 } : saved
         let scrollback = scrollbackSettings()
-        let restoring = command.isEmpty && saved == nil && scrollback.isEnabled ? scrollbackStore.load(context.terminal.id) : nil
+        let restoring = command.isEmpty && saved == nil && scrollback.isEnabled && !SSHTargets.shared.isSSH(context.environmentID) ? scrollbackStore.load(context.terminal.id) : nil
         let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? accountCommand(command, in: context.environmentID) : [],
                                       keepsShell: runtime == nil && resume != nil, environment: environment,
                                       scrollbackLines: scrollback.isEnabled ? scrollback.keptLines : nil, restoring: restoring)
