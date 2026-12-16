@@ -4,13 +4,14 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
     enum Kind: Codable, Equatable, Hashable, Sendable {
         case host
         case container(ContainerSpec)
+        case local
 
         private enum CodingKeys: String, CodingKey {
             case type, container
         }
 
         private enum KindType: String, Codable {
-            case host, container
+            case host, container, local
         }
 
         init(from decoder: Decoder) throws {
@@ -18,6 +19,7 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
             switch try values.decode(KindType.self, forKey: .type) {
             case .host: self = .host
             case .container: self = .container(try values.decode(ContainerSpec.self, forKey: .container))
+            case .local: self = .local
             }
         }
 
@@ -29,6 +31,8 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
             case .container(let spec):
                 try values.encode(KindType.container, forKey: .type)
                 try values.encode(spec, forKey: .container)
+            case .local:
+                try values.encode(KindType.local, forKey: .type)
             }
         }
     }
@@ -54,10 +58,25 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
 
     var isContainer: Bool { container != nil }
 
-    var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : .laptop) }
+    var isLocal: Bool { kind == .local }
+
+    var runsOnThisMac: Bool {
+        switch kind {
+        case .host, .local: true
+        case .container: false
+        }
+    }
+
+    var executionID: UUID { runsOnThisMac ? Self.mainID : id }
+
+    var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : isLocal ? .briefcase : .laptop) }
 }
 
 extension HekaEnvironment {
+    init(localNamed name: String, id: UUID = UUID(), symbol: SidebarSymbol? = nil, tint: SidebarTint? = nil) {
+        self.init(id: id, name: name, symbol: symbol, tint: tint, kind: .local)
+    }
+
     init(containerNamed name: String, id: UUID = UUID(), image: String = ContainerSpec.defaultImage,
          symbol: SidebarSymbol? = nil, tint: SidebarTint? = nil) {
         self.init(id: id, name: name, symbol: symbol, tint: tint, kind: .container(ContainerSpec(environmentID: id, image: image)))
@@ -181,6 +200,7 @@ struct EnvironmentSummary: Identifiable, Codable, Equatable, Hashable, Sendable 
     var symbol: SidebarSymbol?
     var tint: SidebarTint?
     var isContainer: Bool
+    var isLocal = false
     var state: EnvironmentState
     var activeAgents: Int
 }
@@ -188,7 +208,7 @@ struct EnvironmentSummary: Identifiable, Codable, Equatable, Hashable, Sendable 
 extension EnvironmentSummary {
     init(environment: HekaEnvironment, state: EnvironmentState, activeAgents: Int = 0) {
         self.init(id: environment.id, name: environment.name, symbol: environment.symbol, tint: environment.tint,
-                  isContainer: environment.isContainer, state: state, activeAgents: activeAgents)
+                  isContainer: environment.isContainer, isLocal: environment.isLocal, state: state, activeAgents: activeAgents)
     }
 
     init(from decoder: Decoder) throws {
@@ -198,6 +218,7 @@ extension EnvironmentSummary {
         symbol = try? values.decodeIfPresent(SidebarSymbol.self, forKey: .symbol)
         tint = try? values.decodeIfPresent(SidebarTint.self, forKey: .tint)
         isContainer = (try? values.decodeIfPresent(Bool.self, forKey: .isContainer)) ?? false
+        isLocal = (try? values.decodeIfPresent(Bool.self, forKey: .isLocal)) ?? false
         state = (try? values.decodeIfPresent(EnvironmentState.self, forKey: .state)) ?? .stopped
         activeAgents = (try? values.decodeIfPresent(Int.self, forKey: .activeAgents)) ?? 0
     }

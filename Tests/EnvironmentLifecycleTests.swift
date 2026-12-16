@@ -660,14 +660,14 @@ struct ShellResult {
         let controller = EnvironmentController(store: store, engineFactory: { _ in engine }, facts: { facts() },
                                                routing: EnvironmentRouting(applicationDirectory: directory), applicationDirectory: directory)
         await controller.prepareAvailability()
-        try require(store.availability == nil && engine.calls.isEmpty && store.isFeatureVisible,
+        try require(store.availability == nil && engine.calls.isEmpty && store.showsContainers,
                     "Without environments, launching checks only the Mac and runs no container command")
         let intel = EnvironmentStore(fileURL: EnvironmentDisk.fileURL(in: directory), defaults: defaults)
         let unsupported = EnvironmentController(store: intel, engineFactory: { _ in engine },
                                                 facts: { SystemFacts(isAppleSilicon: false, osMajorVersion: 26, containerExecutable: nil) },
                                                 routing: EnvironmentRouting(applicationDirectory: directory), applicationDirectory: directory)
         await unsupported.prepareAvailability()
-        try require(!intel.isFeatureVisible, "Environments stay hidden on an unsupported Mac")
+        try require(!intel.showsContainers, "Environments stay hidden on an unsupported Mac")
         try store.add(HekaEnvironment(containerNamed: "Work"))
         await controller.prepareAvailability()
         try require(store.availability == .ready && engine.operations.contains(.version), "With environments, launching checks the container tool")

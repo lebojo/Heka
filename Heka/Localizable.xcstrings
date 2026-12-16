@@ -26,6 +26,17 @@
     " M " : {
       "shouldTranslate" : false
     },
+    "“%@” is already in the workspace “%@”. Move it from its context menu with Move to Workspace." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » est déjà dans l’espace de travail « %2$@ ». Déplacez-le depuis son menu contextuel avec Déplacer vers l’espace de travail."
+          }
+        }
+      }
+    },
     "“%@” is being deleted." : {
       "localizations" : {
         "fr" : {
@@ -480,6 +491,83 @@
         }
       }
     },
+    "%lld open terminals" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@terminals@"
+          },
+          "substitutions" : {
+            "terminals" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg terminal ouvert"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg terminaux ouverts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld projects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@projects@"
+          },
+          "substitutions" : {
+            "projects" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg projet"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg projets"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A container environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un environnement conteneur est comme un autre ordinateur : un conteneur Linux avec ses propres projets, outils, agents et connexions."
+          }
+        }
+      }
+    },
     "A folder already exists at %@. Choose another name." : {
       "localizations" : {
         "fr" : {
@@ -496,6 +584,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une opération Git est en cours dans cet environnement. Réessayez quand elle sera terminée."
+          }
+        }
+      }
+    },
+    "A Git operation is in progress in this project. Try again when it’s finished." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une opération Git est en cours dans ce projet. Réessayez quand elle est terminée."
           }
         }
       }
@@ -556,6 +655,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un volume partagé porte déjà ce nom."
+          }
+        }
+      }
+    },
+    "A workspace is a separate set of projects, folders and terminals on This Mac, such as Work or Personal. Slide between workspaces from the sidebar." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un espace de travail est un ensemble séparé de projets, de dossiers et de terminaux sur ce Mac, comme Travail ou Perso. Passez de l’un à l’autre en glissant dans la barre latérale."
+          }
+        }
+      }
+    },
+    "A workspace is a separate set of projects, folders and terminals on This Mac. It uses the same tools, agents and sign-ins, with nothing to install." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un espace de travail est un ensemble séparé de projets, de dossiers et de terminaux sur ce Mac. Il utilise les mêmes outils, agents et connexions, sans rien à installer."
+          }
+        }
+      }
+    },
+    "A workspace with this name already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un espace de travail porte déjà ce nom."
           }
         }
       }
@@ -700,6 +832,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "un autre environnement"
+          }
+        }
+      }
+    },
+    "another workspace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un autre espace de travail"
           }
         }
       }
@@ -1123,6 +1266,17 @@
         }
       }
     },
+    "Container Environments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environnements conteneurs"
+          }
+        }
+      }
+    },
     "Container Tool" : {
       "localizations" : {
         "fr" : {
@@ -1408,6 +1562,17 @@
         }
       }
     },
+    "Create Workspace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un espace de travail"
+          }
+        }
+      }
+    },
     "Creating the container…" : {
       "localizations" : {
         "fr" : {
@@ -1464,6 +1629,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer le volume"
+          }
+        }
+      }
+    },
+    "Delete Workspace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l’espace de travail"
           }
         }
       }
@@ -2300,6 +2476,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son conteneur n’existe pas. Démarrer l’environnement le recrée et conserve son dossier personnel."
+          }
+        }
+      }
+    },
+    "Its projects move back to This Mac and keep their terminals. No file is deleted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses projets reviennent sur ce Mac et gardent leurs terminaux. Aucun fichier n’est supprimé."
           }
         }
       }
@@ -4367,6 +4554,17 @@
         }
       }
     },
+    "Manage Workspaces…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer les espaces de travail…"
+          }
+        }
+      }
+    },
     "Managed" : {
       "localizations" : {
         "fr" : {
@@ -4551,12 +4749,67 @@
         }
       }
     },
+    "Move Down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descendre"
+          }
+        }
+      }
+    },
     "Move Environment to Trash" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Placer l’environnement dans la Corbeille"
+          }
+        }
+      }
+    },
+    "Move Left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer à gauche"
+          }
+        }
+      }
+    },
+    "Move Right" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer à droite"
+          }
+        }
+      }
+    },
+    "Move to Workspace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers l’espace de travail"
+          }
+        }
+      }
+    },
+    "Move Up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monter"
           }
         }
       }
@@ -4653,6 +4906,17 @@
         }
       }
     },
+    "New Container Environment…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel environnement conteneur…"
+          }
+        }
+      }
+    },
     "New Environment" : {
       "localizations" : {
         "fr" : {
@@ -4700,6 +4964,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle fenêtre"
+          }
+        }
+      }
+    },
+    "New Workspace…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel espace de travail…"
           }
         }
       }
@@ -4927,6 +5202,17 @@
         }
       }
     },
+    "No projects yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun projet pour l’instant"
+          }
+        }
+      }
+    },
     "No review comments on this pull request." : {
       "localizations" : {
         "fr" : {
@@ -5118,6 +5404,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien à annuler."
+          }
+        }
+      }
+    },
+    "Only projects on This Mac can move between workspaces. A container environment keeps its own projects." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls les projets de ce Mac peuvent changer d’espace de travail. Un environnement conteneur garde ses propres projets."
           }
         }
       }
@@ -7474,6 +7771,17 @@
         }
       }
     },
+    "Switch workspace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer d’espace de travail"
+          }
+        }
+      }
+    },
     "Template" : {
       "localizations" : {
         "fr" : {
@@ -8443,6 +8751,17 @@
         }
       }
     },
+    "This project no longer exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce projet n’existe plus."
+          }
+        }
+      }
+    },
     "This session" : {
       "localizations" : {
         "fr" : {
@@ -8490,6 +8809,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce terminal est un shell simple : le texte de la page pourrait s’exécuter comme des commandes. Utilisez Copier, ou lancez un agent dans le terminal."
+          }
+        }
+      }
+    },
+    "This workspace has no projects." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet espace de travail n’a aucun projet."
           }
         }
       }
@@ -9255,12 +9585,45 @@
         }
       }
     },
+    "Workspace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace de travail"
+          }
+        }
+      }
+    },
     "Workspace Directories" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dossiers de travail"
+          }
+        }
+      }
+    },
+    "Workspaces" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaces de travail"
+          }
+        }
+      }
+    },
+    "Workspaces share This Mac’s tools, agents and sign-ins. Deleting one moves its projects back to This Mac and never deletes files." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les espaces de travail partagent les outils, agents et connexions de ce Mac. En supprimer un ramène ses projets sur ce Mac et ne supprime jamais de fichiers."
           }
         }
       }

@@ -82,7 +82,7 @@ import AppKit
             guard request.id == id else { throw WorkspaceError(message: String(localized: "Invalid request ID.")) }
             callerProcessID = request.callerProcessID
             try request.validate()
-            response = try await reply(to: request, scope: .host)
+            response = try await reply(to: request, scope: hostScope(for: request.callerTerminalID))
         } catch { response = BridgeResponse(ok: false, message: error.localizedDescription) }
         removeExpiredResponses()
         guard delivered.remove(id) == nil, Self.isRunning(callerProcessID) else {
@@ -598,6 +598,11 @@ import AppKit
         guard delivered.remove(id) == nil else { return }
         do { try ContainerMailbox.reply(output, exitCode: exitCode, to: id, in: mailbox) }
         catch { store.errorMessage = String(localized: "Couldn’t reply to heka: \(error.localizedDescription)") }
+    }
+
+    private func hostScope(for terminalID: UUID?) -> BridgeScope {
+        guard let context = store.context(for: terminalID), context.environmentID == HekaEnvironment.mainID else { return .host }
+        return .workspace(context.workspaceID)
     }
 
     private func containerScope(for environmentID: UUID) -> BridgeScope {

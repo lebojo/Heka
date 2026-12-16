@@ -69,6 +69,7 @@ enum Dimension {
 
     enum Sheet {
         static let width: CGFloat = 440
+        static let projectListMaxHeight: CGFloat = 180
     }
 
     enum ReviewFixSheet {

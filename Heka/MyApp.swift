@@ -144,6 +144,7 @@ struct HekaApplication: App {
     @State private var store: WorkspaceStore
     @State private var floating: FloatingTerminalStore
     @State private var environmentStore: EnvironmentStore
+    @State private var slide = WorkspaceSlide()
     @State private var environments: EnvironmentController
     @State private var usage = UsageStore(providers: [])
     @State private var settings = SettingsStore()
@@ -177,6 +178,7 @@ struct HekaApplication: App {
                 .environment(cloner)
                 .environment(environmentStore)
                 .environment(environments)
+                .environment(slide)
                 .onAppear { if delegate.store == nil { startWorkspace() } }
         } defaultValue: {
             WindowSeed()
@@ -193,7 +195,7 @@ struct HekaApplication: App {
             RepositoryCloneCommand(isDisabled: !store.canImport)
             NewVirtualFolderCommand(isDisabled: !store.canImport)
             FloatingTerminalCommands(floating: floating)
-            EnvironmentCommands(environments: environmentStore)
+            EnvironmentCommands(environments: environmentStore, slide: slide)
             RevealInSidebarCommand(store: store)
             OpenBrowserCommand(store: store)
             CommandGroup(replacing: .help) {
@@ -218,8 +220,10 @@ struct HekaApplication: App {
                 .environment(host)
                 .environment(updates)
                 .environment(store)
+                .environment(floating)
                 .environment(environmentStore)
                 .environment(environments)
+                .environment(slide)
         }
     }
 

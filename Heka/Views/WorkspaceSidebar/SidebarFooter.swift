@@ -2,10 +2,12 @@ import SwiftUI
 
 struct SidebarFooter: View {
     @Environment(WorkspaceStore.self) private var store
+    @Environment(EnvironmentStore.self) private var environments
 
     var body: some View {
         VStack(spacing: 0) {
             Divider()
+            if !environments.environments.isEmpty { WorkspaceStrip() }
             HStack(spacing: Spacing.s) {
                 Image(systemName: "terminal")
                 Text(store.isImporting ? "Importing repositories…" : "\(store.terminalCount) terminals")

@@ -689,7 +689,7 @@ import SystemConfiguration
         guard let store else { return }
         let workspace = Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: [])
         let hostPathEnvironment = { EnvironmentRouting.shared.owner(ofHostPath: $0) }
-        guard RemoteScope.permits(request, in: environmentID, workspace: workspace, environmentOfHostPath: hostPathEnvironment) else {
+        guard RemoteScope.permits(request, in: environmentID, workspace: workspace, execution: environments?.executionID(of: environmentID), environmentOfHostPath: hostPathEnvironment) else {
             throw RemoteError(message: String(localized: "This item belongs to another environment."))
         }
     }

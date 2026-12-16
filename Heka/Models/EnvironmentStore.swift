@@ -45,9 +45,15 @@ import Observation
 
     var canCreateEnvironment: Bool { availability?.isReady != false && !isReadOnly }
 
+    var canCreateWorkspace: Bool { !isReadOnly }
+
     var environments: [HekaEnvironment] { configuration.environments }
 
-    var isFeatureVisible: Bool { (availability?.isFeatureVisible ?? isSupportedSystem) || !configuration.environments.isEmpty }
+    var showsContainers: Bool { (availability?.isFeatureVisible ?? isSupportedSystem) || configuration.environments.contains(where: \.isContainer) }
+
+    var localWorkspaces: [HekaEnvironment] { configuration.environments.filter(\.isLocal) }
+
+    var volumeEnvironments: [HekaEnvironment] { allEnvironments.filter { !$0.isLocal } }
 
     var sharedVolumes: [SharedVolume] { configuration.sharedVolumes }
 
@@ -81,19 +87,24 @@ import Observation
         id == HekaEnvironment.mainID ? .main : configuration.environment(id)
     }
 
+    func executionID(of id: UUID) -> UUID {
+        environment(id)?.executionID ?? id
+    }
+
     func state(of id: UUID) -> EnvironmentState {
         guard id != HekaEnvironment.mainID else { return .running }
-        guard configuration.environment(id) != nil else { return .missing }
+        guard let environment = configuration.environment(id) else { return .missing }
+        guard !environment.runsOnThisMac else { return .running }
         return states[id] ?? .stopped
     }
 
     func home(for id: UUID) -> URL {
-        guard id != HekaEnvironment.mainID else { return FileManager.default.homeDirectoryForCurrentUser }
+        guard executionID(of: id) != HekaEnvironment.mainID else { return FileManager.default.homeDirectoryForCurrentUser }
         return EnvironmentDisk.home(for: id, in: applicationDirectory)
     }
 
     func pathMap(for id: UUID, sharedVolumes: [SharedVolume]? = nil) -> EnvironmentPathMap {
-        guard id != HekaEnvironment.mainID else { return .identity }
+        guard executionID(of: id) != HekaEnvironment.mainID else { return .identity }
         guard configuration.environment(id)?.isContainer == true else { return .unreachable }
         let volumes = (sharedVolumes ?? configuration.sharedVolumes).map { volume in
             var volume = volume
@@ -129,6 +140,15 @@ import Observation
         if activeEnvironmentID == id { activeEnvironmentID = HekaEnvironment.mainID }
         save()
         return removed
+    }
+
+    func move(_ id: UUID, by offset: Int) throws {
+        try requireWritable()
+        guard let index = configuration.environments.firstIndex(where: { $0.id == id }) else { throw Self.environmentNotFound }
+        let target = min(max(index + offset, 0), configuration.environments.count - 1)
+        guard target != index else { return }
+        configuration.environments.insert(configuration.environments.remove(at: index), at: target)
+        save()
     }
 
     func add(_ volume: SharedVolume) throws {

@@ -11,20 +11,23 @@ struct WorkspaceSidebar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(page.title).font(Font.headline)
-                Spacer()
-                EnvironmentSwitcher()
-                if page == .projects { SidebarAddMenu() }
+            VStack(spacing: 0) {
+                HStack {
+                    Text(page.title).font(Font.headline)
+                    Spacer()
+                    EnvironmentSwitcher()
+                    if page == .projects { SidebarAddMenu() }
+                }
+                .frame(minHeight: IconSize.l)
+                .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
+
+                SearchField(text: $search, prompt: page.searchPrompt)
+                    .padding(.horizontal, Spacing.l).padding(.top, Spacing.m).padding(.bottom, Spacing.l)
+
+                SidebarPageContent(page: page, result: filtered, query: search)
+                    .safeAreaInset(edge: .bottom, spacing: 0) { UsageBar() }
             }
-            .frame(minHeight: IconSize.l)
-            .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
-
-            SearchField(text: $search, prompt: page.searchPrompt)
-                .padding(.horizontal, Spacing.l).padding(.top, Spacing.m).padding(.bottom, Spacing.l)
-
-            SidebarPageContent(page: page, result: filtered, query: search)
-                .safeAreaInset(edge: .bottom, spacing: 0) { UsageBar() }
+            .modifier(WorkspacePager(title: page.title))
 
             SidebarFooter()
         }

@@ -251,6 +251,31 @@ import Observation
         guard case .watch(_, _, _, let none) = legacy, none == nil else { throw RemoteError(message: "FAIL: A watch without environment decodes") }
         print("PASS environment events and watch requests round-trip")
 
+        let workspaceID = UUID()
+        let localProject = Project(url: URL(fileURLWithPath: "/tmp/scope-local"), terminals: [TerminalRecord(name: "Local")], workspaceID: workspaceID)
+        let localFolder = ProjectFolder(name: "Local folder", workspaceID: workspaceID)
+        let withLocal = Workspace(folders: [hostFolder, localFolder], projects: [hostProject, localProject])
+        let local = HekaEnvironment(localNamed: "Work", id: workspaceID)
+        let localSummary = EnvironmentSummary(environment: local, state: .running)
+        let sent = try JSONDecoder().decode(RemoteEvent.self, from: JSONEncoder().encode(RemoteEvent.environments(summaries + [localSummary], active: workspaceID)))
+        guard case .environments(let received, _) = sent, received.last?.isLocal == true, received.last?.id == workspaceID else {
+            throw RemoteError(message: "FAIL: A local workspace reaches the phone with its flag")
+        }
+        var oldSummary = try JSONSerialization.jsonObject(with: JSONEncoder().encode(localSummary)) as? [String: Any] ?? [:]
+        oldSummary["isLocal"] = nil
+        let fromOldMac = try JSONDecoder().decode(EnvironmentSummary.self, from: JSONSerialization.data(withJSONObject: oldSummary))
+        try require(fromOldMac.id == workspaceID && !fromOldMac.isLocal, "A summary from a Mac without local workspaces decodes")
+        try require(RemoteScope.workspace(withLocal, in: workspaceID).projects.map(\.id) == [localProject.id]
+                    && RemoteScope.workspace(withLocal, in: workspaceID).folders.map(\.id) == [localFolder.id]
+                    && RemoteScope.workspace(withLocal, in: HekaEnvironment.mainID).projects.map(\.id) == [hostProject.id],
+                    "A phone watching a local workspace gets only its projects and folders")
+        try require(RemoteScope.resolved(workspaceID, among: [workspaceID]) == workspaceID, "A phone may choose a local workspace")
+        try require(RemoteScope.environment(of: localProject.worktrees[0].terminals[0].id, in: withLocal) == workspaceID, "An item of a local workspace resolves to it")
+        try require(!RemoteScope.permits(.rename(id: localProject.id, name: "x", appearance: nil), in: HekaEnvironment.mainID, workspace: withLocal)
+                    && RemoteScope.permits(.rename(id: localProject.id, name: "x", appearance: nil), in: workspaceID, workspace: withLocal, execution: HekaEnvironment.mainID),
+                    "A phone in This Mac can't touch a local workspace's items, and a local workspace checks paths against This Mac")
+        print("PASS local workspaces over the remote protocol")
+
         let scoped = RemoteScope.workspace(all, in: container)
         try require(scoped.projects.map(\.id) == [containerProject.id] && scoped.folders.map(\.id) == [containerFolder.id],
                     "A phone watching an environment gets only its projects and folders")

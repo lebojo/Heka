@@ -40,7 +40,7 @@ struct MobileSidebar: View {
                 ToolbarItem(placement: .principal) {
                     SidebarPagePicker(page: $page)
                 }
-                if store.hasContainerEnvironments {
+                if store.hasSeveralEnvironments {
                     ToolbarItem(placement: .navigation) {
                         MobileEnvironmentMenu(store: store)
                     }

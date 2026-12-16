@@ -6,7 +6,7 @@ struct NewEnvironmentButton: View {
     @State private var isPresented = false
 
     var body: some View {
-        Button("New Environment…") { isPresented = true }
+        Button("New Container Environment…") { isPresented = true }
             .disabled(store.availability?.isReady != true || store.isReadOnly)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .sheet(isPresented: $isPresented) { EnvironmentEditor() }

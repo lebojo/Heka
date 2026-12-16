@@ -10,17 +10,17 @@ struct EnvironmentListSection: View {
                 Button("Try Again") { store.retryLoading() }
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            if store.environments.isEmpty {
-                Text("An environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins.")
+            if !store.environments.contains(where: \.isContainer) {
+                Text("A container environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins.")
                     .foregroundStyle(Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(store.environments) { environment in
+            ForEach(store.environments.filter(\.isContainer)) { environment in
                 EnvironmentRow(environment: environment)
             }
             NewEnvironmentButton()
         } header: {
-            Text("Environments")
+            Text("Container Environments")
         } footer: {
             Text("Each environment keeps its home folder on this Mac. Quitting Heka stops the running environments.")
                 .font(.caption).foregroundStyle(Color.textSecondary)

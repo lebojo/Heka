@@ -2,21 +2,27 @@
 import Foundation
 
 extension WorkspaceStore {
-    var visibleProjects: [Project] { projects.filter { $0.environment == activeEnvironmentID } }
+    var visibleProjects: [Project] { projects.filter { $0.workspace == activeEnvironmentID } }
 
-    var visibleFolders: [ProjectFolder] { folders.filter { $0.environment == activeEnvironmentID } }
+    var visibleFolders: [ProjectFolder] { folders.filter { $0.workspace == activeEnvironmentID } }
 
     var visibleOrphanWorktrees: [DiscoveredWorktree] { inActiveEnvironment(orphanWorktrees) }
 
     func inActiveEnvironment(_ orphans: [DiscoveredWorktree]) -> [DiscoveredWorktree] {
-        orphans.filter { (orphanOwners[$0.path] ?? environmentID(forPath: $0.path)) == activeEnvironmentID }
+        orphans.filter { (orphanOwners[$0.path] ?? environmentID(forPath: $0.path)) == activeExecutionID }
     }
 
-    var stampedEnvironmentID: UUID? { activeEnvironmentID == HekaEnvironment.mainID ? nil : activeEnvironmentID }
+    func executionID(of workspaceID: UUID) -> UUID { executionEnvironment(workspaceID) }
+
+    var activeExecutionID: UUID { executionID(of: activeEnvironmentID) }
+
+    var stampedEnvironmentID: UUID? { activeExecutionID == HekaEnvironment.mainID ? nil : activeExecutionID }
+
+    var stampedWorkspaceID: UUID? { activeEnvironmentID }
 
     var activeEnvironmentHome: URL? {
-        guard activeEnvironmentID != HekaEnvironment.mainID else { return nil }
-        return EnvironmentDisk.home(for: activeEnvironmentID, in: applicationDirectory)
+        guard activeExecutionID != HekaEnvironment.mainID else { return nil }
+        return EnvironmentDisk.home(for: activeExecutionID, in: applicationDirectory)
     }
 
     func environmentID(forPath path: String) -> UUID? {
@@ -27,14 +33,15 @@ extension WorkspaceStore {
         try requireEnvironment(activeEnvironmentID, containing: path)
     }
 
-    @discardableResult func requireEnvironment(_ expected: UUID, containing path: String) throws -> UUID? {
+    @discardableResult func requireEnvironment(_ workspaceID: UUID, containing path: String) throws -> UUID? {
+        let expected = executionID(of: workspaceID)
         guard let target = environmentID(forPath: path) else {
             throw WorkspaceError(message: String(localized: "This folder is inside Heka’s environments folder but outside an environment’s home, so it can’t be added."))
         }
         guard target != expected else { return expected == HekaEnvironment.mainID ? nil : expected }
         if target == HekaEnvironment.mainID {
             let name = environmentName(expected) ?? String(localized: "this environment")
-            let home = (expected == activeEnvironmentID ? activeEnvironmentHome?.path : nil)
+            let home = (expected == activeExecutionID ? activeEnvironmentHome?.path : nil)
                 ?? EnvironmentDisk.home(for: expected, in: applicationDirectory).path
             throw WorkspaceError(message: String(localized: "This folder is on This Mac. Projects of “\(name)” live in its home folder: \(home)"))
         }
@@ -47,17 +54,17 @@ extension WorkspaceStore {
     }
 
     func folderID(_ id: UUID?, in environmentID: UUID) -> UUID? {
-        existingFolderID(id).flatMap { id in folders.first { $0.id == id }?.environment == environmentID ? id : nil }
+        existingFolderID(id).flatMap { id in folders.first { $0.id == id }?.workspace == environmentID ? id : nil }
     }
 
     func sameEnvironment(folderID: UUID, parentID: UUID?) -> Bool {
         guard let parentID else { return true }
-        return folders.first { $0.id == folderID }?.environment == folders.first { $0.id == parentID }?.environment
+        return folders.first { $0.id == folderID }?.workspace == folders.first { $0.id == parentID }?.workspace
     }
 
     func activeAgentCount(in environmentID: UUID) -> Int {
         let statuses = sessions.agentStatuses
-        return projects.filter { $0.environment == environmentID }.flatMap(\.worktrees).flatMap(\.terminals).filter { terminal in
+        return projects.filter { $0.workspace == environmentID }.flatMap(\.worktrees).flatMap(\.terminals).filter { terminal in
             statuses[terminal.id] == .working || statuses[terminal.id] == .waitingForInput
         }.count
     }

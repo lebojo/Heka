@@ -2,12 +2,16 @@ import SwiftUI
 
 struct EnvironmentSettingsPane: View {
     @Environment(EnvironmentController.self) private var controller
+    @Environment(EnvironmentStore.self) private var store
 
     var body: some View {
         Form {
-            EnvironmentRequirementsSection()
-            EnvironmentListSection()
-            SharedVolumeSection()
+            LocalWorkspaceSection()
+            if store.showsContainers {
+                EnvironmentRequirementsSection()
+                EnvironmentListSection()
+                SharedVolumeSection()
+            }
         }
         .formStyle(.grouped)
         .task { await controller.refreshAvailability() }

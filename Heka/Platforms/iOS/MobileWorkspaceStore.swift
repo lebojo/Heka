@@ -332,7 +332,7 @@ import Observation
         }
     }
 
-    var hasContainerEnvironments: Bool { environments.contains(where: \.isContainer) }
+    var hasSeveralEnvironments: Bool { environments.count > 1 }
 
     func switchEnvironment(to id: UUID) {
         guard id != activeEnvironmentID else { return }

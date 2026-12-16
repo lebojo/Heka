@@ -82,6 +82,7 @@ struct ForgottenWorktree: Sendable {
     let applicationDirectory: URL
     let routing: EnvironmentRouting
     @ObservationIgnored var environmentName: @MainActor (UUID) -> String? = { _ in nil }
+    @ObservationIgnored var executionEnvironment: @MainActor (UUID) -> UUID = { $0 }
     private var canSave = true
 
     init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"),
@@ -186,8 +187,10 @@ struct ForgottenWorktree: Sendable {
     @discardableResult func addFolder(_ name: String, parentID: UUID? = nil, in environmentID: UUID? = nil) -> UUID {
         let environmentID = environmentID ?? activeEnvironmentID
         let parentID = folderID(parentID, in: environmentID)
+        let execution = executionID(of: environmentID)
         let folder = ProjectFolder(name: name.trimmingCharacters(in: .whitespacesAndNewlines), parentID: parentID,
-                                   environmentID: environmentID == HekaEnvironment.mainID ? nil : environmentID)
+                                   environmentID: execution == HekaEnvironment.mainID ? nil : execution,
+                                   workspaceID: environmentID == execution || environmentID == HekaEnvironment.mainID ? nil : environmentID)
         folders.append(folder)
         if let parentID { revealFolder(parentID) }
         save()
@@ -249,11 +252,15 @@ struct ForgottenWorktree: Sendable {
             throw WorkspaceError(message: String(localized: "This folder is no longer accessible: \(canonical.path)"))
         }
         if let index = projects.firstIndex(where: { $0.path == canonical.path }) {
+            guard projects[index].workspace == expected else {
+                let name = environmentName(projects[index].workspace) ?? String(localized: "another workspace")
+                throw WorkspaceError(message: String(localized: "“\(projects[index].name)” is already in the workspace “\(name)”. Move it from its context menu with Move to Workspace."))
+            }
             if let folderID { projects[index].folderID = folderID }
             save()
             return projects[index]
         }
-        let project = Project(url: canonical, folderID: folderID, environmentID: environmentID)
+        let project = Project(url: canonical, folderID: folderID, environmentID: environmentID, workspaceID: expected)
         projects.append(project)
         save()
         Task(priority: .utility) { await refreshWorktrees(project.id) }
@@ -390,14 +397,14 @@ struct ForgottenWorktree: Sendable {
     private func importRootFolder(for plan: RepositoryImport) -> UUID {
         if let target = plan.targetFolderID, folders.contains(where: { $0.id == target }) { return target }
         if let folder = folders.first(where: { $0.sourcePath == plan.tree.path }) { return folder.id }
-        let folder = ProjectFolder(name: plan.destinationName, sourcePath: plan.tree.path, environmentID: stampedEnvironmentID)
+        let folder = ProjectFolder(name: plan.destinationName, sourcePath: plan.tree.path, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
         folders.append(folder)
         return folder.id
     }
 
     private func importedFolder(named name: String, path: String, parentID: UUID) -> UUID {
         guard let index = folders.firstIndex(where: { $0.sourcePath == path }) else {
-            let folder = ProjectFolder(name: name, sourcePath: path, parentID: parentID, environmentID: stampedEnvironmentID)
+            let folder = ProjectFolder(name: name, sourcePath: path, parentID: parentID, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
             folders.append(folder)
             return folder.id
         }
@@ -430,11 +437,11 @@ struct ForgottenWorktree: Sendable {
     }
 
     private func placeRepository(_ path: String, in folderID: UUID, added: inout [UUID]) {
-        guard environmentID(forPath: path) == activeEnvironmentID else { return }
+        guard environmentID(forPath: path) == activeExecutionID else { return }
         if let index = projects.firstIndex(where: { $0.path == path }) {
             projects[index].folderID = folderID
         } else {
-            let project = Project(url: URL(fileURLWithPath: path), folderID: folderID, environmentID: stampedEnvironmentID)
+            let project = Project(url: URL(fileURLWithPath: path), folderID: folderID, environmentID: stampedEnvironmentID, workspaceID: activeEnvironmentID)
             projects.append(project)
             added.append(project.id)
         }
@@ -443,7 +450,7 @@ struct ForgottenWorktree: Sendable {
     func moveProject(_ id: UUID, to folderID: UUID?) {
         guard existingFolderID(folderID) == folderID,
               let index = projects.firstIndex(where: { $0.id == id }), projects[index].folderID != folderID,
-              folderID.map({ folderID in folders.first { $0.id == folderID }?.environment == projects[index].environment }) ?? true else { return }
+              folderID.map({ folderID in folders.first { $0.id == folderID }?.workspace == projects[index].workspace }) ?? true else { return }
         var project = projects[index]
         project.folderID = folderID
         projects = projects.removingAndAppending(at: index, project)
@@ -558,12 +565,56 @@ struct ForgottenWorktree: Sendable {
 
     func forgetEnvironmentLayout(_ id: UUID) {
         guard id != HekaEnvironment.mainID else { return }
-        let folderIDs = Set(folders.filter { $0.environment == id }.map(\.id))
+        let folderIDs = Set(folders.filter { $0.workspace == id }.map(\.id))
         guard !folderIDs.isEmpty || environmentViews[id] != nil else { return }
         folders.removeAll { folderIDs.contains($0.id) }
         collapsed.subtract(folderIDs)
         environmentViews[id] = nil
         save()
+    }
+
+    func moveProject(_ id: UUID, toWorkspace target: HekaEnvironment) throws {
+        guard let index = projects.firstIndex(where: { $0.id == id }) else {
+            throw WorkspaceError(message: String(localized: "This project no longer exists."))
+        }
+        guard target.runsOnThisMac, projects[index].environment == HekaEnvironment.mainID else {
+            throw WorkspaceError(message: String(localized: "Only projects on This Mac can move between workspaces. A container environment keeps its own projects."))
+        }
+        guard !busyProjects.contains(id) else {
+            throw WorkspaceError(message: String(localized: "A Git operation is in progress in this project. Try again when it’s finished."))
+        }
+        guard projects[index].workspace != target.id else { return }
+        var project = projects[index]
+        project.workspaceID = target.isMain ? nil : target.id
+        project.folderID = nil
+        projects = projects.removingAndAppending(at: index, project)
+        repairSelection()
+        save()
+    }
+
+    func dissolveWorkspace(_ id: UUID) {
+        guard id != HekaEnvironment.mainID else { return }
+        for index in projects.indices where projects[index].workspaceID == id {
+            projects[index].workspaceID = nil
+        }
+        for index in folders.indices where folders[index].workspaceID == id { folders[index].workspaceID = nil }
+        environmentViews[id] = nil
+        save()
+    }
+
+    func releaseUnknownWorkspaces(known: Set<UUID>) {
+        var changed = false
+        for index in projects.indices {
+            guard let id = projects[index].workspaceID, !known.contains(id) else { continue }
+            projects[index].workspaceID = nil
+            changed = true
+        }
+        for index in folders.indices {
+            guard let id = folders[index].workspaceID, !known.contains(id) else { continue }
+            folders[index].workspaceID = nil
+            changed = true
+        }
+        if changed { save() }
     }
 
     func deletableBranch(for removal: Removal) async -> String? {
@@ -616,7 +667,7 @@ struct ForgottenWorktree: Sendable {
         let terminal = TerminalRecord(name: trimmed.isEmpty ? TerminalRecord.defaultName : trimmed)
         projects[p].worktrees[w].terminals.append(terminal)
         reveal(projectID: projectID, worktreeID: worktreeID)
-        if select, projects[p].environment == activeEnvironmentID { selection = terminal.id }
+        if select, projects[p].workspace == activeEnvironmentID { selection = terminal.id }
         save()
         let context = context(for: terminal.id)!
         sessions.start(context, command: command)
@@ -932,7 +983,7 @@ struct ForgottenWorktree: Sendable {
         projects[index].worktrees.append(worktree)
         reveal(projectID: projectID, worktreeID: worktree.id)
         let terminal = worktree.terminals[0]
-        if select, project.environment == activeEnvironmentID { selection = terminal.id }
+        if select, project.workspace == activeEnvironmentID { selection = terminal.id }
         save()
         let context = context(for: terminal.id)!
         sessions.start(context, command: command)
@@ -1254,7 +1305,7 @@ struct ForgottenWorktree: Sendable {
 
     func repairSelection() {
         let first = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
-        for window in everyWindow where window.selectedContext?.environmentID != activeEnvironmentID && (window.selection.id != nil || window === activeWindow) {
+        for window in everyWindow where window.selectedContext?.workspaceID != activeEnvironmentID && (window.selection.id != nil || window === activeWindow) {
             window.selection.id = first
         }
     }

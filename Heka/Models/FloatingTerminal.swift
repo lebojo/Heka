@@ -100,11 +100,12 @@ struct FloatingTerminal: Codable, Equatable, Sendable {
 }
 
 extension TerminalContext {
-    init(floating pane: FloatingTerminal.Pane, environmentID: UUID = HekaEnvironment.mainID) {
+    init(floating pane: FloatingTerminal.Pane, environmentID: UUID = HekaEnvironment.mainID, workspaceID: UUID? = nil) {
         project = ProjectInfo(id: FloatingTerminal.projectID, name: String(localized: "Floating Terminal"))
         worktree = WorktreeInfo(id: FloatingTerminal.worktreeID, name: pane.path, path: pane.path, isPrimary: true)
         terminal = TerminalRecord(id: pane.id, name: TerminalRecord.defaultName)
         self.environmentID = environmentID
+        self.workspaceID = workspaceID ?? environmentID
     }
 
     var isFloating: Bool { project.id == FloatingTerminal.projectID }

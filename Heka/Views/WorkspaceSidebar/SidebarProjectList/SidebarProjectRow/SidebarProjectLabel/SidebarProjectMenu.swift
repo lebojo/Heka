@@ -25,6 +25,9 @@ struct SidebarProjectMenu: View {
                         .disabled(project.folderID == destination.id)
                 }
             }
+            #if os(macOS)
+            MoveToWorkspaceMenu(projectID: project.id)
+            #endif
             Button("Rename and Customize…", systemImage: "paintpalette") { presentation.sheet = .rename(project.id, project.name) }
             #if os(macOS)
             OpenInNewWindowButton(title: "Open Project in New Window", terminalID: project.worktrees.lazy.flatMap(\.terminals).first?.id)

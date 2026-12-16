@@ -2,7 +2,7 @@ import Foundation
 
 extension WorkspaceStore {
     func projects(inEnvironment id: UUID) -> [Project] {
-        projects.filter { $0.environment == id }
+        projects.filter { $0.workspace == id }
     }
 
     func openTerminalCount(inEnvironment id: UUID) -> Int {

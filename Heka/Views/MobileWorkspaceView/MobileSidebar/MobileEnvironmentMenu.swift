@@ -12,8 +12,8 @@ struct MobileEnvironmentMenu: View {
     }
 
     var body: some View {
-        Menu("Environment", systemImage: active?.displaySymbol.systemName ?? "laptopcomputer") {
-            Picker("Environment", selection: selection) {
+        Menu("Workspace", systemImage: active?.displaySymbol.systemName ?? "laptopcomputer") {
+            Picker("Workspace", selection: selection) {
                 ForEach(store.environments) { summary in
                     Label(summary.switcherTitle, systemImage: summary.displaySymbol.systemName)
                         .tag(summary.id)

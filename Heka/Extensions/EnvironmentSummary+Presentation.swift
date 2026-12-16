@@ -14,7 +14,7 @@ extension EnvironmentState {
 }
 
 extension EnvironmentSummary {
-    var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : .laptop) }
+    var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : isLocal ? .briefcase : .laptop) }
 
     var switcherTitle: String {
         var parts = [name]

@@ -109,3 +109,9 @@ Every pull request and every push to `main` triggers the [CI](../.github/workflo
 2. Check the build and `./Tests/run.sh` locally.
 3. Open a pull request; it can be merged once CI is green and conversations are resolved.
 
+
+## Workspaces
+
+A workspace is a `HekaEnvironment` of kind `.local` (`runsOnThisMac`): it routes like This Mac (`executionID == mainID`) but is a separate sidebar scope. `Project` and `ProjectFolder` carry two ids: `environment` (execution: routing, paths, runtimes, Git) and `workspace` (`workspaceID ?? environment`: sidebar, selection, Work in Progress, `heka`/remote scope). Scoping code uses `.workspace`; routing code keeps `.environment`. `WorkspaceStore.activeEnvironmentID` is the active workspace; `executionID(of:)` maps it to its execution environment (wired from `EnvironmentSynchronization`). The active workspace stays app-wide: the selection is per window, the workspace is not, because the project list, collapsed set, floating terminal and persistence all hang on one active id; windows slide together through `WorkspaceSlide`.
+
+The slide: `SidebarSwipeMonitor` (AppKit local scroll-wheel monitor, installed only with two or more workspaces) locks the axis with `WorkspacePaging.Swipe` and feeds `SidebarPager`, which offsets the current content and a lightweight preview (`WorkspacePeek`) of the neighbour, then commits once through `environments.activeEnvironmentID` and `store.switchEnvironment`. SwiftUI scroll paging was rejected: it would instantiate every workspace's sidebar and nest a horizontal scroll view around the vertical lists.

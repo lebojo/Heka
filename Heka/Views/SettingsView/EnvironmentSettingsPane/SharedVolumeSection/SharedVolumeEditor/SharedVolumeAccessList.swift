@@ -17,7 +17,7 @@ struct SharedVolumeAccessList: View {
                 }
                 .fixedSize()
             }
-            ForEach(store.allEnvironments) { environment in
+            ForEach(store.volumeEnvironments) { environment in
                 SharedVolumeAccessRow(access: $access[environment.id], environment: environment)
             }
             Text("This Mac can always open the folder. “Shown” only lists the volume for This Mac in Heka.")
@@ -27,7 +27,7 @@ struct SharedVolumeAccessList: View {
     }
 
     private func setAll(_ choice: SharedVolumeAccess?) {
-        for environment in store.allEnvironments {
+        for environment in store.volumeEnvironments {
             access[environment.id] = environment.effectiveAccess(choice)
         }
     }

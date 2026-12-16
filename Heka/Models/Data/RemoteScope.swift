@@ -12,20 +12,21 @@ enum RemoteScope {
     }
 
     static func environment(of id: UUID, in workspace: Workspace) -> UUID? {
-        if let folder = workspace.folders.first(where: { $0.id == id }) { return folder.environment }
+        if let folder = workspace.folders.first(where: { $0.id == id }) { return folder.workspace }
         return workspace.projects.first { project in
             project.id == id
                 || project.worktreeGroups.contains { $0.id == id }
                 || project.worktrees.contains { $0.id == id || $0.terminals.contains { $0.id == id } }
-        }?.environment
+        }?.workspace
     }
 
     static func permits(_ request: RemoteRequest, in environment: UUID, workspace: Workspace,
+                        execution: UUID? = nil,
                         environmentOfHostPath: (String) -> UUID? = { _ in HekaEnvironment.mainID }) -> Bool {
         let itemsBelong = request.targets.allSatisfy { id in
             Self.environment(of: id, in: workspace).map { $0 == environment } ?? true
         }
-        let pathsBelong = request.hostPaths.allSatisfy { environmentOfHostPath($0) == environment }
+        let pathsBelong = request.hostPaths.allSatisfy { environmentOfHostPath($0) == (execution ?? environment) }
         return itemsBelong && pathsBelong
     }
 }

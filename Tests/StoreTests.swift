@@ -1030,5 +1030,8 @@ private final class ChangeFlag: @unchecked Sendable {
         try await WindowTests.store(root: root)
         try WindowTests.benchmark(root: root)
         try await PaneTests.browser(root: root)
+        try WorkspaceTests.models()
+        try WorkspaceTests.paging()
+        try await WorkspaceTests.store(root: root)
     }
 }
