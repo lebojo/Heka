@@ -48,7 +48,7 @@ struct WorkspacePager: ViewModifier {
             if let target { slide.go(to: target, from: source, in: environments) }
             if reduceMotion, let target {
                 await pager.slide(to: target, order: order, active: environments.activeEnvironmentID, reduceMotion: true)
-            } else {
+            } else if !reduceMotion {
                 await pager.finish()
             }
             if let target {
