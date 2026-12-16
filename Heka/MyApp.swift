@@ -312,7 +312,7 @@ struct HekaApplication: App {
         Task { await ConversationIndex.shared.setAccounts(accounts.accounts) }
         store.sessions.customAgents = { [settings] in settings.customAgents }
         store.sessions.skipsNativePermissions = { [settings] in settings.agentLaunch.skipsPermissions }
-        store.sessions.scrollbackSettings = { [settings] in settings.scrollback }
+        store.sessions.scrollbackSettings = { [settings, store] in store.isReadOnly ? .disabled : settings.scrollback }
         store.sessions.scrollbackOwners = { [store] in
             Set(store.projects.flatMap(\.worktrees).flatMap(\.terminals).map(\.id)).union(FloatingTerminalStore.savedPaneIDs())
         }

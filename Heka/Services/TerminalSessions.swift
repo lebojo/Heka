@@ -863,6 +863,7 @@ struct AgentScan: Sendable {
     @ObservationIgnored private var savedScrollbackRevisions: [UUID: Int] = [:]
     @ObservationIgnored private var scrollbackSave: Task<Void, Error>?
     @ObservationIgnored private var lastScrollbackError: String?
+    @ObservationIgnored private var isSavingInBackground = false
 
     func launchAccount(for agent: ConversationAgent, in environmentID: UUID) throws -> String? {
         let directory = activeAccount(agent, environmentID)
@@ -1133,8 +1134,10 @@ struct AgentScan: Sendable {
     }
 
     func saveScrollbacksInBackground() {
-        guard scrollbackSettings().isEnabled else { return }
+        guard scrollbackSettings().isEnabled, !isSavingInBackground else { return }
+        isSavingInBackground = true
         Task {
+            defer { isSavingInBackground = false }
             do {
                 try await saveScrollbacks()
                 lastScrollbackError = nil
@@ -1171,6 +1174,7 @@ struct AgentScan: Sendable {
         for (id, revision) in outcome.saved {
             if entries[id] == nil { scrollbackStore.delete(id) } else { savedScrollbackRevisions[id] = revision }
         }
+        if !scrollbackSettings().isEnabled { discardScrollbacks() }
         if let error = outcome.firstError { throw error }
     }
 
