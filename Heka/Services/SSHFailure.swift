@@ -28,7 +28,7 @@ enum SSHFailure: LocalizedError, Equatable, Sendable {
         case .shellNotPOSIX(let host):
             String(localized: "The login shell of \(host) isn’t POSIX compatible (fish or csh, for example). Change the account’s login shell to bash, zsh or sh, or start your usual shell from its profile only for interactive sessions.")
         case .disconnected(let host):
-            String(localized: "Disconnected from \(host).")
+            String(localized: "Disconnected from \(host)")
         case .failed(let host, let detail):
             String(localized: "The connection to \(host) failed. \(detail)")
         }
