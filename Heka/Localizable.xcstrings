@@ -235,6 +235,17 @@
         }
       }
     },
+    "“%@” isn’t an SSH host." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas un hôte SSH."
+          }
+        }
+      }
+    },
     "“%@” isn’t ready: it depends on %@. Wait with heka task wait." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -429,6 +440,17 @@
         }
       }
     },
+    "%@ didn’t answer in time. Check your network and that the host is on." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas répondu à temps. Vérifiez votre réseau et que l’hôte est allumé."
+          }
+        }
+      }
+    },
     "%@ didn’t start within %lld seconds." : {
       "localizations" : {
         "fr" : {
@@ -546,6 +568,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ démarre. Réessayez quand le terminal sera prêt."
+          }
+        }
+      }
+    },
+    "%@ isn’t a known host yet. Check its fingerprint, then trust it to continue." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas encore un hôte connu. Vérifiez son empreinte, puis faites-lui confiance pour continuer."
           }
         }
       }
@@ -708,6 +741,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a refusé les identifiants. Vérifiez-les dans Réglages › Tâches."
+          }
+        }
+      }
+    },
+    "%@ refused the sign-in. Heka uses your SSH agent and keys and never asks for a password or passphrase. Test “ssh %@” in Terminal, and load your key with ssh-add if it has a passphrase." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a refusé la connexion. Heka utilise votre agent SSH et vos clés, et ne demande jamais de mot de passe ni de phrase secrète. Testez « ssh %@ » dans Terminal et chargez votre clé avec ssh-add si elle a une phrase secrète."
           }
         }
       }
@@ -1299,6 +1343,17 @@
         }
       }
     },
+    "A container keeps its home folder on this Mac. Quitting Heka stops the running containers and disconnects SSH hosts; their tmux sessions keep running on the host." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un conteneur garde son dossier personnel sur ce Mac. Quitter Heka arrête les conteneurs en cours et déconnecte les hôtes SSH ; leurs sessions tmux continuent de tourner sur l’hôte."
+          }
+        }
+      }
+    },
     "A decision gate can’t be assigned: only the user completes it, in Heka." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1337,6 +1392,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une opération Git est en cours dans ce projet. Réessayez quand elle est terminée."
+          }
+        }
+      }
+    },
+    "A host name can’t start with “-”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nom d’hôte ne peut pas commencer par « - »."
           }
         }
       }
@@ -1803,6 +1869,17 @@
         }
       }
     },
+    "An environment is like another computer: a Linux container on this Mac, or a remote machine reached over SSH, with its own tools, agents and sign-ins." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un environnement est comme un autre ordinateur : un conteneur Linux sur ce Mac, ou une machine distante jointe en SSH, avec ses propres outils, agents et connexions."
+          }
+        }
+      }
+    },
     "An environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins." : {
       "localizations" : {
         "fr" : {
@@ -1884,6 +1961,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un serveur MCP peut renvoyer une vue interactive avec le résultat d’un outil. Heka affiche une carte et ne charge la vue que si vous l’ouvrez. Avec cette option, la vue s’ouvre toute seule quand aucune autre vue n’est ouverte. Les vues s’exécutent dans une vue web verrouillée : ni cookies, ni fichiers, ni caméra ni micro, et les liens s’ouvrent dans votre navigateur après confirmation."
+          }
+        }
+      }
+    },
+    "An SSH host is another computer that Heka reaches with the system’s ssh, your keys, your SSH agent and ~/.ssh/config. Heka never asks for, types or stores a password or passphrase. Terminals open on the host. Projects, Git, files and Chat aren’t available on SSH hosts yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un hôte SSH est un autre ordinateur que Heka joint avec le ssh du système, vos clés, votre agent SSH et ~/.ssh/config. Heka ne demande, ne saisit et ne stocke jamais de mot de passe ni de phrase secrète. Les terminaux s’ouvrent sur l’hôte. Les projets, Git, les fichiers et le Chat ne sont pas encore disponibles sur les hôtes SSH."
           }
         }
       }
@@ -2480,6 +2568,17 @@
         }
       }
     },
+    "Check the host’s fingerprint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez l’empreinte de l’hôte"
+          }
+        }
+      }
+    },
     "Check the spelling of the address and your network connection." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2886,6 +2985,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connecté."
+          }
+        }
+      }
+    },
+    "Connecting to %@…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion à %@…"
           }
         }
       }
@@ -3440,6 +3550,17 @@
         }
       }
     },
+    "Create and Connect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer et se connecter"
+          }
+        }
+      }
+    },
     "Create and Sign In…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3784,6 +3905,28 @@
         }
       }
     },
+    "Disconnected from %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecté de %@"
+          }
+        }
+      }
+    },
+    "Disconnected from %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecté de %@."
+          }
+        }
+      }
+    },
     "Document" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4017,6 +4160,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisissez un titre de commit."
+          }
+        }
+      }
+    },
+    "Enter a host, a user@host or a Host alias from ~/.ssh/config." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un hôte, un utilisateur@hôte ou un alias Host de ~/.ssh/config."
           }
         }
       }
@@ -4416,6 +4570,17 @@
         }
       }
     },
+    "Forget Host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier l’hôte"
+          }
+        }
+      }
+    },
     "Forward" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4529,6 +4694,17 @@
         }
       }
     },
+    "git isn’t installed on this host: Git features won’t work there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git n’est pas installé sur cet hôte : les fonctions Git n’y marcheront pas."
+          }
+        }
+      }
+    },
     "Give the account a name." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4638,6 +4814,17 @@
         }
       }
     },
+    "Heka can’t reach %@. Check the address, your network and that the host accepts SSH connections. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne peut pas joindre %@. Vérifiez l’adresse, votre réseau et que l’hôte accepte les connexions SSH. %@"
+          }
+        }
+      }
+    },
     "Heka can’t read and write the folder of the %@ account “%@”: %@. Heka didn’t launch %@, so it can’t bill another account. Fix the folder’s permissions, or choose another account in Settings → Agents → Accounts." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4671,6 +4858,17 @@
         }
       }
     },
+    "Heka can’t use %@ for its SSH connections because it isn’t a private folder that you own. Remove it and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne peut pas utiliser %@ pour ses connexions SSH car ce n’est pas un dossier privé qui vous appartient. Supprimez-le et réessayez."
+          }
+        }
+      }
+    },
     "Heka can’t use the microphone. Allow Heka under Privacy & Security > Microphone, then start dictation again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4700,6 +4898,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas pu demander l’autorisation d’envoyer des notifications : %@"
+          }
+        }
+      }
+    },
+    "Heka couldn’t close the tmux session %@ on the host, so it keeps running there. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu fermer la session tmux %@ sur l’hôte : elle continue d’y tourner. %@"
           }
         }
       }
@@ -4758,6 +4967,17 @@
         }
       }
     },
+    "Heka couldn’t read the host key of %@. Run “ssh %@” in Terminal to check the fingerprint and accept it there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu lire la clé de l’hôte %@. Lancez « ssh %@ » dans Terminal pour vérifier l’empreinte et l’accepter."
+          }
+        }
+      }
+    },
     "Heka couldn’t read the list of accounts (%@). It keeps the file as %@ and uses the default accounts." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4769,6 +4989,28 @@
         }
       }
     },
+    "Heka couldn’t read the SSH configuration for %@. Run “ssh %@” in Terminal to accept its host key there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu lire la configuration SSH de %@. Lancez « ssh %@ » dans Terminal pour accepter sa clé d’hôte."
+          }
+        }
+      }
+    },
+    "Heka couldn’t save the host key to %@. Check that this file is writable." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu enregistrer la clé d’hôte dans %@. Vérifiez que ce fichier est modifiable."
+          }
+        }
+      }
+    },
     "Heka creates a private folder for this account and opens a terminal where you sign in. Your default account is not touched." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4776,6 +5018,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka crée un dossier privé pour ce compte et ouvre un terminal où vous vous connectez. Votre compte par défaut n’est pas touché."
+          }
+        }
+      }
+    },
+    "Heka disconnects from the host and forgets it. Nothing is deleted on the host." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka se déconnecte de l’hôte et l’oublie. Rien n’est supprimé sur l’hôte."
           }
         }
       }
@@ -4809,6 +5062,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka ne récupère que les journaux des %lld premiers checks."
+          }
+        }
+      }
+    },
+    "Heka has never connected to %@. Compare these fingerprints with the ones your host’s administrator or provider published. Trusting adds them to %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne s’est jamais connecté à %@. Comparez ces empreintes à celles publiées par l’administrateur ou le fournisseur de l’hôte. Les approuver les ajoute à %@."
           }
         }
       }
@@ -4852,6 +5116,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas le droit d’écrire « %@ » (il est en lecture seule ou protégé). Modifiez ses permissions dans le Finder, puis enregistrez à nouveau. Vos modifications sont toujours là."
+          }
+        }
+      }
+    },
+    "Heka isn’t connected to the host, so it can’t tell whether tmux sessions are left running there. Cancel and connect first to check." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’est pas connecté à l’hôte et ne peut donc pas savoir s’il reste des sessions tmux en cours. Annulez et connectez-vous d’abord pour vérifier."
           }
         }
       }
@@ -4972,6 +5247,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maintenir pour parler"
+          }
+        }
+      }
+    },
+    "Host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôte"
           }
         }
       }
@@ -5730,6 +6016,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lignes conservées par terminal"
+          }
+        }
+      }
+    },
+    "Linux Container…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conteneur Linux…"
           }
         }
       }
@@ -7762,6 +8059,17 @@
         }
       }
     },
+    "Looking for tmux sessions on the host…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de sessions tmux sur l’hôte…"
+          }
+        }
+      }
+    },
     "Looking up documentation…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8476,6 +8784,17 @@
         }
       }
     },
+    "New SSH Host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel hôte SSH"
+          }
+        }
+      }
+    },
     "New Window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9087,6 +9406,17 @@
         }
       }
     },
+    "Not available on SSH hosts yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore disponible sur les hôtes SSH"
+          }
+        }
+      }
+    },
     "Not available on this Mac" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9256,6 +9586,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien n’écoute sur %@"
+          }
+        }
+      }
+    },
+    "Nothing of Heka’s is left running there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de Heka n’y reste en cours d’exécution."
           }
         }
       }
@@ -10347,6 +10688,17 @@
         }
       }
     },
+    "Port (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port (facultatif)"
+          }
+        }
+      }
+    },
     "Posting…" : {
       "localizations" : {
         "fr" : {
@@ -10603,6 +10955,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnecter"
+          }
+        }
+      }
+    },
+    "Reconnect to continue. The session keeps running on the host when tmux is installed there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnectez-vous pour continuer. La session continue de tourner sur l’hôte si tmux y est installé."
           }
         }
       }
@@ -12572,6 +12935,28 @@
         }
       }
     },
+    "ssh exited with code %d." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh s’est terminé avec le code %d."
+          }
+        }
+      }
+    },
+    "SSH Host…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôte SSH…"
+          }
+        }
+      }
+    },
     "Stage changes to commit them." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13129,6 +13514,17 @@
         }
       }
     },
+    "The address changed. Reconnect to use the new one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse a changé. Reconnectez-vous pour utiliser la nouvelle."
+          }
+        }
+      }
+    },
     "the agent" : {
       "comment" : "Fallback name of an agent.",
       "extractionState" : "manual",
@@ -13497,6 +13893,17 @@
         }
       }
     },
+    "The command exited with code %d." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La commande s’est terminée avec le code %d."
+          }
+        }
+      }
+    },
     "The command to run is empty." : {
       "localizations" : {
         "fr" : {
@@ -13551,6 +13958,17 @@
         }
       }
     },
+    "The connection to %@ failed. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion à %@ a échoué. %@"
+          }
+        }
+      }
+    },
     "The connection to %@ isn’t secure" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13580,6 +13998,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La connexion au Mac a été perdue pendant cette action : son résultat est inconnu. L’état Git se rafraîchira au retour de la connexion."
+          }
+        }
+      }
+    },
+    "The connection was cancelled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a été annulée."
+          }
+        }
+      }
+    },
+    "The connection was lost while the Mac was asleep or offline." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a été perdue pendant la veille du Mac ou hors ligne."
           }
         }
       }
@@ -13859,6 +14299,17 @@
         }
       }
     },
+    "the host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’hôte"
+          }
+        }
+      }
+    },
     "The host %@ was not found." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13866,6 +14317,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’hôte %@ est introuvable."
+          }
+        }
+      }
+    },
+    "The host didn’t report a home folder." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’hôte n’a pas indiqué de dossier personnel."
+          }
+        }
+      }
+    },
+    "The host key of %@ changed. Heka refused to connect, because someone may be impersonating the host. If you know the host was reinstalled, remove its old line from ~/.ssh/known_hosts (ssh-keygen -R %@) and connect again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé de l’hôte %@ a changé. Heka a refusé de se connecter, car quelqu’un peut usurper l’hôte. Si vous savez que l’hôte a été réinstallé, supprimez son ancienne ligne de ~/.ssh/known_hosts (ssh-keygen -R %@) puis reconnectez-vous."
+          }
+        }
+      }
+    },
+    "The host name can’t contain “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom d’hôte ne peut pas contenir « %@ »."
+          }
+        }
+      }
+    },
+    "The host name is too long." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom d’hôte est trop long."
           }
         }
       }
@@ -13976,6 +14471,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La limite est atteinte sur ce compte. %@ a encore de la marge."
+          }
+        }
+      }
+    },
+    "The login shell of %@ isn’t POSIX compatible (fish or csh, for example). Change the account’s login shell to bash, zsh or sh, or start your usual shell from its profile only for interactive sessions." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le shell de connexion de %@ n’est pas compatible POSIX (fish ou csh, par exemple). Changez le shell de connexion du compte pour bash, zsh ou sh, ou ne lancez votre shell habituel depuis son profil que pour les sessions interactives."
           }
         }
       }
@@ -14292,6 +14798,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le chemin doit être absolu : %@"
+          }
+        }
+      }
+    },
+    "The port must be a number from 1 to 65535." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le port doit être un nombre de 1 à 65535."
           }
         }
       }
@@ -14954,6 +15471,17 @@
         }
       }
     },
+    "There is no host key to trust for %@. Connect again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas de clé d’hôte à approuver pour %@. Reconnectez-vous."
+          }
+        }
+      }
+    },
     "There is no space left on the disk, so “%@” wasn’t changed. Free some space, then save again. Your edits are still here." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14993,6 +15521,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ces messages et tâches viennent d’une version plus récente de Heka."
+          }
+        }
+      }
+    },
+    "These tmux sessions keep running until you end them there (tmux -L heka kill-server ends all of them):" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces sessions tmux continuent de tourner jusqu’à ce que vous les arrêtiez sur l’hôte (tmux -L heka kill-server les arrête toutes) :"
           }
         }
       }
@@ -15851,6 +16390,28 @@
         }
       }
     },
+    "tmux isn’t installed on this host, so this session ends when the connection drops. Install tmux there to keep terminals running through sleep and network changes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tmux n’est pas installé sur cet hôte : cette session s’arrête quand la connexion tombe. Installez tmux pour garder les terminaux actifs malgré la veille et les changements de réseau."
+          }
+        }
+      }
+    },
+    "tmux isn’t installed on this host: terminals are plain SSH sessions that end when the connection drops. Install tmux to keep them running." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tmux n’est pas installé sur cet hôte : les terminaux sont de simples sessions SSH qui s’arrêtent quand la connexion tombe. Installez tmux pour les garder actifs."
+          }
+        }
+      }
+    },
     "Token budget reached" : {
       "localizations" : {
         "fr" : {
@@ -15921,6 +16482,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déclencheur"
+          }
+        }
+      }
+    },
+    "Trust This Host and Connect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approuver cet hôte et se connecter"
           }
         }
       }
@@ -16548,6 +17120,17 @@
         }
       }
     },
+    "user@host, or a Host alias from ~/.ssh/config" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "utilisateur@hôte, ou un alias Host de ~/.ssh/config"
+          }
+        }
+      }
+    },
     "Username" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16804,6 +17387,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qui reste"
+          }
+        }
+      }
+    },
+    "What stays on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui reste sur %@"
           }
         }
       }
