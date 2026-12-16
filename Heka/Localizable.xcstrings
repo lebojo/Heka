@@ -92,6 +92,17 @@
         }
       }
     },
+    "— restored from %@ —" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "— restauré le %@ —"
+          }
+        }
+      }
+    },
     "“%@” already exists in %@ and isn’t empty. Choose another name or folder." : {
       "localizations" : {
         "fr" : {
@@ -2866,6 +2877,17 @@
         }
       }
     },
+    "Content" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenu"
+          }
+        }
+      }
+    },
     "Conversations" : {
       "localizations" : {
         "fr" : {
@@ -5499,6 +5521,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La réponse de Linear ne contient pas d’utilisateur."
+          }
+        }
+      }
+    },
+    "Lines kept per terminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lignes conservées par terminal"
           }
         }
       }
@@ -10606,6 +10639,17 @@
         }
       }
     },
+    "Restore terminal content after relaunch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer le contenu des terminaux après le relancement"
+          }
+        }
+      }
+    },
     "Resume" : {
       "localizations" : {
         "fr" : {
@@ -10971,6 +11015,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer les modifications de « %@ » ?"
+          }
+        }
+      }
+    },
+    "Saved in ~/Library/Application Support/Heka/Scrollback, readable only by you. It can include secrets printed in a terminal. Turning this off deletes the saved files. Full-screen programs and terminals that resume an agent session are not restored." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré dans ~/Library/Application Support/Heka/Scrollback, lisible par vous seul. Il peut contenir des secrets affichés dans un terminal. La désactivation supprime les fichiers enregistrés. Les programmes plein écran et les terminaux qui reprennent une session d’agent ne sont pas restaurés."
           }
         }
       }
@@ -13160,6 +13215,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le service container n’est pas lancé. Démarrez-le pour utiliser les environnements."
+          }
+        }
+      }
+    },
+    "The content of a terminal couldn’t be saved to %@. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le contenu d’un terminal n’a pas pu être enregistré dans %@. %@"
           }
         }
       }

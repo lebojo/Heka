@@ -63,7 +63,7 @@ import Observation
         didSet { view.remoteGrid = remoteGrid }
     }
 
-    init(context: TerminalContext, command: [String], keepsShell: Bool = false, environment: [String: String]) {
+    init(context: TerminalContext, command: [String], keepsShell: Bool = false, environment: [String: String], scrollbackLines: Int? = nil, restoring: TerminalScrollback? = nil) {
         path = context.worktree.path
         terminalID = context.terminal.id
         isFloating = context.isFloating
@@ -73,6 +73,8 @@ import Observation
         view = ActivityTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         super.init()
         view.receiver = self
+        if let scrollbackLines { view.changeScrollback(scrollbackLines) }
+        if let restoring { view.replay(restoring) }
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
             hasExited = true
@@ -113,6 +115,7 @@ import Observation
     }
 
     var isNative: Bool { native != nil }
+    var keepsScrollback: Bool { native == nil && resume == nil }
     var isInContainer: Bool { containerTerminal != nil }
 
     var isEnvironmentUnavailable: Bool {
@@ -853,6 +856,13 @@ struct AgentScan: Sendable {
     @ObservationIgnored private var agentMatcher = AgentMatcher.catalog
 
     @ObservationIgnored var skipsNativePermissions: @MainActor () -> Bool = { false }
+    @ObservationIgnored var scrollbackSettings: @MainActor () -> ScrollbackRestoration = { .disabled }
+    @ObservationIgnored var scrollbackOwners: @MainActor () -> Set<UUID> = { [] }
+    @ObservationIgnored var scrollbackFailed: @MainActor (String) -> Void = { _ in }
+    @ObservationIgnored let scrollbackStore = TerminalScrollbackStore(directory: WorkspaceDisk.applicationDirectory.appendingPathComponent("Scrollback", isDirectory: true))
+    @ObservationIgnored private var savedScrollbackRevisions: [UUID: Int] = [:]
+    @ObservationIgnored private var scrollbackSave: Task<Void, Error>?
+    @ObservationIgnored private var lastScrollbackError: String?
 
     func launchAccount(for agent: ConversationAgent, in environmentID: UUID) throws -> String? {
         let directory = activeAccount(agent, environmentID)
@@ -1108,6 +1118,62 @@ struct AgentScan: Sendable {
         }.value
     }
 
+    var hasScrollbackToSave: Bool {
+        scrollbackSettings().isEnabled && entries.contains { $0.value.keepsScrollback && $0.value.outputRevision != (savedScrollbackRevisions[$0.key] ?? 0) }
+    }
+
+    func saveScrollbacks() async throws {
+        let previous = scrollbackSave
+        let task = Task {
+            _ = try? await previous?.value
+            try await writeScrollbacks()
+        }
+        scrollbackSave = task
+        try await task.value
+    }
+
+    func saveScrollbacksInBackground() {
+        guard scrollbackSettings().isEnabled else { return }
+        Task {
+            do {
+                try await saveScrollbacks()
+                lastScrollbackError = nil
+            } catch {
+                let message = error.localizedDescription
+                guard message != lastScrollbackError else { return }
+                lastScrollbackError = message
+                scrollbackFailed(message)
+            }
+        }
+    }
+
+    func discardScrollbacks() {
+        savedScrollbackRevisions = [:]
+        let store = scrollbackStore
+        Task { await store.deleteAll() }
+    }
+
+    private func writeScrollbacks() async throws {
+        let settings = scrollbackSettings()
+        guard settings.isEnabled else { return }
+        var jobs: [TerminalScrollbackJob] = []
+        var removing: [UUID] = []
+        for (id, session) in entries {
+            if !session.keepsScrollback {
+                removing.append(id)
+                savedScrollbackRevisions[id] = nil
+            } else if session.outputRevision != (savedScrollbackRevisions[id] ?? 0) {
+                jobs.append(TerminalScrollbackJob(id: id, revision: session.outputRevision, capture: TerminalScrollbackCapture(view: session.view)))
+            }
+        }
+        let outcome = await scrollbackStore.persist(jobs, lines: settings.keptLines, removing: removing,
+                                                    keeping: scrollbackOwners().union(entries.keys))
+        for (id, revision) in outcome.saved {
+            if entries[id] == nil { scrollbackStore.delete(id) } else { savedScrollbackRevisions[id] = revision }
+        }
+        if let error = outcome.firstError { throw error }
+    }
+
     var runningCount: Int { entries.values.filter { !$0.hasExited }.count }
     var runningWorkspaceCount: Int { entries.values.filter { !$0.isFloating && !$0.hasExited }.count }
 
@@ -1131,8 +1197,12 @@ struct AgentScan: Sendable {
         }
         let runtime = saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent, in: context.environmentID, accountDirectory: $0.accountDirectory) : nil }
         let resume = runtime == nil ? saved.map(\.inTerminal).flatMap { $0.command == nil ? nil : $0 } : saved
+        let scrollback = scrollbackSettings()
+        let restoring = command.isEmpty && saved == nil && scrollback.isEnabled ? scrollbackStore.load(context.terminal.id) : nil
         let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? accountCommand(command, in: context.environmentID) : [],
-                                      keepsShell: runtime == nil && resume != nil, environment: environment)
+                                      keepsShell: runtime == nil && resume != nil, environment: environment,
+                                      scrollbackLines: scrollback.isEnabled ? scrollback.keptLines : nil, restoring: restoring)
+        if restoring != nil { savedScrollbackRevisions[session.terminalID] = session.outputRevision }
         session.resume = resume
         session.owner = self
         entries[session.terminalID] = session
@@ -1154,6 +1224,8 @@ struct AgentScan: Sendable {
         guard let session = entries.removeValue(forKey: id) else { return }
         session.owner = nil
         session.stop()
+        savedScrollbackRevisions[id] = nil
+        scrollbackStore.delete(id)
         agentStopped(in: id)
         if session.isInContainer { environmentTerminalsChanged() }
     }

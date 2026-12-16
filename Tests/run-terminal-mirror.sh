@@ -24,6 +24,13 @@ xcrun swiftc -parse-as-library -swift-version 6 -I "$mac_build" \
   Heka/Models/TerminalAppearance.swift Heka/Models/TerminalTheme.swift Heka/Models/TerminalLink.swift Heka/Models/Data/TerminalGridSize.swift \
   Tests/TerminalProcessTests.swift "$mac_build/SwiftTerm.o" -o "$fixture/process-tests"
 "$fixture/process-tests"
+xcrun swiftc -parse-as-library -swift-version 6 -I "$mac_build" \
+  Heka/Platforms/macOS/SharedProcessTerminalView.swift Heka/Platforms/macOS/ActivityTerminalView.swift Heka/Platforms/macOS/TerminalScrollbackCapture.swift \
+  Heka/Services/TerminalScrollback.swift Heka/Services/TerminalScrollbackStore.swift Heka/Core/Session/TerminalContentSource.swift \
+  "Heka/Extensions/TerminalView+Appearance.swift" "Heka/Extensions/TerminalColor+Color.swift" "Heka/Extensions/String+BracketedPaste.swift" "Heka/Extensions/Collection+TerminalReport.swift" \
+  Heka/Models/TerminalAppearance.swift Heka/Models/TerminalTheme.swift Heka/Models/TerminalLink.swift Heka/Models/Data/TerminalGridSize.swift \
+  Tests/ScrollbackCaptureTests.swift "$mac_build/SwiftTerm.o" -o "$fixture/scrollback-tests"
+"$fixture/scrollback-tests"
 app="$fixture/MobileTerminalTests.app"
 mkdir -p "$app"
 cat > "$app/Info.plist" <<'PLIST'

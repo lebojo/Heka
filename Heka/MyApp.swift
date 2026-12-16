@@ -64,7 +64,7 @@ import UserNotifications
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         }
-        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || automations?.store.hasUnsavedChanges == true || store.coordination.hasUnsavedChanges || isChangingWorktrees || isCloning || hasRunningEnvironments
+        guard store.sessions.runningCount > 0 || store.sessions.hasScrollbackToSave || store.hasUnsavedChanges || automations?.store.hasUnsavedChanges == true || store.coordination.hasUnsavedChanges || isChangingWorktrees || isCloning || hasRunningEnvironments
                 || hasUnsavedEnvironments else {
             return .terminateNow
         }
@@ -74,10 +74,16 @@ import UserNotifications
             await store.waitForGitOperations(upTo: .seconds(30))
             if store.sessions.runningCount > 0 { await store.sessions.refreshAgents() }
             store.beginTermination()
+            let scrollbackError: (any Error)?
+            do {
+                try await store.sessions.saveScrollbacks()
+                scrollbackError = nil
+            } catch { scrollbackError = error }
             try? await store.flushPersistence()
             if store.sessions.runningCount > 0 { await store.sessions.stopNativeRuntimes() }
             await environments?.stopAll(timeout: .seconds(10))
             do {
+                if let scrollbackError { throw scrollbackError }
                 repeat { try await store.flushPersistence() } while store.hasUnsavedChanges || store.coordination.hasUnsavedChanges
                 try await environments?.store.flushPersistence()
                 try await automations?.store.flushPersistence()
@@ -137,6 +143,10 @@ import UserNotifications
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { await ComposerImageStore.pruneExpired() }
+    }
+
+    func applicationDidResignActive(_ notification: Notification) {
+        store?.sessions.saveScrollbacksInBackground()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -302,6 +312,11 @@ struct HekaApplication: App {
         Task { await ConversationIndex.shared.setAccounts(accounts.accounts) }
         store.sessions.customAgents = { [settings] in settings.customAgents }
         store.sessions.skipsNativePermissions = { [settings] in settings.agentLaunch.skipsPermissions }
+        store.sessions.scrollbackSettings = { [settings] in settings.scrollback }
+        store.sessions.scrollbackOwners = { [store] in
+            Set(store.projects.flatMap(\.worktrees).flatMap(\.terminals).map(\.id)).union(FloatingTerminalStore.savedPaneIDs())
+        }
+        store.sessions.scrollbackFailed = { [store] message in store.errorMessage = message }
         if delegate.closeCommand == nil { delegate.closeCommand = CloseTerminalCommand(store: store, floating: floating) }
         if delegate.bridge == nil {
             do { delegate.bridge = try AgentBridge(store: store) }

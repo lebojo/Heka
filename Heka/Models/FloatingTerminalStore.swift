@@ -137,6 +137,13 @@ import Observation
 
     private static let hostHomePath = FileManager.default.homeDirectoryForCurrentUser.path
 
+    static func savedPaneIDs(in defaults: UserDefaults = .standard) -> Set<UUID> {
+        defaults.dictionaryRepresentation().filter { $0.key.hasPrefix(mainStateKey) }.values.reduce(into: Set<UUID>()) { ids, value in
+            guard let data = value as? Data, let state = try? JSONDecoder().decode(FloatingTerminal.self, from: data) else { return }
+            ids.formUnion(state.panes.map(\.id))
+        }
+    }
+
     private static func savedState(in defaults: UserDefaults, key: String) -> FloatingTerminal {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(FloatingTerminal.self, from: $0) } ?? FloatingTerminal()
     }

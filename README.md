@@ -128,7 +128,7 @@ Everything else (organization, inspector, agent usage, `heka` commands, companio
 
 ## Current limitations
 
-No scrollback restoration after quitting the app, semantic agent state tracking, or worktree merging or deletion yet.
+Quitting Heka stops every terminal process: after a relaunch the previous screen comes back as text, but running programs do not (only agent sessions of the supported agents resume). The content of full-screen programs such as vim is not restored. The iPhone and iPad companion needs Heka running on a Mac.
 
 ## License
 

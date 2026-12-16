@@ -205,3 +205,10 @@ xcrun swiftc -O "${swift_flags[@]}" \
   Tests/VimTests.swift -o "$vim_binary"
 "$vim_binary" || { rm -f "$vim_binary"; exit 1; }
 rm -f "$vim_binary"
+
+scrollback_binary="$(mktemp -t heka-scrollback-tests)"
+xcrun swiftc "${swift_flags[@]}" \
+  Heka/Services/TerminalScrollback.swift Heka/Services/TerminalScrollbackStore.swift Heka/Models/ScrollbackRestoration.swift \
+  Tests/ScrollbackTests.swift -o "$scrollback_binary"
+"$scrollback_binary" || { rm -f "$scrollback_binary"; exit 1; }
+rm -f "$scrollback_binary"

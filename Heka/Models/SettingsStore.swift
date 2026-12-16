@@ -11,6 +11,7 @@ import Observation
         static let notifications = "settings.notifications"
         static let tasks = "settings.tasks"
         static let customAgents = "settings.customAgents"
+        static let scrollback = "settings.scrollback"
     }
 
     var terminal: TerminalAppearance {
@@ -37,6 +38,9 @@ import Observation
     var customAgents: [AgentDefinition] {
         didSet { if oldValue != customAgents { save(customAgents, forKey: Key.customAgents) } }
     }
+    var scrollback: ScrollbackRestoration {
+        didSet { if oldValue != scrollback { save(scrollback, forKey: Key.scrollback) } }
+    }
     var worktreesDirectory: URL {
         didSet { if oldValue != worktreesDirectory { saveWorktreesDirectory() } }
     }
@@ -62,6 +66,7 @@ import Observation
         notifications = Self.load(AgentNotificationSettings.self, forKey: Key.notifications, from: defaults) ?? AgentNotificationSettings()
         tasks = Self.load(TaskSettings.self, forKey: Key.tasks, from: defaults) ?? TaskSettings()
         customAgents = (Self.load([AgentDefinition].self, forKey: Key.customAgents, from: defaults) ?? []).filter(\.isUsableCustomAgent)
+        scrollback = Self.load(ScrollbackRestoration.self, forKey: Key.scrollback, from: defaults) ?? ScrollbackRestoration()
         WorkspaceDisk.scanLegacyWorktreesDirectories(in: defaults)
         worktreesDirectory = WorkspaceDisk.storedWorktreesDirectory(in: defaults)
         scannedWorktreesDirectories = WorkspaceDisk.storedScannedWorktreesDirectories(in: defaults)

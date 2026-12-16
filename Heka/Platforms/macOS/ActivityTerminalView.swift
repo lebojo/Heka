@@ -39,6 +39,13 @@ final class ActivityTerminalView: SharedProcessTerminalView {
         send(source: self, data: data)
     }
 
+    func replay(_ scrollback: TerminalScrollback) {
+        let previous = remoteGrid
+        remoteGrid = TerminalGridSize(columns: scrollback.columns, rows: scrollback.rows)
+        feed(byteArray: scrollback.replay[...])
+        remoteGrid = previous
+    }
+
     func refitRemoteGrid() {
         guard remoteGrid != nil else { return }
         setFrameSize(hostedSize)
