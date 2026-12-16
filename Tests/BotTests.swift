@@ -216,6 +216,7 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         allow.channels = ["7"]
         try require(allow.decide(message("1")) != .allowed, "A channel restriction refuses other conversations")
         try require(BotAllowList.parse("42, jo\n42;  ") == ["42", "jo"], "Allow-lists are parsed and de-duplicated")
+        try require(BotAllowList.parse("12 @octocat") == ["12", "octocat"], "Allow-lists split on spaces and drop a leading @")
         var limiter = BotRateLimiter(limit: 2, window: 60)
         let now = Date.now
         try require(limiter.allow("a", at: now) && limiter.allow("a", at: now) && !limiter.allow("a", at: now) && limiter.allow("b", at: now), "The limiter counts per sender")

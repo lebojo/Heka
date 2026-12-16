@@ -261,11 +261,12 @@ import Observation
             await post(reason, to: message.conversation, key)
             return
         }
-        guard requests.allow(sender, at: now) else {
+        let chatKey = Self.chatKey(bot.id, message.conversation)
+        let isAnswer = chats[chatKey]?.approval != nil
+        guard isAnswer || requests.allow(sender, at: now) else {
             await post(String(localized: "Too many requests in a short time. Wait a few minutes, then try again."), to: message.conversation, key)
             return
         }
-        let chatKey = Self.chatKey(bot.id, message.conversation)
         if chats[chatKey] != nil {
             await continueChat(chatKey, message, bot)
         } else {

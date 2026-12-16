@@ -19,8 +19,8 @@ extension BotAllowList {
 
     static func parse(_ text: String) -> [String] {
         var seen = Set<String>()
-        return text.split(whereSeparator: { $0 == "," || $0.isNewline || $0 == ";" })
-            .map { $0.trimmingCharacters(in: .whitespaces) }
+        return text.split(whereSeparator: { $0 == "," || $0.isWhitespace || $0 == ";" })
+            .map { $0.hasPrefix("@") ? String($0.dropFirst()) : String($0) }
             .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
     }
 

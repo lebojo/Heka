@@ -149,7 +149,7 @@ struct GitHubConnector: BotConnector {
     let gh: @Sendable ([String]) async throws -> Data
 
     func poll(cursor: String?) async throws -> BotPoll {
-        let data = try await gh(["api", "repos/{owner}/{repo}/issues/comments?per_page=50&sort=created&direction=desc"])
+        let data = try await gh(["api", "repos/{owner}/{repo}/issues/comments?per_page=20&sort=created&direction=desc"])
         let comments = try BotParser.gitHubComments(data)
         let newest = comments.map(\.id).max() ?? 0
         guard let last = cursor.flatMap(Int64.init) else { return BotPoll(cursor: String(newest), wait: Self.interval) }

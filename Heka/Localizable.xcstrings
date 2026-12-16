@@ -3800,6 +3800,17 @@
         }
       }
     },
+    "Interrupted: %lld automation runs, %lld bot requests. Their agents are not resumed and nobody was told in the chat. Open Window → Automations to see where each stopped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrompues : %lld exécutions d’automatisations, %lld demandes de bots. Leurs agents ne sont pas repris et personne n’a été prévenu dans la discussion. Ouvrez Fenêtre → Automatisations pour voir où chacun s’est arrêté."
+          }
+        }
+      }
+    },
     "Invalid address: %@" : {
       "extractionState" : "manual",
       "localizations" : {
