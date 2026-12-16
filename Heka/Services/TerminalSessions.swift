@@ -299,7 +299,7 @@ import Observation
         try await waitForForegroundCommand()
     }
 
-    private var isShellInForeground: Bool {
+    var isShellInForeground: Bool {
         if isInContainer {
             guard let guest, guest.isRootInForeground else { return false }
             return sessionShell.isRunning { guest.arguments }

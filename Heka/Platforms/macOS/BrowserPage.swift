@@ -175,7 +175,9 @@ import WebKit
     }
 
     func fail(_ error: any Error, url failedURL: URL?) {
-        guard let reason = BrowserFailure(error, url: failedURL ?? requested) else { return }
+        let failing = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL ?? failedURL ?? requested
+        guard let reason = BrowserFailure(error, url: failing) else { return }
+        if let failing { requested = failing }
         failure = reason
         isLoading = false
         scheduleRetry()
@@ -190,6 +192,7 @@ import WebKit
     }
 
     func crash() {
+        if let address = webView?.url { requested = address }
         failure = .crashed
         isLoading = false
     }

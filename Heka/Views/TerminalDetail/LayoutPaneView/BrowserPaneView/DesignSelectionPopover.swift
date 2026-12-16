@@ -65,7 +65,8 @@ struct DesignSelectionPopover: View {
                 let current = drafts[terminal: target.terminal.id].text
                 drafts[terminal: target.terminal.id].text = current.isEmpty ? block : current + "\n\n" + block
             } else {
-                try await session.type(block, submitting: false, from: .local)
+                let singleLine = block.split(whereSeparator: \.isNewline).joined(separator: " ")
+                try await session.type(session.isShellInForeground ? singleLine : block, submitting: false, from: .local)
             }
             page.notice = String(localized: "Added the element to “\(target.terminal.name)”. Review it, then press Return to send.")
             page.selection = nil

@@ -63,7 +63,7 @@ struct DesignSelection: Equatable, Sendable {
         return .select(DesignSelection(pageURL: pageURL?.absoluteString ?? "", tag: tagName,
                                        selector: String(sanitized(selector).prefix(maximumSelectorCharacters)),
                                        html: String(cleanHTML.prefix(maximumHTMLCharacters)),
-                                       isHTMLTruncated: cleanHTML.count > maximumHTMLCharacters, styles: styles))
+                                       isHTMLTruncated: cleanHTML.utf16.count > maximumHTMLCharacters, styles: styles))
     }
 
     var agentBlock: String {

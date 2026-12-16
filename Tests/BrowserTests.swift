@@ -26,7 +26,7 @@ enum BrowserTests {
         try require(failure("http:/localhost") != nil && failure("http://") != nil, "A malformed URL is refused")
         try require(failure(String(repeating: "a", count: 3000) + ".com") == .tooLong, "An oversized address is refused")
         try require(WebAddress.isLoopback("localhost") && WebAddress.isLoopback("127.0.0.2") && WebAddress.isLoopback("[::1]") && WebAddress.isLoopback("a.localhost")
-                    && !WebAddress.isLoopback("localhost.evil.com") && !WebAddress.isLoopback("example.com"), "Loopback detection is exact")
+                    && !WebAddress.isLoopback("localhost.evil.com") && !WebAddress.isLoopback("127.evil.com") && !WebAddress.isLoopback("127.0.0.1.evil.com") && !WebAddress.isLoopback("example.com"), "Loopback detection is exact")
         try require(WebAddress.title(of: "http://localhost:3000/a") == "localhost" && WebAddress.title(of: "") == String(localized: "Browser"), "A pane is titled by its host")
         print("PASS browser addresses")
     }
