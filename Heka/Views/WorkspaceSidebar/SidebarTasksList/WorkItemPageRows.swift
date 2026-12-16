@@ -14,7 +14,7 @@ struct WorkItemPageRows: View {
             WorkItemRow(item: item, projectID: projectID)
         }
         if items.isEmpty {
-            Text(query.isEmpty ? "Nothing is assigned to you." : "No Results")
+            Text(query.isEmpty ? "No tasks for you here." : "No Results")
                 .font(Font.callout).foregroundStyle(Color.textSecondary)
         }
         if page.isTruncated {

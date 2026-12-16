@@ -111,7 +111,7 @@ struct ReviewFixSheet: View {
                 Text(count).font(.caption).monospacedDigit().foregroundStyle(Color.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if isSending { ProgressView().controlSize(.small) }
-                Button("Cancel", action: onClose).keyboardShortcut(.cancelAction)
+                Button("Cancel", action: onClose).keyboardShortcut(.cancelAction).disabled(isSending)
                 Button(sendTitle, action: send)
                     .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
                     .disabled(!canSend)

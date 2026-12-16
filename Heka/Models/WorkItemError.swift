@@ -77,12 +77,16 @@ enum WorkItemError: Error, Equatable, Sendable {
         return (200..<300).contains(status) ? nil : .server(status: status)
     }
 
+    private static func bounded(_ seconds: TimeInterval) -> TimeInterval? {
+        seconds.isFinite ? min(seconds, 31_536_000) : nil
+    }
+
     static func retryDelay(_ headers: [String: String], now: Date) -> TimeInterval? {
-        if let seconds = headers["retry-after"].flatMap(TimeInterval.init), seconds >= 0 { return seconds }
+        if let seconds = headers["retry-after"].flatMap(TimeInterval.init), seconds >= 0 { return bounded(seconds) }
         if let milliseconds = headers["x-ratelimit-requests-reset"].flatMap(TimeInterval.init) {
-            return max(0, milliseconds / 1000 - now.timeIntervalSince1970)
+            return bounded(max(0, milliseconds / 1000 - now.timeIntervalSince1970))
         }
-        if let date = ForgeDate.parse(headers["x-ratelimit-reset"]) { return max(0, date.timeIntervalSince(now)) }
+        if let date = ForgeDate.parse(headers["x-ratelimit-reset"]) { return bounded(max(0, date.timeIntervalSince(now))) }
         return nil
     }
 

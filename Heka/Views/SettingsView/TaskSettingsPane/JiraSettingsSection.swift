@@ -10,6 +10,7 @@ struct JiraSettingsSection: View {
     @State private var operation: Task<Void, Never>?
 
     private var isTesting: Bool { status == .testing }
+    private var isTokenBlank: Bool { token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         @Bindable var settings = settings
@@ -22,7 +23,7 @@ struct JiraSettingsSection: View {
                 .disabled(isTesting)
             HStack {
                 Button("Save") { run { try await save() } }
-                    .disabled(token.isEmpty || isTesting)
+                    .disabled(isTokenBlank || isTesting)
                 Button("Remove") { run { try await remove() } }
                     .disabled(!isSaved || isTesting)
                 Button(isTesting ? "Stop" : "Test Connection") {

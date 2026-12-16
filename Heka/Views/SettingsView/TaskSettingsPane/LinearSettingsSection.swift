@@ -10,6 +10,7 @@ struct LinearSettingsSection: View {
     @State private var operation: Task<Void, Never>?
 
     private var isTesting: Bool { status == .testing }
+    private var isKeyBlank: Bool { key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         Section {
@@ -17,7 +18,7 @@ struct LinearSettingsSection: View {
                 .disabled(isTesting)
             HStack {
                 Button("Save") { run { try await save() } }
-                    .disabled(key.isEmpty || isTesting)
+                    .disabled(isKeyBlank || isTesting)
                 Button("Remove") { run { try await remove() } }
                     .disabled(!isSaved || isTesting)
                 Button(isTesting ? "Stop" : "Test Connection") {

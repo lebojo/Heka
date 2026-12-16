@@ -7100,6 +7100,17 @@
         }
       }
     },
+    "No tasks for you here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune tâche pour vous ici."
+          }
+        }
+      }
+    },
     "No threads on this merge request." : {
       "localizations" : {
         "fr" : {
@@ -7210,17 +7221,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Note pour l’agent"
-          }
-        }
-      }
-    },
-    "Nothing is assigned to you." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien ne vous est assigné."
           }
         }
       }
