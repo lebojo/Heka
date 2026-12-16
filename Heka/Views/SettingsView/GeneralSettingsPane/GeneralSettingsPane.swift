@@ -11,6 +11,7 @@ struct GeneralSettingsPane: View {
                 Toggle("Before removing a project", isOn: $settings.confirmations.onProjectRemoval)
                 Toggle("Before closing a terminal", isOn: $settings.confirmations.onTerminalClosing)
             }
+            AgentNotificationSettingsSection(settings: $settings.notifications)
             WorktreeFolderSettings()
             BrowserSettingsSection()
             McpAppSettingsSection()

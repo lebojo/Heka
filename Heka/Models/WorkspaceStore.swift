@@ -83,6 +83,7 @@ struct ForgottenWorktree: Sendable {
     let routing: EnvironmentRouting
     @ObservationIgnored var environmentName: @MainActor (UUID) -> String? = { _ in nil }
     @ObservationIgnored var executionEnvironment: @MainActor (UUID) -> UUID = { $0 }
+    @ObservationIgnored var agentsObserved: @MainActor () -> Void = {}
     private var canSave = true
 
     init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"),
@@ -178,6 +179,12 @@ struct ForgottenWorktree: Sendable {
         }
         let blocks = selectedContext.flatMap { terminalBlocksByWorktree[$0.worktree.id] } ?? []
         activeWindow.selection.revealRequest = SidebarReveal(blockID: blocks.first { $0.contains(terminalID) }?.id ?? terminalID)
+    }
+
+    var displayedTerminals: Set<UUID> {
+        guard let context = selectedContext else { return [] }
+        let block = terminalBlocksByWorktree[context.worktree.id]?.first { $0.contains(context.terminal.id) }
+        return Set(block?.terminalIDs ?? [context.terminal.id])
     }
 
     func existingFolderID(_ id: UUID?) -> UUID? {
@@ -1380,9 +1387,11 @@ struct ForgottenWorktree: Sendable {
 extension WorkspaceStore: TerminalSessionsDelegate {
     func terminalSessionsDidChangeAgents() {
         updateWorkInProgress()
+        agentsObserved()
     }
 
     func terminalSessionsDidRefreshAgents() {
         recordAgentSessions()
+        agentsObserved()
     }
 }

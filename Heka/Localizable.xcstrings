@@ -3313,12 +3313,34 @@
         }
       }
     },
+    "Heka couldn’t ask for the permission to send notifications: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu demander l’autorisation d’envoyer des notifications : %@"
+          }
+        }
+      }
+    },
     "Heka couldn’t move the environment’s folder to the Trash, so the environment was kept: %@\n%@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas pu placer le dossier de l’environnement dans la Corbeille : l’environnement a été conservé. %@\n%@"
+          }
+        }
+      }
+    },
+    "Heka couldn’t post a notification: %@ Check that notifications are allowed for Heka in the system settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu publier une notification : %@ Vérifiez que les notifications sont autorisées pour Heka dans les réglages du système."
           }
         }
       }
@@ -3351,6 +3373,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka est occupé : %lld exécutions sont déjà en cours, ce qui est la limite. Réessayez quand l’une sera terminée."
+          }
+        }
+      }
+    },
+    "Heka notifies you when an agent stops in a terminal you aren’t looking at. Clicking the notification opens that terminal. A turn shorter than 5 seconds isn’t announced." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka vous prévient quand un agent s’arrête dans un terminal que vous ne regardez pas. Un clic sur la notification ouvre ce terminal. Un tour de moins de 5 secondes n’est pas signalé."
           }
         }
       }
@@ -7348,6 +7381,39 @@
         }
       }
     },
+    "Notifications" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        }
+      }
+    },
+    "Notifications are turned off for Heka in the system settings, so none is shown." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications sont désactivées pour Heka dans les réglages du système : aucune ne s’affiche."
+          }
+        }
+      }
+    },
+    "Notifications arrive only while Heka is open on this device: iOS closes the connection to the Mac as soon as the app goes to the background. They cover the sessions of the environment shown here, except the one on screen. A turn shorter than 5 seconds isn’t announced." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications n’arrivent que tant que Heka est ouvert sur cet appareil : iOS coupe la connexion au Mac dès que l’app passe en arrière-plan. Elles couvrent les sessions de l’environnement affiché ici, sauf celle à l’écran. Un tour de moins de 5 secondes n’est pas signalé."
+          }
+        }
+      }
+    },
     "Off: the bot is disabled." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7573,6 +7639,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir MEMORY.md"
+          }
+        }
+      }
+    },
+    "Open Notification Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages de notifications"
           }
         }
       }
@@ -9623,6 +9700,17 @@
         }
       }
     },
+    "Show the number of agents waiting for input on the Dock icon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher sur l’icône du Dock le nombre d’agents en attente"
+          }
+        }
+      }
+    },
     "Show the permission rules of this session" : {
       "localizations" : {
         "fr" : {
@@ -10467,6 +10555,17 @@
         }
       }
     },
+    "The agent finished its turn and is ready for your next message." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent a terminé son tour et attend votre prochain message."
+          }
+        }
+      }
+    },
     "The agent finished. It runs in a terminal, so Heka can’t read its answer: its owner can open the terminal in Heka to see the result." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10485,6 +10584,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’agent attend une réponse dans le terminal"
+          }
+        }
+      }
+    },
+    "The agent is waiting for your approval or your answer." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent attend votre approbation ou votre réponse."
           }
         }
       }
@@ -11448,6 +11558,17 @@
         }
       }
     },
+    "The terminal of this notification is no longer open." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le terminal de cette notification n’est plus ouvert."
+          }
+        }
+      }
+    },
     "The tool arguments must be an object." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12191,6 +12312,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette session n’a modifié aucun fichier."
+          }
+        }
+      }
+    },
+    "This session is no longer available: it was closed on the Mac or belongs to another environment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session n’est plus disponible : elle a été fermée sur le Mac ou appartient à un autre environnement."
           }
         }
       }
@@ -13127,6 +13259,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quand une pull request s’ouvre"
+          }
+        }
+      }
+    },
+    "When an agent finishes its turn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand un agent termine son tour"
+          }
+        }
+      }
+    },
+    "When an agent needs your input" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand un agent a besoin de vous"
           }
         }
       }

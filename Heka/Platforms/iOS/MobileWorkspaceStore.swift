@@ -36,7 +36,17 @@ import Observation
     private(set) var conversationRevision = 0
     private(set) var installedAgents: [ConversationAgent] = []
     private(set) var activity = SidebarActivity() {
-        didSet { activityValues.update(activity) }
+        didSet {
+            activityValues.update(activity)
+            observeAttention()
+        }
+    }
+    var notifications = MobileWorkspaceStore.savedNotifications() {
+        didSet {
+            guard notifications != oldValue else { return }
+            saveNotifications()
+            observeAttention()
+        }
     }
     private var expanded: Set<UUID> = []
     private(set) var agentLaunch = AgentLaunch()
@@ -62,6 +72,8 @@ import Observation
     @ObservationIgnored private var queuedInputs: [QueuedInput] = []
     @ObservationIgnored private var streamReady = false
     @ObservationIgnored private let activityValues = MobileActivityValues()
+    @ObservationIgnored var attention = AgentAttention()
+    @ObservationIgnored let notificationDelivery = AgentNotifications()
 
     init(pairingStores: @escaping @Sendable (String) -> any PairingCodeStore = PairingCodeStores.make(account:)) {
         self.pairingStores = pairingStores
@@ -79,7 +91,10 @@ import Observation
         route = selected?.routes(relayPassword: relayPassword, relayFirst: false).first
         wantsConnection = route != nil && !pairingCode.isEmpty
         error = loadFailure
-        windowSelection.didChange = { [weak self] _ in self?.session = nil }
+        windowSelection.didChange = { [weak self] _ in
+            self?.session = nil
+            self?.observeAttention()
+        }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let isLocal = path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet)
             Task { @MainActor [weak self] in self?.networkChanged(isLocal: isLocal) }

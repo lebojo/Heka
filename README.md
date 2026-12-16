@@ -86,6 +86,7 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal.
 - **Automations**: run a prompt on an agent on a schedule or when a pull request opens, a check fails or an issue gets a label.
 - **Bots**: ask an agent from Telegram, Slack, GitHub or Linear (outgoing connections only, nobody allowed by default) and get the answer and the pull request back.
+- **Notifications**: a system notification (and optional Dock badge) when an agent waits for you or finishes, opening its terminal on click.
 - **Agent usage**: remaining Claude and Codex plan limits, with reset countdowns, below the project list.
 - **Persistence**: your organization is restored on relaunch.
 

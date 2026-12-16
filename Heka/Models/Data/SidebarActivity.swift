@@ -6,6 +6,7 @@ struct TerminalSummary: Codable, Equatable, Sendable {
     var hasExited = false
     var divergentBranch: GitBranch?
     var subagents: [Subagent] = []
+    var request: String?
 }
 
 struct SidebarActivity: Codable, Equatable, Sendable {

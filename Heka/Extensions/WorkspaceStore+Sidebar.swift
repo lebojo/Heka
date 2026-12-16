@@ -15,7 +15,9 @@ extension WorkspaceStore: SidebarModel {
     func terminalSummary(_ id: UUID) -> TerminalSummary? {
         sessions.session(id).map { session in
             TerminalSummary(agent: session.agentKind, status: session.agentStatus, hasExited: session.hasExited,
-                            divergentBranch: session.divergentBranch, subagents: session.subagents)
+                            divergentBranch: session.divergentBranch, subagents: session.subagents,
+                            request: session.agentStatus == .waitingForInput
+                                ? AgentNotificationContent.clipped(session.transcript.turn?.approvals.first?.title) : nil)
         }
     }
 

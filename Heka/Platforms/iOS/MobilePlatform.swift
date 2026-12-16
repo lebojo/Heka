@@ -4,6 +4,10 @@ import SwiftUI
     static func copy(_ text: String) { UIPasteboard.general.string = text }
 }
 
+@MainActor enum PlatformSettings {
+    static var notificationsURL: URL? { URL(string: UIApplication.openNotificationSettingsURLString) }
+}
+
 extension Color {
     static let systemTertiaryLabel = Color(uiColor: .tertiaryLabel)
     static let systemSurface = Color(uiColor: .systemBackground)

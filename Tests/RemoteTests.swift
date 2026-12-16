@@ -564,6 +564,12 @@ import Observation
         values.update(SidebarActivity(terminals: [terminal: TerminalSummary(agent: .claude)]))
         try require(notified && values.terminalSummary(terminal)?.agent == .claude,
                     "A terminal observed before it has a summary is notified when its agent starts")
+        let request = TerminalSummary(agent: .claude, status: .waitingForInput, request: "Allow git push?")
+        let roundTrip = try JSONDecoder().decode(TerminalSummary.self, from: JSONEncoder().encode(request))
+        try require(roundTrip == request,
+                    "The request of a waiting agent reaches the phone")
+        let legacy = try JSONDecoder().decode(TerminalSummary.self, from: Data(#"{"hasExited":false,"subagents":[]}"#.utf8))
+        try require(legacy.request == nil, "A summary from a Mac that sends no request still decodes")
         print("PASS phone sidebar activity values")
     }
 

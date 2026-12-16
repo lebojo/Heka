@@ -39,6 +39,8 @@ import UserNotifications
     var environments: EnvironmentController?
     var automations: AutomationEngine?
     var bots: BotEngine?
+    var attention: AgentAttentionMonitor?
+    var notifiedTerminal: UUID?
 
     private var finishingTermination = false
 
@@ -129,6 +131,7 @@ import UserNotifications
         automations?.stop()
         bots?.stop()
         CommandRunner.terminateAll()
+        attention?.stop()
         floating?.persist()
         store?.sessions.stopAll()
         bridge?.stop()
@@ -284,6 +287,8 @@ struct HekaApplication: App {
         }
         Task { await environments.prepareAvailability() }
         store.restoreSessions()
+        if delegate.attention == nil { delegate.attention = AgentAttentionMonitor(store: store, settings: settings) }
+        if let terminal = delegate.notifiedTerminal { delegate.showTerminal(terminal) }
         if !WorkspaceDisk.usesTestState { updates.startMonitoring() }
     }
 }
