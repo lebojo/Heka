@@ -41,6 +41,14 @@ import Foundation
         await loadPreview()
         try CoreTests.require(previews.error != nil && !previews.isLoading, "A failed preview reports its error and clears the request")
         previews.error = nil
+        let richFile = root.appendingPathComponent("shot.png")
+        try Data([1]).write(to: richFile)
+        previews.open(richFile)
+        await previews.load(richPreview: { RichFilePreview(url: $0, kind: .image, stamp: .init(byteCount: 1, modified: nil)) },
+                            readFile: { _ in throw WorkspaceError(message: "FAIL: a rich file was read as text") }, readDiff: { _, _, _ in throw CancellationError() })
+        guard case .rich(let rich)? = previews.current else { throw WorkspaceError(message: "FAIL: rich preview not loaded") }
+        try CoreTests.require(rich.kind == .image && rich.url == richFile && previews.error == nil, "A recognised file opens the rich preview, not the text one")
+        previews.current = nil
         previews.diff(change, at: repo.path)
         let cancelled = Task { await loadPreview() }
         cancelled.cancel()

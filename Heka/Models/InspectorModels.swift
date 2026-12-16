@@ -752,10 +752,12 @@ struct ExplorerRequest: Equatable, Sendable {
 enum InspectorPreview: Identifiable {
     case file(TextPreview)
     case markdown(MarkdownFilePreview)
+    case rich(RichFilePreview)
     case diff(DiffPreview)
     var id: UUID {
         switch self {
         case .file(let preview): preview.id
+        case .rich(let preview): preview.id
         case .markdown(let preview): preview.id
         case .diff(let preview): preview.id
         }

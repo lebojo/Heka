@@ -22,7 +22,7 @@ extension View {
 
     func submitsChatMessage(perform submit: @escaping () -> Void) -> some View { self }
 
-    func pastesImages(isEnabled: Bool, isFocused: Bool, add: @escaping ([URL]) -> Void) -> some View { self }
+    func pastesImages(isEnabled: Bool, isFocused: Bool, add: @escaping ([URL]) -> Void, addFiles: @escaping ([URL]) -> Void) -> some View { self }
 
     func paneDragSource(_ target: PaneTarget?) -> some View { self }
 

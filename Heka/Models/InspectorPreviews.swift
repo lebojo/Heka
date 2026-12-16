@@ -24,12 +24,15 @@ import Observation
         submit(.review(thread, bases: bases, root: root))
     }
 
-    func load(readFile: @Sendable (URL) async throws -> TextContent,
+    func load(richPreview: @Sendable (URL) async throws -> RichFilePreview? = { _ in nil },
+              readFile: @Sendable (URL) async throws -> TextContent,
               readDiff: @Sendable (GitChange, GitChangeScope, String) async throws -> GitDiff) async {
         guard let request else { return }
         do {
             switch request {
-            case .file(let url): current = try await filePreview(url, readFile: readFile)
+            case .file(let url):
+                if let rich = try await richPreview(url) { current = .rich(rich) }
+                else { current = try await filePreview(url, readFile: readFile) }
             case .diff(let change, let scope, let root):
                 let diff = try await readDiff(change, scope, root)
                 var preview = DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), covered: scope.sectionKinds)

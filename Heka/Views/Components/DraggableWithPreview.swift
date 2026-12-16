@@ -20,3 +20,9 @@ extension View {
         modifier(DraggableWithPreview(payload: payload, title: title, systemImage: systemImage, color: color))
     }
 }
+
+extension View {
+    func draggableFile(_ url: URL, isEnabled: Bool) -> some View {
+        modifier(FileDragSource(url: url, isEnabled: isEnabled))
+    }
+}

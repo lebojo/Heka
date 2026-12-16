@@ -19,6 +19,7 @@ import AppKit
     func children(at url: URL) async throws -> ExplorerListing { ExplorerListing(entries: try await InspectorService.children(at: url)) }
     func textFile(_ url: URL) async throws -> String { try await InspectorService.textFile(url) }
     func textContent(_ url: URL) async throws -> TextContent { try await InspectorService.textContent(url) }
+    func richPreview(_ url: URL) async throws -> RichFilePreview? { try await RichPreviewService.preview(of: url) }
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws {
         try await InspectorService.writeTextFile(text, to: url, replacing: expected)
     }

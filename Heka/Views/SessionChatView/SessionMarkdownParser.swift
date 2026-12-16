@@ -10,9 +10,3 @@ struct SessionMarkdownParser: MarkupParser {
         return SessionCodeBlockHint.embedding(in: document)
     }
 }
-
-struct SessionBlockedImageLoader: AttachmentLoader {
-    func attachment(for url: URL, text: String, environment: ColorEnvironmentValues) async throws -> AnyAttachment {
-        throw URLError(.cancelled)
-    }
-}

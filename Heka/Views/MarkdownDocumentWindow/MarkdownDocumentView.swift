@@ -5,8 +5,12 @@ struct MarkdownDocumentView: View {
 
     @Binding var document: MarkdownDocument
 
+    let url: URL?
+
+    private var images: MarkdownImageScope? { url.map { MarkdownImageScope(document: $0, root: nil) } }
+
     var body: some View {
-        MarkdownEditor(text: $document.text, mode: mode)
+        MarkdownEditor(text: $document.text, mode: mode, images: images)
             .frame(minWidth: Dimension.MarkdownDocument.minWidth, minHeight: Dimension.MarkdownDocument.minHeight)
             .toolbar {
                 ToolbarItem(placement: .principal) {

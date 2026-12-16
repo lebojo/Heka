@@ -15,11 +15,15 @@ struct MarkdownPreviewSheet: View {
     @State private var saveError: String?
 
     let preview: MarkdownFilePreview
+    let root: String?
     let source: any InspectorSource
     let edits: PaneEdits?
 
     private var isEditable: Bool { source.canEditFiles && !isTruncated }
     private var isDirty: Bool { text != savedText }
+    private var images: MarkdownImageScope? {
+        source.canOpenLocalFiles ? MarkdownImageScope(document: preview.url, root: root.map { URL(fileURLWithPath: $0) }) : nil
+    }
     private var shownMode: MarkdownEditorMode { isEditable ? mode : .preview }
 
     var body: some View {
@@ -31,7 +35,7 @@ struct MarkdownPreviewSheet: View {
                 TruncatedFileNotice()
                 Divider()
             }
-            MarkdownEditor(text: $text, mode: shownMode)
+            MarkdownEditor(text: $text, mode: shownMode, images: images)
         }
         .previewSheetFrame(.markdown)
         .interactiveDismissDisabled(isDirty)
@@ -57,8 +61,9 @@ struct MarkdownPreviewSheet: View {
         } message: { Text(saveError ?? "") }
     }
 
-    init(preview: MarkdownFilePreview, source: any InspectorSource, edits: PaneEdits? = nil) {
+    init(preview: MarkdownFilePreview, root: String?, source: any InspectorSource, edits: PaneEdits? = nil) {
         self.preview = preview
+        self.root = root
         self.source = source
         self.edits = edits
         let restored = edits.flatMap { $0.buffers.entry(for: $0.paneID) }

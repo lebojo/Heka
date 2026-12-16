@@ -7,11 +7,13 @@ struct SessionComposer: View {
     @Environment(ChatDrafts.self) private var drafts
     @Environment(SessionChat.self) private var chat
     @Environment(\.terminalSendWarning) private var sendWarning
+    @Environment(\.dropDestination) private var dropDestination
 
     @State private var isConfirmingSend = false
     @State private var commandMatches: [SlashCommandMatch] = []
     @State private var commandSelection = 0
     @State private var isCommandNavigated = false
+    @State private var dropNotice: String?
 
     @FocusState private var isFocused: Bool
 
@@ -99,7 +101,7 @@ struct SessionComposer: View {
                     .disabled(!canSend)
             }
         }
-        .pastesImages(isEnabled: acceptsImages, isFocused: isFocused, add: attach)
+        .pastesImages(isEnabled: acceptsImages, isFocused: isFocused, add: attach, addFiles: attachFiles)
         .padding(Spacing.l)
         .background(Color.control, in: RoundedRectangle(cornerRadius: Radius.l))
         .overlay {
@@ -118,6 +120,9 @@ struct SessionComposer: View {
         .frame(maxWidth: .infinity)
         .background(.background)
         .disabled(!isEnabled)
+        .alert("Couldn’t Add Files", isPresented: $dropNotice.isPresent) {
+            Button("OK") { dropNotice = nil }
+        } message: { Text(dropNotice ?? "") }
         .alert("Send to the Terminal?", isPresented: $isConfirmingSend, presenting: sendWarning) { warning in
             if warning.canSwitch {
                 Button(switchTitle) { warning.switchToRuntime() }
@@ -157,6 +162,15 @@ struct SessionComposer: View {
 
     private func attach(_ images: [URL]) {
         drafts[terminal: chat.terminal].images.append(contentsOf: images)
+    }
+
+    private func attachFiles(_ files: [URL]) {
+        guard let dropDestination else { return dropNotice = String(localized: "Heka can’t tell where this agent runs. Reopen the terminal, then drop the files again.") }
+        let dropped = DroppedPaths.mentions(of: files, worktree: dropDestination.worktree, pathMap: dropDestination.pathMap,
+                                            prefix: source.agent?.filePrefix ?? "")
+        drafts[terminal: chat.terminal].text = dropped.appended(to: draft.text)
+        dropNotice = dropped.notice
+        isFocused = true
     }
 
     private func refreshCommandMatches() {

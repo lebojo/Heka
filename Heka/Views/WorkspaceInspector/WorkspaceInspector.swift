@@ -20,7 +20,7 @@ struct WorkspaceInspector: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(previews)
-        .modifier(InspectorPreviewPresenter(previews: previews, source: source))
+        .modifier(InspectorPreviewPresenter(previews: previews, root: context?.worktree.path, source: source))
         .safeAreaInset(edge: .top) {
             Picker("Right Panel View", selection: $tab) {
                 ForEach(InspectorTab.allCases) { item in

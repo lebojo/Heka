@@ -15,6 +15,7 @@ import Foundation
     func children(at url: URL) async throws -> ExplorerListing
     func textFile(_ url: URL) async throws -> String
     func textContent(_ url: URL) async throws -> TextContent
+    func richPreview(_ url: URL) async throws -> RichFilePreview?
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws
     func localGit(at path: String) async throws -> LocalGitSnapshot
     func remote(_ snapshot: LocalGitSnapshot) async throws -> RemoteSnapshot
@@ -53,6 +54,9 @@ extension InspectorSource {
     func prepareReviewFix(for threads: [ReviewThread]) async throws -> ReviewFixDraft { throw CocoaError(.featureUnsupported) }
     var canEditFiles: Bool { false }
     func textContent(_ url: URL) async throws -> TextContent { TextContent(text: try await textFile(url), isTruncated: false) }
+    func richPreview(_ url: URL) async throws -> RichFilePreview? {
+        RichPreviewService.kind(forPathExtension: url.pathExtension).flatMap { [.image, .pdf].contains($0) ? $0 : nil }.map { RichFilePreview(url: url, kind: $0, stamp: RichFilePreview.Stamp(byteCount: 0, modified: nil)) }
+    }
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws { throw CocoaError(.featureUnsupported) }
     var gitActionQueues: GitActionQueues? { nil }
     func perform(_ action: GitAction, at root: String) async throws { throw CocoaError(.featureUnsupported) }

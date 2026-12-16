@@ -6,6 +6,7 @@ struct SessionMarkdown: View {
 
     let text: String
     let style: Style
+    var images: MarkdownImageLoader = MarkdownImageLoader(scope: nil, loadsRemote: false)
 
     private var webLinksOnly: OpenURLAction {
         OpenURLAction { url in ["http", "https"].contains(url.scheme) ? .systemAction : .discarded }
@@ -24,7 +25,7 @@ struct SessionMarkdown: View {
             .textual.inlineStyle(inlineStyle)
             .textual.codeBlockStyle(SessionCodeBlockStyle())
             .textual.tableStyle(SessionTableStyle())
-            .textual.imageAttachmentLoader(SessionBlockedImageLoader())
+            .textual.imageAttachmentLoader(images)
             .textual.textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.openURL, webLinksOnly)

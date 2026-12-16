@@ -17,12 +17,13 @@ struct ExplorerRow: View {
             if entry.isDirectory {
                 DisclosureGroup(isExpanded: $expanded) {
                     if expanded { ExplorerDirectory(url: entry.url, refresh: refresh, source: source) }
-                } label: { Label(entry.name, systemImage: "folder").lineLimit(1) }
+                } label: { Label(entry.name, systemImage: "folder").lineLimit(1).draggableFile(entry.url, isEnabled: source.canOpenLocalFiles) }
             } else {
                 HStack(spacing: Spacing.s) {
                     Button { previews.open(entry.url) } label: {
                         Label(entry.name, systemImage: entry.isSymbolicLink ? "link" : "doc")
                             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                            .draggableFile(entry.url, isEnabled: source.canOpenLocalFiles)
                     }
                     .buttonStyle(.plain).paneDragSource(.file(entry.url))
                     OpenInSplitButton(target: .file(entry.url))

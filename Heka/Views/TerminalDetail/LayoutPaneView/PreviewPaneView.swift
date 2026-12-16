@@ -19,7 +19,8 @@ struct PreviewPaneView: View {
         Group {
             switch preview {
             case .file(let file): TextPreviewSheet(preview: file, source: source)
-            case .markdown(let file): MarkdownPreviewSheet(preview: file, source: source, edits: PaneEdits(buffers: edits, paneID: paneID, focus: focus)).id(file.id)
+            case .markdown(let file): MarkdownPreviewSheet(preview: file, root: worktreePath, source: source, edits: PaneEdits(buffers: edits, paneID: paneID, focus: focus)).id(file.id)
+            case .rich(let file): RichPreviewSheet(preview: file, source: source).id(file.id)
             case .diff(let diff): DiffPreviewSheet(preview: diff, source: source)
             case nil: PaneUnavailableView(phase: phase, content: content) { reload() }
             }
@@ -74,7 +75,7 @@ struct PreviewPaneView: View {
         case .browser, .unsupported:
             return nil
         }
-        await loader.load(readFile: { try await source.textContent($0) }, readDiff: { try await source.diff($0, in: $1, at: $2) })
+        await loader.load(richPreview: { try await source.richPreview($0) }, readFile: { try await source.textContent($0) }, readDiff: { try await source.diff($0, in: $1, at: $2) })
         try Task.checkCancellation()
         if let error = loader.error { throw WorkspaceError(message: error) }
         return loader.current

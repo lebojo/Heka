@@ -48,6 +48,7 @@ struct LocalSessionContent: View {
                 NativeTerminalView(session: session, appearance: settings.terminal, isFocused: isFocused) { focus() }
                     .id(ObjectIdentifier(session))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .dropDestination(for: URL.self) { urls, _ in typePaths(of: urls) }
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
                     .task(id: session.native?.isLive) { await attachNativeTerminal() }
                 if let native = session.native, !session.attachesNativeTerminal, !session.hasExited {
@@ -62,10 +63,24 @@ struct LocalSessionContent: View {
                 }
             }
         }
+        .environment(\.dropDestination, DropDestination(worktree: session.path, pathMap: session.agentPathMap))
         .onChange(of: session.nativeExitNotice, initial: true) { showNativeExit() }
         .alert("Couldn’t Complete the Operation", isPresented: $launchError.isPresent) {
             Button("OK") { launchError = nil }
         } message: { Text(launchError ?? "") }
+    }
+
+    private func typePaths(of urls: [URL]) -> Bool {
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty, !session.hasExited else { return false }
+        let dropped = DroppedPaths.shellArguments(for: files, pathMap: session.agentPathMap)
+        launchError = dropped.notice
+        guard !dropped.text.isEmpty else { return true }
+        Task {
+            do { try await session.type(dropped.text, submitting: false, from: .local) }
+            catch { launchError = error.localizedDescription }
+        }
+        return true
     }
 
     private func showNativeExit() {

@@ -247,7 +247,7 @@ struct HekaApplication: App {
         }
         .defaultSize(width: 900, height: 560)
         DocumentGroup(newDocument: MarkdownDocument()) { file in
-            MarkdownDocumentView(document: file.$document)
+            MarkdownDocumentView(document: file.$document, url: file.fileURL)
                 .modifier(WorkspaceReopening(delegate: delegate))
                 .onAppear { if delegate.store == nil { startWorkspace() } }
         }

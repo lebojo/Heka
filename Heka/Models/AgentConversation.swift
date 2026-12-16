@@ -63,12 +63,14 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
         return (references + [text]).filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    private func imageReference(_ image: URL) -> String {
+    var filePrefix: String {
         switch self {
-        case .claude, .codex: image.path
-        case .copilot, .openCode: "@" + image.path
+        case .claude, .codex: ""
+        case .copilot, .openCode: "@"
         }
     }
+
+    private func imageReference(_ image: URL) -> String { filePrefix + image.path }
 
     func resumeCommand(sessionID: String, skippingPermissions: Bool = false) -> [String]? {
         guard AgentConversation.isValidSessionID(sessionID) else { return nil }
