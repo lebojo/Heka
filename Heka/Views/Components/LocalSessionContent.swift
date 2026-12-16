@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LocalSessionContent: View {
     @AppStorage("sessionDisplayMode") private var displayMode: SessionDisplayMode = .terminal
