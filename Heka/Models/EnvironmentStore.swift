@@ -55,7 +55,7 @@ import Observation
 
     var localWorkspaces: [HekaEnvironment] { configuration.environments.filter(\.isLocal) }
 
-    var volumeEnvironments: [HekaEnvironment] { allEnvironments.filter { !$0.isLocal } }
+    var volumeEnvironments: [HekaEnvironment] { allEnvironments.filter { !$0.isLocal && !$0.isSSH } }
 
     var sharedVolumes: [SharedVolume] { configuration.sharedVolumes }
 

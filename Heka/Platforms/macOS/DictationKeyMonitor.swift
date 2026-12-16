@@ -9,6 +9,7 @@ import AppKit
     func begin(pushToTalk: Bool, onEscape: @escaping @MainActor () -> Void, onRelease: @escaping @MainActor () -> Void) {
         end()
         let combination = ShortcutStore.shared.combination(for: .dictate)
+        let startedHolding = NSEvent.modifierFlags.keyModifiers.isSuperset(of: combination.modifiers)
         let events: NSEvent.EventTypeMask = pushToTalk ? [.keyDown, .keyUp, .flagsChanged] : [.keyDown]
         monitor = NSEvent.addLocalMonitorForEvents(matching: events) { event in
             switch event.type {
@@ -17,7 +18,7 @@ import AppKit
                 return nil
             case .keyUp where combination.isReleased(keyUp: event.charactersIgnoringModifiers):
                 MainActor.assumeIsolated { onRelease() }
-            case .flagsChanged where combination.isReleased(whileHolding: event.modifierFlags.keyModifiers):
+            case .flagsChanged where startedHolding && combination.isReleased(whileHolding: event.modifierFlags.keyModifiers):
                 MainActor.assumeIsolated { onRelease() }
             default: break
             }

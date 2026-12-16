@@ -142,7 +142,7 @@ final class DictationController {
                 download = nil
             } catch {
                 download = nil
-                state = .failed(.modelDownloadFailed(Self.reason(error)))
+                if !state.isActive { state = .failed(.modelDownloadFailed(Self.reason(error))) }
             }
         }
     }

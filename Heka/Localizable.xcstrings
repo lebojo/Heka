@@ -5131,6 +5131,17 @@
         }
       }
     },
+    "Heka is disconnected from the host, so the tmux session %@ of a closed terminal may keep running there. Connect again and delete the environment, or run tmux -L heka kill-session on the host, to remove it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka est déconnecté de l’hôte : la session tmux %@ d’un terminal fermé peut y rester active. Reconnectez-vous et supprimez l’environnement, ou exécutez tmux -L heka kill-session sur l’hôte, pour la retirer."
+          }
+        }
+      }
+    },
     "Heka isn’t allowed to use speech recognition. Allow Heka under Privacy & Security > Speech Recognition, then start dictation again." : {
       "extractionState" : "manual",
       "localizations" : {

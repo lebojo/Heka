@@ -97,7 +97,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     var hasContainerEnvironments: Bool { store.environments.contains(where: \.isContainer) }
 
     var hasRunningEnvironments: Bool {
-        !bringUps.isEmpty || store.environments.contains { $0.isContainer && [.running, .starting, .stopping].contains(store.state(of: $0.id)) }
+        !bringUps.isEmpty || store.environments.contains { ($0.isContainer || $0.isSSH) && [.running, .starting, .stopping].contains(store.state(of: $0.id)) }
     }
 
     func isWorking(_ id: UUID) -> Bool { operations[id]?.isActive == true }

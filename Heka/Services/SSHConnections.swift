@@ -148,8 +148,14 @@ enum SSHStatus: Equatable, Sendable {
     }
 
     func closeSession(terminalID: UUID, in id: UUID) async {
-        guard targets.target(for: id)?.usesTmux == true else { return }
         let session = SSHTmux.sessionName(for: terminalID)
+        guard let target = targets.target(for: id) else {
+            if environments[id] != nil {
+                notices[id] = String(localized: "Heka is disconnected from the host, so the tmux session \(session) of a closed terminal may keep running there. Connect again and delete the environment, or run tmux -L heka kill-session on the host, to remove it.")
+            }
+            return
+        }
+        guard target.usesTmux else { return }
         do {
             _ = try await run(SSHTmux.kill(session: session), in: id, timeout: 10, limit: 4096)
         } catch let failure as SSHFailure {

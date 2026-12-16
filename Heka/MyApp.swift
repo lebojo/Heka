@@ -83,10 +83,10 @@ import UserNotifications
             if store.sessions.runningCount > 0 { await store.sessions.stopNativeRuntimes() }
             await environments?.stopAll(timeout: .seconds(10))
             do {
-                if let scrollbackError { throw scrollbackError }
                 repeat { try await store.flushPersistence() } while store.hasUnsavedChanges || store.coordination.hasUnsavedChanges
                 try await environments?.store.flushPersistence()
                 try await automations?.store.flushPersistence()
+                if let scrollbackError { throw scrollbackError }
                 sender.reply(toApplicationShouldTerminate: true)
             } catch {
                 let quits = confirmsQuitWithoutSaving(error)

@@ -13,7 +13,7 @@ struct DictationComposerInput: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: dictation.delivery) { _, delivery in
-                guard let delivery, delivery.target == .composer(terminal) else { return }
+                guard let delivery, delivery.target == .composer(terminal), dictation.windowID == nil || dictation.windowID == window.id else { return }
                 insert(delivery.text)
             }
             .onChange(of: isFocused.wrappedValue) { _, focused in
