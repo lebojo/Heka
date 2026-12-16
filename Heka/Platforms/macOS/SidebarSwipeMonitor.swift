@@ -52,6 +52,7 @@ struct SidebarSwipeMonitor: NSViewRepresentable {
     func stop() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        if isTracking && swipe.axis == .horizontal { onEnd(0) }
         isTracking = false
         isConsumingMomentum = false
     }

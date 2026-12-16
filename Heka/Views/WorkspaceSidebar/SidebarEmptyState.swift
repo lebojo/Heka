@@ -22,7 +22,7 @@ struct SidebarEmptyState: View {
                 Image(systemName: "folder.badge.plus").font(Font.emptyStateSymbol)
                 Text("All your projects in one place").font(Font.m.weight(.medium))
                 Text("Add a project to get started.").font(Font.s).foregroundStyle(Color.textSecondary)
-                if environments.environment(store.activeEnvironmentID)?.isLocal == true {
+                if environments.environment(store.activeEnvironmentID)?.isLocal == true, store.projects.contains(where: { $0.workspace == HekaEnvironment.mainID }) {
                     Text("Projects missing? An older version of Heka may have moved them to This Mac. Use Move to Workspace on a project there.")
                         .font(Font.s).multilineTextAlignment(.center)
                 }
