@@ -2876,17 +2876,6 @@
         }
       }
     },
-    "Coordination" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coordination"
-          }
-        }
-      }
-    },
     "Coordination…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15557,13 +15546,13 @@
         }
       }
     },
-    "Unknown" : {
+    "Unknown account" : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inconnu"
+            "value" : "Compte inconnu"
           }
         }
       }
