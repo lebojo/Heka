@@ -23,6 +23,10 @@ struct SessionTranscriptList: View {
 
     private var itemIDs: [String] { messages.map(\.id) + approvals.map(\.id) }
 
+    private var questionsAskedInCards: Set<String> {
+        Set(approvals.compactMap { $0.kind == .question ? $0.toolCallID.map { "tool:\($0)" } : nil })
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.xxl) {
@@ -32,7 +36,9 @@ struct SessionTranscriptList: View {
                                            description: emptyDescription)
                 }
                 ForEach(items) { item in
-                    SessionTranscriptRow(item: item, agent: source.agent)
+                    if !questionsAskedInCards.contains(item.id) {
+                        SessionTranscriptRow(item: item, agent: source.agent)
+                    }
                 }
                 ForEach(approvals) { approval in
                     SessionApprovalCard(approval: approval, isEnabled: canRespond)

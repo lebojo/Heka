@@ -67,8 +67,9 @@ struct ClaudeRuntimeApproval: Equatable, Sendable {
     func answered(_ text: String) -> RuntimeJSON {
         let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let perQuestion = questions.count > 1 && lines.count == questions.count
+        let whole = approval.allowsSeveralChoices ? lines.joined(separator: ", ") : text
         let answers = questions.enumerated().map { index, question in
-            (question, RuntimeJSON.string(perQuestion ? lines[index] : text))
+            (question, RuntimeJSON.string(perQuestion ? lines[index] : whole))
         }
         guard case .object(var fields) = input else { return input }
         fields["answers"] = .object(Dictionary(answers) { $1 })
@@ -78,20 +79,18 @@ struct ClaudeRuntimeApproval: Equatable, Sendable {
     private static func question(id: String, items: [RuntimeJSON], toolUseID: String?) -> AgentApproval {
         let titles = items.compactMap { $0["question"]?.string }
         let single = items.count == 1 ? items.first : nil
-        let choices = (single?["options"]?.array ?? []).compactMap { $0["label"]?.string }
-        let detail = items.count == 1 ? optionDescriptions(single) : items.map(describe).joined(separator: "\n\n")
+        let options = single?["options"]?.array ?? []
+        let choices = options.compactMap { $0["label"]?.string }
+        let details = options.reduce(into: [String: String]()) { details, option in
+            guard let label = option["label"]?.string, let description = option["description"]?.string, !description.isEmpty else { return }
+            details[label] = description
+        }
+        let detail = single == nil ? items.map(describe).joined(separator: "\n\n") : ""
         return AgentApproval(id: id, kind: .question,
                              title: titles.isEmpty ? String(localized: "Claude has a question") : titles.joined(separator: "\n"),
                              detail: detail.isEmpty ? nil : detail, choices: choices, allowsFreeform: true,
-                             decisions: [.cancel], toolCallID: toolUseID)
-    }
-
-    private static func optionDescriptions(_ item: RuntimeJSON?) -> String {
-        (item?["options"]?.array ?? []).compactMap { option in
-            guard let label = option["label"]?.string else { return nil }
-            let description = option["description"]?.string ?? ""
-            return description.isEmpty ? label : "\(label): \(description)"
-        }.joined(separator: "\n")
+                             decisions: [.cancel], toolCallID: toolUseID, choiceDetails: details.isEmpty ? nil : details,
+                             isMultipleChoice: single?["multiSelect"]?.bool == true ? true : nil)
     }
 
     private static func describe(_ item: RuntimeJSON) -> String {

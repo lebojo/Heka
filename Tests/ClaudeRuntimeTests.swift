@@ -186,6 +186,11 @@ import Foundation
             ["question": "One?", "options": [["label": "A"], ["label": "B"]]], ["question": "Two?", "options": [["label": "C"], ["label": "D"]]]]]])
         try require(questions.answered("A\nD")["answers"] == ["One?": "A", "Two?": "D"], "One answer line per question")
         try require(questions.approval.choices.isEmpty && questions.approval.title == "One?\nTwo?", "Several questions are listed")
+        let several = ClaudeRuntimeApproval(requestID: "m", request: ["tool_name": "AskUserQuestion", "input": ["questions": [
+            ["question": "Which?", "multiSelect": true, "options": [["label": "A", "description": "First"], ["label": "B"]]]]]])
+        try require(several.approval.allowsSeveralChoices && several.approval.detail(of: "A") == "First" && several.approval.detail == nil
+                        && several.answered("A\nB")["answers"] == ["Which?": "A, B"],
+                    "A multiple-choice question keeps its option descriptions and joins the picks")
         let edit = ClaudeRuntimeApproval(requestID: "e", request: ["tool_name": "Edit", "input": ["file_path": "/a.swift", "old_string": "a", "new_string": "b"]])
         try require(edit.approval.kind == .fileChange && edit.approval.diff == "-a\n+b" && edit.approval.paths == ["/a.swift"], "Edits show a diff")
         try require(ClaudeRuntimeMessage.user("hi") == ["type": "user", "session_id": "", "parent_tool_use_id": nil, "message": ["role": "user", "content": "hi"]], "User turn shape")
