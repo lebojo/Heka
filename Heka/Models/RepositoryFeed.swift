@@ -6,6 +6,7 @@ import Foundation
     private struct Watch {
         var subscribers: [UUID: AsyncStream<Void>.Continuation] = [:]
         var upstream: Task<Void, Never>?
+        var upstreamID: UUID?
         var snapshot: Task<LocalGitSnapshot, Error>?
     }
 
@@ -16,8 +17,11 @@ import Foundation
         let id = UUID(), key = Self.key(path, source)
         watches[key, default: Watch()].subscribers[id] = continuation
         if watches[key]?.upstream == nil {
+            let upstreamID = UUID()
+            watches[key]?.upstreamID = upstreamID
             watches[key]?.upstream = Task { [weak self] in
                 for await _ in await source.repositoryChanges(at: path) { self?.broadcast(key) }
+                guard self?.watches[key]?.upstreamID == upstreamID else { return }
                 self?.watches[key]?.upstream = nil
             }
         } else {

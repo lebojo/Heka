@@ -1269,8 +1269,8 @@ struct ForgottenWorktree: Sendable {
     }
 
     func save() {
-        paneEdits.prune(keeping: Set(projects.flatMap(\.worktrees).flatMap(\.layouts).flatMap(\.panes).map(\.id)))
         guard canSave, !restoring else { return }
+        paneEdits.prune(keeping: Set(projects.flatMap(\.worktrees).flatMap(\.layouts).flatMap(\.panes).map(\.id)))
         revision += 1
         hasUnsavedChanges = true
         pendingSave?.cancel()
