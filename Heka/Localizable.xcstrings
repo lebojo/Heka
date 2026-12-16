@@ -129,6 +129,17 @@
         }
       }
     },
+    "%@ asks for a username and password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ demande un nom d’utilisateur et un mot de passe"
+          }
+        }
+      }
+    },
     "%@ can’t run with the SDK inside an environment yet." : {
       "localizations" : {
         "fr" : {
@@ -229,17 +240,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ restants (%2$@ sur %3$@ tokens)"
-          }
-        }
-      }
-    },
-    "%@ needs a username and password" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ demande un nom d’utilisateur et un mot de passe"
           }
         }
       }

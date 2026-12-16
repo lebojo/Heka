@@ -118,7 +118,7 @@ extension BrowserPage: WKUIDelegate {
         fields.addSubview(user)
         fields.addSubview(password)
         let alert = NSAlert()
-        alert.messageText = String(localized: "\(space.host) needs a username and password")
+        alert.messageText = String(localized: "\(space.host) asks for a username and password")
         alert.informativeText = previousFailures > 0
             ? String(localized: "The username or password was refused. Try again.")
             : String(localized: "Sign in to \(space.realm ?? space.host). Heka keeps these only until you quit.")
