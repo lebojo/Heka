@@ -42,8 +42,7 @@ struct TerminalHeader: View {
     }
 
     private func openBrowser() {
-        guard let current = store.selectedContext else { return }
-        store.openBrowser(in: current.worktree.id)
+        store.openBrowser(in: context.worktree.id)
     }
 
     private func split(_ axis: SplitAxis) {

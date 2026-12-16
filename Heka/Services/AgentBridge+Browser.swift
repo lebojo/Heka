@@ -117,13 +117,13 @@ extension AgentBridge {
     }
 
     private func shownPage(_ pane: LayoutPane) throws -> BrowserPage {
-        guard let page = BrowserPages.shared.existing(pane.id), page.isLive else { throw BrowserError.notShown }
+        guard let page = BrowserPages.shared.existing(pane.id), page.isShown else { throw BrowserError.notShown }
         return page
     }
 
     private func browserState(_ found: FoundBrowser, text: String? = nil) -> BrowserState {
         let page = BrowserPages.shared.existing(found.pane.id)
-        let isShown = page?.isLive == true
+        let isShown = page?.isShown == true
         return BrowserState(paneID: found.pane.id, worktreeID: found.worktree.id, url: page?.url?.absoluteString ?? found.address,
                             title: isShown ? page?.title : nil, isShown: isShown, isLoading: isShown ? page?.isLoading : nil,
                             failure: page?.failure?.summary, text: text)

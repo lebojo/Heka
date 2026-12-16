@@ -37,6 +37,8 @@ import WebKit
 
     var isLive: Bool { webView != nil }
 
+    var isShown: Bool { webView != nil && showing > 0 }
+
     init(paneID: UUID) {
         self.paneID = paneID
     }
@@ -116,13 +118,13 @@ import WebKit
     func goForward() { webView?.goForward() }
 
     func copyURL() {
-        guard let address = url ?? requested else { return }
+        guard let address = (failure == nil ? url : nil) ?? requested ?? url else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(address.absoluteString, forType: .string)
     }
 
     func openInDefaultBrowser() {
-        guard let address = url ?? requested else { return }
+        guard let address = (failure == nil ? url : nil) ?? requested ?? url else { return }
         NSWorkspace.shared.open(address)
     }
 
@@ -160,11 +162,24 @@ import WebKit
 
     func screenshot() async throws -> Data {
         guard let webView else { throw BrowserError.notShown }
-        let image = try await webView.takeSnapshot(configuration: WKSnapshotConfiguration())
-        guard let tiff = image.tiffRepresentation, let data = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else {
-            throw BrowserError.screenshotFailed
+        let once = OneShot()
+        return try await withCheckedThrowingContinuation { continuation in
+            Task {
+                do {
+                    let image = try await webView.takeSnapshot(configuration: WKSnapshotConfiguration())
+                    guard let tiff = image.tiffRepresentation, let data = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else {
+                        throw BrowserError.screenshotFailed
+                    }
+                    once.finish { continuation.resume(returning: data) }
+                } catch {
+                    once.finish { continuation.resume(throwing: error) }
+                }
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(15))
+                once.finish { continuation.resume(throwing: BrowserError.timedOut(15)) }
+            }
         }
-        return data
     }
 
     func load(_ target: URL) {
