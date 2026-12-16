@@ -160,11 +160,11 @@ import Observation
         return run
     }
 
-    private func refusal(for automation: Automation) -> String? {
+    private func refusal(for automation: Automation, queued: Int = 0) -> String? {
         if store.activeRun(of: automation.id) != nil {
             return String(localized: "Skipped: the previous run of this automation is still going. Wait for it, or close its terminal to end it.")
         }
-        if store.activeRunCount >= Self.concurrentRunLimit {
+        if store.activeRunCount + queued >= Self.concurrentRunLimit {
             return String(localized: "Skipped: \(Self.concurrentRunLimit) automations are already running, which is the limit. It runs again at its next trigger.")
         }
         return nil
@@ -247,7 +247,7 @@ import Observation
 
     private func startDuePolls(in repositories: Set<String>) {
         let now = clock.now()
-        polls = polls.filter { repositories.contains($0.key) }
+        polls = polls.filter { repositories.contains($0.key) || $0.value.isRunning }
         for repository in repositories {
             var poll = polls[repository] ?? Poll(next: now)
             if !poll.isRunning, poll.next <= now {
@@ -286,16 +286,18 @@ import Observation
         poll.next = now.addingTimeInterval(min(Self.pollInterval * pow(2, Double(min(poll.failures, 10))), Self.maximumPollInterval))
         poll.isRunning = false
         polls[repository] = poll
+        var queued = 0
         for automation in watchers(of: repository) {
             switch results[automation.trigger] {
             case .success(let occurrences):
                 let fresh = automation.unseen(occurrences)
-                if !fresh.isEmpty, refusal(for: automation) != nil { continue }
+                if !fresh.isEmpty, refusal(for: automation, queued: queued) != nil { continue }
                 store.updateProgress(of: automation.id) {
                     $0.progress.problem = nil
                     $0.markSeen(fresh)
                 }
                 guard !fresh.isEmpty, let fired = store.automation(automation.id) else { continue }
+                queued += 1
                 Task { await run(fired, context: AutomationRunContext(cause: .events(fresh))) }
             case .failure(let error):
                 let minutes = Int((poll.next.timeIntervalSince(now) / 60).rounded())

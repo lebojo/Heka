@@ -75,7 +75,8 @@ extension Automation {
         let forbidden = CharacterSet(charactersIn: "~^:?*[\\").union(.whitespacesAndNewlines).union(.controlCharacters)
         let sample = template.replacingOccurrences(of: "<name>", with: "name").replacingOccurrences(of: "<date>", with: "date")
         guard !template.isEmpty, !template.hasPrefix("-"), !template.hasPrefix("/"), !template.hasSuffix("/"), !sample.contains(".."),
-              !sample.contains("<"), !sample.contains(">"), sample.rangeOfCharacter(from: forbidden) == nil else {
+              !sample.contains("<"), !sample.contains(">"), sample.rangeOfCharacter(from: forbidden) == nil,
+              !sample.contains("//"), !sample.contains("@{"), !sample.contains("/."), !sample.hasPrefix("."), !sample.hasSuffix("."), !sample.hasSuffix(".lock") else {
             return String(localized: "Enter a branch name template without spaces, for example \(AutomationWorkspace.defaultBranchTemplate).")
         }
         guard template.contains("<date>") else {
