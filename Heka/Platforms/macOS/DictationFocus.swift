@@ -9,6 +9,14 @@ import AppKit
     }
 }
 
+extension ChatDrafts: DictationComposerOutput {
+    func appendDictation(_ text: String, to terminal: UUID) {
+        var draft = self[terminal: terminal]
+        draft.text = DictationInsertion.inserting(text, into: draft.text, at: nil).text
+        self[terminal: terminal] = draft
+    }
+}
+
 extension TerminalSessions: DictationTerminalOutput {
     func typeDictation(_ text: String, into terminal: UUID) async throws {
         guard let session = session(terminal), !session.hasExited else {

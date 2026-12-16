@@ -297,6 +297,7 @@ struct HekaApplication: App {
         delegate.cloner = cloner
         delegate.environments = environments
         dictation.terminals = store.sessions
+        dictation.composers = chatDrafts
         delegate.automations = automations
         host.configure(store: store, settings: settings, installedAgents: installedAgents, environments: environmentStore,
                        gitActionQueues: gitActionQueues)

@@ -16,6 +16,12 @@ import Foundation
     func end() { isActive = false }
 }
 
+@MainActor final class FakeComposers: DictationComposerOutput {
+    var appended: [(String, UUID)] = []
+
+    func appendDictation(_ text: String, to terminal: UUID) { appended.append((text, terminal)) }
+}
+
 @MainActor final class FakeTerminals: DictationTerminalOutput {
     var typed: [(String, UUID)] = []
     var error: Error?
@@ -82,11 +88,16 @@ struct FakeDictationRecognizer: DictationRecognizer {
         throw Failure(description: "FAIL: timed out waiting for " + message)
     }
 
+    static let mountedComposer = UUID()
+    @MainActor static let composers = FakeComposers()
+
     @MainActor static func make(_ recognizer: FakeDictationRecognizer, defaults: UserDefaults) -> (DictationController, FakeKeyMonitor, FakeTerminals) {
         let keys = FakeKeyMonitor()
         let terminals = FakeTerminals()
         let controller = DictationController(defaults: defaults, keys: keys) { recognizer }
         controller.terminals = terminals
+        controller.composers = composers
+        controller.composerAppeared(mountedComposer)
         return (controller, keys, terminals)
     }
 
@@ -204,7 +215,7 @@ struct FakeDictationRecognizer: DictationRecognizer {
         let suite = "Heka.DictationFlow.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
-        let composer = UUID()
+        let composer = mountedComposer
         let terminal = UUID()
 
         var session = FakeDictationSession()
@@ -287,6 +298,20 @@ struct FakeDictationRecognizer: DictationRecognizer {
         try require(controller.state == .idle, "Downloading the model clears the failure")
         controller.dismiss()
         try require(controller.download == nil, "The download notice is dismissed")
+
+        session = FakeDictationSession()
+        (controller, keys, terminals) = make(FakeDictationRecognizer(session: session), defaults: defaults)
+        let gone = UUID()
+        controller.press(in: .composer(gone))
+        try await eventually("listening") { controller.state == .listening }
+        session.continuation.yield(.final("left behind"))
+        try await eventually("final") { controller.transcript.insertion != nil }
+        controller.stop()
+        try await eventually("idle") { controller.state == .idle }
+        try require(controller.delivery == nil && composers.appended.count == 1 && composers.appended[0].0 == "left behind" && composers.appended[0].1 == gone,
+                    "Text for a chat field that left the screen goes into its draft")
+        controller.composerDisappeared(composer)
+        try require(controller.focusedComposer == nil, "A composer that disappears is forgotten")
 
         session = FakeDictationSession()
         (controller, keys, terminals) = make(FakeDictationRecognizer(session: session, delay: .milliseconds(200)), defaults: defaults)

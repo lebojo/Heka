@@ -13456,6 +13456,17 @@
         }
       }
     },
+    "The chat message field is no longer available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le champ de message du chat n’est plus disponible."
+          }
+        }
+      }
+    },
     "The check was cancelled." : {
       "localizations" : {
         "fr" : {

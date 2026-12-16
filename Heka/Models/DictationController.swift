@@ -15,6 +15,8 @@ final class DictationController {
     private(set) var target: DictationTarget?
     var focusedComposer: UUID?
     @ObservationIgnored var terminals: (any DictationTerminalOutput)?
+    @ObservationIgnored var composers: (any DictationComposerOutput)?
+    @ObservationIgnored private var mountedComposers: Set<UUID> = []
 
     @ObservationIgnored private let makeRecognizer: @MainActor () -> any DictationRecognizer
     @ObservationIgnored private let keys: any DictationKeyMonitoring
@@ -107,6 +109,15 @@ final class DictationController {
             state = .idle
             download = nil
         }
+    }
+
+    func composerAppeared(_ terminal: UUID) {
+        mountedComposers.insert(terminal)
+    }
+
+    func composerDisappeared(_ terminal: UUID) {
+        mountedComposers.remove(terminal)
+        if focusedComposer == terminal { focusedComposer = nil }
     }
 
     func downloadModel(for identifier: String) {
@@ -202,7 +213,10 @@ final class DictationController {
     private func insertTranscript() async -> DictationFailure? {
         guard let text = transcript.insertion, let target else { return nil }
         switch target {
-        case .composer: delivery = DictationDelivery(text: text, target: target)
+        case .composer(let id) where mountedComposers.contains(id): delivery = DictationDelivery(text: text, target: target)
+        case .composer(let id):
+            guard let composers else { return .recognizerFailed(String(localized: "The chat message field is no longer available.")) }
+            composers.appendDictation(text, to: id)
         case .terminal(let id): return await deliverTerminalText(text, to: id)
         }
         return nil

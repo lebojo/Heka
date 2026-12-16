@@ -46,6 +46,10 @@ protocol DictationRecognizer: Sendable {
     func typeDictation(_ text: String, into terminal: UUID) async throws
 }
 
+@MainActor protocol DictationComposerOutput: AnyObject {
+    func appendDictation(_ text: String, to terminal: UUID)
+}
+
 @MainActor protocol DictationKeyMonitoring: AnyObject {
     func begin(pushToTalk: Bool, onEscape: @escaping @MainActor () -> Void, onRelease: @escaping @MainActor () -> Void)
     func end()

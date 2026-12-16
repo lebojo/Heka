@@ -19,9 +19,8 @@ struct DictationComposerInput: ViewModifier {
                 if focused { dictation.focusedComposer = terminal }
                 else if dictation.focusedComposer == terminal { dictation.focusedComposer = nil }
             }
-            .onDisappear {
-                if dictation.focusedComposer == terminal { dictation.focusedComposer = nil }
-            }
+            .onAppear { dictation.composerAppeared(terminal) }
+            .onDisappear { dictation.composerDisappeared(terminal) }
     }
 
     private func insert(_ dictated: String) {
