@@ -9,7 +9,7 @@ struct CheckRow: View {
     private var status: (symbol: String, color: Color, title: String) {
         switch result.uppercased() {
         case "SUCCESS": ("checkmark.circle.fill", Color.success, String(localized: "Succeeded"))
-        case "FAILURE", "ERROR", "TIMED_OUT", "ACTION_REQUIRED": ("xmark.circle.fill", Color.danger, String(localized: "Failed"))
+        case "FAILURE", "ERROR", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE": ("xmark.circle.fill", Color.danger, String(localized: "Failed"))
         case "CANCELLED": ("slash.circle", Color.textSecondary, String(localized: "Cancelled"))
         case "SKIPPED", "NEUTRAL": ("minus.circle", Color.textSecondary, String(localized: "Skipped"))
         default: ("clock", Color.warning, String(localized: "Pending / Running"))

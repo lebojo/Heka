@@ -55,7 +55,7 @@ struct JiraSettingsSection: View {
     }
 
     private func save() async throws {
-        try await SecretStore.save(token, for: .jiraAPIToken)
+        try await SecretStore.save(token.trimmingCharacters(in: .whitespacesAndNewlines), for: .jiraAPIToken)
         token = ""
         isSaved = true
         status = .idle
@@ -71,7 +71,7 @@ struct JiraSettingsSection: View {
 
     private func test() {
         status = .testing
-        let typed = token
+        let typed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         let site = settings.tasks.jiraSite
         let email = settings.tasks.jiraEmail
         operation = Task {

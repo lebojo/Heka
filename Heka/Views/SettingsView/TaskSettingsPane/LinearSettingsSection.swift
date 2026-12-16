@@ -50,7 +50,7 @@ struct LinearSettingsSection: View {
     }
 
     private func save() async throws {
-        try await SecretStore.save(key, for: .linearAPIKey)
+        try await SecretStore.save(key.trimmingCharacters(in: .whitespacesAndNewlines), for: .linearAPIKey)
         key = ""
         isSaved = true
         status = .idle
@@ -66,7 +66,7 @@ struct LinearSettingsSection: View {
 
     private func test() {
         status = .testing
-        let typed = key
+        let typed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         operation = Task {
             status = await ConnectionStatus.result {
                 guard let apiKey = typed.isEmpty ? try await SecretStore.load(.linearAPIKey) : typed, !apiKey.isEmpty else {

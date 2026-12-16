@@ -113,7 +113,11 @@ enum CheckLog {
                 guard let next = scalars.next() else { continue }
                 switch next {
                 case "[": while let parameter = scalars.next(), !(0x40...0x7E).contains(parameter.value) {}
-                case "]": while let payload = scalars.next(), payload.value != 0x07, payload.value != 0x1B {}
+                case "]":
+                    while let payload = scalars.next() {
+                        if payload.value == 0x07 { break }
+                        if payload.value == 0x1B { _ = scalars.next(); break }
+                    }
                 case "(", ")": _ = scalars.next()
                 default: continue
                 }

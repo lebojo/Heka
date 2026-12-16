@@ -151,6 +151,7 @@ enum JiraClient {
             throw WorkItemError.failed(String(localized: "The Jira site address isn’t valid. Check it in Settings › Tasks."))
         }
         if !query.isEmpty { components.queryItems = query }
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         guard let url = components.url else {
             throw WorkItemError.failed(String(localized: "The Jira site address isn’t valid. Check it in Settings › Tasks."))
         }

@@ -89,8 +89,8 @@ import Observation
     }
 
     func prune(keeping worktrees: Set<UUID>) {
+        if let draft, !worktrees.contains(draft.worktree.worktreeID) { cancelDraft() }
         guard sets.keys.contains(where: { !worktrees.contains($0.worktreeID) }) else { return }
         sets = sets.filter { worktrees.contains($0.key.worktreeID) }
-        if let draft, !worktrees.contains(draft.worktree.worktreeID) { cancelDraft() }
     }
 }
