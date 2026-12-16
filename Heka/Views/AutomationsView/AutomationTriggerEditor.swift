@@ -58,6 +58,8 @@ struct AutomationTriggerEditor: View {
             DatePicker("At", selection: time, displayedComponents: .hourAndMinute)
         case .issueLabeled:
             TextField("Label", text: label)
+            Text("On GitHub, it runs when the label is added to an issue (read from the repository’s issue events). On GitLab, only new issues that already carry the label are noticed.")
+                .font(.caption).foregroundStyle(Color.textSecondary)
         case .changeRequestOpened, .checkFailed:
             EmptyView()
         }
@@ -79,7 +81,7 @@ struct AutomationTriggerEditor: View {
             case .weekly: "On some days of the week"
             case .changeRequestOpened: "A pull or merge request opens"
             case .checkFailed: "A check fails on my PR or the default branch"
-            case .issueLabeled: "A new issue has a label"
+            case .issueLabeled: "An issue gets a label"
             }
         }
     }

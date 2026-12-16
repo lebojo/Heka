@@ -25,6 +25,9 @@ struct AutomationDetail: View {
                 LabeledContent("Project", value: project)
                 LabeledContent("When", value: automation.trigger.title)
                 LabeledContent("Agent", value: automation.agent.title)
+                if let creator = automation.createdBy {
+                    LabeledContent("Created by", value: creator)
+                }
                 LabeledContent("Where") {
                     switch automation.workspace {
                     case .mainFolder: Text("Main folder")

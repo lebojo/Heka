@@ -51,6 +51,7 @@ struct Automation: Codable, Identifiable, Equatable, Sendable {
     var startsEnvironment = false
     var createdAt = Date.now
     var activeSince = Date.now
+    var createdBy: String?
     var progress = AutomationProgress()
 }
 
@@ -73,6 +74,7 @@ extension Automation {
         startsEnvironment = try container.decodeIfPresent(Bool.self, forKey: .startsEnvironment) ?? false
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
         activeSince = try container.decodeIfPresent(Date.self, forKey: .activeSince) ?? createdAt
+        createdBy = try container.decodeIfPresent(String.self, forKey: .createdBy)
         progress = try container.decodeIfPresent(AutomationProgress.self, forKey: .progress) ?? AutomationProgress()
     }
 

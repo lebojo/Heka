@@ -8,12 +8,13 @@ extension AutomationEngine {
                        problem: automation.progress.problem, paused: blockers[automation.id]?.reason)
     }
 
-    func automation(from command: AutomationCommand, prompt: String?, projectID: UUID?, base: Automation?) throws -> Automation {
+    func automation(from command: AutomationCommand, prompt: String?, projectID: UUID?, base: Automation?, createdBy: String? = nil) throws -> Automation {
         guard let projectID = projectID ?? base?.projectID else {
             throw WorkspaceError(message: String(localized: "Project not found. Use --project UUID, or run the command from a Heka terminal or from the folder of a project open in Heka."))
         }
         var automation = base ?? Automation(name: command.name ?? "", projectID: projectID, prompt: prompt ?? "", trigger: .daily(hour: 3, minute: 0))
         automation.projectID = projectID
+        if base == nil { automation.createdBy = createdBy }
         if let name = command.name { automation.name = name }
         if let prompt { automation.prompt = prompt }
         if let agent = command.agent { automation.agent = agent }
@@ -25,10 +26,8 @@ extension AutomationEngine {
         if let catchesUp = command.catchesUp { automation.catchesUp = catchesUp }
         if let startsEnvironment = command.startsEnvironment { automation.startsEnvironment = startsEnvironment }
         if let skips = command.skipsPermissions {
-            guard !skips || allowsSkippingPermissions() else {
-                throw WorkspaceError(message: String(localized: "Running without asking for permission is off. Turn it on in Settings → Agents first."))
-            }
-            automation.skipsPermissions = skips
+            guard !skips else { throw AutomationCommand.skipPermissionsRefusal }
+            automation.skipsPermissions = false
         }
         if command.usesWorktree == false {
             automation.workspace = .mainFolder

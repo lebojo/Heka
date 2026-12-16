@@ -3,6 +3,7 @@ import UserNotifications
 
 enum AutomationEventSource {
     static let maximumEvents = 50
+    static let slimIssueEvents = "[.[] | select(.event == \"labeled\") | {id, event, label: {name: .label.name}, created_at, issue: {number: .issue.number, title: .issue.title, html_url: .issue.html_url, pull_request: .issue.pull_request}}]"
 
     @concurrent static func fetch(repository path: String, trigger: AutomationTrigger) async throws -> [AutomationOccurrence] {
         switch await InspectorService.hosting(at: path) {
@@ -21,7 +22,7 @@ enum AutomationEventSource {
         case .changeRequestOpened:
             return try AutomationEventParser.gitHubPullRequests(await read(["pr", "list", "--state", "open", "--limit", limit, "--json", "number,title,url,createdAt"]))
         case .issueLabeled(let label):
-            return try AutomationEventParser.gitHubIssues(await read(["issue", "list", "--state", "open", "--label=" + label, "--limit", limit, "--json", "number,title,url,createdAt"]))
+            return try AutomationEventParser.gitHubLabeledIssues(await read(["api", "repos/{owner}/{repo}/issues/events?per_page=100", "--jq", Self.slimIssueEvents]), label: label)
         case .checkFailed:
             let fallback = try AutomationEventParser.gitHubDefaultBranch(await read(["repo", "view", "--json", "defaultBranchRef"]))
             var branches = try AutomationEventParser.gitHubHeads(await read(["pr", "list", "--author", "@me", "--state", "open", "--limit", limit, "--json", "headRefName"]))

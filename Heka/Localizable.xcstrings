@@ -15,6 +15,17 @@
         }
       }
     },
+    "\nheka automation list\nheka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--start-environment] [--disable] (-- PROMPT… | --stdin)\nheka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]\nheka automation run|history|delete --automation NAME|UUID [--limit N]\nAn automation sends a prompt to an agent on a schedule or when an event happens in the project’s repository (polled through gh or glab every few minutes while Heka is open). It runs in a new worktree per run (the default; the branch template needs <date>) or in the project’s main folder. --every takes minutes or a number followed by m, h or d (5 minutes to 7 days); times use the Mac’s time zone. A run that would start while the previous one is still going is skipped and recorded. Without --catch-up, a run missed while the Mac slept or Heka was closed is skipped. An automation never skips permission prompts when an agent creates it: --skip-permissions is refused, and only the user can turn it on in the automation’s editor in Heka. automation run starts a run now and replies once it has launched; automation history lists the latest runs, newest first, with outcome, error, worktreeID and terminalID (use terminal read or wait on it). Replies include automationID, automations and runs." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nheka automation list\nheka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--start-environment] [--disable] (-- PROMPT… | --stdin)\nheka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]\nheka automation run|history|delete --automation NAME|UUID [--limit N]\nUne automatisation envoie un prompt à un agent selon un horaire ou quand un événement survient dans le dépôt du projet (interrogé via gh ou glab toutes les quelques minutes tant que Heka est ouvert). Elle s’exécute dans un nouveau worktree à chaque fois (par défaut ; le modèle de branche exige <date>) ou dans le dossier principal du projet. --every accepte des minutes ou un nombre suivi de m, h ou d (de 5 minutes à 7 jours) ; les heures suivent le fuseau horaire du Mac. Une exécution qui démarrerait alors que la précédente tourne encore est ignorée et enregistrée. Sans --catch-up, une exécution manquée pendant que le Mac dormait ou que Heka était fermé est ignorée. Une automatisation créée par un agent ne saute jamais les demandes d’autorisation : --skip-permissions est refusé, seul l’utilisateur peut l’activer dans l’éditeur de l’automatisation dans Heka. automation run lance une exécution maintenant et répond une fois l’agent lancé ; automation history liste les dernières exécutions, la plus récente d’abord, avec outcome, error, worktreeID et terminalID (utilisez terminal read ou wait dessus). Les réponses incluent automationID, automations et runs."
+          }
+        }
+      }
+    },
     "\nheka browser open --url URL [--worktree UUID]\nheka browser list [--worktree UUID]\nheka browser navigate|reload|read|close --pane UUID [--url URL]\nheka browser screenshot --pane UUID --output FILE.png\nheka browser eval --pane UUID -- JAVASCRIPT\nBrowser panes are Mac-only. heka browser commands address a pane by its UUID, whichever window shows it.\nbrowser open shows a page in a browser pane beside the terminals of the worktree (the pane is added to that worktree’s layout without changing which terminal or pane is selected or focused in any window; if no window shows that layout, it simply exists there until shown) and replies with its paneID. A bare localhost:3000 or example.com gets http or https; only http and https are opened, and localhost is the Mac’s own. The page loads only while the pane is shown: read, screenshot, eval and reload refuse a pane that isn’t, and navigate then keeps the address for when it is. read replies with the address, title, loading state and the visible text (20,000 characters at most). screenshot writes a PNG, which must be a .png file inside the current worktree. eval runs JavaScript as the body of an async function (use return to give a value, 30 seconds at most) and works only if the user turned on “Let agents run JavaScript in browser panes” in Settings. The browser belongs to this Mac: agents in a container environment cannot use heka browser, which refuses them." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44,6 +55,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "--limit doit être un nombre entier de 1 à %lld."
+          }
+        }
+      }
+    },
+    "--skip-permissions is refused: an agent can’t schedule runs without permission prompts. Only the user can turn it on, in the automation’s editor in Heka." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--skip-permissions est refusé : un agent ne peut pas planifier d’exécutions sans demande d’autorisation. Seul l’utilisateur peut l’activer, dans l’éditeur de l’automatisation dans Heka."
           }
         }
       }
@@ -1188,6 +1210,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une vue interactive demande d’exécuter cet outil."
+          }
+        }
+      }
+    },
+    "An issue gets a label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un ticket reçoit une étiquette"
           }
         }
       }
@@ -2474,6 +2507,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer un espace de travail"
+          }
+        }
+      }
+    },
+    "Created by" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créée par"
+          }
+        }
+      }
+    },
+    "Created from the command line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créée depuis la ligne de commande"
           }
         }
       }
@@ -3944,6 +3999,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Issue"
+          }
+        }
+      }
+    },
+    "Issue #%lld labeled “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ticket n°%lld étiqueté « %@ »"
           }
         }
       }
@@ -7267,6 +7333,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivé : le bot est désactivé."
+          }
+        }
+      }
+    },
+    "On GitHub, it runs when the label is added to an issue (read from the repository’s issue events). On GitLab, only new issues that already carry the label are noticed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur GitHub, elle s’exécute quand l’étiquette est ajoutée à un ticket (lue dans les événements de tickets du dépôt). Sur GitLab, seuls les nouveaux tickets qui portent déjà l’étiquette sont repérés."
           }
         }
       }
@@ -10820,6 +10897,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La réponse de la forge n’a pas le format attendu. Mettez à jour gh ou glab, puis réessayez."
+          }
+        }
+      }
+    },
+    "The heka command line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ligne de commande heka"
+          }
+        }
+      }
+    },
+    "The heka command line, from the %@ agent in the terminal “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ligne de commande heka, depuis l’agent %@ du terminal « %@ »"
+          }
+        }
+      }
+    },
+    "The heka command line, from the terminal “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ligne de commande heka, depuis le terminal « %@ »"
           }
         }
       }

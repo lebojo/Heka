@@ -21,6 +21,18 @@ enum AutomationEventParser {
         try items(data).compactMap { occurrence($0, kind: "issue", number: "number", title: "title", url: "url", date: "createdAt", prefix: String(localized: "Issue")) }
     }
 
+    static func gitHubLabeledIssues(_ data: Data, label: String) throws -> [AutomationOccurrence] {
+        try items(data).compactMap { item in
+            guard item["event"] as? String == "labeled", let name = (item["label"] as? [String: Any])?["name"] as? String,
+                  name.caseInsensitiveCompare(label) == .orderedSame, let issue = item["issue"] as? [String: Any], !(issue["pull_request"] is [String: Any]),
+                  let eventID = (item["id"] as? NSNumber)?.int64Value, let number = (issue["number"] as? NSNumber)?.int64Value,
+                  let created = date(item["created_at"] as? String) else { return nil }
+            let title = (issue["title"] as? String).map { ": " + $0 } ?? ""
+            let link = (issue["html_url"] as? String).flatMap { $0.hasPrefix("https://") ? $0 : nil }
+            return AutomationOccurrence(id: "labeled:\(eventID)", date: created, title: String(localized: "Issue #\(number) labeled “\(name)”") + title, url: link)
+        }
+    }
+
     static func gitLabIssues(_ data: Data) throws -> [AutomationOccurrence] {
         try items(data).compactMap { occurrence($0, kind: "issue", number: "iid", title: "title", url: "web_url", date: "created_at", prefix: String(localized: "Issue")) }
     }

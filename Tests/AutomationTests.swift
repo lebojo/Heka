@@ -362,6 +362,10 @@ private actor Counter {
     static func commands() throws {
         try require(try AutomationCommand.interval("90m") == .interval(minutes: 90) && AutomationCommand.interval("6h") == .interval(minutes: 360)
                     && AutomationCommand.interval("1d") == .interval(minutes: 1440), "Intervals accept m, h and d")
+        try require(AutomationCommand.skipPermissionsRefusal.message.contains("--skip-permissions") && AutomationCommand.skipPermissionsRefusal.message.contains("editor"), "Skipping permissions is refused with the way to do it")
+        var made = Automation(name: "A", projectID: UUID(), prompt: "p", trigger: .daily(hour: 1, minute: 0))
+        made.createdBy = "The heka command line"
+        try require(try JSONDecoder().decode(Automation.self, from: JSONEncoder().encode(made)).createdBy == "The heka command line", "Who created an automation is kept")
         for bad in ["4m", "0", "8d", "abc", "-5m", "", "99999999999999999d"] {
             try require((try? AutomationCommand.interval(bad)) == nil, "Interval \(bad) is refused")
         }
@@ -385,6 +389,14 @@ private actor Counter {
         """.utf8)
         let failed = try AutomationEventParser.gitHubFailedRuns(runs, branches: ["main", "feature"])
         try require(failed.map(\.id) == ["run:9007199254740993", "run:3"] && failed[1].url == nil, "Failed runs are filtered to the default branch and my PRs, unsafe links dropped")
+        let events = Data("""
+        [{"id":11,"event":"labeled","label":{"name":"Bug","color":"f00"},"created_at":"2026-12-16T09:00:00Z","issue":{"number":4,"title":"Old issue","html_url":"https://github.com/o/r/issues/4"}},
+         {"id":12,"event":"labeled","label":{"name":"bug","color":"f00"},"created_at":"2026-12-16T09:01:00Z","issue":{"number":5,"title":"A PR","pull_request":{"url":"x"}}},
+         {"id":13,"event":"labeled","label":{"name":"docs","color":"f00"},"created_at":"2026-12-16T09:02:00Z","issue":{"number":6,"title":"Docs"}},
+         {"id":14,"event":"closed","created_at":"2026-12-16T09:03:00Z","issue":{"number":4,"title":"Old issue"}}]
+        """.utf8)
+        let labeled = try AutomationEventParser.gitHubLabeledIssues(events, label: "bug")
+        try require(labeled.map(\.id) == ["labeled:11"] && labeled[0].url == "https://github.com/o/r/issues/4", "A label added to an existing issue fires; pull requests, other labels and other events do not")
         let merge = try AutomationEventParser.gitLabMergeRequests(Data(#"[{"iid":5,"title":"T","web_url":"https://gitlab.com/a/b/-/merge_requests/5","created_at":"2026-12-16T09:00:00.123Z"}]"#.utf8))
         try require(merge.first?.id == "mr:5" && merge.first?.date != nil, "GitLab dates with fractional seconds are read")
         let branch = try AutomationEventParser.gitHubDefaultBranch(Data(#"{"defaultBranchRef":{"name":"trunk"}}"#.utf8))

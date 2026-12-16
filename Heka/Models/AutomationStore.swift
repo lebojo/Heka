@@ -82,6 +82,7 @@ import Observation
         var updated = try automation.validated(among: automations, projects: projects)
         updated.createdAt = current.createdAt
         updated.activeSince = current.activeSince
+        updated.createdBy = current.createdBy
         updated.progress = current.progress
         if (updated.isEnabled && !current.isEnabled) || updated.trigger != current.trigger || updated.projectID != current.projectID {
             updated.activeSince = now

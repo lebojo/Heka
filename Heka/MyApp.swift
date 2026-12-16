@@ -273,7 +273,6 @@ struct HekaApplication: App {
             catch { store.errorMessage = error.localizedDescription }
         }
         delegate.bridge?.automations = automations
-        automations.allowsSkippingPermissions = { [settings] in settings.agentLaunch.skipsPermissions }
         automations.notify = { AutomationNotifier.post(title: $0, body: $1) }
         automations.start()
         bots.knowledge = { BotDisk.knowledge(of: $0.id) }

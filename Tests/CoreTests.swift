@@ -225,6 +225,7 @@ import Foundation
                     && created.automation?.usesWorktree == true && created.automation?.daily == "03:00", "automation create parses its options and prompt")
         for bad in [["automation", "create", "--name", "A", "--daily", "03:00"],
                     ["automation", "create", "--name", "A", "--daily", "03:00", "--every", "5m", "--", "x"], ["automation", "run"], ["automation", "history", "--automation", "A", "--limit", "0"],
+                    ["automation", "create", "--name", "A", "--daily", "03:00", "--skip-permissions", "--", "x"], ["automation", "update", "--automation", "A", "--skip-permissions"],
                     ["automation", "list", "--name", "A"], ["automation", "delete", "--automation", "A", "--bogus", "1"]] {
             try require((try? AgentCLI.parse(bad, environment: [:], currentDirectory: "/one")) == nil,
                         "automation rejects invalid arguments: \(bad)")

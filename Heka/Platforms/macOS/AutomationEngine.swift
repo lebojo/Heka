@@ -32,7 +32,6 @@ import Observation
     private(set) var blockers: [UUID: AutomationBlocker] = [:]
     var failure: String?
     @ObservationIgnored private(set) var armedUntil: Date?
-    @ObservationIgnored var allowsSkippingPermissions: @MainActor () -> Bool = { false }
     @ObservationIgnored var notify: @MainActor (_ title: String, _ body: String) -> Void = { _, _ in }
     @ObservationIgnored private let launcher: any AutomationLaunching
     @ObservationIgnored private let fetchEvents: EventFetch

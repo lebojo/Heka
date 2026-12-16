@@ -228,7 +228,7 @@ import AppKit
         case "automation.create":
             let location = location(of: request.directory, scope: scope)
             let projectID = request.projectID ?? request.worktreeID.flatMap { project(containing: $0, scope: scope)?.id } ?? location?.projectID
-            let draft = try engine.automation(from: command, prompt: request.text, projectID: projectID, base: nil)
+            let draft = try engine.automation(from: command, prompt: request.text, projectID: projectID, base: nil, createdBy: creator(of: request, scope: scope))
             let added = try automationStore.add(draft, projects: visible)
             try await automationStore.flushPersistence()
             engine.rearm()
@@ -260,6 +260,13 @@ import AppKit
         default:
             throw WorkspaceError(message: String(localized: "Unknown command: \(request.action)"))
         }
+    }
+
+    private func creator(of request: BridgeRequest, scope: BridgeScope) -> String {
+        guard let terminal = scope.context(store.context(for: request.callerTerminalID))?.terminal else { return String(localized: "The heka command line") }
+        let agent = store.sessions.runningAgents[terminal.id]?.title
+        return agent.map { String(localized: "The heka command line, from the \($0) agent in the terminal “\(terminal.name)”") }
+            ?? String(localized: "The heka command line, from the terminal “\(terminal.name)”")
     }
 
     private func createAgent(_ request: BridgeRequest, in project: Project) async throws -> BridgeResponse {
