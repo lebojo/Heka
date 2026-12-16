@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LocalSessionChat: View {
     @State private var commands: [SlashCommand] = []
+    @State private var apps: McpAppHost
 
     let session: TerminalSession
 
@@ -18,6 +19,8 @@ struct LocalSessionChat: View {
         SessionChatView(channel: session, messages: session.transcript.messages, source: session.transcript.source,
                         options: session.transcript.options, commands: shownCommands, isEnabled: !session.hasExited,
                         status: session.agentStatus, turn: session.transcript.turn, prompt: session.terminalPrompt)
+        .environment(apps)
+        .onDisappear { apps.closeAll() }
         .id(session.identity)
         .task(id: session.identity) {
             session.acquireChat()
@@ -33,5 +36,10 @@ struct LocalSessionChat: View {
             guard !Task.isCancelled else { return }
             commands = discovered
         }
+    }
+
+    init(session: TerminalSession) {
+        self.session = session
+        _apps = State(initialValue: McpAppHost { [weak session] in session?.native?.runtime as? any McpAppRuntime })
     }
 }

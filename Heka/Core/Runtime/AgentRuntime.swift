@@ -7,6 +7,7 @@ struct AgentRuntimeTool: Equatable, Sendable {
     var detail: String?
     var output: String?
     var state: SessionMessage.ToolState
+    var app: McpAppReference?
 }
 
 enum AgentRuntimeEvent: Equatable, Sendable {

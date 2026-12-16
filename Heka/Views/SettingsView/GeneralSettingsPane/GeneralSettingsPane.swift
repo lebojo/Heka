@@ -13,6 +13,7 @@ struct GeneralSettingsPane: View {
             }
             WorktreeFolderSettings()
             BrowserSettingsSection()
+            McpAppSettingsSection()
             Section("Introduction") {
                 OnboardingReplayButton(store: store)
             }

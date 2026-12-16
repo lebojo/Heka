@@ -1,6 +1,6 @@
 import Foundation
 
-actor ClaudeRuntime: AgentRuntime {
+actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     nonisolated let provider = SessionChatSource.claude
     nonisolated let capabilities: AgentRuntimeCapabilities = [.steer, .sessionApproval, .questions]
     nonisolated let events: AsyncStream<AgentRuntimeEvent>
@@ -28,6 +28,9 @@ actor ClaudeRuntime: AgentRuntime {
     private var backgroundTasks: [RuntimeJSON] = []
     private var taskOutputs: [String: String] = [:]
     private var held: [AgentRuntimeEvent]? = []
+    private var appIndex: McpAppToolIndex?
+    private var appIndexFetch: Task<McpAppToolIndex?, Never>?
+    private var unannotatedTools: [String: AgentRuntimeTool] = [:]
     private var nextRequest = 1
     private var stopping = false
     private var stopped = false
@@ -344,6 +347,8 @@ actor ClaudeRuntime: AgentRuntime {
 
     private func handle(_ output: ClaudeRuntimeOutput) {
         switch output {
+        case .event(.tool(let tool)) where tool.state != .running && tool.name.hasPrefix(ClaudeRuntimeMapper.mcpToolPrefix):
+            annotate(tool)
         case .event(let event):
             emit([event])
         case .controlResponse(let requestID, let error, let response) where requestID == Self.initializeRequest:
@@ -384,6 +389,7 @@ actor ClaudeRuntime: AgentRuntime {
     }
 
     private func finish(_ process: RuntimeProcess) async {
+        flushUnannotatedTools()
         let deadline = ContinuousClock.now + .seconds(2)
         while process.termination == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
         exited = true
@@ -398,6 +404,75 @@ actor ClaudeRuntime: AgentRuntime {
         emit(mapper.processEnded(stopping: stopping, error: failure) + [.exited(error: failure)])
         release()
         continuation.finish()
+    }
+
+    func loadApp(_ app: McpAppReference) async throws -> McpAppDocument {
+        let process = try runningProcess()
+        guard McpAppToolIndex.validURI(app.resourceURI) != nil else { throw McpAppError.noContent }
+        let resource: RuntimeJSON?
+        do {
+            resource = try await query(ClaudeRuntimeMessage.mcpReadResource(server: app.server, uri: app.resourceURI), on: process)
+        } catch AgentRuntimeError.protocolError(let message) {
+            throw McpAppError.failed(message)
+        }
+        let call = mapper.appCalls[app.callID]
+        let result = call.map { McpAppBridge.toolResult(content: $0.content, structured: $0.structured, isError: $0.isError) }
+        let document = try McpAppDocument.make(resource: resource, input: call?.input, result: result)
+        guard call == nil else { return document }
+        let notice = String(localized: "The data of this tool call is no longer available: the view opens without it.")
+        return McpAppDocument(html: document.html, policy: document.policy, input: document.input, result: nil, notices: document.notices + [notice])
+    }
+
+    func callAppTool(_ app: McpAppReference, tool: String, arguments: RuntimeJSON) async throws -> RuntimeJSON {
+        let process = try runningProcess()
+        let name = McpAppToolIndex.qualifiedName(server: app.server, tool: tool)
+        guard let index = await toolIndex(on: process, containing: name), index.tool(server: app.server, name: tool)?.isCallableByApp == true else {
+            throw McpAppError.toolRefused(tool)
+        }
+        mapper.beginExternalCall()
+        defer { mapper.endExternalCall() }
+        let response: RuntimeJSON?
+        do {
+            response = try await query(ClaudeRuntimeMessage.mcpCall(tool: name, arguments: arguments), on: process)
+        } catch AgentRuntimeError.protocolError(let message) {
+            throw McpAppError.failed(message)
+        }
+        return McpAppBridge.toolResult(content: response?["content"], structured: response?["structuredContent"],
+                                       isError: response?["isError"]?.bool == true)
+    }
+
+    private func annotate(_ tool: AgentRuntimeTool) {
+        guard let process, !exited else { return emit([.tool(tool)]) }
+        unannotatedTools[tool.id] = tool
+        Task { [weak self] in await self?.finishAnnotating(tool.id, on: process) }
+    }
+
+    private func finishAnnotating(_ id: String, on process: RuntimeProcess) async {
+        guard let name = unannotatedTools[id]?.name else { return }
+        let index = await toolIndex(on: process, containing: name)
+        guard var tool = unannotatedTools.removeValue(forKey: id) else { return }
+        tool.app = index?.reference(forToolNamed: name, callID: id)
+        emit([.tool(tool)])
+    }
+
+    private func flushUnannotatedTools() {
+        let tools = unannotatedTools.values.sorted { $0.id < $1.id }
+        unannotatedTools = [:]
+        emit(tools.map { .tool($0) })
+    }
+
+    private func toolIndex(on process: RuntimeProcess, containing name: String) async -> McpAppToolIndex? {
+        if let appIndex, appIndex.tools[name] != nil { return appIndex }
+        if let appIndexFetch { return await appIndexFetch.value }
+        let fetch = Task { [weak self] () -> McpAppToolIndex? in
+            guard let status = try? await self?.query(ClaudeRuntimeMessage.mcpStatus, on: process) else { return nil }
+            return McpAppToolIndex(status: status)
+        }
+        appIndexFetch = fetch
+        let index = await fetch.value
+        appIndexFetch = nil
+        if let index { appIndex = index }
+        return index
     }
 
     private func emit(_ events: [AgentRuntimeEvent]) {

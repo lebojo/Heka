@@ -9,6 +9,7 @@ struct ClaudeRuntimeApproval: Equatable, Sendable {
     let questions: [String]
 
     static let questionTool = "AskUserQuestion"
+    private static let viewCallPrefix = "toolu_mcp_call_"
 
     init(requestID: String, request: RuntimeJSON) {
         let toolName = request["tool_name"]?.string ?? String(localized: "Tool")
@@ -107,8 +108,10 @@ struct ClaudeRuntimeApproval: Equatable, Sendable {
         let paths = [filePath, request["blocked_path"]?.string].compactMap { $0 }.reduce(into: [String]()) { list, path in
             if !list.contains(path) { list.append(path) }
         }
-        let detail = request["description"]?.string ?? request["decision_reason"]?.string
+        let reason = request["description"]?.string ?? request["decision_reason"]?.string
             ?? (command == nil && filePath == nil ? ClaudeRuntimeTool.summary(of: input) : nil)
+        let fromView = request["tool_use_id"]?.string?.hasPrefix(Self.viewCallPrefix) == true
+        let detail = fromView ? [String(localized: "An interactive view asked to run this tool."), reason].compactMap { $0 }.joined(separator: "\n") : reason
         let decisions: [AgentApproval.Decision] = canRemember ? [.allowOnce, .allowForSession, .deny, .cancel] : [.allowOnce, .deny, .cancel]
         return AgentApproval(id: id, kind: kind, title: request["title"]?.string ?? String(localized: "Allow \(display)?"),
                              detail: detail.flatMap { $0.isEmpty ? nil : $0 }, command: command, paths: paths,

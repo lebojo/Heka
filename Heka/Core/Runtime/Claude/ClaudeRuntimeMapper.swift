@@ -9,7 +9,17 @@ enum ClaudeRuntimeOutput: Equatable, Sendable {
     case permissionMode(String)
 }
 
+struct McpAppCallRecord: Equatable, Sendable {
+    var input: RuntimeJSON?
+    var content: RuntimeJSON?
+    var structured: RuntimeJSON?
+    var isError = false
+}
+
 struct ClaudeRuntimeMapper: Sendable {
+    static let maximumAppCalls = 8
+    static let mcpToolPrefix = "mcp__"
+
     private enum BlockKind: Sendable {
         case text, thinking
     }
@@ -24,6 +34,9 @@ struct ClaudeRuntimeMapper: Sendable {
     private var streamedText: [String: String] = [:]
     private var streamedKinds: [String: BlockKind] = [:]
     private var streamMessage: String?
+    private var appCallOrder: [String] = []
+    private(set) var appCalls: [String: McpAppCallRecord] = [:]
+    private(set) var externalCalls = 0
 
     mutating func adopt(sessionID: String) {
         self.sessionID = sessionID
@@ -34,6 +47,14 @@ struct ClaudeRuntimeMapper: Sendable {
         isTurnRunning = true
         interruptRequested = false
         return [.turnStarted(id: nil)]
+    }
+
+    mutating func beginExternalCall() {
+        externalCalls += 1
+    }
+
+    mutating func endExternalCall() {
+        externalCalls = max(0, externalCalls - 1)
     }
 
     mutating func requestInterrupt() {
@@ -50,7 +71,7 @@ struct ClaudeRuntimeMapper: Sendable {
         case "system": system(line).map(ClaudeRuntimeOutput.event) + Self.permissionMode(in: line)
         case "stream_event" where Self.isMainThread(line): live(stream(line["event"], message: line["api_message_id"]?.string))
         case "assistant" where Self.isMainThread(line): live(assistant(line["message"]))
-        case "user" where Self.isMainThread(line): live(toolResults(in: line["message"]?["content"]))
+        case "user" where Self.isMainThread(line): live(toolResults(in: line["message"]?["content"], structured: line["tool_use_result"]))
         case "result": result(line).map(ClaudeRuntimeOutput.event)
         default: []
         }
@@ -107,7 +128,8 @@ struct ClaudeRuntimeMapper: Sendable {
         guard subtype == "can_use_tool" else { return [.unsupportedRequest(requestID: requestID, subtype: subtype)] }
         let approval = ClaudeRuntimeApproval(requestID: requestID, request: request)
         pendingApprovals[requestID] = approval
-        return (beginTurn() + [.approvalRequested(approval.approval)]).map(ClaudeRuntimeOutput.event)
+        let started = externalCalls > 0 && !isTurnRunning ? [] : beginTurn()
+        return (started + [.approvalRequested(approval.approval)]).map(ClaudeRuntimeOutput.event)
     }
 
     private mutating func cancel(_ requestID: String?) -> [AgentRuntimeEvent] {
@@ -222,18 +244,41 @@ struct ClaudeRuntimeMapper: Sendable {
         let tool = AgentRuntimeTool(id: id, name: name, summary: input.map(ClaudeRuntimeTool.summary) ?? "",
                                     detail: input.flatMap(ClaudeRuntimeTool.detail), output: nil, state: .running)
         tools[id] = tool
+        if name.hasPrefix(Self.mcpToolPrefix), let input { record(id) { $0.input = input } }
         return .tool(tool)
     }
 
-    private mutating func toolResults(in content: RuntimeJSON?) -> [AgentRuntimeEvent] {
-        (content?.array ?? []).compactMap { block in
+    private mutating func record(_ id: String, _ change: (inout McpAppCallRecord) -> Void) {
+        if appCalls[id] == nil {
+            appCallOrder.append(id)
+            if appCallOrder.count > Self.maximumAppCalls { appCalls[appCallOrder.removeFirst()] = nil }
+        }
+        change(&appCalls[id, default: McpAppCallRecord()])
+    }
+
+    private mutating func toolResults(in content: RuntimeJSON?, structured: RuntimeJSON? = nil) -> [AgentRuntimeEvent] {
+        let blocks = content?.array ?? []
+        let single = blocks.filter { $0["type"]?.string == "tool_result" }.count == 1
+        return blocks.compactMap { block in
             guard block["type"]?.string == "tool_result", let id = block["tool_use_id"]?.string else { return nil }
             var tool = tools.removeValue(forKey: id)
                 ?? AgentRuntimeTool(id: id, name: String(localized: "Tool"), summary: "", detail: nil, output: nil, state: .running)
             tool.output = ClaudeRuntimeTool.text(block["content"])
             tool.state = block["is_error"]?.bool == true ? .failed : .completed
+            if tool.name.hasPrefix(Self.mcpToolPrefix) {
+                let result = single ? structured : nil
+                record(id) {
+                    $0.content = result?["content"]?.array != nil ? result?["content"] : Self.textContent(tool.output ?? "")
+                    $0.structured = result?["structuredContent"]
+                    $0.isError = tool.state == .failed
+                }
+            }
             return .tool(tool)
         }
+    }
+
+    private static func textContent(_ text: String) -> RuntimeJSON {
+        [["type": "text", "text": .string(text)]]
     }
 
     private mutating func replayUser(_ record: RuntimeJSON, message: RuntimeJSON) -> [AgentRuntimeEvent] {

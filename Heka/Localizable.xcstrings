@@ -182,6 +182,17 @@
         }
       }
     },
+    "%@ does not let Heka open interactive views from its tools yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne permet pas encore à Heka d’ouvrir les vues interactives de ses outils."
+          }
+        }
+      }
+    },
     "%@ has no staged changes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -293,6 +304,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ sur %2$@ utilisés (%3$@)"
+          }
+        }
+      }
+    },
+    "%@ returned an interactive view" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a renvoyé une vue interactive"
           }
         }
       }
@@ -487,6 +509,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld content sources requested by the view were blocked." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sources de contenu demandées par la vue ont été bloquées."
           }
         }
       }
@@ -826,12 +859,56 @@
         }
       }
     },
+    "An interactive view asked to run this tool." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une vue interactive demande d’exécuter cet outil."
+          }
+        }
+      }
+    },
+    "An MCP server can return an interactive view with a tool result. Heka shows a card and loads the view only when you open it. With this option on, the view opens by itself when no other view is open. Views run in a locked-down web view: no cookies, no files, no camera or microphone, links open in your browser after you confirm." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un serveur MCP peut renvoyer une vue interactive avec le résultat d’un outil. Heka affiche une carte et ne charge la vue que si vous l’ouvrez. Avec cette option, la vue s’ouvre toute seule quand aucune autre vue n’est ouverte. Les vues s’exécutent dans une vue web verrouillée : ni cookies, ni fichiers, ni caméra ni micro, et les liens s’ouvrent dans votre navigateur après confirmation."
+          }
+        }
+      }
+    },
     "another environment" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "un autre environnement"
+          }
+        }
+      }
+    },
+    "Another link is waiting for the user’s answer." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre lien attend la réponse de l’utilisateur."
+          }
+        }
+      }
+    },
+    "Another tool call from this view is still running." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre appel d’outil de cette vue est encore en cours."
           }
         }
       }
@@ -891,6 +968,17 @@
         }
       }
     },
+    "Available in a native session on the Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible dans une session native sur le Mac."
+          }
+        }
+      }
+    },
     "Blocked a link to “%@:”. The browser pane opens http and https addresses only." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -898,6 +986,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lien vers « %@: » bloqué. Le panneau navigateur n’ouvre que les adresses http et https."
+          }
+        }
+      }
+    },
+    "Blocked a link to “%@”. Views can open http and https links only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien vers « %@ » bloqué. Les vues ne peuvent ouvrir que des liens http et https."
           }
         }
       }
@@ -1240,6 +1339,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer le panneau"
+          }
+        }
+      }
+    },
+    "Close View" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer la vue"
           }
         }
       }
@@ -2111,12 +2221,34 @@
         }
       }
     },
+    "Heka could not send a message to the view: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu envoyer de message à la vue : %@"
+          }
+        }
+      }
+    },
     "Heka couldn’t move the environment’s folder to the Trash, so the environment was kept: %@\n%@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas pu placer le dossier de l’environnement dans la Corbeille : l’environnement a été conservé. %@\n%@"
+          }
+        }
+      }
+    },
+    "Heka does not support %@ for interactive views." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne prend pas en charge %@ pour les vues interactives."
           }
         }
       }
@@ -2498,6 +2630,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laisser les agents exécuter du JavaScript dans les panneaux navigateur"
+          }
+        }
+      }
+    },
+    "Loading the view…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement de la vue…"
           }
         }
       }
@@ -4615,6 +4758,17 @@
         }
       }
     },
+    "MCP Apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps MCP"
+          }
+        }
+      }
+    },
     "MCP servers" : {
       "localizations" : {
         "fr" : {
@@ -5408,6 +5562,17 @@
         }
       }
     },
+    "Only http and https links can be opened." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls les liens http et https peuvent être ouverts."
+          }
+        }
+      }
+    },
     "Only projects on This Mac can move between workspaces. A container environment keeps its own projects." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5516,6 +5681,39 @@
         }
       }
     },
+    "Open Interactive View" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la vue interactive"
+          }
+        }
+      }
+    },
+    "Open Link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le lien"
+          }
+        }
+      }
+    },
+    "Open MCP Apps automatically" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les apps MCP automatiquement"
+          }
+        }
+      }
+    },
     "Open Project in New Window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5614,6 +5812,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrez ce lien dans votre navigateur pour vous connecter, puis rechargez : %@"
+          }
+        }
+      }
+    },
+    "Open this link in your browser?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir ce lien dans votre navigateur ?"
           }
         }
       }
@@ -6230,6 +6439,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recharger les skills"
+          }
+        }
+      }
+    },
+    "Reload View" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recharger la vue"
           }
         }
       }
@@ -8012,6 +8232,17 @@
         }
       }
     },
+    "The data of this tool call is no longer available: the view opens without it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données de cet appel d’outil ne sont plus disponibles : la vue s’ouvre sans elles."
+          }
+        }
+      }
+    },
     "The download of “%@” failed: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8143,6 +8374,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le Mac est hors connexion."
+          }
+        }
+      }
+    },
+    "The MCP server returned a resource of type %@, not an MCP App view." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur MCP a renvoyé une ressource de type %@, pas une vue d’app MCP."
+          }
+        }
+      }
+    },
+    "The MCP server returned no HTML for this view." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur MCP n’a renvoyé aucun HTML pour cette vue."
           }
         }
       }
@@ -8375,6 +8628,50 @@
         }
       }
     },
+    "The tool arguments must be an object." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les arguments de l’outil doivent être un objet."
+          }
+        }
+      }
+    },
+    "The tool name is missing or not valid." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom de l’outil est absent ou invalide."
+          }
+        }
+      }
+    },
+    "The tool result is too large to hand to the view." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le résultat de l’outil est trop volumineux pour être transmis à la vue."
+          }
+        }
+      }
+    },
+    "The user declined to open the link." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’utilisateur a refusé d’ouvrir le lien."
+          }
+        }
+      }
+    },
     "The username or password was refused. Try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8382,6 +8679,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le nom d’utilisateur ou le mot de passe a été refusé. Réessayez."
+          }
+        }
+      }
+    },
+    "The view asked for %@. Heka does not grant it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue a demandé %@. Heka ne l’accorde pas."
+          }
+        }
+      }
+    },
+    "The view asked for the tool %@, which it may not call." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue a demandé l’outil %@, qu’elle n’a pas le droit d’appeler."
+          }
+        }
+      }
+    },
+    "The view asked to use the camera or microphone. Heka always denies it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue a demandé la caméra ou le micro. Heka le refuse toujours."
+          }
+        }
+      }
+    },
+    "The view comes from the MCP server and runs only when you open it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue vient du serveur MCP et ne s’exécute que si vous l’ouvrez."
+          }
+        }
+      }
+    },
+    "The view could not be displayed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue n’a pas pu être affichée : %@"
+          }
+        }
+      }
+    },
+    "The view has not started: it did not send its initialization message. It may not follow the MCP Apps protocol." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue n’a pas démarré : elle n’a pas envoyé son message d’initialisation. Elle ne suit peut-être pas le protocole des apps MCP."
+          }
+        }
+      }
+    },
+    "The view is too large to open." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue est trop volumineuse pour être ouverte."
+          }
+        }
+      }
+    },
+    "The view sent a message Heka could not read. Heka ignored it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue a envoyé un message que Heka n’a pas pu lire. Heka l’a ignoré."
+          }
+        }
+      }
+    },
+    "The view sent a message larger than %lld KB. Heka ignored it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue a envoyé un message de plus de %lld Ko. Heka l’a ignoré."
+          }
+        }
+      }
+    },
+    "The view stopped unexpectedly." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue s’est arrêtée de façon inattendue."
+          }
+        }
+      }
+    },
+    "The view tried to download a file. Heka blocked it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue a tenté de télécharger un fichier. Heka l’a bloqué."
+          }
+        }
+      }
+    },
+    "The view’s HTML is not valid text." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le HTML de la vue n’est pas un texte valide."
           }
         }
       }
@@ -8445,6 +8874,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette adresse dépasse %lld caractères."
+          }
+        }
+      }
+    },
+    "This agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet agent"
           }
         }
       }
@@ -9139,6 +9579,17 @@
         }
       }
     },
+    "unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inconnu"
+          }
+        }
+      }
+    },
     "Unknown agent: %@. Use claude, codex, copilot or opencode." : {
       "localizations" : {
         "fr" : {
@@ -9468,6 +9919,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir l’utilisation et les limites"
+          }
+        }
+      }
+    },
+    "Waiting for the tool. Approve it in the chat if asked." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de l’outil. Approuvez-le dans la discussion si besoin."
           }
         }
       }

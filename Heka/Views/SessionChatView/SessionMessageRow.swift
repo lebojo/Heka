@@ -21,6 +21,8 @@ struct SessionMessageRow: View, Equatable {
                 SessionCommandResultMessage(message: message)
             case .tool:
                 SessionToolMessage(message: message)
+            case .app(let app):
+                SessionMcpAppCard(message: message, app: app)
             case .notice:
                 SessionNoticeMessage(text: message.text)
             case .question(let questions):
