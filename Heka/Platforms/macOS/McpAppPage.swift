@@ -124,9 +124,8 @@ import WebKit
 
     func requestLink(_ url: URL, requestID: RuntimeJSON?) {
         guard link == nil else {
-            if let id = requestID {
-                send(McpAppBridge.error(id: id, code: -32000, message: String(localized: "Another link is waiting for the user’s answer.")))
-            }
+            let busy = String(localized: "Another link is waiting for the user’s answer.")
+            if let id = requestID { send(McpAppBridge.error(id: id, code: -32000, message: busy)) } else { note(busy) }
             return
         }
         link = LinkRequest(requestID: requestID, url: url)

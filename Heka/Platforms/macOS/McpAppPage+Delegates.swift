@@ -10,7 +10,7 @@ extension McpAppPage: WKNavigationDelegate {
         }
         let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? false
         if isMainFrame {
-            guard isDocument(url), navigationAction.navigationType == .other || url.fragment != nil else {
+            guard isDocument(url), [.other, .reload].contains(navigationAction.navigationType) || url.fragment != nil else {
                 offer(url)
                 return .cancel
             }

@@ -42,9 +42,10 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     private var exited = false
 
     static let initializeRequest = "req_1"
-    static let maximumApprovalDetail = 500
+    static let maximumApprovalDetail = 2_000
     static let indexRetryDelay: Duration = .seconds(30)
     static let indexTimeout: Duration = .seconds(5)
+    static let annotationTimeout: Duration = .seconds(8)
     static let maximumAbsentTools = 256
     static let absentLifetime: Duration = .seconds(60)
     static let resourceTimeout: Duration = .seconds(20)
@@ -491,8 +492,9 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
 
     private func approveViewCall(display: String, arguments: RuntimeJSON) async -> AgentApprovalResponse {
         let id = "view-" + UUID().uuidString
-        let summary = ClaudeRuntimeTool.summary(of: arguments)
-        let detail = [String(localized: "An interactive view asked to run this tool."), String(summary.prefix(Self.maximumApprovalDetail))]
+        let text = arguments.compactText
+        let shown = text.count > Self.maximumApprovalDetail ? String(text.prefix(Self.maximumApprovalDetail)) + "…" : text
+        let detail = [String(localized: "An interactive view asked to run this tool."), shown]
             .filter { !$0.isEmpty }.joined(separator: "\n")
         let approval = AgentApproval(id: id, kind: .permission, title: String(localized: "Allow \(display)?"), detail: detail,
                                      decisions: [.allowOnce, .deny])
@@ -523,7 +525,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     private func finishAnnotating(_ id: String, on process: RuntimeProcess) async {
         guard let name = unannotatedTools[id]?.name else { return }
         let watchdog = Task { [weak self] in
-            try await Task.sleep(for: Self.indexTimeout)
+            try await Task.sleep(for: Self.annotationTimeout)
             await self?.emitUnannotated(id)
         }
         let index = await toolIndex(on: process, containing: name)
