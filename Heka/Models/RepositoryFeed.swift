@@ -18,6 +18,7 @@ import Foundation
         if watches[key]?.upstream == nil {
             watches[key]?.upstream = Task { [weak self] in
                 for await _ in await source.repositoryChanges(at: path) { self?.broadcast(key) }
+                self?.watches[key]?.upstream = nil
             }
         } else {
             continuation.yield()

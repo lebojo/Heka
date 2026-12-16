@@ -44,7 +44,7 @@ struct PreviewPaneView: View {
             apply(loaded)
         } catch is CancellationError { return }
         catch {
-            if edits.isDirty(paneID) { return }
+            if edits.isDirty(paneID), preview != nil { return }
             preview = nil
             phase = .failed(error.localizedDescription)
         }
