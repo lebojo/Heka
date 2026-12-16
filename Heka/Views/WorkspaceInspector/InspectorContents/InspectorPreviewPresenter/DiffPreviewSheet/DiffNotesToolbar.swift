@@ -17,7 +17,7 @@ struct DiffNotesToolbar: View {
     }
 
     var body: some View {
-        Button("\(count) Notes", systemImage: "text.bubble") { isListing.toggle() }
+        Button("\(count) notes", systemImage: "text.bubble") { isListing.toggle() }
             .disabled(count == 0)
             .help(count == 0 ? "Hover a line and click + to leave a note for an agent" : "List the notes you left in this worktree")
             .popover(isPresented: $isListing) {

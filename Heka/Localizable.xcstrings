@@ -738,6 +738,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%#@n@"
+          },
+          "substitutions" : {
+            "n" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg note de diff qu’aucun agent n’a reçue sera perdue."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg notes de diff qu’aucun agent n’a reçues seront perdues."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -749,6 +771,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%#@n@"
+          },
+          "substitutions" : {
+            "n" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg check en échec"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg checks en échec"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -771,17 +815,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%#@n@"
-          }
-        }
-      }
-    },
-    "%lld Notes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@n@"
+          },
+          "substitutions" : {
+            "n" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg note"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg notes"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
