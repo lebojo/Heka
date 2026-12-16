@@ -6,7 +6,7 @@ struct SidebarSingleTerminalLabel: View {
     let terminal: TerminalRecord
 
     var body: some View {
-        SidebarTerminalLabel(name: terminal.name, summary: store.terminalSummary(terminal.id))
+        SidebarTerminalLabel(name: terminal.name, summary: store.terminalSummary(terminal.id), attention: store.coordinationAttention(terminal.id))
             .padding(.vertical, Spacing.xxs)
             #if os(macOS)
             .terminalDragSource(terminal.id)

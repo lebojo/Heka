@@ -50,7 +50,7 @@ enum AgentCLI {
     group create makes a worktree group in the project of --project, of the given worktrees, or the current one, and moves the given worktrees into it. If the project already has a group with that name, it is reused.
     A group given by name is looked up in the project of the given worktrees, or the current one; a group UUID is found in any project. A project’s main folder can’t be grouped.
     group delete removes only the group: its worktrees stay, outside any group. Replies include groupID.
-    """) + browserHelp + automationHelp
+    """) + browserHelp + automationHelp + CoordinationCommand.help
 
     static let browserHelp = String(localized: """
 
@@ -88,7 +88,7 @@ enum AgentCLI {
             }
             let directory = try instanceDirectory(environment: environment)
             var request = try parse(arguments, environment: environment, currentDirectory: FileManager.default.currentDirectoryPath)
-            if ["terminal.send", "agent.create", "automation.create", "automation.update"].contains(request.action), request.text == nil, readsStandardInput(arguments) { request.text = try standardInput() }
+            if takesStandardInput(request.action), request.text == nil, readsStandardInput(arguments) { request.text = try standardInput() }
             request.callerProcessID = getpid()
             let requestURL = directory.appendingPathComponent("\(request.id.uuidString).request")
             let responseURL = directory.appendingPathComponent("\(request.id.uuidString).response")
@@ -120,6 +120,10 @@ enum AgentCLI {
 
     static func isHelp(_ arguments: [String]) -> Bool {
         arguments.isEmpty || arguments == ["--help"] || arguments == ["help"]
+    }
+
+    static func takesStandardInput(_ action: String) -> Bool {
+        ["terminal.send", "agent.create", "automation.create", "automation.update"].contains(action) || CoordinationCommand.textActions.contains(action)
     }
 
     static func readsStandardInput(_ arguments: [String]) -> Bool {
@@ -195,6 +199,7 @@ enum AgentCLI {
             request.path = URL(fileURLWithPath: arguments[2], relativeTo: currentDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }).standardizedFileURL.path
             return request
         }
+        if CoordinationCommand.handles(arguments) { return try CoordinationCommand.parse(arguments, into: request) }
         if arguments.count >= 2, ["send", "read", "wait", "close"].contains(arguments[1]), ["terminal", "agent"].contains(arguments[0]) {
             return try parseTerminalCommand(["terminal"] + arguments.dropFirst(), into: request)
         }

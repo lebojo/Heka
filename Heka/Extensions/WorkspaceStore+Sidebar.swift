@@ -21,6 +21,10 @@ extension WorkspaceStore: SidebarModel {
         }
     }
 
+    func coordinationAttention(_ id: UUID) -> Int {
+        coordination.attention[id] ?? 0
+    }
+
     func branch(at path: String) -> GitBranch? {
         sessions.branch(at: path)
     }

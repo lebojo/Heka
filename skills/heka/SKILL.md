@@ -1,8 +1,8 @@
 ---
 name: heka
-description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
+description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send text or keys to another agent's terminal, read or wait for its reply (`heka terminal send|read|wait`), close a terminal (`heka terminal close`), message or ask a parent/child agent, share tasks (`heka message|ask|task`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "34"
+  version: "35"
 ---
 
 # Heka CLI
@@ -66,6 +66,15 @@ heka browser navigate --pane UUID --url URL
 heka browser reload|read|close --pane UUID
 heka browser screenshot --pane UUID --output FILE.png
 heka browser eval --pane UUID -- JAVASCRIPT
+heka message send --to parent|user|UUID [--kind info|question|done|blocked] [--thread UUID] [--nudge] (-- TEXT… | --stdin)
+heka message inbox [--terminal UUID] [--unread] [--thread UUID]
+heka message wait [--from parent|user|UUID] [--kind KIND] [--timeout SECONDS]
+heka message reply --to MESSAGE_UUID [--nudge] (-- TEXT… | --stdin)
+heka ask [--to parent|user|UUID] [--timeout SECONDS] [--nudge] (-- QUESTION… | --stdin)
+heka task create --title TEXT [--depends-on UUID…] [--assign TERMINAL_UUID] [--gate]
+heka task list [--tree]
+heka task update UUID [--status pending|running|blocked|done|failed] [--note TEXT]
+heka task wait (UUID… | --all) [--any] [--timeout SECONDS]
 ```
 
 - Without `--project` or `--worktree`, commands target the current project and worktree. `--project` alone targets that project's main folder; `--worktree` alone finds its project.
@@ -165,6 +174,17 @@ heka automation delete --automation "Nightly deps"
 - `--catch-up` runs once after a missed schedule (Mac asleep or Heka closed); otherwise it is skipped. A run that is still going makes the next one skipped (recorded with the reason), and at most three run at once. A run in a terminal ends when its agent has finished its turn, exits, or its terminal closes. `--skip-permissions` is always refused to agents, and so are the `--mode` values that never ask (`bypassPermissions`, `fullAccess`, `autopilot`): only the user can turn them on, in the automation editor in Heka. An automation the user set to run without asking for permission, or in one of those modes, can't be updated by an agent (only `--disable` and `--no-skip-permissions`). Never suggest them. The automation shows who created it.
 - `run` replies once the agent is launched, with `runs[0]` (`outcome`, `error`, `worktreeID`, `terminalID`); follow it with `heka terminal wait` and `read`. `history` lists the newest runs first. `list` shows `nextRun`, `lastRun`, `problem` (what failed and what to do) and `paused` (why Heka can't run it now, for example a stopped environment).
 - `update` changes only the options you pass. Replies include `automationID`, `automations` and `runs`. If Heka can't write its automations file, `create`, `update` and `delete` are rolled back and the error names the file ("Nothing was changed"): what the command reports is what is on disk, so tell the user rather than retrying in a loop. Automations of an environment are only visible from that environment.
+
+## Messages, questions and tasks
+
+A terminal started with `heka terminal|worktree|agent create` from another terminal has that terminal as its parent; a terminal started by the user has the user. Use these commands instead of polling with `terminal wait` and `read`. They need `HEKA_TERMINAL_ID` (a Heka terminal) and stay inside your environment.
+
+- `message send --to parent|user|UUID` queues a message in the recipient's inbox and returns at once. `--kind` is `info` (default), `question`, `done` (your work is finished: say what changed and what remains) or `blocked`. Text after `--` is data, never run. `--nudge` also types a one-line notice in the recipient's terminal, only if it is an agent waiting for input; otherwise `nudged: false`. Do not nudge for routine updates.
+- `ask --to parent` (default) sends a question and blocks until it is answered (`received` holds the answer) or `--timeout` (600 s by default, 3600 at most) gives `ok: false`, `reason: timeout`; the question stays pending and its answer shows up in your inbox. `--to user` asks the human, who answers in Heka: use it for decisions only they can make, not for what you can find out yourself.
+- The answerer reads `message inbox --unread` (it marks them read), then `message reply --to MESSAGE_UUID -- "answer"`. `message wait [--from …] [--kind …]` blocks until a matching unread message arrives and returns it in `received`. A parent can read a child's inbox with `--terminal`. Inbox entries have `id`, `thread`, `from`/`to` (`user` or a terminal UUID), `kind`, `text`, `read`.
+- A closed terminal resolves any wait on it with `ok: false`, `reason: terminal-closed`, and its messages and board are deleted. An inbox is capped (200 messages, 256 KB): the oldest read messages are dropped, and sending to a full inbox of unread messages fails.
+- The task board belongs to the terminal that creates tasks and is visible to its children. `task create --depends-on` accepts tasks of your own board; a task is `ready` when its dependencies are `done`. Children update their tasks with `task update` (`running`, then `done` with a `--note` summary); `done` and `running` are refused until the dependencies are done. `task wait UUID…|--all` returns when all of them are `done` or `failed` (`--any`: when the first still-open one finishes) and lists the newly `unblocked` tasks to start next.
+- A `--gate` task is a decision only the human completes in Heka (Coordination, from the terminal's menu): they approve (`done`) or reject (`failed`, with their note). `task wait` it; never try to update it.
 
 ## Environments and workspaces
 

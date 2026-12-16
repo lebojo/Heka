@@ -84,6 +84,11 @@ enum Dimension {
         static let popoverHeight: CGFloat = 320
     }
 
+    enum CoordinationSheet {
+        static let width: CGFloat = 560
+        static let height: CGFloat = 520
+    }
+
     enum ImportSheet {
         static let width: CGFloat = 480
         static let listHeight: CGFloat = 300

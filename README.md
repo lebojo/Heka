@@ -86,7 +86,7 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Tasks** (Mac): your GitHub, GitLab, Linear and Jira work items in one page, with **Start Work…** creating a worktree and launching an agent on it.
 - **Review feedback**: leave notes on exact diff lines and send them, or a failing check with the end of its log, to an agent.
 - **Inspector**: files (with image, PDF, audio and video previews, and drag and drop of paths to agents), agents, Git changes, diffs, pull/merge request and GitHub Actions or GitLab pipeline checks.
-- **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal.
+- **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal, then coordinate through messages, blocking questions and a task board with approval gates.
 - **Automations**: run a prompt on an agent on a schedule or when a pull request opens, a check fails or an issue gets a label.
 - **Notifications**: a system notification (and optional Dock badge) when an agent waits for you or finishes, opening its terminal on click.
 - **Agent usage**: remaining Claude and Codex plan limits, with reset countdowns, below the project list.

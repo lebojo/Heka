@@ -67,7 +67,7 @@ struct ContentView: View {
                     Button("Retry") { store.retryLoading() }
                 }
                 .font(Font.callout).padding(Spacing.l).background(Material.bar)
-            } else if let error = store.persistenceError {
+            } else if let error = store.persistenceError ?? store.coordination.persistenceError {
                 HStack {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .lineLimit(2).help(error)
@@ -85,6 +85,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: floatingPresented) {
             FloatingTerminalView()
+        }
+        .sheet(isPresented: Bindable(presentation).coordinationTerminal.isPresent) {
+            if let terminal = presentation.coordinationTerminal { CoordinationSheet(terminal: terminal) }
         }
         .sheet(isPresented: Bindable(presentation).isCloningRepository) {
             RepositoryCloneSheet()

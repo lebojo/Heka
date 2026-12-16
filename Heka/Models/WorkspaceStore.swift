@@ -22,6 +22,7 @@ struct ForgottenWorktree: Sendable {
             refreshWindows()
             updateTerminalBlocks(previous: oldValue)
             if !WorkInProgress.listsSameTerminals(oldValue, projects) { updateWorkInProgress() }
+            pruneCoordination()
         }
     }
     var collapsed: Set<UUID> = []
@@ -88,6 +89,7 @@ struct ForgottenWorktree: Sendable {
     var pendingImport: RepositoryImport?
     @ObservationIgnored private var queuedImports: [RepositoryImport] = []
     let sessions = TerminalSessions()
+    let coordination: CoordinationStore
     private let fileURL: URL
     let applicationDirectory: URL
     let routing: EnvironmentRouting
@@ -107,11 +109,13 @@ struct ForgottenWorktree: Sendable {
         let fallback = WindowState(store: self)
         fallbackWindowState = fallback
         activeWindow = fallback
+        coordination = CoordinationStore(directory: fileURL.deletingLastPathComponent())
         do { restore(try WorkspaceDisk.load(from: fileURL)) }
         catch {
             canSave = false
             errorMessage = String(localized: "Couldn’t read the organization. The original file was preserved: \(fileURL.path)\n\(error.localizedDescription)")
         }
+        if errorMessage == nil { errorMessage = coordination.loadNotice }
         sessions.delegate = self
     }
 
@@ -1515,7 +1519,16 @@ struct ForgottenWorktree: Sendable {
     func flushPersistence() async throws {
         pendingSave?.cancel()
         pendingSave = nil
+        do { try await coordination.flush() } catch {
+            try await persistSnapshot()
+            throw error
+        }
         try await persistSnapshot()
+    }
+
+    private func pruneCoordination() {
+        guard !coordination.state.isEmpty else { return }
+        coordination.prune(keeping: Set(projects.lazy.flatMap(\.worktrees).flatMap(\.terminals).map(\.id)))
     }
 
     private func persistSnapshot() async throws {

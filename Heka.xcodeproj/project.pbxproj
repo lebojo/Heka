@@ -280,6 +280,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphone*]" = (
 					"Onboarding*.swift",
+					"Coordination*.swift",
 					"AppUpdate*.swift",
 					"ApplicationDelegate+UserNotifications.swift",
 					"RepositoryClone*.swift",
@@ -582,6 +583,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphone*]" = (
 					"Onboarding*.swift",
+					"Coordination*.swift",
 					"AppUpdate*.swift",
 					"ApplicationDelegate+UserNotifications.swift",
 					"RepositoryClone*.swift",

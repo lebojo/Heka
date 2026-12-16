@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TerminalHeader: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(WorkspacePresentation.self) private var presentation
 
     let store: WorkspaceStore
     let context: TerminalContext
@@ -18,6 +19,11 @@ struct TerminalHeader: View {
                 BranchBadge(branch: branch).frame(maxWidth: Dimension.Badge.detailMaxWidth)
             }
             Spacer()
+            if store.coordination.state.hasActivity(for: context.terminal.id) {
+                Button { presentation.coordinationTerminal = context.terminal.id } label: { Image(systemName: "point.3.connected.trianglepath.dotted") }
+                    .buttonStyle(.borderless).help("Messages and Tasks")
+                    .accessibilityLabel("Show messages and tasks")
+            }
             Button { split(.horizontal) } label: { Image(systemName: "rectangle.split.2x1") }
                 .buttonStyle(.borderless).help(Text("Split Right (\(ShortcutAction.splitRight.symbols))"))
                 .accessibilityLabel("Split terminal right")

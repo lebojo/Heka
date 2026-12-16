@@ -13,6 +13,7 @@ struct SidebarTerminalMenu: View {
         }
         #if os(macOS)
         OpenInNewWindowButton(title: "Open Terminal in New Window", terminalID: terminal.id)
+        Button("Coordination…", systemImage: "point.3.connected.trianglepath.dotted") { presentation.coordinationTerminal = terminal.id }
         #endif
         Divider()
         RemovalButton(removal: .terminal(terminal.id), placement: .menu)

@@ -64,7 +64,7 @@ import UserNotifications
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         }
-        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || automations?.store.hasUnsavedChanges == true || isChangingWorktrees || isCloning || hasRunningEnvironments
+        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || automations?.store.hasUnsavedChanges == true || store.coordination.hasUnsavedChanges || isChangingWorktrees || isCloning || hasRunningEnvironments
                 || hasUnsavedEnvironments else {
             return .terminateNow
         }
@@ -78,7 +78,7 @@ import UserNotifications
             if store.sessions.runningCount > 0 { await store.sessions.stopNativeRuntimes() }
             await environments?.stopAll(timeout: .seconds(10))
             do {
-                repeat { try await store.flushPersistence() } while store.hasUnsavedChanges
+                repeat { try await store.flushPersistence() } while store.hasUnsavedChanges || store.coordination.hasUnsavedChanges
                 try await environments?.store.flushPersistence()
                 try await automations?.store.flushPersistence()
                 sender.reply(toApplicationShouldTerminate: true)

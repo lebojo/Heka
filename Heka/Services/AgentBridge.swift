@@ -160,6 +160,7 @@ import AppKit
         }
         #endif
         if request.action == "list" { return BridgeResponse(ok: true, workspace: scope.workspace(store.state).withoutPanes) }
+        if CoordinationCommand.actions.contains(request.action) { return try await CoordinationService(store: store).execute(request, scope: scope) }
         switch request.action {
         case "terminal.send": return try await sendInput(request, scope: scope)
         case "terminal.read": return try await readOutput(request, scope: scope)
@@ -188,7 +189,11 @@ import AppKit
               let project = projects(in: scope).first(where: { $0.id == projectID }) else {
             throw WorkspaceError(message: String(localized: "Project not found. Use --project UUID, or run the command from a Heka terminal or from the folder of a project open in Heka."))
         }
-        if request.action == "agent.create" { return try await createAgent(request, in: project) }
+        if request.action == "agent.create" {
+            let response = try await createAgent(request, in: project)
+            if let id = response.terminalID { CoordinationService(store: store).adopt(id, by: request.callerTerminalID) }
+            return response
+        }
         let context: TerminalContext
         switch request.action {
         case "terminal.create":
@@ -205,6 +210,7 @@ import AppKit
         default:
             throw WorkspaceError(message: String(localized: "Unknown command: \(request.action)"))
         }
+        CoordinationService(store: store).adopt(context.terminal.id, by: request.callerTerminalID)
         var response = BridgeResponse(ok: true, projectID: context.project.id, worktreeID: context.worktree.id,
                                       terminalID: context.terminal.id, path: context.worktree.path)
         if let reference = request.group {
@@ -452,7 +458,7 @@ import AppKit
     }
 
     private static func leavesWorkspaceUnchanged(_ action: String) -> Bool {
-        ["list", "terminal.send", "terminal.read", "terminal.wait", "browser.list", "browser.reload", "browser.read", "browser.screenshot", "browser.eval"].contains(action) || action.hasPrefix("debug.") || (action.hasPrefix("automation.") && action != "automation.run")
+        ["list", "terminal.send", "terminal.read", "terminal.wait", "browser.list", "browser.reload", "browser.read", "browser.screenshot", "browser.eval"].contains(action) || CoordinationCommand.actions.contains(action) || action.hasPrefix("debug.") || (action.hasPrefix("automation.") && action != "automation.run")
     }
 
     private func sendInput(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {

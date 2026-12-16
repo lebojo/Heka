@@ -9,7 +9,7 @@ struct SidebarSplitMemberRow: View {
 
     var body: some View {
         Button { window.id = terminal.id } label: {
-            SidebarTerminalLabel(name: terminal.name, summary: store.terminalSummary(terminal.id))
+            SidebarTerminalLabel(name: terminal.name, summary: store.terminalSummary(terminal.id), attention: store.coordinationAttention(terminal.id))
                 .fontWeight(isFocused ? .semibold : nil)
                 .contentShape(Rectangle())
         }

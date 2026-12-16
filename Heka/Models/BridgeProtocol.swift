@@ -34,11 +34,16 @@ struct BridgeRequest: Codable, Sendable {
     var url: String?
     var paneID: UUID?
     var automation: AutomationCommand?
+    var coordination: CoordinationRequest?
 
     static let longestResponseTimeout = TerminalWait.maximumTimeout + 30
 
     var responseTimeout: Double {
-        action == "terminal.wait" ? (timeoutSeconds ?? TerminalWait.defaultTimeout) + 30 : 120
+        switch action {
+        case "terminal.wait", "message.wait", "task.wait": (timeoutSeconds ?? TerminalWait.defaultTimeout) + 30
+        case "ask": (timeoutSeconds ?? CoordinationWait.askTimeout) + 30
+        default: 120
+        }
     }
 
     var branchRemoval: BranchRemoval {
@@ -123,6 +128,14 @@ struct BridgeResponse: Codable, Sendable {
     var automationID: UUID?
     var automations: [AutomationInfo]?
     var runs: [AutomationRunInfo]?
+    var sent: CoordinationMessageReport?
+    var received: CoordinationMessageReport?
+    var inbox: [CoordinationMessageReport]?
+    var tasks: [CoordinationTask]?
+    var unblocked: [CoordinationTask]?
+    var tree: String?
+    var nudged: Bool?
+    var reason: String?
 }
 
 struct BrowserState: Codable, Equatable, Sendable {
