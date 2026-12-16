@@ -14,16 +14,13 @@ import Foundation
     func changes(at path: String, source: any InspectorSource) -> AsyncStream<Void> {
         let (stream, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         let id = UUID()
-        continuation.yield()
         watches[path, default: Watch()].subscribers[id] = continuation
         if watches[path]?.upstream == nil {
             watches[path]?.upstream = Task { [weak self] in
-                var first = true
-                for await _ in await source.repositoryChanges(at: path) {
-                    if first { first = false; continue }
-                    self?.broadcast(path)
-                }
+                for await _ in await source.repositoryChanges(at: path) { self?.broadcast(path) }
             }
+        } else {
+            continuation.yield()
         }
         continuation.onTermination = { [weak self] _ in Task { @MainActor in self?.unsubscribe(id, from: path) } }
         return stream
