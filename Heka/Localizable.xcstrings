@@ -2531,6 +2531,17 @@
         }
       }
     },
+    "Interactive views open only in native sessions on This Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les vues interactives ne s’ouvrent que dans les sessions natives de ce Mac."
+          }
+        }
+      }
+    },
     "Invalid container name: %@" : {
       "localizations" : {
         "fr" : {

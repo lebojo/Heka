@@ -4,9 +4,13 @@ import WebKit
 extension McpAppPage: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = navigationAction.request.url, let scheme = url.scheme?.lowercased() else { return .cancel }
+        guard navigationAction.targetFrame != nil else {
+            offer(url)
+            return .cancel
+        }
         let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? false
         if isMainFrame {
-            guard isDocument(url), navigationAction.navigationType == .other else {
+            guard isDocument(url), navigationAction.navigationType == .other || url.fragment != nil else {
                 offer(url)
                 return .cancel
             }

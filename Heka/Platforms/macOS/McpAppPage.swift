@@ -93,7 +93,9 @@ import WebKit
     }
 
     func isDocument(_ url: URL) -> Bool {
-        url == schemeHandler?.url
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        parts?.fragment = nil
+        return parts?.url == schemeHandler?.url
     }
 
     func receive(_ body: Any, isMainFrame: Bool) {
@@ -156,7 +158,7 @@ import WebKit
 
     private func load() async {
         guard let runtime = runtime() else {
-            phase = .failed(McpAppError.unsupported(String(localized: "This agent")).localizedDescription)
+            phase = .failed(String(localized: "Interactive views open only in native sessions on This Mac."))
             return
         }
         do {

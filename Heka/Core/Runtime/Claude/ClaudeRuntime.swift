@@ -451,8 +451,12 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
             throw McpAppError.failed(message)
         }
         let call = mapper.appCalls[app.callID]
-        let result = call.map { McpAppBridge.toolResult(content: $0.content, structured: $0.structured, isError: $0.isError) }
+        let result = call?.content.map { McpAppBridge.toolResult(content: $0, structured: call?.structured, isError: call?.isError == true) }
         let document = try McpAppDocument.make(resource: resource, input: call?.input, result: result)
+        if call != nil, result == nil {
+            let notice = String(localized: "The tool result is too large to hand to the view.")
+            return McpAppDocument(html: document.html, policy: document.policy, input: document.input, result: nil, notices: document.notices + [notice])
+        }
         guard call == nil else { return document }
         let notice = String(localized: "The data of this tool call is no longer available: the view opens without it.")
         return McpAppDocument(html: document.html, policy: document.policy, input: document.input, result: nil, notices: document.notices + [notice])
