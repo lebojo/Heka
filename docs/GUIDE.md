@@ -367,6 +367,7 @@ Heka checks GitHub for a new release on its own: at launch, then at most once a 
 | Organization (projects, folders, terminals) | `~/Library/Application Support/Heka/workspace.json` |
 | Automations and their run history | `~/Library/Application Support/Heka/automations.json` |
 | Worktrees created by the app | `~/.heka/<project>-<branch>/` (configurable in Settings › General) |
+| Agent accounts (list, active account) and their sign-in folders | `~/Library/Application Support/Heka/Accounts/accounts.json` and `Accounts/<agent>/<name>-<id>/` |
 | Environments (list, shared volumes, variables) | `~/Library/Application Support/Heka/environments.json` |
 | Environment home folders and `heka` mailboxes | `~/Library/Application Support/Heka/Environments/<id>/home` and `/mailbox` |
 | Shared volumes created by Heka | `~/Library/Application Support/Heka/Shared/<name>` |

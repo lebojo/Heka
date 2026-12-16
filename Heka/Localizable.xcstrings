@@ -12956,6 +12956,17 @@
         }
       }
     },
+    "The native runtime of %@ only runs with the default account. Make it the active account in Settings → Agents → Accounts, or use heka terminal create -- %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le runtime natif de %@ ne fonctionne qu’avec le compte par défaut. Rendez-le actif dans Réglages → Agents → Comptes, ou utilisez heka terminal create -- %@."
+          }
+        }
+      }
+    },
     "The number of CPUs must be at least 1." : {
       "localizations" : {
         "fr" : {

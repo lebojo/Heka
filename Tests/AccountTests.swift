@@ -21,6 +21,8 @@ enum AccountTests {
         try require(ConversationAgent.copilot.command(["copilot"], inAccount: directory) == ["copilot"], "Copilot has a single account")
         try require(ConversationAgent.openCode.command(["opencode"], inAccount: directory) == ["opencode"], "OpenCode has a single account")
         try require(ConversationAgent.claude.command(["claude"], inAccount: nil) == ["claude"], "The default account adds nothing")
+        try require(ConversationAgent.claude.command(["claude"], inAccount: "relative") == ["claude"]
+                        && ConversationAgent.claude.command(["claude"], inAccount: "/x\n; rm -rf ~") == ["claude"], "An unusable account folder is never injected")
         try require(ConversationAgent.claude.accountEnvironment(directory) == ["CLAUDE_CONFIG_DIR": directory] && ConversationAgent.openCode.accountEnvironment(directory).isEmpty,
                     "Account environment per agent")
         try require(ConversationAgent.copilot.accountsUnavailableReason != nil && ConversationAgent.openCode.accountsUnavailableReason != nil

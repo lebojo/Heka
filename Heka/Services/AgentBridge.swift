@@ -275,6 +275,10 @@ import AppKit
             throw WorkspaceError(message: String(localized: "\(agent.title) can’t run with the SDK inside an environment yet."))
         }
         guard let runtime = store.sessions.nativeRuntime(for: agent, in: project.environment) else {
+            if store.sessions.activeAccount(agent, project.environment) != nil,
+               store.sessions.nativeRuntime(for: agent, in: project.environment, accountDirectory: nil) != nil {
+                throw WorkspaceError(message: String(localized: "The native runtime of \(agent.title) only runs with the default account. Make it the active account in Settings → Agents → Accounts, or use heka terminal create -- \(agent.rawValue)."))
+            }
             throw WorkspaceError(message: String(localized: "The native runtime is off for \(agent.title). Turn it on in Settings → Agents → Native Runtime, or use heka terminal create -- \(agent.rawValue)."))
         }
         let context = try store.addTerminal(projectID: project.id, worktreeID: worktreeID, name: request.name ?? agent.title, select: false)

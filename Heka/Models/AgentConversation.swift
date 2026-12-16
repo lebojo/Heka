@@ -99,13 +99,17 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    private static func isUsableAccountDirectory(_ directory: String) -> Bool {
+        directory.hasPrefix("/") && !directory.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }
+    }
+
     func accountEnvironment(_ directory: String?) -> [String: String] {
-        guard let directory, let accountVariable else { return [:] }
+        guard let directory, Self.isUsableAccountDirectory(directory), let accountVariable else { return [:] }
         return [accountVariable: directory]
     }
 
     func command(_ command: [String], inAccount directory: String?) -> [String] {
-        guard let directory, let accountVariable, !command.isEmpty else { return command }
+        guard let directory, Self.isUsableAccountDirectory(directory), let accountVariable, !command.isEmpty else { return command }
         return ["/usr/bin/env", "\(accountVariable)=\(directory)"] + command
     }
 
