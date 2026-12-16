@@ -209,7 +209,7 @@ import Observation
     }
 
     private func setWaiting(_ wait: AgentWait?, run: AutomationRun, launch: AutomationLaunch) {
-        let since = wait == nil ? nil : store.activeRun(of: run.automationID)?.waitingSince ?? clock.now()
+        let since = wait == nil ? nil : store.history(of: run.automationID).first { $0.id == run.id }?.waitingSince ?? clock.now()
         store.markWaiting(run.id, of: run.automationID, since: since)
         guard let wait, let automation = store.automation(run.automationID) else { return }
         announceWaiting(String(localized: "“\(automation.name)” is waiting for your approval"),

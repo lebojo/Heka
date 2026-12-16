@@ -119,7 +119,6 @@ Usage comes from the agents' own sign-in, like Orca: Claude reads the `Claude Co
 | ⌘J | Reveal the selected terminal in the sidebar (**View → Reveal in Sidebar**) |
 | ⌘W | In the key window only: close the selected terminal and stop its process; with no terminal selected, or when the window shows a terminal that is open in another window, close the window |
 | ⌘K | Jump Anywhere palette (**View → Jump Anywhere…**) |
-| ⌘W | Close the selected terminal and stop its process; with no terminal selected, close the window |
 | ⌘1…⌘9 | In the floating terminal, select the first to ninth tab (nothing happens beyond the last tab) |
 | ⇧⌘[ / ⇧⌘] | In the floating terminal, select the previous or next tab |
 

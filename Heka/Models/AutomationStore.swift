@@ -161,11 +161,14 @@ import Observation
         let touchedAutomations = Set((previous.0 + automations).map(\.id)).filter { id in
             previous.0.first { $0.id == id } != automations.first { $0.id == id }
         }
+        let produced = (automations, runs)
         do {
             try await flushPersistence()
         } catch {
-            for key in touchedRuns { runs[key] = previous.1[key] }
-            for id in touchedAutomations { restore(id, from: previous.0) }
+            for key in touchedRuns where runs[key] == produced.1[key] { runs[key] = previous.1[key] }
+            for id in touchedAutomations where automations.first(where: { $0.id == id }) == produced.0.first(where: { $0.id == id }) {
+                restore(id, from: previous.0)
+            }
             if automations == previous.0 && runs == previous.1 && !hadUnsavedChanges {
                 revision += 1
                 persistedRevision = revision
