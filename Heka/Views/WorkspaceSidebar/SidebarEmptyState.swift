@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SidebarEmptyState: View {
     @Environment(WorkspaceStore.self) private var store
+    @Environment(EnvironmentStore.self) private var environments
 
     let result: SidebarFilterResult
     let query: String
@@ -21,6 +22,10 @@ struct SidebarEmptyState: View {
                 Image(systemName: "folder.badge.plus").font(Font.emptyStateSymbol)
                 Text("All your projects in one place").font(Font.m.weight(.medium))
                 Text("Add a project to get started.").font(Font.s).foregroundStyle(Color.textSecondary)
+                if environments.environment(store.activeEnvironmentID)?.isLocal == true {
+                    Text("Projects missing? An older version of Heka may have moved them to This Mac. Use Move to Workspace on a project there.")
+                        .font(Font.s).multilineTextAlignment(.center)
+                }
                 Button("Add Project…") { store.chooseProjects() }
                     .controlSize(.small).padding(.top, Spacing.xs)
                     .disabled(!store.canImport)

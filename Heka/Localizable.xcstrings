@@ -6082,6 +6082,17 @@
         }
       }
     },
+    "Projects missing? An older version of Heka may have moved them to This Mac. Use Move to Workspace on a project there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des projets manquent ? Une ancienne version de Heka les a peut-être déplacés vers Ce Mac. Utilisez Déplacer vers l’espace de travail sur un projet de Ce Mac."
+          }
+        }
+      }
+    },
     "Providers" : {
       "localizations" : {
         "fr" : {

@@ -171,6 +171,31 @@ enum WorkspaceTests {
         second.releaseUnknownWorkspaces(known: [work.id])
         try require(second.projects.first { $0.id == lost.id }?.workspaceID == nil, "A project pointing at a missing workspace returns to This Mac")
 
+        let mainProject = Project(url: root.appendingPathComponent("slide-main"), terminals: [TerminalRecord(name: "M1"), TerminalRecord(name: "M2")])
+        let workProject = Project(url: root.appendingPathComponent("slide-work"), terminals: [TerminalRecord(name: "W1")], workspaceID: work.id)
+        let slideFile = root.appendingPathComponent("workspaces-slide.json")
+        try WorkspaceDisk.save(Workspace(projects: [mainProject, workProject], selection: mainProject.worktrees[0].terminals[0].id), to: slideFile)
+        let slid = WorkspaceStore(fileURL: slideFile, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
+        slid.executionEnvironment = { $0 == work.id ? HekaEnvironment.mainID : $0 }
+        let winA = slid.makeWindow(for: WindowSeed()), winB = slid.makeWindow(for: WindowSeed()), empty = slid.makeWindow(for: WindowSeed())
+        for window in [winA, winB, empty] { slid.register(window, for: WindowSeed()) }
+        winA.selection.id = mainProject.worktrees[0].terminals[0].id
+        winB.selection.id = mainProject.worktrees[0].terminals[1].id
+        empty.selection.id = nil
+        let layouts = slid.projects.flatMap(\.worktrees).map(\.layouts)
+        slid.switchEnvironment(to: work.id)
+        let target = workProject.worktrees[0].terminals[0].id
+        try require(winA.selection.id == target && winB.selection.id == target && empty.selection.id == nil,
+                    "A switch moves every window out of the old workspace to the new one's winA terminal and leaves an empty window empty")
+        try require(winA.selectedContext?.workspaceID == work.id && winB.selectedContext?.workspaceID == work.id, "No window stays on a terminal of another workspace")
+        winB.selection.id = mainProject.worktrees[0].terminals[1].id
+        slid.switchEnvironment(to: work.id)
+        try require(winB.selection.id == mainProject.worktrees[0].terminals[1].id, "Committing the same switch again, as each window's pager does, changes nothing")
+        winB.selection.id = target
+        try require(slid.projects.flatMap(\.worktrees).map(\.layouts) == layouts, "A switch never rebuilds a layout, so unsaved pane edits are never discarded")
+        slid.switchEnvironment(to: HekaEnvironment.mainID)
+        try require(winA.selectedContext?.workspaceID == HekaEnvironment.mainID && winB.selectedContext?.workspaceID == HekaEnvironment.mainID, "Switching back moves the windows back")
+
         var many: [Project] = []
         var ids: [UUID] = []
         for workspace in 0..<5 {
