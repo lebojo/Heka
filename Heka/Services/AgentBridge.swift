@@ -160,7 +160,7 @@ import AppKit
         }
         #endif
         if request.action == "list" { return BridgeResponse(ok: true, workspace: scope.workspace(store.state).withoutPanes) }
-        if CoordinationCommand.actions.contains(request.action) { return try await CoordinationService(store: store).execute(request, scope: scope) }
+        if CoordinationCommand.actions.contains(request.action) { return try await CoordinationService(store: store, sendNotice: CoordinationService.typingNotices(in: store)).execute(request, scope: scope) }
         switch request.action {
         case "terminal.send": return try await sendInput(request, scope: scope)
         case "terminal.read": return try await readOutput(request, scope: scope)
@@ -191,7 +191,7 @@ import AppKit
         }
         if request.action == "agent.create" {
             let response = try await createAgent(request, in: project)
-            if let id = response.terminalID { CoordinationService(store: store).adopt(id, by: request.callerTerminalID) }
+            if let id = response.terminalID { CoordinationService(store: store, sendNotice: CoordinationService.typingNotices(in: store)).adopt(id, by: request.callerTerminalID) }
             return response
         }
         let context: TerminalContext
@@ -210,7 +210,7 @@ import AppKit
         default:
             throw WorkspaceError(message: String(localized: "Unknown command: \(request.action)"))
         }
-        CoordinationService(store: store).adopt(context.terminal.id, by: request.callerTerminalID)
+        CoordinationService(store: store, sendNotice: CoordinationService.typingNotices(in: store)).adopt(context.terminal.id, by: request.callerTerminalID)
         var response = BridgeResponse(ok: true, projectID: context.project.id, worktreeID: context.worktree.id,
                                       terminalID: context.terminal.id, path: context.worktree.path)
         if let reference = request.group {
@@ -280,6 +280,7 @@ import AppKit
         if project.environment != HekaEnvironment.mainID, !AgentRuntimes.environmentAgents.contains(agent) {
             throw WorkspaceError(message: String(localized: "\(agent.title) can’t run with the SDK inside an environment yet."))
         }
+        _ = try store.sessions.launchAccount(for: agent, in: project.environment)
         guard let runtime = store.sessions.nativeRuntime(for: agent, in: project.environment) else {
             if store.sessions.activeAccount(agent, project.environment) != nil,
                store.sessions.nativeRuntime(for: agent, in: project.environment, accountDirectory: nil) != nil {

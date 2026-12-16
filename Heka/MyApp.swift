@@ -247,6 +247,8 @@ struct HekaApplication: App {
             AutomationsView()
                 .environment(store)
                 .environment(settings)
+                .environment(installedAgents)
+                .environment(accounts)
                 .environment(automations)
         }
         .defaultSize(width: 900, height: 560)
@@ -289,6 +291,8 @@ struct HekaApplication: App {
         store.sessions.activeAccount = { [accounts] agent, environmentID in
             environmentID == HekaEnvironment.mainID ? accounts.activeDirectory(for: agent) : nil
         }
+        store.sessions.accountProblem = { [accounts] agent, directory in accounts.launchProblem(directory, for: agent) }
+        store.sessions.reportProblem = { [store] in store.errorMessage = $0 }
         accounts.isInUse = { [store] in store.sessions.isUsing(accountDirectory: $0.directory) }
         usage.accounts = accounts
         accounts.changed = { [usage] agent in

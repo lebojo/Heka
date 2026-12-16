@@ -93,10 +93,10 @@ enum ReviewService {
         return log
     }
 
-    @concurrent static func draft(_ prompt: String, agent: ConversationAgent, at path: String) async throws -> String {
+    @concurrent static func draft(_ prompt: String, agent: ConversationAgent, accountDirectory: String? = nil, at path: String) async throws -> String {
         let marker = "HEKA-\(UUID().uuidString)"
         let searchPath = await LoginShell.loadSearchPath()
-        let shell = LoginShell.running("printf '%s' \"$1\"; shift; exec \"$@\"", arguments: ["heka", marker] + agent.draftCommand(prompt),
+        let shell = LoginShell.running("printf '%s' \"$1\"; shift; exec \"$@\"", arguments: ["heka", marker] + agent.command(agent.draftCommand(prompt), inAccount: accountDirectory),
                                        searchPath: searchPath)
         let data = try await CommandRunner.run(URL(fileURLWithPath: shell.executable), shell.arguments, at: path,
                                                timeout: 300, limit: 262_144, readOnly: false)

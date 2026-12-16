@@ -13,6 +13,7 @@ import Foundation
     }
 
     let store: WorkspaceStore
+    let sendNotice: @MainActor (UUID, String) async -> String?
 
     private var coordination: CoordinationStore { store.coordination }
 
@@ -51,7 +52,7 @@ import Foundation
     }
 
     private func existingTerminal(_ id: UUID, scope: BridgeScope) throws -> UUID {
-        guard exists(id, scope: scope) else { throw WorkspaceError(message: String(localized: "Terminal not found. Get its UUID with heka list.")) }
+        guard exists(id, scope: scope) else { throw WorkspaceError(message: String(localized: "Terminal not found among the terminals this one can reach (its own workspace or environment). Get its UUID with heka list.")) }
         return id
     }
 
@@ -181,17 +182,11 @@ import Foundation
             response.message = String(localized: "Not nudged: the user reads it in Heka.")
             return
         }
-        await store.sessions.refreshAgents()
-        guard let session = store.sessions.session(recipient), session.agentKind != nil, !session.hasExited, session.agentStatus == .ready else {
-            response.message = String(localized: "Not nudged: the recipient isn’t an agent waiting for input. It will see the message with heka message inbox.")
-            return
-        }
         let notice = "heka: new message from \(CoordinationCommand.oneLine(name(of: sender))), run `heka message inbox`"
-        do {
-            try await session.type(notice, submitting: true, from: .remote)
+        if let reason = await sendNotice(recipient, notice) {
+            response.message = reason
+        } else {
             response.nudged = true
-        } catch {
-            response.message = String(localized: "Not nudged: \(error.localizedDescription)")
         }
     }
 

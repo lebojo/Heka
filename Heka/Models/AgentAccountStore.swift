@@ -44,6 +44,26 @@ import Observation
         active(for: agent)?.directory
     }
 
+    func name(ofDirectory directory: String?, for agent: ConversationAgent) -> String? {
+        guard let directory else { return nil }
+        return accounts.first { $0.agent == agent && $0.directory == directory }?.name
+    }
+
+    func launchProblem(_ directory: String?, for agent: ConversationAgent) -> String? {
+        guard let directory else { return nil }
+        guard let account = accounts.first(where: { $0.agent == agent && $0.directory == directory }) else {
+            return String(localized: "The \(agent.title) account this session used was removed from Heka, so it can’t be resumed with it. Add the account again in Settings → Agents → Accounts, or launch \(agent.title) with another account.")
+        }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: directory, isDirectory: &isDirectory), isDirectory.boolValue else {
+            return String(localized: "The folder of the \(agent.title) account “\(account.name)” is missing: \(directory). Heka didn’t launch \(agent.title), so it can’t bill another account. Restore the folder from the Trash, or remove the account and add it again in Settings → Agents → Accounts.")
+        }
+        guard FileManager.default.isReadableFile(atPath: directory), FileManager.default.isWritableFile(atPath: directory) else {
+            return String(localized: "Heka can’t read and write the folder of the \(agent.title) account “\(account.name)”: \(directory). Heka didn’t launch \(agent.title), so it can’t bill another account. Fix the folder’s permissions, or choose another account in Settings → Agents → Accounts.")
+        }
+        return nil
+    }
+
     func create(name: String, for agent: ConversationAgent) throws -> AgentAccount {
         guard agent.accountVariable != nil else {
             throw AgentAccountError(message: agent.accountsUnavailableReason ?? String(localized: "\(agent.title) supports a single account."))
@@ -127,7 +147,9 @@ import Observation
     static func timeoutMessage(for account: AgentAccount, after timeout: Duration) -> String {
         let minutes = Int(timeout.components.seconds / 60)
         let variable = account.agent.accountVariable ?? ""
-        return String(localized: "No \(account.agent.title) sign-in appeared in the folder of “\(account.name)” after \(minutes) minutes. Sign in again from the terminal. If you already did, this version of \(account.agent.title) may ignore \(variable): remove the account.")
+        let message = String(localized: "No \(account.agent.title) sign-in appeared in the folder of “\(account.name)” after \(minutes) minutes. Sign in again from the terminal. If you already did, this version of \(account.agent.title) may ignore \(variable): remove the account.")
+        guard account.agent == .codex else { return message }
+        return message + " " + String(localized: "Heka looks for auth.json in that folder: if Codex stores its sign-in in the system keychain instead, set cli_auth_credentials_store = \"file\" in config.toml in that folder and sign in again.")
     }
 
     private func finishSignIn(_ account: AgentAccount, _ result: SignIn) {

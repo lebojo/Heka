@@ -81,6 +81,17 @@ enum AccountTests {
         let reloaded = AgentAccountStore(root: accountsRoot)
         try require(reloaded.accounts == [work] && reloaded.activeDirectory(for: .claude) == work.directory, "Accounts and the active choice persist")
 
+        try require(reloaded.launchProblem(nil, for: .claude) == nil && reloaded.launchProblem(work.directory, for: .claude) == nil, "A present account folder and the default account launch")
+        try require(reloaded.launchProblem("/nowhere", for: .claude)?.contains("removed from Heka") == true, "A session recorded under an unknown account is refused, not moved to another")
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: work.directory)
+        try require(reloaded.launchProblem(work.directory, for: .claude)?.contains("can’t read and write") == true, "An unwritable account folder is a precise problem")
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: work.directory)
+        let hidden = work.directory + "-gone"
+        try FileManager.default.moveItem(atPath: work.directory, toPath: hidden)
+        try require(reloaded.launchProblem(work.directory, for: .claude)?.contains("can’t bill another account") == true, "A deleted account folder is never replaced by another account")
+        try FileManager.default.moveItem(atPath: hidden, toPath: work.directory)
+        try require(reloaded.name(ofDirectory: work.directory, for: .claude) == "Work" && reloaded.name(ofDirectory: nil, for: .claude) == nil, "A running agent’s account is named")
+
         var inUse = true
         var trashed: [URL] = []
         let removable = AgentAccountStore(root: accountsRoot, trash: { trashed.append($0) })

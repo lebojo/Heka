@@ -76,6 +76,10 @@ import Observation
         if let reference = automation.genericAgent, generic?.acceptsPrompt != true {
             throw AutomationLaunchError(message: String(localized: "\(reference.name) can’t take a prompt as an argument. Edit the automation to choose another agent."))
         }
+        if generic == nil {
+            do { _ = try store.sessions.launchAccount(for: agent, in: project.environment) }
+            catch { throw AutomationLaunchError(message: error.localizedDescription) }
+        }
         let runtime = generic == nil ? nativeRuntime(for: agent, in: project) : nil
         let command = runtime == nil ? generic?.promptCommand(prompt) ?? agent.promptCommand(prompt, skippingPermissions: skipsPermissions) : []
         let context: TerminalContext

@@ -65,7 +65,9 @@ import AppKit
         try await ReviewService.reply(body, to: thread, in: remote, at: root)
     }
     func draftReply(_ prompt: String, at root: String) async throws -> String {
-        try await ReviewService.draft(prompt, agent: settings.agentLaunch.draftingAgent(among: installedAgents.agents), at: root)
+        let agent = settings.agentLaunch.draftingAgent(among: installedAgents.agents)
+        let account = try store.sessions.launchAccount(for: agent, in: HekaEnvironment.mainID)
+        return try await ReviewService.draft(prompt, agent: agent, accountDirectory: account, at: root)
     }
     func failingLog(of check: FailedCheck, in remote: RemoteSnapshot, at root: String) async throws -> String {
         try await ReviewService.failingLog(of: check, in: remote.repository, at: root)

@@ -828,6 +828,17 @@
         }
       }
     },
+    "%@ was launched with the account “%@” and keeps it until it exits." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a été lancé avec le compte « %@ » et le garde jusqu’à sa fermeture."
+          }
+        }
+      }
+    },
     "%@, resets %@" : {
       "localizations" : {
         "fr" : {
@@ -4462,6 +4473,17 @@
         }
       }
     },
+    "Heka can’t read and write the folder of the %@ account “%@”: %@. Heka didn’t launch %@, so it can’t bill another account. Fix the folder’s permissions, or choose another account in Settings → Agents → Accounts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne peut pas lire et écrire le dossier du compte %@ « %@ » : %@. Heka n’a pas lancé %@, pour ne pas facturer un autre compte. Corrigez les permissions du dossier, ou choisissez un autre compte dans Réglages → Agents → Comptes."
+          }
+        }
+      }
+    },
     "Heka can’t switch to this item’s workspace because it no longer exists. Check Settings → Workspaces." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4643,6 +4665,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas le droit d’écrire « %@ » (il est en lecture seule ou protégé). Modifiez ses permissions dans le Finder, puis enregistrez à nouveau. Vos modifications sont toujours là."
+          }
+        }
+      }
+    },
+    "Heka looks for auth.json in that folder: if Codex stores its sign-in in the system keychain instead, set cli_auth_credentials_store = \"file\" in config.toml in that folder and sign in again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka cherche auth.json dans ce dossier : si Codex garde sa connexion dans le trousseau du système, définissez cli_auth_credentials_store = \"file\" dans config.toml de ce dossier, puis reconnectez-vous."
           }
         }
       }
@@ -9224,6 +9257,17 @@
         }
       }
     },
+    "Open Coordination of This Terminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la coordination de ce terminal"
+          }
+        }
+      }
+    },
     "Open in Default App" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10877,6 +10921,17 @@
         }
       }
     },
+    "Runs with the %@ account that is active when the run starts: %@ now. Accounts apply on This Mac only; change the active one in Settings → Agents → Accounts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’exécute avec le compte %@ actif au démarrage de l’exécution : %@ actuellement. Les comptes ne valent que sur ce Mac ; changez le compte actif dans Réglages → Agents → Comptes."
+          }
+        }
+      }
+    },
     "Save changes to “%@” before leaving it?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12513,6 +12568,17 @@
         }
       }
     },
+    "Terminal not found among the terminals this one can reach (its own workspace or environment). Get its UUID with heka list." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal introuvable parmi ceux que celui-ci peut atteindre (son espace de travail ou son environnement). Obtenez son UUID avec heka list."
+          }
+        }
+      }
+    },
     "Terminals still run %@ with “%@”. Close them, then remove the account." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12542,6 +12608,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Test de la connexion…"
+          }
+        }
+      }
+    },
+    "The %@ account this session used was removed from Heka, so it can’t be resumed with it. Add the account again in Settings → Agents → Accounts, or launch %@ with another account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte %@ utilisé par cette session a été retiré de Heka : elle ne peut pas être reprise avec lui. Ajoutez de nouveau le compte dans Réglages → Agents → Comptes, ou lancez %@ avec un autre compte."
           }
         }
       }
@@ -13228,6 +13305,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le dossier de « %@ » est hors du dossier des comptes de Heka, donc Heka n’y touchera pas. Supprimez-le à la main."
+          }
+        }
+      }
+    },
+    "The folder of the %@ account “%@” is missing: %@. Heka didn’t launch %@, so it can’t bill another account. Restore the folder from the Trash, or remove the account and add it again in Settings → Agents → Accounts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier du compte %@ « %@ » est introuvable : %@. Heka n’a pas lancé %@, pour ne pas facturer un autre compte. Restaurez le dossier depuis la Corbeille, ou retirez le compte et ajoutez-le de nouveau dans Réglages → Agents → Comptes."
           }
         }
       }
@@ -15465,6 +15553,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "inconnu"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inconnu"
           }
         }
       }

@@ -6,6 +6,7 @@ struct AutomationEditorSheet: View {
     @Environment(WorkspaceStore.self) private var workspace
     @Environment(SettingsStore.self) private var settings
     @Environment(InstalledAgents.self) private var installedAgents
+    @Environment(AgentAccountStore.self) private var accounts
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: Automation
@@ -99,6 +100,10 @@ struct AutomationEditorSheet: View {
                     AutomationFieldIssue(text: issues[.options])
                 } else {
                     Text("Model, effort and mode apply when the native runtime is on for this agent (Settings → Agents).")
+                        .font(.caption).foregroundStyle(Color.textSecondary)
+                }
+                if draft.genericAgent == nil, !accounts.accounts(for: draft.agent).isEmpty {
+                    Text("Runs with the \(draft.agent.title) account that is active when the run starts: \(accounts.active(for: draft.agent)?.name ?? String(localized: "Default")) now. Accounts apply on This Mac only; change the active one in Settings → Agents → Accounts.")
                         .font(.caption).foregroundStyle(Color.textSecondary)
                 }
                 Toggle("Run without asking for permission", isOn: $draft.skipsPermissions)

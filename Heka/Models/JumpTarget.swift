@@ -12,4 +12,5 @@ enum JumpTarget: Hashable, Sendable {
     case settings(SettingsTab)
     case toggleInspector
     case showTasks
+    case showCoordination
 }

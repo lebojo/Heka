@@ -40,7 +40,9 @@ struct JumpPalette: View {
         let inspector = JumpCommand(target: .toggleInspector, title: inspectorVisible ? String(localized: "Hide Inspector") : String(localized: "Show Inspector"),
                                     symbol: "sidebar.right")
         let tasks = JumpCommand(target: .showTasks, title: String(localized: "Open Tasks"), symbol: SidebarPage.tasks.systemImage)
-        return actions + panes + [inspector, tasks]
+        let coordination = store.selectedContext == nil ? [] : [JumpCommand(target: .showCoordination, title: String(localized: "Open Coordination of This Terminal"),
+                                                                            symbol: "point.3.connected.trianglepath.dotted")]
+        return actions + panes + [inspector, tasks] + coordination
     }
 
     var body: some View {
@@ -175,6 +177,10 @@ struct JumpPalette: View {
         case .showTasks:
             close()
             store.activeWindow.selection.pageRequest = .tasks
+            return
+        case .showCoordination:
+            close()
+            presentation.coordinationTerminal = store.selectedContext?.terminal.id
             return
         default:
             break

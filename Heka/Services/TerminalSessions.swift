@@ -296,7 +296,8 @@ import Observation
             try await startNative(runtime, agent: agent, skippingPermissions: skippingPermissions)
             return
         }
-        let command = agent.command(agent.launchCommand(skippingPermissions: skippingPermissions), inAccount: try owner?.activeAccount(agent, environmentID))
+        let account = try owner?.launchAccount(for: agent, in: environmentID)
+        let command = agent.command(agent.launchCommand(skippingPermissions: skippingPermissions), inAccount: account)
         try await type(command.map(TerminalAttachScript.shellQuoted).joined(separator: " "), from: origin)
     }
 
@@ -845,23 +846,48 @@ struct AgentScan: Sendable {
     @ObservationIgnored private var remoteGrids: [UUID: RemoteGridRequests] = [:]
     @ObservationIgnored var makeNativeRuntime: @MainActor (ConversationAgent, UUID, String?) -> (any AgentRuntime)? = { _, _, _ in nil }
     @ObservationIgnored var activeAccount: @MainActor (ConversationAgent, UUID) -> String? = { _, _ in nil }
+    @ObservationIgnored var accountProblem: @MainActor (ConversationAgent, String?) -> String? = { _, _ in nil }
+    @ObservationIgnored var reportProblem: @MainActor (String) -> Void = { _ in }
 
     @ObservationIgnored var customAgents: @MainActor () -> [AgentDefinition] = { [] }
     @ObservationIgnored private var agentMatcher = AgentMatcher.catalog
 
     @ObservationIgnored var skipsNativePermissions: @MainActor () -> Bool = { false }
 
+    func launchAccount(for agent: ConversationAgent, in environmentID: UUID) throws -> String? {
+        let directory = activeAccount(agent, environmentID)
+        try requireUsableAccount(directory, for: agent)
+        return directory
+    }
+
+    func requireUsableAccount(_ directory: String?, for agent: ConversationAgent) throws {
+        if let problem = accountProblem(agent, directory) { throw WorkspaceError(message: problem) }
+    }
+
     func nativeRuntime(for agent: ConversationAgent, in environmentID: UUID) -> (any AgentRuntime)? {
-        makeNativeRuntime(agent, environmentID, activeAccount(agent, environmentID))
+        do { return makeNativeRuntime(agent, environmentID, try launchAccount(for: agent, in: environmentID)) }
+        catch {
+            reportProblem(error.localizedDescription)
+            return nil
+        }
     }
 
     func nativeRuntime(for agent: ConversationAgent, in environmentID: UUID, accountDirectory: String?) -> (any AgentRuntime)? {
-        makeNativeRuntime(agent, environmentID, accountDirectory)
+        do { try requireUsableAccount(accountDirectory, for: agent) }
+        catch {
+            reportProblem(error.localizedDescription)
+            return nil
+        }
+        return makeNativeRuntime(agent, environmentID, accountDirectory)
     }
 
     func accountCommand(_ command: [String], in environmentID: UUID) -> [String] {
         guard let agent = ConversationAgent.launched(by: command) else { return command }
-        return agent.command(command, inAccount: activeAccount(agent, environmentID))
+        do { return agent.command(command, inAccount: try launchAccount(for: agent, in: environmentID)) }
+        catch {
+            reportProblem(error.localizedDescription)
+            return []
+        }
     }
 
     func isUsing(accountDirectory: String) -> Bool {
@@ -1090,7 +1116,14 @@ struct AgentScan: Sendable {
     func isRunning(_ id: UUID) -> Bool { entries[id]?.hasExited == false }
     @discardableResult func start(_ context: TerminalContext, command: [String] = []) -> TerminalSession {
         if let session = entries[context.terminal.id] { return session }
-        let saved = command.isEmpty ? context.terminal.resume : nil
+        var saved = command.isEmpty ? context.terminal.resume : nil
+        if let candidate = saved {
+            do { try requireUsableAccount(candidate.accountDirectory, for: candidate.agent) }
+            catch {
+                reportProblem(error.localizedDescription)
+                saved = nil
+            }
+        }
         let runtime = saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent, in: context.environmentID, accountDirectory: $0.accountDirectory) : nil }
         let resume = runtime == nil ? saved.map(\.inTerminal).flatMap { $0.command == nil ? nil : $0 } : saved
         let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? accountCommand(command, in: context.environmentID) : [],

@@ -18,6 +18,7 @@ struct TerminalHeader: View {
             if let branch = store.sessions.branch(for: context.terminal.id, initialPath: context.worktree.path) {
                 BranchBadge(branch: branch).frame(maxWidth: Dimension.Badge.detailMaxWidth)
             }
+            TerminalAccountBadge(store: store, terminalID: context.terminal.id)
             Spacer()
             if store.coordination.state.hasActivity(for: context.terminal.id) {
                 Button { presentation.coordinationTerminal = context.terminal.id } label: { Image(systemName: "point.3.connected.trianglepath.dotted") }

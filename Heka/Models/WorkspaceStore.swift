@@ -59,6 +59,7 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
     @ObservationIgnored private var restoring = false
     private var removingWorktrees: Set<UUID> = []
+    @ObservationIgnored private var terminalsBeingForgotten: Set<UUID> = []
     @ObservationIgnored private var recentResumes: [String: (terminal: UUID, at: ContinuousClock.Instant)] = [:]
     @ObservationIgnored private var restoredSessions = false
     @ObservationIgnored private(set) var isTerminating = false
@@ -106,10 +107,10 @@ struct ForgottenWorktree: Sendable {
         self.applicationDirectory = applicationDirectory
         self.routing = routing
         writer = WorkspaceWriter(fileURL: fileURL)
+        coordination = CoordinationStore(directory: fileURL.deletingLastPathComponent())
         let fallback = WindowState(store: self)
         fallbackWindowState = fallback
         activeWindow = fallback
-        coordination = CoordinationStore(directory: fileURL.deletingLastPathComponent())
         do { restore(try WorkspaceDisk.load(from: fileURL)) }
         catch {
             canSave = false
@@ -969,7 +970,7 @@ struct ForgottenWorktree: Sendable {
     private func workspace(of target: JumpTarget) throws -> UUID? {
         switch target {
         case .environment(let id): return id
-        case .command, .settings, .toggleInspector, .showTasks: return nil
+        case .command, .settings, .toggleInspector, .showTasks, .showCoordination: return nil
         case .folder(let id): return try found(folders.first { $0.id == id }?.workspace)
         case .project(let id): return try found(projects.first { $0.id == id }?.workspace)
         case .worktreeGroup(let projectID, _), .worktree(let projectID, _): return try found(projects.first { $0.id == projectID }?.workspace)
@@ -985,7 +986,7 @@ struct ForgottenWorktree: Sendable {
 
     private func place(_ target: JumpTarget, revealingOnly: Bool) throws {
         switch target {
-        case .environment, .command, .settings, .toggleInspector, .showTasks:
+        case .environment, .command, .settings, .toggleInspector, .showTasks, .showCoordination:
             return
         case .folder(let id):
             guard folders.contains(where: { $0.id == id }) else { throw Self.jumpTargetMissing }
@@ -1193,11 +1194,15 @@ struct ForgottenWorktree: Sendable {
         await beforeClosingTerminals()
         let started = worktree.terminals.filter { sessions.isRunning($0.id) }
         for terminal in started { sessions.close(terminal.id) }
+        terminalsBeingForgotten = Set(worktree.terminals.map(\.id))
         let forgotten = forgetWorktree(worktreeID, of: projectID)
         do {
             try await GitService.removeWorktree(project: project, path: worktree.path)
+            terminalsBeingForgotten = []
+            pruneCoordination()
         } catch {
             if let forgotten { restoreWorktree(forgotten, of: projectID) }
+            terminalsBeingForgotten = []
             for context in started.compactMap({ context(for: $0.id) }) { sessions.start(context) }
             throw error
         }
@@ -1528,7 +1533,7 @@ struct ForgottenWorktree: Sendable {
 
     private func pruneCoordination() {
         guard !coordination.state.isEmpty else { return }
-        coordination.prune(keeping: Set(projects.lazy.flatMap(\.worktrees).flatMap(\.terminals).map(\.id)))
+        coordination.prune(keeping: Set(projects.lazy.flatMap(\.worktrees).flatMap(\.terminals).map(\.id)).union(terminalsBeingForgotten))
     }
 
     private func persistSnapshot() async throws {

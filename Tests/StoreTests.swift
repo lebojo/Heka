@@ -704,6 +704,9 @@ private final class ChangeFlag: @unchecked Sendable {
         let lockedIndex = groupedProject().worktrees.firstIndex { $0.path == locked.path }
         try require(!groups.isExpanded(groupedProject().worktrees[lockedIndex!].id), "A discovered worktree starts collapsed")
         _ = try await GitService.run(["worktree", "lock", locked.path], at: gitRoot.path)
+        let lockedTerminal = try groups.addTerminal(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id, select: false).terminal.id
+        let otherTerminal = groupedProject().worktrees.flatMap(\.terminals).first { $0.id != lockedTerminal }!.id
+        groups.coordination.mutate { _ = try? $0.send(from: lockedTerminal, to: otherTerminal, kind: .done, text: "kept while deletion fails", thread: nil) }
         do {
             try await groups.deleteWorktree(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id)
             throw WorkspaceError(message: "FAIL: locked worktree deleted")
@@ -712,6 +715,8 @@ private final class ChangeFlag: @unchecked Sendable {
         } catch {
             try require(lockedIndex != nil && groupedProject().worktrees.firstIndex { $0.path == locked.path } == lockedIndex,
                         "A worktree that Git refuses to remove comes back at its place")
+            try require(groups.coordination.state.inbox(of: otherTerminal).contains { $0.text == "kept while deletion fails" },
+                        "Messages of a worktree whose deletion failed are not pruned")
         }
         _ = try await GitService.run(["worktree", "unlock", locked.path], at: gitRoot.path)
         try await groups.deleteWorktree(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id)
@@ -1074,5 +1079,6 @@ private final class ChangeFlag: @unchecked Sendable {
         try WorkspaceTests.models()
         try WorkspaceTests.paging()
         try await WorkspaceTests.store(root: root)
+        try await CoordinationBridgeTests.run(root: root)
     }
 }
