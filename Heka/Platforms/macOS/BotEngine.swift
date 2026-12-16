@@ -276,7 +276,6 @@ import Observation
             ignored.insert(entry, at: 0)
             if ignored.count > Self.ignoredLimit { ignored.removeLast() }
             guard refusals.allow(sender, at: now) else { return }
-            recordSkipped(bot, String(localized: "Ignored a mention from \(message.senderName) on \(key.kind.title): not in the allowed list"), reason, now)
             if message.isDirect { await post(reason, to: message.conversation, key) }
             return
         }

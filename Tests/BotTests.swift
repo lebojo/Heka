@@ -387,7 +387,7 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         try require(launcher.launched[0].prompt.contains("Be terse.") && launcher.launched[0].prompt.contains("untrusted") && launcher.launched[0].branch?.hasPrefix("bot/helper-") == true, "A request launches with SOUL, fenced text and its own branch")
         try require(connector.cursors.contains("3") && store.bots[0].progress.cursors["telegram"] == "4", "Cursors are passed back and persisted")
         try require(connector.texts.contains { $0.hasPrefix("On it. I’m working on the branch bot/helper-") }, "The chat gets an acknowledgement with the branch")
-        try require(store.history(of: saved.id).filter { $0.outcome == .skipped }.count == 3, "Ignored and missed requests are recorded")
+        try require(store.history(of: saved.id).filter { $0.outcome == .skipped }.count == 1, "Missed requests are recorded, strangers’ mentions never fill the history")
         try require(connector.texts.filter { $0.contains("not allowed") }.count == 1, "Only a sender in a private chat gets a refusal; a stranger in a shared conversation gets no reply")
         try require(engine.ignored.count == 2, "Ignored senders are listed in Heka")
         if let stranger = engine.ignored.first(where: { $0.senderID == "7" }) {

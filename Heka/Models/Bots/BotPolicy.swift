@@ -34,6 +34,7 @@ struct BotRateLimiter: Sendable {
     private var hits: [String: [Date]] = [:]
 
     mutating func allow(_ sender: String, at now: Date) -> Bool {
+        if hits.count > 500 { hits = hits.filter { $0.value.contains { now.timeIntervalSince($0) < window } } }
         var recent = (hits[sender] ?? []).filter { now.timeIntervalSince($0) < window }
         defer { hits[sender] = recent.isEmpty ? nil : recent }
         guard recent.count < limit else { return false }

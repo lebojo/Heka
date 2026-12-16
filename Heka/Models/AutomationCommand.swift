@@ -19,7 +19,11 @@ struct AutomationCommand: Codable, Equatable, Sendable {
 
     static let unattendedModes: Set<String> = ["bypasspermissions", "fullaccess", "autopilot"]
 
-    var refusesMode: Bool { mode.map { Self.unattendedModes.contains($0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) } ?? false }
+    static func isUnattended(mode: String?) -> Bool {
+        mode.map { unattendedModes.contains($0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) } ?? false
+    }
+
+    var refusesMode: Bool { Self.isUnattended(mode: mode) }
 
     static var unattendedEditRefusal: WorkspaceError {
         WorkspaceError(message: String(localized: "This automation runs without asking for permission, so an agent can’t change it. Only the user can, in the automation’s editor in Heka. Disabling it is allowed."))
