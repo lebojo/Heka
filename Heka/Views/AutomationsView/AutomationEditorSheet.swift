@@ -46,7 +46,11 @@ struct AutomationEditorSheet: View {
             installedAgents.generic.first { $0.id == reference.id } ?? AgentCatalog.definition(id: reference.id)
                 ?? settings.customAgents.first { $0.id == reference.id }
         }
-        return launch.choices(among: ConversationAgent.allCases, generic: installedAgents.generic)
+        var choices = launch.choices(among: ConversationAgent.allCases, generic: installedAgents.generic)
+        if let reference = draft.genericAgent, !choices.contains(where: { $0.id == reference.id }) {
+            choices.insert(AgentChoice(id: reference.id, title: reference.name), at: 0)
+        }
+        return choices
     }
 
     private var projectUsesEnvironment: Bool {

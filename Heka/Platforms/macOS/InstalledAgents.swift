@@ -69,7 +69,8 @@ import Observation
                 attemptedAt[id] = nil
             }
         } catch {
-            guard id == environmentID else { return }
+            if error is CancellationError { attemptedAt[id] = nil }
+            guard id == environmentID, !(error is CancellationError) else { return }
             lookupFailure = String(localized: "Heka couldn’t look for the installed agents: \(error.localizedDescription)")
         }
     }
