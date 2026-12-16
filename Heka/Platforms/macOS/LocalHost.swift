@@ -661,6 +661,9 @@ import SystemConfiguration
             throw RemoteError(message: String(localized: "Invalid request."))
         case .remove(let removal, let branch):
             try requireWritable()
+            if case .terminal(let id) = removal, let title = store.dirtyPaneTitles(losing: id).first {
+                throw RemoteError(message: String(localized: "The pane “\(title)” beside this terminal has unsaved changes. Save or close it in Heka first."))
+            }
             try await Task { try await store.performRemoval(removal, branch: branch) }.value
             return try .success(true)
         }

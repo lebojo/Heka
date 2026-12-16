@@ -30,6 +30,7 @@ import Foundation
 struct PaneEdits {
     let buffers: PaneEditBuffers
     let paneID: UUID
+    let focus: () -> Void
 }
 
 struct DiscardRequest: Identifiable, Equatable {

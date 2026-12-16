@@ -669,6 +669,7 @@ struct ForgottenWorktree: Sendable {
 
     func beginDragging(_ leafID: UUID) {
         let worktree = worktree(holding: leafID)
+        dragExpiry?.cancel()
         draggedPane = nil
         draggedTerminal = leafID
         isDraggingPane = worktree?.terminals.contains { $0.id == leafID } == false

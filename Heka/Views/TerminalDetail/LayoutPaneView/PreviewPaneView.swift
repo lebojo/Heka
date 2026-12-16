@@ -10,6 +10,7 @@ struct PreviewPaneView: View {
 
     let paneID: UUID
     let edits: PaneEditBuffers
+    let focus: () -> Void
     let content: PaneContent
     let worktreePath: String
     let source: any InspectorSource
@@ -18,7 +19,7 @@ struct PreviewPaneView: View {
         Group {
             switch preview {
             case .file(let file): TextPreviewSheet(preview: file, source: source)
-            case .markdown(let file): MarkdownPreviewSheet(preview: file, source: source, edits: PaneEdits(buffers: edits, paneID: paneID)).id(file.id)
+            case .markdown(let file): MarkdownPreviewSheet(preview: file, source: source, edits: PaneEdits(buffers: edits, paneID: paneID, focus: focus)).id(file.id)
             case .diff(let diff): DiffPreviewSheet(preview: diff)
             case nil: PaneUnavailableView(phase: phase, content: content) { reload() }
             }

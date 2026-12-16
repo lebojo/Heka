@@ -36,7 +36,10 @@ struct MarkdownPreviewSheet: View {
         .previewSheetFrame(.markdown)
         .interactiveDismissDisabled(isDirty)
         .onChange(of: isDirty) { if edits == nil { unsavedEdits?.mark(preview.id, isDirty: isDirty) } }
-        .onChange(of: text) { record() }
+        .onChange(of: text) {
+            record()
+            edits?.focus()
+        }
         .onChange(of: savedText) { record() }
         .onDisappear { if edits == nil { unsavedEdits?.mark(preview.id, isDirty: false) } }
         .confirmationDialog("Save changes to “\(preview.title)”?", isPresented: $isConfirmingClose, titleVisibility: .visible) {
