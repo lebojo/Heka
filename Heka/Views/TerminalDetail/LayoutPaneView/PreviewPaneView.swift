@@ -31,6 +31,7 @@ struct PreviewPaneView: View {
         do { apply(try await loadPreview()) }
         catch is CancellationError { return }
         catch {
+            if case .markdown(let current) = preview, unsavedEdits?.editors.contains(current.id) == true { return }
             preview = nil
             phase = .failed(error.localizedDescription)
         }
