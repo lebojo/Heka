@@ -1,14 +1,14 @@
 import SwiftUI
 
 struct LocalSessionChat: View {
-    @Environment(WindowState.self) private var window
+    @Environment(McpAppHost.self) private var host
 
     @State private var commands: [SlashCommand] = []
 
     let session: TerminalSession
 
     private var apps: McpAppAccess {
-        McpAppAccess(host: window.apps, owner: ObjectIdentifier(session)) { [weak session] in session?.native?.runtime as? any McpAppRuntime }
+        McpAppAccess(host: host, owner: ObjectIdentifier(session)) { [weak session] in session?.native?.runtime as? any McpAppRuntime }
     }
 
     private var commandScope: String {
@@ -25,7 +25,7 @@ struct LocalSessionChat: View {
                         options: session.transcript.options, commands: shownCommands, isEnabled: !session.hasExited,
                         status: session.agentStatus, turn: session.transcript.turn, prompt: session.terminalPrompt)
         .environment(\.mcpApps, apps)
-        .onDisappear { window.apps.closeAll(ownedBy: ObjectIdentifier(session)) }
+        .onDisappear { host.closeAll(ownedBy: ObjectIdentifier(session)) }
         .id(session.identity)
         .task(id: session.identity) {
             session.acquireChat()

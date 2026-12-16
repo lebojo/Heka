@@ -25,7 +25,6 @@ extension WorkspaceStore {
         if windows.count == 1 { fallbackWindowState.selection.id = window.persistedSelection }
         windows.removeAll { $0 === window }
         window.isRegistered = false
-        window.apps.closeAll()
         displayOwnership.remove(window.id)
         if discardRequest?.windowID == window.id { discardRequest = nil }
         if activeWindow === window { activate(windows.last ?? fallbackWindowState) }

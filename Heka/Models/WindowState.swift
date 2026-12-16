@@ -5,7 +5,6 @@ import Observation
 @MainActor @Observable final class WindowState: Identifiable {
     let id = UUID()
     let selection = WindowSelection()
-    let apps = McpAppHost()
     var focusedPane: UUID?
     var isVisible = true
     var isRegistered = false
