@@ -17,15 +17,15 @@ struct ContentView: View {
     private var isActive: Bool { store.activeWindow === window }
 
     private var floatingPresented: Binding<Bool> {
-        Binding(get: { floating.isPresented && isActive }, set: { floating.isPresented = $0 })
+        Binding(get: { floating.isPresented && isActive }, set: { if isActive { floating.isPresented = $0 } })
     }
 
     private var pendingImport: Binding<RepositoryImport?> {
-        Binding(get: { isActive ? store.pendingImport : nil }, set: { store.pendingImport = $0 })
+        Binding(get: { isActive ? store.pendingImport : nil }, set: { if isActive { store.pendingImport = $0 } })
     }
 
     private var errorPresented: Binding<Bool> {
-        Binding(get: { store.errorMessage != nil && isActive }, set: { if !$0 { store.errorMessage = nil } })
+        Binding(get: { store.errorMessage != nil && isActive }, set: { if !$0, isActive { store.errorMessage = nil } })
     }
 
     private var discardPresented: Binding<Bool> {

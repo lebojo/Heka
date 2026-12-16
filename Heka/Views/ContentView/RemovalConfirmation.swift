@@ -11,7 +11,7 @@ struct RemovalConfirmation: View {
     private var removal: Removal? { presentation.removal }
 
     private var unmergedPresented: Binding<Bool> {
-        Binding(get: { store.unmergedRemoval != nil && store.activeWindow === window }, set: { if !$0 { store.unmergedRemoval = nil } })
+        Binding(get: { store.unmergedRemoval != nil && store.activeWindow === window }, set: { if !$0, store.activeWindow === window { store.unmergedRemoval = nil } })
     }
 
     var body: some View {
