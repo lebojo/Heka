@@ -32,8 +32,8 @@ struct AgentAttention: Sendable {
     var isEmpty: Bool { entries.isEmpty }
     var posted: [UUID] { entries.filter(\.value.isPosted).map(\.key) }
 
-    mutating func update(statuses: [UUID: AgentStatus], focused: Set<UUID>, settings: AgentNotificationSettings,
-                         now: Date) -> [Event] {
+    mutating func update(statuses: [UUID: AgentStatus], focused: Set<UUID>, announcedElsewhere: Set<UUID> = [],
+                         settings: AgentNotificationSettings, now: Date) -> [Event] {
         guard settings.notifies else { return reset() }
         var events: [Event] = []
         for (id, entry) in entries where statuses[id] == nil {
@@ -53,7 +53,8 @@ struct AgentAttention: Sendable {
                 }
                 continue
             }
-            let kind = Self.kind(from: entry, to: status, settings: settings, now: now)
+            var kind = Self.kind(from: entry, to: status, settings: settings, now: now)
+            if kind == .needsInput, announcedElsewhere.contains(id) { kind = nil }
             entry.status = status
             switch status {
             case .working: if previous != .waitingForInput || entry.workingSince == nil { entry.workingSince = now }
@@ -96,6 +97,12 @@ struct AgentNotificationContent: Equatable, Sendable {
     let title: String
     let subtitle: String
     let body: String
+
+    init(title: String, subtitle: String = "", body: String) {
+        self.title = title
+        self.subtitle = subtitle
+        self.body = body
+    }
 
     init(kind: AgentAttention.Kind, terminal: String, project: String, branch: String?, environment: String?, request: String?) {
         title = terminal

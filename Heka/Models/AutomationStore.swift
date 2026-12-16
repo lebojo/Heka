@@ -29,7 +29,15 @@ import Observation
 
     var isReadOnly: Bool { !canSave }
 
-    var activeRunCount: Int { runs.values.reduce(0) { $0 + $1.count { $0.outcome == .running } } }
+    var activeRunCount: Int { runs.values.reduce(0) { $0 + $1.count { $0.outcome == .running && $0.waitingSince == nil } } }
+
+    var runningTerminals: Set<UUID> {
+        Set(runs.values.joined().filter { $0.outcome == .running }.compactMap(\.terminalID))
+    }
+
+    var waitingTerminals: Set<UUID> {
+        Set(runs.values.joined().filter { $0.outcome == .running && $0.waitingSince != nil }.compactMap(\.terminalID))
+    }
 
     private var file: AutomationFile {
         AutomationFile(automations: automations, bots: bots, runs: (automations.map(\.id) + bots.map(\.id)).flatMap { runs[$0] ?? [] })
@@ -62,6 +70,14 @@ import Observation
 
     func activeRun(of id: UUID) -> AutomationRun? {
         runs[id]?.last { $0.outcome == .running }
+    }
+
+    func markWaiting(_ runID: UUID, of automationID: UUID, since date: Date?) {
+        guard canSave, var history = runs[automationID], let index = history.firstIndex(where: { $0.id == runID && $0.outcome == .running }),
+              history[index].waitingSince != date else { return }
+        history[index].waitingSince = date
+        runs[automationID] = history
+        save()
     }
 
     @discardableResult func add(_ automation: Automation, projects: [UUID], now: Date = .now) throws -> Automation {

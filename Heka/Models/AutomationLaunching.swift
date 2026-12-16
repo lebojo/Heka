@@ -36,7 +36,13 @@ enum BotTurn: Equatable, Sendable {
     case ended(failure: String?)
 }
 
+struct AgentWait: Equatable, Sendable {
+    var request: String?
+}
+
 @MainActor protocol AutomationLaunching: AnyObject {
+    func wait(of launch: AutomationLaunch) -> AgentWait?
+    func waitChange(of launch: AutomationLaunch) async
     func blocker(for automation: Automation) -> AutomationBlocker?
     func repository(of automation: Automation) -> String?
     func launch(_ automation: Automation, prompt: String, branch: String?) async throws -> AutomationLaunch
@@ -48,6 +54,12 @@ enum BotTurn: Equatable, Sendable {
 }
 
 extension AutomationLaunching {
+    func wait(of launch: AutomationLaunch) -> AgentWait? { nil }
+
+    func waitChange(of launch: AutomationLaunch) async {
+        do { try await Task.sleep(for: .seconds(3600)) } catch { return }
+    }
+
     func settledTurn(of launch: AutomationLaunch, ignoring approvalID: String?) async -> BotTurn {
         switch await ending(of: launch) {
         case .finished: .ended(failure: nil)

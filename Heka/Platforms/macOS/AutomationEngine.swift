@@ -33,6 +33,7 @@ import Observation
     var failure: String?
     @ObservationIgnored private(set) var armedUntil: Date?
     @ObservationIgnored var notify: @MainActor (_ title: String, _ body: String) -> Void = { _, _ in }
+    @ObservationIgnored var announceWaiting: @MainActor (_ title: String, _ body: String, _ terminal: UUID?) -> Void = { _, _, _ in }
     @ObservationIgnored private let launcher: any AutomationLaunching
     @ObservationIgnored private let fetchEvents: EventFetch
     @ObservationIgnored private var blocks: [UUID: (since: Date, reason: String)] = [:]
@@ -83,6 +84,8 @@ import Observation
         timer = nil
         armedUntil = nil
         polls = [:]
+        waitWatchers.values.forEach { $0.cancel() }
+        waitWatchers = [:]
         for (center, observer) in observers { center.removeObserver(observer) }
         observers = []
     }
@@ -151,6 +154,7 @@ import Observation
                                                    branch: automation.branch(at: run.startedAt, calendar: clock.calendar()))
             run.apply(launch)
             store.record(run)
+            watchWaiting(of: run, launch: launch)
             Task { [weak self, launcher] in
                 let ending = await launcher.ending(of: launch)
                 self?.finish(run, ending: ending)
@@ -173,6 +177,7 @@ import Observation
     }
 
     @discardableResult private func finish(_ run: AutomationRun, ending: AutomationEnding) -> AutomationRun {
+        waitWatchers.removeValue(forKey: run.id)?.cancel()
         var run = run
         run.endedAt = clock.now()
         switch ending {
@@ -185,6 +190,29 @@ import Observation
         }
         store.record(run)
         return run
+    }
+
+    private func watchWaiting(of run: AutomationRun, launch: AutomationLaunch) {
+        waitWatchers[run.id] = Task { [weak self, launcher] in
+            var isWaiting = false
+            while !Task.isCancelled {
+                let wait = launcher.wait(of: launch)
+                guard let self else { return }
+                if (wait != nil) != isWaiting {
+                    isWaiting = wait != nil
+                    self.setWaiting(wait, run: run, launch: launch)
+                }
+                await launcher.waitChange(of: launch)
+            }
+        }
+    }
+
+    private func setWaiting(_ wait: AgentWait?, run: AutomationRun, launch: AutomationLaunch) {
+        store.markWaiting(run.id, of: run.automationID, since: wait == nil ? nil : clock.now())
+        guard let wait, let automation = store.automation(run.automationID) else { return }
+        announceWaiting(String(localized: "“\(automation.name)” is waiting for your approval"),
+                        AgentNotificationContent.clipped(wait.request) ?? String(localized: "Open its terminal to approve or answer. The run stays paused until you do."),
+                        launch.terminalID)
     }
 
     private func report(_ message: String, for automation: Automation) {

@@ -137,6 +137,17 @@
         }
       }
     },
+    "“%@” is waiting for your approval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » attend votre approbation"
+          }
+        }
+      }
+    },
     "“%@” isn’t a container environment." : {
       "localizations" : {
         "fr" : {
@@ -3363,6 +3374,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas pu publier une notification : %@ Vérifiez que les notifications sont autorisées pour Heka dans les réglages du système."
+          }
+        }
+      }
+    },
+    "Heka couldn’t post the notification “%@”: %@ Check that notifications are allowed for Heka in the system settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu publier la notification « %@ » : %@ Vérifiez que les notifications sont autorisées pour Heka dans les réglages du système."
           }
         }
       }
@@ -7694,6 +7716,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir le lien"
+          }
+        }
+      }
+    },
+    "Open its terminal to approve or answer. The run stays paused until you do." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez son terminal pour approuver ou répondre. L’exécution reste en pause tant que vous ne le faites pas."
           }
         }
       }
@@ -13304,6 +13337,28 @@
     },
     "Weekly %@ at %@" : {
       "extractionState" : "manual",
+    "Waiting for your approval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de votre approbation"
+          }
+        }
+      }
+    },
+    "Waiting for your approval or answer since %@. Open its terminal to continue. It no longer counts toward the %lld runs at once, but this automation won’t start again until it ends." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de votre approbation ou de votre réponse depuis %@. Ouvrez son terminal pour continuer. Elle ne compte plus parmi les %lld exécutions simultanées, mais cette automatisation ne redémarrera pas avant sa fin."
+          }
+        }
+      }
+    },
       "localizations" : {
         "fr" : {
           "stringUnit" : {

@@ -73,6 +73,7 @@ import Observation
     private(set) var ignored: [Ignored] = []
     var failure: String?
     @ObservationIgnored var notify: @MainActor (_ title: String, _ body: String) -> Void = { _, _ in }
+    @ObservationIgnored var announceWaiting: @MainActor (_ title: String, _ body: String, _ terminal: UUID?) -> Void = { _, _, _ in }
     @ObservationIgnored var knowledge: @MainActor (Bot) -> BotKnowledge = { _ in BotKnowledge() }
     @ObservationIgnored private let launcher: any AutomationLaunching
     @ObservationIgnored private let makeConnector: Maker
@@ -407,9 +408,14 @@ import Observation
                 let question = BotAnswer.question(for: approval, allowsApprovals: bot.allowsApprovalsFromChat)
                 needsYou.removeAll { $0.id == run.id }
                 needsYou.append(NeedsYou(id: run.id, botID: bot.id, botName: bot.name, question: question, terminalID: launch.terminalID, since: clock.now()))
+                store.markWaiting(run.id, of: bot.id, since: clock.now())
+                announceWaiting(String(localized: "“\(bot.name)” is waiting for your approval"),
+                                AgentNotificationContent.clipped(approval.title) ?? String(localized: "Open its terminal to approve or answer. The run stays paused until you do."),
+                                launch.terminalID)
                 await post(question, to: conversation, key)
             case .resumed:
                 ignoring = nil
+                store.markWaiting(run.id, of: bot.id, since: nil)
                 chats[chatKey]?.approval = nil
                 needsYou.removeAll { $0.id == run.id }
             case .finished(let reply, let pullRequest, let failure):

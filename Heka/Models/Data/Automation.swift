@@ -142,6 +142,7 @@ struct AutomationRun: Codable, Identifiable, Equatable, Sendable {
     var startedAt: Date
     var endedAt: Date?
     var outcome = Outcome.running
+    var waitingSince: Date?
     var cause: String
     var projectID: UUID?
     var worktreeID: UUID?

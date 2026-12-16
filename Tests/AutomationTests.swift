@@ -13,6 +13,8 @@ private func require(_ condition: Bool, _ message: String) throws {
     var launched: [(name: String, prompt: String, branch: String?)] = []
     var failure: AutomationLaunchError?
     var finishesImmediately = false
+    var launches: [AutomationLaunch] = []
+    var waiting: Set<UUID> = []
 
     func blocker(for automation: Automation) -> AutomationBlocker? { blockers[automation.id] }
     func repository(of automation: Automation) -> String? { "repository" }
@@ -20,7 +22,17 @@ private func require(_ condition: Bool, _ message: String) throws {
     func launch(_ automation: Automation, prompt: String, branch: String?) async throws -> AutomationLaunch {
         if let failure { throw failure }
         launched.append((automation.name, prompt, branch))
-        return AutomationLaunch(projectID: automation.projectID, worktreeID: UUID(), terminalID: UUID(), branch: branch)
+        let launch = AutomationLaunch(projectID: automation.projectID, worktreeID: UUID(), terminalID: UUID(), branch: branch)
+        launches.append(launch)
+        return launch
+    }
+
+    func wait(of launch: AutomationLaunch) -> AgentWait? {
+        waiting.contains(launch.terminalID) ? AgentWait(request: "Run rm -rf build?") : nil
+    }
+
+    func waitChange(of launch: AutomationLaunch) async {
+        try? await Task.sleep(for: .milliseconds(20))
     }
 
     func ending(of launch: AutomationLaunch) async -> AutomationEnding {
@@ -87,6 +99,7 @@ private actor Counter {
             try await eventEngine()
             try commands()
             try parsers()
+            try await waitingRuns()
             try benchmark()
             print("PASS automations")
         } catch {
@@ -379,6 +392,42 @@ private actor Counter {
 
         engine.stop()
         try require(engine.armedUntil == nil, "A stopped engine holds no timer")
+    }
+
+    @MainActor static func waitingRuns() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("automations-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let project = UUID()
+        let clock = TestClock(date("2026-12-16 09:00"))
+        let store = AutomationStore(fileURL: url, now: clock.now)
+        let launcher = FakeLauncher()
+        let engine = AutomationEngine(store: store, launcher: launcher, fetchEvents: { _, _ in [] }, clock: clock.clock)
+        var announced: [(title: String, body: String, terminal: UUID?)] = []
+        engine.announceWaiting = { announced.append(($0, $1, $2)) }
+        engine.start()
+        let waiter = try store.add(automation("Waiter", project: project), projects: [project], now: clock.now)
+        _ = await engine.run(waiter)
+        let terminal = launcher.launches[0].terminalID
+        launcher.waiting = [terminal]
+        try await Task.sleep(for: .milliseconds(150))
+        try require(announced.count == 1 && announced[0].title.contains("Waiter") && announced[0].title.contains("waiting for your approval")
+                        && announced[0].body.contains("rm -rf build") && announced[0].terminal == terminal,
+                    "A run waiting for an approval is announced once, with its request and its terminal")
+        try require(store.activeRun(of: waiter.id)?.waitingSince != nil && store.activeRunCount == 0 && store.waitingTerminals == [terminal],
+                    "A waiting run is marked and no longer counts toward the run limit")
+        var outcomes: [AutomationRun.Outcome] = []
+        for index in 0..<(AutomationEngine.concurrentRunLimit + 1) {
+            let other = try store.add(automation("Other \(index)", project: project), projects: [project], now: clock.now)
+            outcomes.append(await engine.run(other).outcome)
+        }
+        try require(outcomes.filter { $0 == .running }.count == AutomationEngine.concurrentRunLimit && outcomes.last == .skipped,
+                    "A waiting run leaves all the slots to the other automations: \(outcomes)")
+        let again = await engine.run(store.automation(waiter.id)!)
+        try require(again.outcome == .skipped && again.error?.contains("still going") == true, "The same automation still doesn't overlap itself while waiting")
+        launcher.waiting = []
+        try await Task.sleep(for: .milliseconds(150))
+        try require(store.activeRun(of: waiter.id)?.waitingSince == nil && announced.count == 1, "A run that resumes is no longer waiting and is not announced again")
+        engine.stop()
     }
 
     @MainActor static func eventEngine() async throws {

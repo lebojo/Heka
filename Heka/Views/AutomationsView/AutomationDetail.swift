@@ -35,7 +35,10 @@ struct AutomationDetail: View {
                     }
                 }
                 Text(automation.prompt).lineLimit(6).textSelection(.enabled)
-                if let active = activeRun {
+                if let waiting = activeRun?.waitingSince {
+                    Label("Waiting for your approval or answer since \(waiting.formatted(date: .omitted, time: .shortened)). Open its terminal to continue. It no longer counts toward the \(AutomationEngine.concurrentRunLimit) runs at once, but this automation won’t start again until it ends.", systemImage: "hand.raised.fill")
+                        .foregroundStyle(Color.warning)
+                } else if let active = activeRun {
                     Label("Running since \(active.startedAt.formatted(date: .omitted, time: .shortened)). Until it ends, the next runs are skipped.", systemImage: "play.circle.fill")
                 }
                 Text("If a run is still going when the next one is due, the next one is skipped and recorded in the history with the reason. At most \(AutomationEngine.concurrentRunLimit) automations run at once. A run in a terminal ends when its agent has finished its turn or exits; closing its terminal ends it too.")

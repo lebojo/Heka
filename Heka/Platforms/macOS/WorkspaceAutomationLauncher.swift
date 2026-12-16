@@ -113,6 +113,20 @@ import Observation
         }
     }
 
+    func wait(of launch: AutomationLaunch) -> AgentWait? {
+        guard let session = store.sessions.session(launch.terminalID) else { return nil }
+        if let native = session.native {
+            guard case .awaitingApproval(let approval) = native.transcript.wait else { return nil }
+            return AgentWait(request: approval.title)
+        }
+        return store.sessions.agentStatuses[launch.terminalID] == .waitingForInput ? AgentWait(request: nil) : nil
+    }
+
+    func waitChange(of launch: AutomationLaunch) async {
+        guard let session = store.sessions.session(launch.terminalID) else { return }
+        await Self.nextChange { _ = (session.hasExited, session.native?.transcript.wait, self.store.sessions.agentStatuses[launch.terminalID]) }
+    }
+
     func settledTurn(of launch: AutomationLaunch, ignoring approvalID: String?) async -> BotTurn {
         while true {
             guard store.context(for: launch.terminalID) != nil, let session = store.sessions.session(launch.terminalID) else { return .ended(failure: nil) }

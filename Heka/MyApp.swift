@@ -277,10 +277,12 @@ struct HekaApplication: App {
             catch { store.errorMessage = error.localizedDescription }
         }
         delegate.bridge?.automations = automations
-        automations.notify = { AutomationNotifier.post(title: $0, body: $1) }
+        automations.notify = { [store, automations] in AutomationNotifier.post(title: $0, body: $1, store: store) { automations.failure = $0 } }
+        automations.announceWaiting = { [store, automations] in AutomationNotifier.post(title: $0, body: $1, terminal: $2, store: store) { automations.failure = $0 } }
         automations.start()
         bots.knowledge = { BotDisk.knowledge(of: $0.id) }
-        bots.notify = { AutomationNotifier.post(title: $0, body: $1) }
+        bots.notify = { [store, bots] in AutomationNotifier.post(title: $0, body: $1, store: store) { bots.failure = $0 } }
+        bots.announceWaiting = { [store, bots] in AutomationNotifier.post(title: $0, body: $1, terminal: $2, store: store) { bots.failure = $0 } }
         bots.start()
         environments.environmentDeleted = { [floating] id in
             floating.forgetEnvironment(id)

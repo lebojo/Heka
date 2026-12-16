@@ -68,7 +68,7 @@ import UserNotifications
         }
     }
 
-    private static func post(_ content: AgentNotificationContent, for terminal: UUID) async throws -> Bool {
+    static func post(_ content: AgentNotificationContent, identifier: String, terminal: UUID?) async throws -> Bool {
         guard try await requestPermission() == .allowed else { return false }
         let notification = UNMutableNotificationContent()
         notification.title = content.title

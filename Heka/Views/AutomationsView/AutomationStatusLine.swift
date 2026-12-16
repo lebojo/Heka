@@ -21,7 +21,9 @@ struct AutomationStatusLine: View {
     private var summary: String {
         if !automation.isEnabled { return String(localized: "Disabled") }
         if blocker != nil { return String(localized: "Paused") }
-        if engine.store.activeRun(of: automation.id) != nil { return [automation.trigger.title, String(localized: "Running")].joined(separator: " · ") }
+        if let run = engine.store.activeRun(of: automation.id) {
+            return [automation.trigger.title, run.waitingSince == nil ? String(localized: "Running") : String(localized: "Waiting for your approval")].joined(separator: " · ")
+        }
         let created = automation.createdBy == nil ? nil : String(localized: "Created from the command line")
         return [automation.trigger.title, next, last, created].compactMap { $0 }.joined(separator: " · ")
     }

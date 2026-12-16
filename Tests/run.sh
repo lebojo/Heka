@@ -165,7 +165,7 @@ rm -f "$runtime_integration_binary"
 bot_binary="$(mktemp -t heka-bot-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Models/Workspace.swift Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/SidebarAppearance.swift Heka/Models/AgentConversation.swift \
-  Heka/Models/Data/Automation.swift Heka/Models/AutomationSchedule.swift Heka/Models/AutomationValidation.swift Heka/Models/AutomationLaunching.swift Heka/Models/AutomationEvents.swift Heka/Models/AutomationCommand.swift Heka/Models/AutomationStore.swift Heka/Services/AutomationDisk.swift Heka/Platforms/macOS/AutomationEngine.swift \
+  Heka/Models/Data/Automation.swift Heka/Models/AutomationSchedule.swift Heka/Models/AutomationValidation.swift Heka/Models/AutomationLaunching.swift Heka/Models/AutomationEvents.swift Heka/Models/AutomationCommand.swift Heka/Models/AutomationStore.swift Heka/Services/AutomationDisk.swift Heka/Platforms/macOS/AutomationEngine.swift Heka/Models/AgentAttention.swift Heka/Models/AgentStatus.swift \
   Heka/Models/Data/Bot.swift Heka/Models/AutomationStore+Bots.swift Heka/Models/Bots/BotMessages.swift Heka/Models/Bots/BotPolicy.swift Heka/Models/Bots/BotParser.swift Heka/Models/Bots/BotConnectors.swift Heka/Models/Bots/BotSetup.swift Heka/Platforms/macOS/BotEngine.swift Heka/Models/Data/AgentApproval.swift \
   Tests/BotTests.swift -o "$bot_binary"
 "$bot_binary" || { rm -f "$bot_binary"; exit 1; }
@@ -174,7 +174,7 @@ rm -f "$bot_binary"
 automation_binary="$(mktemp -t heka-automation-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Models/Workspace.swift Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/SidebarAppearance.swift Heka/Models/AgentConversation.swift \
-  Heka/Models/Data/Automation.swift Heka/Models/AutomationSchedule.swift Heka/Models/AutomationValidation.swift Heka/Models/AutomationLaunching.swift Heka/Models/AutomationEvents.swift Heka/Models/AutomationCommand.swift Heka/Models/AutomationStore.swift Heka/Services/AutomationDisk.swift Heka/Platforms/macOS/AutomationEngine.swift \
+  Heka/Models/Data/Automation.swift Heka/Models/AutomationSchedule.swift Heka/Models/AutomationValidation.swift Heka/Models/AutomationLaunching.swift Heka/Models/AutomationEvents.swift Heka/Models/AutomationCommand.swift Heka/Models/AutomationStore.swift Heka/Services/AutomationDisk.swift Heka/Platforms/macOS/AutomationEngine.swift Heka/Models/AgentAttention.swift Heka/Models/AgentStatus.swift \
   Heka/Models/Data/Bot.swift Heka/Models/AutomationStore+Bots.swift Heka/Models/Bots/BotMessages.swift Heka/Models/Bots/BotPolicy.swift Heka/Models/Data/AgentApproval.swift \
   Tests/AutomationTests.swift -o "$automation_binary"
 "$automation_binary" || { rm -f "$automation_binary"; exit 1; }

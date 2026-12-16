@@ -55,15 +55,13 @@ enum AutomationEventSource {
     }
 }
 
-enum AutomationNotifier {
-    static func post(title: String, body: String) {
-        let center = UNUserNotificationCenter.current()
+@MainActor enum AutomationNotifier {
+    static func post(title: String, body: String, terminal: UUID? = nil, store: WorkspaceStore, failed: @escaping @MainActor (String) -> Void) {
+        if let terminal, store.frontTerminals.contains(terminal) { return }
+        let content = AgentNotificationContent(title: title, body: body)
         Task {
-            guard (try? await center.requestAuthorization(options: [.alert])) == true else { return }
-            let content = UNMutableNotificationContent()
-            content.title = title
-            content.body = body
-            try? await center.add(UNNotificationRequest(identifier: "automation-" + UUID().uuidString, content: content, trigger: nil))
+            do { _ = try await AgentNotifications.post(content, identifier: terminal.map(AgentNotifications.identifier(for:)) ?? "automation-" + UUID().uuidString, terminal: terminal) }
+            catch { failed(String(localized: "Heka couldn’t post the notification “\(title)”: \(error.localizedDescription) Check that notifications are allowed for Heka in the system settings.")) }
         }
     }
 }

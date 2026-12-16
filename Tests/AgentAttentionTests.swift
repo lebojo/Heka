@@ -9,8 +9,22 @@ enum AgentAttentionTests {
         try transitionTests()
         try coalescingTests()
         try settingsTests()
+        try announcedElsewhereTests()
         try contentTests()
         try benchmark()
+    }
+
+    private static func announcedElsewhereTests() throws {
+        let both = AgentNotificationSettings(needsInput: true, finished: true)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let run = UUID()
+        var attention = AgentAttention()
+        _ = attention.update(statuses: [run: .working], focused: [], announcedElsewhere: [run], settings: both, now: start)
+        try require(attention.update(statuses: [run: .waitingForInput], focused: [], announcedElsewhere: [run], settings: both, now: start + 1).isEmpty,
+                    "An automation run waiting for input is announced by the automation, not a second time here")
+        _ = attention.update(statuses: [run: .working], focused: [], announcedElsewhere: [run], settings: both, now: start + 2)
+        try require(attention.update(statuses: [run: .ready], focused: [], announcedElsewhere: [run], settings: both, now: start + 9) == [.notify(run, .finished)],
+                    "The end of an automation turn is still announced here")
     }
 
     private static func transitionTests() throws {

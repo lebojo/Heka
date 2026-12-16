@@ -37,7 +37,7 @@ import Observation
     }
 
     private func observeSettings() {
-        withObservationTracking { _ = (settings.notifications, store.selection) } onChange: { [weak self] in
+        withObservationTracking { _ = (settings.notifications, store.selection, store.activeWindow.isVisible, automations.waitingTerminals) } onChange: { [weak self] in
             Task { @MainActor in
                 self?.evaluate()
                 self?.observeSettings()
@@ -49,7 +49,9 @@ import Observation
         let options = settings.notifications
         guard options.isActive || !isIdle else { return }
         let statuses = store.sessions.agentStatuses
-        let events = attention.update(statuses: statuses, focused: options.notifies ? focusedTerminals : [], settings: options, now: .now)
+        AgentNotifications.remove(Array(store.frontTerminals.intersection(automations.waitingTerminals)))
+        let events = attention.update(statuses: statuses, focused: options.notifies ? store.frontTerminals : [],
+                                   announcedElsewhere: automations.runningTerminals, settings: options, now: .now)
         notifications.deliver(events) { [store] terminal, kind in
             Self.content(for: terminal, kind: kind, in: store)
         } failed: { [weak store] message in
