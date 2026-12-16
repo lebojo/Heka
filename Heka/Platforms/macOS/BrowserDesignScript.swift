@@ -36,7 +36,7 @@ enum BrowserDesignScript {
               const selector = parts.join(' > ');
               if (node.id || unique(selector) || parts.length >= 8) { return selector; }
             }
-            return parts.join(' > ');
+            return parts.join(' > ') || 'html';
           };
           const block = (event) => { event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation(); };
           const over = (event) => {

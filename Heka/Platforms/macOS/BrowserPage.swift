@@ -215,6 +215,8 @@ import WebKit
 
     func finishNavigation() {
         retryAttempt = 0
+        cancelRetry()
+        retriesWhenAvailable = false
         if let address = webView?.url, ["http", "https"].contains(address.scheme?.lowercased()) { persist(address) }
     }
 

@@ -43,7 +43,12 @@ extension AgentBridge {
             throw WorkspaceError(message: String(localized: "Worktree not found. Use --worktree UUID, or run the command from a Heka terminal or from the folder of a worktree open in Heka."))
         }
         let address = try request.url.map { try WebAddress.normalize($0).absoluteString } ?? ""
-        guard let paneID = store.openBrowser(address, in: worktreeID, reveal: false) else {
+        let key = address.hasSuffix("/") ? String(address.dropLast()) : address
+        let reusable = projects(in: scope).flatMap(\.worktrees).first { $0.id == worktreeID }?.layouts.flatMap(\.panes).first {
+            guard case .browser(let browser) = $0.content, !key.isEmpty else { return false }
+            return (browser.url.hasSuffix("/") ? String(browser.url.dropLast()) : browser.url) == key
+        }?.id
+        guard let paneID = reusable ?? store.openBrowser(address, in: worktreeID, reveal: false) else {
             throw WorkspaceError(message: String(localized: "The browser pane couldn’t be opened. Open a terminal in this worktree first: a pane is shown beside a terminal."))
         }
         for _ in 0..<40 where BrowserPages.shared.existing(paneID)?.isLive != true { try await Task.sleep(for: .milliseconds(50)) }
@@ -69,7 +74,7 @@ extension AgentBridge {
     private func navigateBrowser(_ request: BridgeRequest, found: FoundBrowser) throws -> BridgeResponse {
         let address = try WebAddress.normalize(request.url ?? "")
         var response = BridgeResponse(ok: true, worktreeID: found.worktree.id)
-        if let page = BrowserPages.shared.existing(found.pane.id), page.isLive {
+        if let page = BrowserPages.shared.existing(found.pane.id), page.isShown {
             page.open(address.absoluteString)
         } else {
             guard !store.isReadOnly else { throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app.")) }
