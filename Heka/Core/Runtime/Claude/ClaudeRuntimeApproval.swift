@@ -77,26 +77,25 @@ struct ClaudeRuntimeApproval: Equatable, Sendable {
     }
 
     private static func question(id: String, items: [RuntimeJSON], toolUseID: String?) -> AgentApproval {
-        let titles = items.compactMap { $0["question"]?.string }
-        let single = items.count == 1 ? items.first : nil
-        let options = single?["options"]?.array ?? []
-        let choices = options.compactMap { $0["label"]?.string }
+        guard items.count > 1 else { return question(id: id, item: items.first ?? .object([:]), toolUseID: toolUseID) }
+        let parts = items.enumerated().map { index, item in
+            question(id: "\(id)#\(index)", item: item, toolUseID: toolUseID)
+        }
+        return AgentApproval(id: id, kind: .question, title: String(localized: "Claude has questions"), allowsFreeform: true,
+                             decisions: [.cancel], toolCallID: toolUseID, questions: parts)
+    }
+
+    private static func question(id: String, item: RuntimeJSON, toolUseID: String?) -> AgentApproval {
+        let options = item["options"]?.array ?? []
         let details = options.reduce(into: [String: String]()) { details, option in
             guard let label = option["label"]?.string, let description = option["description"]?.string, !description.isEmpty else { return }
             details[label] = description
         }
-        let detail = single == nil ? items.map(describe).joined(separator: "\n\n") : ""
-        return AgentApproval(id: id, kind: .question,
-                             title: titles.isEmpty ? String(localized: "Claude has a question") : titles.joined(separator: "\n"),
-                             detail: detail.isEmpty ? nil : detail, choices: choices, allowsFreeform: true,
+        return AgentApproval(id: id, kind: .question, title: item["question"]?.string ?? String(localized: "Claude has a question"),
+                             detail: item["header"]?.string.flatMap { $0.isEmpty ? nil : $0 },
+                             choices: options.compactMap { $0["label"]?.string }, allowsFreeform: true,
                              decisions: [.cancel], toolCallID: toolUseID, choiceDetails: details.isEmpty ? nil : details,
-                             isMultipleChoice: single?["multiSelect"]?.bool == true ? true : nil)
-    }
-
-    private static func describe(_ item: RuntimeJSON) -> String {
-        let question = item["question"]?.string ?? ""
-        let options = (item["options"]?.array ?? []).compactMap { $0["label"]?.string }.joined(separator: " / ")
-        return options.isEmpty ? question : "\(question)\n\(options)"
+                             isMultipleChoice: item["multiSelect"]?.bool == true ? true : nil)
     }
 
     private static func permission(id: String, toolName: String, request: RuntimeJSON, canRemember: Bool) -> AgentApproval {

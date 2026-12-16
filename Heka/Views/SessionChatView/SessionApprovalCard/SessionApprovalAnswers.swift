@@ -24,7 +24,8 @@ struct SessionApprovalAnswers: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             ForEach(approval.choices, id: \.self) { choice in
                 if approval.allowsSeveralChoices {
-                    SessionApprovalChoiceToggle(isOn: isPicked(choice), title: choice, detail: approval.detail(of: choice))
+                    SessionApprovalChoiceToggle(isOn: isPicked(choice), title: choice, detail: approval.detail(of: choice),
+                                                isExclusive: false)
                 } else {
                     SessionApprovalChoice(approval: approval, choice: choice)
                 }

@@ -263,11 +263,16 @@ struct CodexRuntimeMapper: Sendable {
             let questions = params["questions"]?.array ?? []
             let ids = questions.enumerated().map { $0.element["id"]?.string ?? "\($0.offset)" }
             approvals = zip(questions, ids).map { question, questionID in
-                let options = (question["options"]?.array ?? []).compactMap { $0["label"]?.string }
+                let items = question["options"]?.array ?? []
+                let options = items.compactMap { $0["label"]?.string }
+                let details = items.reduce(into: [String: String]()) { details, option in
+                    guard let label = option["label"]?.string, let text = option["description"]?.string, !text.isEmpty else { return }
+                    details[label] = text
+                }
                 let approval = AgentApproval(id: questions.count == 1 ? key : "\(key)#\(questionID)", kind: .question,
                                              title: question["question"]?.string ?? "", detail: question["header"]?.string,
                                              choices: options, allowsFreeform: question["isOther"]?.bool == true || options.isEmpty,
-                                             decisions: [.cancel], toolCallID: itemID)
+                                             decisions: [.cancel], toolCallID: itemID, choiceDetails: details.isEmpty ? nil : details)
                 return (approval, .questions(ids))
             }
         case "mcpServer/elicitation/request":

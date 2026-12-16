@@ -12,7 +12,9 @@ struct SessionApprovalCard: View {
                 Image(systemName: approval.kind.symbol).foregroundStyle(Color.accentColor)
             }
             SessionApprovalDetails(approval: approval)
-            if approval.kind == .question {
+            if let questions = approval.questions {
+                SessionApprovalQuestions(approval: approval, questions: questions, isEnabled: isEnabled)
+            } else if approval.kind == .question {
                 SessionApprovalAnswers(approval: approval, isEnabled: isEnabled)
             }
             if !approval.shownDecisions.isEmpty {

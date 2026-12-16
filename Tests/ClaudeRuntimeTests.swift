@@ -185,12 +185,19 @@ import Foundation
         let questions = ClaudeRuntimeApproval(requestID: "q", request: ["tool_name": "AskUserQuestion", "input": ["questions": [
             ["question": "One?", "options": [["label": "A"], ["label": "B"]]], ["question": "Two?", "options": [["label": "C"], ["label": "D"]]]]]])
         try require(questions.answered("A\nD")["answers"] == ["One?": "A", "Two?": "D"], "One answer line per question")
-        try require(questions.approval.choices.isEmpty && questions.approval.title == "One?\nTwo?", "Several questions are listed")
+        let parts = questions.approval.questions ?? []
+        try require(parts.map(\.title) == ["One?", "Two?"] && parts.map(\.choices) == [["A", "B"], ["C", "D"]]
+                        && Set(parts.map(\.id)).count == 2 && questions.approval.choices.isEmpty,
+                    "Several questions each keep their own choices")
+        try require(questions.answered([AgentApproval.line(picking: ["A", "B"], adding: "x\ny"), "D"].joined(separator: "\n"))["answers"]
+                        == ["One?": "A, B, x y", "Two?": "D"], "Each question answers on its own line")
+
         let several = ClaudeRuntimeApproval(requestID: "m", request: ["tool_name": "AskUserQuestion", "input": ["questions": [
             ["question": "Which?", "multiSelect": true, "options": [["label": "A", "description": "First"], ["label": "B"]]]]]])
         try require(several.approval.allowsSeveralChoices && several.approval.detail(of: "A") == "First" && several.approval.detail == nil
                         && several.answered("A\nB")["answers"] == ["Which?": "A, B"],
                     "A multiple-choice question keeps its option descriptions and joins the picks")
+        try require(several.approval.questions == nil && several.approval.id == "m", "A single question stays flat")
         let edit = ClaudeRuntimeApproval(requestID: "e", request: ["tool_name": "Edit", "input": ["file_path": "/a.swift", "old_string": "a", "new_string": "b"]])
         try require(edit.approval.kind == .fileChange && edit.approval.diff == "-a\n+b" && edit.approval.paths == ["/a.swift"], "Edits show a diff")
         try require(ClaudeRuntimeMessage.user("hi") == ["type": "user", "session_id": "", "parent_tool_use_id": nil, "message": ["role": "user", "content": "hi"]], "User turn shape")

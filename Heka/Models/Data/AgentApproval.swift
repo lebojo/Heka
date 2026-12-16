@@ -22,6 +22,7 @@ struct AgentApproval: Identifiable, Codable, Equatable, Sendable {
     var toolCallID: String?
     var choiceDetails: [String: String]?
     var isMultipleChoice: Bool?
+    var questions: [AgentApproval]?
 
     var allowsSeveralChoices: Bool { isMultipleChoice == true }
 
@@ -40,6 +41,10 @@ struct AgentApproval: Identifiable, Codable, Equatable, Sendable {
     static func answer(picking choices: [String], adding custom: String) -> String {
         let custom = singleLine(custom)
         return (choices + (custom.isEmpty || choices.contains(custom) ? [] : [custom])).joined(separator: "\n")
+    }
+
+    static func line(picking choices: [String], adding custom: String) -> String {
+        lines(of: answer(picking: choices, adding: custom)).joined(separator: ", ")
     }
 
     static func picks(in answer: String, offering labels: [String]) -> [String] {
