@@ -4,7 +4,6 @@ import Foundation
     var folders: [ProjectFolder] { get }
     var projects: [Project] { get }
     var activeEnvironmentID: UUID { get }
-    var selection: UUID? { get set }
     var workInProgress: [WorkInProgressGroup] { get }
     var workInProgressRows: [WorkInProgressRow] { get }
 

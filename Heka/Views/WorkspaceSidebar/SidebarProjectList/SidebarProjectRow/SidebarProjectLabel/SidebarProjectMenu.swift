@@ -27,6 +27,7 @@ struct SidebarProjectMenu: View {
             }
             Button("Rename and Customize…", systemImage: "paintpalette") { presentation.sheet = .rename(project.id, project.name) }
             #if os(macOS)
+            OpenInNewWindowButton(title: "Open Project in New Window", terminalID: project.worktrees.lazy.flatMap(\.terminals).first?.id)
             Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: project.path) }
             #endif
             Button("Refresh Worktrees", systemImage: "arrow.clockwise") { Task { await store.refreshWorktrees(project.id) } }

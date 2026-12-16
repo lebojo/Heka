@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct LayoutPaneView: View {
+    @Environment(WindowState.self) private var window
+
     @State private var preview: InspectorPreview?
 
     let store: WorkspaceStore
@@ -12,19 +14,19 @@ struct LayoutPaneView: View {
     var body: some View {
         VStack(spacing: 0) {
             LayoutPaneHeader(content: pane.content, isFocused: isFocused) { store.requestClosePane(pane.id) }
-                .onTapGesture { store.focusPane(pane.id) }
+                .onTapGesture { window.focusPane(pane.id) }
                 .terminalDragSource(pane.id)
             Divider()
             switch pane.content {
             case .diff, .file:
-                PreviewPaneView(preview: $preview, paneID: pane.id, edits: store.paneEdits, focus: { store.focusPane(pane.id) }, content: pane.content, worktreePath: worktree.path, source: source)
+                PreviewPaneView(preview: $preview, paneID: pane.id, edits: store.paneEdits, focus: { window.focusPane(pane.id) }, content: pane.content, worktreePath: worktree.path, source: source)
             case .unsupported(let unsupported):
                 UnsupportedPaneView(pane: unsupported)
             }
         }
         .environment(\.isPaneEmbedded, true)
         .environment(\.isPaneFocused, isFocused)
-        .simultaneousGesture(TapGesture().onEnded { store.focusPane(pane.id) })
+        .simultaneousGesture(TapGesture().onEnded { window.focusPane(pane.id) })
         .terminalDropZone(pane.id)
     }
 }

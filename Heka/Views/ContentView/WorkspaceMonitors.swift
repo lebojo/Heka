@@ -8,9 +8,12 @@ struct WorkspaceMonitors: ViewModifier {
 
     let store: WorkspaceStore
     let gitActionQueues: GitActionQueues
+    let isLeader: Bool
+
+    private var isRunning: Bool { visibility.isVisible && isLeader }
 
     private var repositoryWatch: RepositoryWatch {
-        RepositoryWatch(worktreePaths: store.projects.flatMap(\.worktrees).map(\.path), isVisible: visibility.isVisible)
+        RepositoryWatch(worktreePaths: store.projects.flatMap(\.worktrees).map(\.path), isVisible: isRunning)
     }
 
     private var watchedWorktreesDirectories: [URL] {
@@ -19,14 +22,14 @@ struct WorkspaceMonitors: ViewModifier {
 
     private var worktreeFolderWatch: WorktreeFolderWatch {
         WorktreeFolderWatch(creationDirectory: settings.creationWorktreesDirectory,
-                            directories: watchedWorktreesDirectories, isVisible: visibility.isVisible)
+                            directories: watchedWorktreesDirectories, isVisible: isRunning)
     }
 
     private var worktreeFolderScan: WorktreeFolderScan {
         let projects = store.projects
         return WorktreeFolderScan(directories: watchedWorktreesDirectories,
                                   knownPaths: projects.map(\.path) + projects.flatMap(\.worktrees).map(\.path),
-                                  isVisible: visibility.isVisible)
+                                  isVisible: isRunning)
     }
 
     func body(content: Content) -> some View {
@@ -37,16 +40,16 @@ struct WorkspaceMonitors: ViewModifier {
                 guard worktreeFolderScan.isVisible else { return }
                 await store.adoptWorktrees(in: worktreeFolderScan.directories)
             }
-            .task(id: visibility.isVisible, priority: .utility) {
-                guard visibility.isVisible else { return }
+            .task(id: isRunning, priority: .utility) {
+                guard isRunning else { return }
                 await usage.monitor()
             }
-            .task(id: visibility.isVisible, priority: .utility) {
-                guard visibility.isVisible else { return }
+            .task(id: isRunning, priority: .utility) {
+                guard isRunning else { return }
                 await watchConversationTitles()
             }
-            .task(id: visibility.isVisible, priority: .utility) {
-                guard visibility.isVisible else { return }
+            .task(id: isRunning, priority: .utility) {
+                guard isRunning else { return }
                 await store.sessions.watchAgents()
             }
     }

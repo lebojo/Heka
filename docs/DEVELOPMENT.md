@@ -70,6 +70,12 @@ Splitting, dragging, closing and persistence only deal with leaves, so they do n
 
 Rules: a layout holding no terminal is dropped (`Worktree.layouts(removing:)`), the layouts sent to the iPhone and to `heka list` go through `withoutPanes`, the diff and file panes reuse the inspector's preview views (`environment(\.isPaneEmbedded)` hides their Close button and sheet sizing), and `focusedPane` is the focused non-terminal leaf (cleared when a terminal is selected).
 
+## Windows
+
+`WorkspaceStore` holds the shared data. Each workspace window owns a `WindowState` (`Heka/Models/WindowState.swift`): its selection (a `WindowSelection`, shared with the sidebar through the environment, which also carries the sidebar reveal), subagent, resolved `TerminalContext` and focused pane. `store.activeWindow` is the key window (set by `WindowAccessor` on `didBecomeKey`); the store's `selection`, `selectedContext`, `focusedPane` and the actions that select something apply to it, so store code and tests do not change. Views of a window read their own `WindowState` or `WindowSelection` from the environment, never `store.selection`. A fallback `WindowState` keeps the selection when no window is open.
+
+`DisplayOwnership` (pure, tested) decides which window displays which layout (key: the layout's id): the first window showing a layout owns it, `claim` is Show Here, and releasing a layout hands it to the next window waiting for it in opening order. `WindowTerminalDetail` shows `SharedElsewhereView` for the others. Per-window work that must run once (monitors, agent detection) is gated on `WindowState.isLeader`, the first open window. Windows come from `WindowGroup(for: WindowSeed.self)`.
+
 ## Tests
 
 ```sh

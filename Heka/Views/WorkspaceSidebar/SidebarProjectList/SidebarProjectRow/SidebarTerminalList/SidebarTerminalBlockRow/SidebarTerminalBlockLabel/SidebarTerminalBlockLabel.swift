@@ -2,10 +2,11 @@ import SwiftUI
 
 struct SidebarTerminalBlockLabel: View {
     @Environment(SidebarStore.self) private var store
+    @Environment(WindowSelection.self) private var window
 
     let block: SidebarTerminalBlock
 
-    private var tag: UUID { block.isSplit ? block.selectionTag(for: store.selection) : block.id }
+    private var tag: UUID { block.isSplit ? block.selectionTag(for: window.id) : block.id }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -16,7 +17,7 @@ struct SidebarTerminalBlockLabel: View {
             }
         }
         #if os(macOS)
-        .background(Color.accentColor.opacity(store.highlightedBlockID == block.id ? 0.35 : 0), in: RoundedRectangle(cornerRadius: Radius.s))
+        .background(Color.accentColor.opacity(window.highlightedBlockID == block.id ? 0.35 : 0), in: RoundedRectangle(cornerRadius: Radius.s))
         #endif
         .tag(tag)
         .contextMenu {

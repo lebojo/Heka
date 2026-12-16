@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SubagentHeader: View {
+    @Environment(WindowSelection.self) private var window
+
     let store: WorkspaceStore
     let context: TerminalContext
     let subagent: Subagent
@@ -10,7 +12,7 @@ struct SubagentHeader: View {
             Image(systemName: "shippingbox").foregroundStyle(Color.textSecondary)
             Text(context.project.name).fontWeight(.medium)
             Image(systemName: "chevron.right").font(Font.xxs).foregroundStyle(Color.textTertiary)
-            Button { store.selection = context.terminal.id } label: {
+            Button { window.id = context.terminal.id } label: {
                 Label(context.terminal.name, systemImage: "terminal")
             }
             .buttonStyle(.borderless).foregroundStyle(Color.textSecondary)

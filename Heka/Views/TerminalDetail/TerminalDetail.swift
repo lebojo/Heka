@@ -2,6 +2,8 @@ import AppKit
 import SwiftUI
 
 struct TerminalDetail: View {
+    @Environment(WindowState.self) private var window
+
     let store: WorkspaceStore
     let context: TerminalContext
     let source: any InspectorSource
@@ -9,7 +11,7 @@ struct TerminalDetail: View {
     private var layout: TerminalLayout { store.layout(for: context.terminal.id) }
     private var panes: [UUID: LayoutLeaf] {
         let layout = layout
-        let focused = store.focusedLayoutPane ?? context.terminal.id
+        let focused = window.focusedLayoutPane ?? context.terminal.id
         return layout.leaves.reduce(into: [:]) { panes, leaf in
             panes[leaf.id] = LayoutLeaf(store: store, worktree: context.worktree, leaf: leaf, isFocused: leaf.id == focused,
                                         isSplit: layout.isSplit, source: source)

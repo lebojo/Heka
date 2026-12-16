@@ -30,6 +30,7 @@ import AppKit
     private var canCloseTerminal: Bool {
         guard let window = NSApp.keyWindow, window.isWorkspace else { return false }
         return !floating.isKey && !store.isReadOnly && store.selectedContext != nil &&
+            store.displayOwnership.shownElsewhere(store.activeWindow.id) == nil &&
             NSApp.modalWindow == nil && window.attachedSheet == nil
     }
 
@@ -66,5 +67,5 @@ import AppKit
 }
 
 private extension NSWindow {
-    var isWorkspace: Bool { identifier?.rawValue == "workspace" }
+    var isWorkspace: Bool { identifier?.rawValue.hasPrefix("workspace") == true }
 }

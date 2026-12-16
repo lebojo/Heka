@@ -34,12 +34,12 @@ struct TerminalHeader: View {
     }
 
     private func addTerminal() {
-        guard let current = store.selectedContext else { return }
+        let current = context
         store.openTerminal(projectID: current.project.id, worktreeID: current.worktree.id, launch: settings.agentLaunch)
     }
 
     private func split(_ axis: SplitAxis) {
-        guard let current = store.selectedContext else { return }
+        let current = context
         let launch = settings.agentLaunch
         let runtime = store.nativeRuntime(for: launch, on: .newTerminal, projectID: current.project.id)
         do {

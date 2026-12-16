@@ -2,9 +2,8 @@ import SwiftUI
 import AppKit
 
 struct ContentView: View {
-    @AppStorage("inspectorVisible") private var inspectorVisible = true
+    @SceneStorage("inspectorVisible") private var inspectorVisible = true
 
-    @Environment(AppVisibility.self) private var visibility
     @Environment(SettingsStore.self) private var settings
     @Environment(FloatingTerminalStore.self) private var floating
 
@@ -12,7 +11,22 @@ struct ContentView: View {
 
     @Bindable var store: WorkspaceStore
 
+    let window: WindowState
     let gitActionQueues: GitActionQueues
+
+    private var isActive: Bool { store.activeWindow === window }
+
+    private var floatingPresented: Binding<Bool> {
+        Binding(get: { floating.isPresented && isActive }, set: { floating.isPresented = $0 })
+    }
+
+    private var pendingImport: Binding<RepositoryImport?> {
+        Binding(get: { isActive ? store.pendingImport : nil }, set: { store.pendingImport = $0 })
+    }
+
+    private var errorPresented: Binding<Bool> {
+        Binding(get: { store.errorMessage != nil && isActive }, set: { if !$0 { store.errorMessage = nil } })
+    }
 
     private var inspectorSource: LocalInspectorSource {
         LocalInspectorSource(store: store, settings: settings, gitActionQueues: gitActionQueues)
@@ -26,20 +40,20 @@ struct ContentView: View {
                 .environment(\.removalConfirmations, settings.confirmations)
                 .disabled(store.isReadOnly),
             detail: Group {
-                if let context = store.selectedContext, let selected = store.selectedSubagent {
+                if let context = window.selectedContext, let selected = window.selectedSubagent {
                     SubagentDetail(store: store, context: context, subagent: selected.subagent)
-                } else if let context = store.selectedContext {
-                    TerminalDetail(store: store, context: context, source: inspectorSource)
+                } else if let context = window.selectedContext {
+                    WindowTerminalDetail(store: store, window: window, context: context, source: inspectorSource)
                 } else {
                     WorkspaceWelcomeView()
                 }
             }
             .disabled(store.isReadOnly),
-            inspector: WorkspaceInspector(context: store.selectedContext,
+            inspector: WorkspaceInspector(context: window.selectedContext,
                                           source: inspectorSource)
                 .disabled(store.isReadOnly)
         )
-        .environment(\.workspaceVisible, visibility.isVisible)
+        .environment(\.workspaceVisible, window.isVisible)
         .safeAreaInset(edge: .top, spacing: 0) {
             if store.isReadOnly {
                 HStack {
@@ -59,20 +73,20 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: Dimension.Window.minWidth, minHeight: Dimension.Window.minHeight)
-        .modifier(WorkspaceMonitors(store: store, gitActionQueues: gitActionQueues))
+        .modifier(WorkspaceMonitors(store: store, gitActionQueues: gitActionQueues, isLeader: window.isLeader))
         .sheet(item: Bindable(presentation).sheet) { item in
             WorkspaceEditor(store: store, sheet: item, defaultLaunch: settings.agentLaunch, agents: ConversationAgent.allCases)
         }
-        .sheet(isPresented: Bindable(floating).isPresented) {
+        .sheet(isPresented: floatingPresented) {
             FloatingTerminalView()
         }
         .sheet(isPresented: Bindable(presentation).isCloningRepository) {
             RepositoryCloneSheet()
         }
-        .sheet(item: $store.pendingImport, onDismiss: store.showNextImport) { plan in
+        .sheet(item: pendingImport, onDismiss: { if isActive { store.showNextImport() } }) { plan in
             RepositoryImportSheet(store: store, plan: plan)
         }
-        .alert("Couldn’t Complete the Operation", isPresented: $store.errorMessage.isPresent) {
+        .alert("Couldn’t Complete the Operation", isPresented: errorPresented) {
             Button("OK") { store.errorMessage = nil }
         } message: { Text(store.errorMessage ?? "") }
         .confirmationDialog("Discard unsaved changes?", isPresented: $store.discardRequest.isPresent, titleVisibility: .visible) {

@@ -25,6 +25,17 @@
         }
       }
     },
+    "“%@” is open in another Heka window. A terminal can be shown in one window at a time. Its process keeps running." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est ouvert dans une autre fenêtre de Heka. Un terminal ne peut être affiché que dans une seule fenêtre à la fois. Son processus continue de tourner."
+          }
+        }
+      }
+    },
     "“%@” is stopping. Start it again once it has stopped." : {
       "localizations" : {
         "fr" : {
@@ -1481,6 +1492,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Git n’a pas pu s’authentifier auprès du serveur. Vérifiez que vous avez accès à ce dépôt et que votre clé SSH ou vos identifiants fonctionnent avec git dans le Terminal."
+          }
+        }
+      }
+    },
+    "Go to That Window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à cette fenêtre"
           }
         }
       }
@@ -4209,6 +4231,17 @@
         }
       }
     },
+    "New Window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle fenêtre"
+          }
+        }
+      }
+    },
     "Next Choice" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4593,6 +4626,17 @@
         }
       }
     },
+    "Open a terminal first: a window shows a terminal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez d’abord un terminal : une fenêtre affiche un terminal."
+          }
+        }
+      }
+    },
     "Open a terminal in this worktree first: a pane is shown beside a terminal." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4625,12 +4669,34 @@
         }
       }
     },
+    "Open Project in New Window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le projet dans une nouvelle fenêtre"
+          }
+        }
+      }
+    },
     "Open Releases Page" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir la page des versions"
+          }
+        }
+      }
+    },
+    "Open Terminal in New Window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le terminal dans une nouvelle fenêtre"
           }
         }
       }
@@ -4701,6 +4767,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrez ce lien dans votre navigateur pour vous connecter, puis rechargez : %@"
+          }
+        }
+      }
+    },
+    "Open Worktree in New Window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le worktree dans une nouvelle fenêtre"
           }
         }
       }
@@ -5935,12 +6012,34 @@
         }
       }
     },
+    "Show Here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher ici"
+          }
+        }
+      }
+    },
     "Show Home in Finder" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher le dossier personnel dans le Finder"
+          }
+        }
+      }
+    },
+    "Show it in its own window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’afficher dans sa propre fenêtre"
           }
         }
       }
@@ -6285,6 +6384,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiché"
+          }
+        }
+      }
+    },
+    "Shown in another window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiché dans une autre fenêtre"
           }
         }
       }

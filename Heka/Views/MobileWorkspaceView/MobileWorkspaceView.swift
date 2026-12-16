@@ -21,6 +21,7 @@ struct MobileWorkspaceView: View {
             detail: MobileSessionDetail(settingsVisible: $settingsVisible, inspectorVisible: $inspectorVisible, mode: mode, store: store),
             inspector: MobileInspectorPanel(store: store)
         )
+        .environment(store.windowSelection)
         .sheet(isPresented: $settingsVisible) { MobileSettingsView(store: store) }
         .task(id: watchKey) {
             guard !isInBackground else { store.suspend(); return }

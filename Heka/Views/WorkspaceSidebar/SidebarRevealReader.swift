@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SidebarRevealReader<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(WorkspaceStore.self) private var store
+    @Environment(WindowSelection.self) private var window
 
     @State private var task: Task<Void, Never>?
 
@@ -12,7 +12,7 @@ struct SidebarRevealReader<Content: View>: View {
     var body: some View {
         ScrollViewReader { proxy in
             content
-                .onChange(of: store.revealRequest, initial: true) { _, request in
+                .onChange(of: window.revealRequest, initial: true) { _, request in
                     guard let request else { return }
                     task?.cancel()
                     task = Task { await reveal(request, using: proxy) }
@@ -21,18 +21,18 @@ struct SidebarRevealReader<Content: View>: View {
     }
 
     private func reveal(_ request: SidebarReveal, using proxy: ScrollViewProxy) async {
-        store.highlightedBlockID = nil
+        window.highlightedBlockID = nil
         try? await Task.sleep(for: .milliseconds(120))
         guard !Task.isCancelled else { return }
         proxy.scrollTo(request.blockID, anchor: .center)
-        store.highlightedBlockID = request.blockID
-        store.revealRequest = nil
+        window.highlightedBlockID = request.blockID
+        window.revealRequest = nil
         try? await Task.sleep(for: .milliseconds(reduceMotion ? 1400 : 400))
         guard !Task.isCancelled else { return }
         if reduceMotion {
-            store.highlightedBlockID = nil
+            window.highlightedBlockID = nil
         } else {
-            withAnimation(.easeOut(duration: 1)) { store.highlightedBlockID = nil }
+            withAnimation(.easeOut(duration: 1)) { window.highlightedBlockID = nil }
         }
     }
 }

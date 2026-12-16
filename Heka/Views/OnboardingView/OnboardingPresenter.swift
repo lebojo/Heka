@@ -12,6 +12,8 @@ struct OnboardingPresenter: ViewModifier {
     @State private var pendingUpdates = ""
     @State private var wasDismissed = false
 
+    let isEnabled: Bool
+
     func body(content: Content) -> some View {
         content
             .sheet(item: $presentedStep, onDismiss: dismissed) { step in
@@ -23,7 +25,7 @@ struct OnboardingPresenter: ViewModifier {
     }
 
     private func presentOnLaunch() {
-        guard presentedStep == nil else { return }
+        guard isEnabled, presentedStep == nil else { return }
         let launch = OnboardingLaunch(isCompleted: isCompleted, completedRelease: completedRelease,
                                       currentRelease: OnboardingLaunch.currentRelease,
                                       isWorkspaceEmpty: store.projects.isEmpty && store.folders.isEmpty)
@@ -35,6 +37,7 @@ struct OnboardingPresenter: ViewModifier {
     }
 
     private func presentUpdates() async {
+        guard isEnabled else { return }
         let components = OnboardingComponentsCheck()
         await components.refresh()
         guard let reminder = OnboardingLaunch.updateReminder(pending: components.pendingUpdates, acknowledged: acknowledgedUpdates) else { return }
@@ -44,7 +47,7 @@ struct OnboardingPresenter: ViewModifier {
     }
 
     private func presentReplay() {
-        guard isReplayRequested else { return }
+        guard isEnabled, isReplayRequested else { return }
         isReplayRequested = false
         presentedStep = .welcome
     }

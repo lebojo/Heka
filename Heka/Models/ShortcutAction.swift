@@ -25,6 +25,7 @@ enum ShortcutArea: String, CaseIterable, Identifiable, Sendable {
 enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case addProject
     case importFolder
+    case newWindow
     case newVirtualFolder
     case floatingTerminal
     case environment1
@@ -66,7 +67,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
 
     var area: ShortcutArea {
         switch self {
-        case .addProject, .importFolder, .newVirtualFolder, .floatingTerminal, .revealInSidebar,
+        case .addProject, .importFolder, .newWindow, .newVirtualFolder, .floatingTerminal, .revealInSidebar,
              .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9: .app
         case .newTerminal, .splitRight, .splitDown, .previousTab, .nextTab,
              .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9: .terminal
@@ -79,6 +80,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .addProject: "Add Project…"
         case .importFolder: "Import Folder…"
+        case .newWindow: "New Window"
         case .newVirtualFolder: "New Virtual Folder…"
         case .floatingTerminal: "Floating Terminal"
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
@@ -100,6 +102,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .addProject: KeyCombination("o")
         case .importFolder: KeyCombination("o", modifiers: [.command, .shift])
+        case .newWindow: KeyCombination("n")
         case .newVirtualFolder: KeyCombination("n", modifiers: [.command, .shift])
         case .floatingTerminal: KeyCombination("t", modifiers: [.command, .shift])
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:

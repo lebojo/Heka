@@ -41,8 +41,10 @@ import Observation
     private var expanded: Set<UUID> = []
     private(set) var agentLaunch = AgentLaunch()
     private(set) var busyProjects: Set<UUID> = []
+    let windowSelection = WindowSelection()
     var selection: UUID? {
-        didSet { if selection != oldValue { session = nil } }
+        get { windowSelection.id }
+        set { windowSelection.id = newValue }
     }
     var wantsConnection = false
     var error: String?
@@ -77,6 +79,7 @@ import Observation
         route = selected?.routes(relayPassword: relayPassword, relayFirst: false).first
         wantsConnection = route != nil && !pairingCode.isEmpty
         error = loadFailure
+        windowSelection.didChange = { [weak self] _ in self?.session = nil }
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let isLocal = path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet)
             Task { @MainActor [weak self] in self?.networkChanged(isLocal: isLocal) }

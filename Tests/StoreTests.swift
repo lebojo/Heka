@@ -91,15 +91,15 @@ private final class ChangeFlag: @unchecked Sendable {
         store.selection = nil
         store.setExpanded(p1.id, false)
         store.revealSelectedTerminal()
-        try require(store.revealRequest == nil && !store.isExpanded(p1.id), "Revealing without a current terminal does nothing")
+        try require(store.activeWindow.selection.revealRequest == nil && !store.isExpanded(p1.id), "Revealing without a current terminal does nothing")
         store.selection = p1.worktrees[0].terminals[0].id
         store.setExpanded(p1.id, false)
         store.setExpanded(folder.id, false)
         store.revealSelectedTerminal()
-        let firstReveal = store.revealRequest
+        let firstReveal = store.activeWindow.selection.revealRequest
         store.revealSelectedTerminal()
         try require(store.isExpanded(p1.id) && store.isExpanded(folder.id) && store.selection == p1.worktrees[0].terminals[0].id
-                    && firstReveal?.blockID == p1.worktrees[0].terminals[0].id && firstReveal != store.revealRequest,
+                    && firstReveal?.blockID == p1.worktrees[0].terminals[0].id && firstReveal != store.activeWindow.selection.revealRequest,
                     "Revealing expands collapsed ancestors, keeps the selection and issues a new request each time")
         print("PASS granular observation, coalescing and explicit durable flush")
 
@@ -1025,5 +1025,9 @@ private final class ChangeFlag: @unchecked Sendable {
         try PaneTests.layoutOperations()
         try PaneTests.benchmark()
         try await PaneTests.store(root: root)
+        try WindowTests.ownership()
+        try WindowTests.seeds()
+        try await WindowTests.store(root: root)
+        try WindowTests.benchmark(root: root)
     }
 }

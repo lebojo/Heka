@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct TerminalPane: View {
+    @Environment(WindowState.self) private var window
+
     let store: WorkspaceStore
     let context: TerminalContext
     let isFocused: Bool
@@ -36,7 +38,7 @@ struct TerminalPane: View {
     }
 
     private func select() {
-        store.focusPane(nil)
-        if store.selection != context.terminal.id { store.selection = context.terminal.id }
+        window.focusPane(nil)
+        if window.selection.id != context.terminal.id { window.selection.id = context.terminal.id }
     }
 }

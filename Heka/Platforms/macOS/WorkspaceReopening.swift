@@ -6,6 +6,6 @@ struct WorkspaceReopening: ViewModifier {
     let delegate: ApplicationDelegate
 
     func body(content: Content) -> some View {
-        content.onAppear { delegate.openWorkspace = { openWindow(id: "workspace") } }
+        content.onAppear { delegate.openWorkspace = { openWindow(value: WindowSeed()) } }
     }
 }

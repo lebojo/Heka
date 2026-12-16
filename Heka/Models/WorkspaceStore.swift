@@ -11,7 +11,7 @@ struct ForgottenWorktree: Sendable {
     private(set) var folders: [ProjectFolder] = []
     private(set) var projects: [Project] = [] {
         didSet {
-            updateSelectedContext()
+            refreshWindows()
             updateTerminalBlocks(previous: oldValue)
             if !WorkInProgress.listsSameTerminals(oldValue, projects) { updateWorkInProgress() }
         }
@@ -19,20 +19,17 @@ struct ForgottenWorktree: Sendable {
     var collapsed: Set<UUID> = []
     var environmentViews: [UUID: EnvironmentView] = [:]
     var activeEnvironmentID = HekaEnvironment.mainID
-    var revealRequest: SidebarReveal?
-    var highlightedBlockID: UUID?
+    var windows: [WindowState] = []
+    var activeWindow: WindowState!
+    var displayOwnership = DisplayOwnership()
+    @ObservationIgnored private(set) var fallbackWindowState: WindowState!
     var selection: UUID? {
-        didSet {
-            let persisted = selectedSubagent?.terminalID ?? oldValue
-            selectedSubagent = sessions.subagent(selection)
-            updateSelectedContext()
-            if oldValue != selection, focusedPane != nil { focusedPane = nil }
-            if oldValue != selection, persisted != persistedSelection { save() }
-        }
+        get { activeWindow.selection.id }
+        set { activeWindow.selection.id = newValue }
     }
-    private(set) var selectedContext: TerminalContext?
-    private(set) var selectedSubagent: SubagentSelection?
-    var persistedSelection: UUID? { selectedSubagent?.terminalID ?? selection }
+    var selectedContext: TerminalContext? { activeWindow.selectedContext }
+    var selectedSubagent: SubagentSelection? { activeWindow.selectedSubagent }
+    var persistedSelection: UUID? { activeWindow.persistedSelection }
     var state: Workspace {
         var views = environmentViews
         var mainView = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
@@ -58,15 +55,14 @@ struct ForgottenWorktree: Sendable {
     private var draggedTerminalWorktree: UUID?
     private var isDraggingPane = false
     @ObservationIgnored private var draggedPane: (pane: LayoutPane, worktreeID: UUID)?
-    var focusedPane: UUID?
+    var focusedPane: UUID? {
+        get { activeWindow.focusedPane }
+        set { activeWindow.focusedPane = newValue }
+    }
     @ObservationIgnored private var dragExpiry: Task<Void, Never>?
     var discardRequest: DiscardRequest?
     let paneEdits = PaneEditBuffers()
-    var focusedLayoutPane: UUID? {
-        guard let focusedPane, selectedSubagent == nil, let terminal = selectedContext?.terminal.id,
-              layout(for: terminal).pane(focusedPane) != nil else { return nil }
-        return focusedPane
-    }
+    var focusedLayoutPane: UUID? { activeWindow.focusedLayoutPane }
     private let writer: WorkspaceWriter
     var errorMessage: String?
     var unmergedRemoval: UnmergedRemoval?
@@ -94,6 +90,9 @@ struct ForgottenWorktree: Sendable {
         self.applicationDirectory = applicationDirectory
         self.routing = routing
         writer = WorkspaceWriter(fileURL: fileURL)
+        let fallback = WindowState(store: self)
+        fallbackWindowState = fallback
+        activeWindow = fallback
         do { restore(try WorkspaceDisk.load(from: fileURL)) }
         catch {
             canSave = false
@@ -115,10 +114,6 @@ struct ForgottenWorktree: Sendable {
     }
 
     var terminalCount: Int { visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).count }
-
-    private func updateSelectedContext() {
-        selectedContext = context(for: persistedSelection)
-    }
 
     func updateWorkInProgress() {
         let groups = WorkInProgress.groups(in: visibleProjects, statuses: sessions.agentStatuses, agents: sessions.runningAgents)
@@ -142,17 +137,11 @@ struct ForgottenWorktree: Sendable {
     }
 
     private func refreshSelectedSubagent() {
-        guard let current = selectedSubagent else { return }
-        guard let latest = sessions.subagent(current.subagent.id) else {
-            selection = current.terminalID
-            return
-        }
-        if latest != current { selectedSubagent = latest }
+        everyWindow.forEach { $0.refreshSubagent() }
     }
 
     func leaveSubagent() {
-        guard let current = selectedSubagent else { return }
-        selection = current.terminalID
+        activeWindow.leaveSubagent()
     }
 
     func context(for terminalID: UUID?) -> TerminalContext? {
@@ -187,7 +176,7 @@ struct ForgottenWorktree: Sendable {
             save()
         }
         let blocks = selectedContext.flatMap { terminalBlocksByWorktree[$0.worktree.id] } ?? []
-        revealRequest = SidebarReveal(blockID: blocks.first { $0.contains(terminalID) }?.id ?? terminalID)
+        activeWindow.selection.revealRequest = SidebarReveal(blockID: blocks.first { $0.contains(terminalID) }?.id ?? terminalID)
     }
 
     func existingFolderID(_ id: UUID?) -> UUID? {
@@ -795,7 +784,7 @@ struct ForgottenWorktree: Sendable {
     }
 
     func focusPane(_ id: UUID?) {
-        if focusedPane != id { focusedPane = id }
+        activeWindow.focusPane(id)
     }
 
     private func place(_ pane: LayoutPane, beside target: UUID, edge: DropEdge, in worktreeID: UUID) -> Bool {
@@ -1245,8 +1234,10 @@ struct ForgottenWorktree: Sendable {
     }
 
     func repairSelection() {
-        guard selectedContext?.environmentID != activeEnvironmentID else { return }
-        selection = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
+        let first = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
+        for window in everyWindow where window.selectedContext?.environmentID != activeEnvironmentID {
+            window.selection.id = first
+        }
     }
 
     private func restore(_ snapshot: Workspace) {

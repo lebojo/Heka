@@ -2,10 +2,11 @@ import SwiftUI
 
 struct SidebarSplitBlockLabel: View {
     @Environment(SidebarStore.self) private var store
+    @Environment(WindowSelection.self) private var window
 
     let block: SidebarTerminalBlock
 
-    private var focusedID: UUID? { block.selectedMember(store.selection) }
+    private var focusedID: UUID? { block.selectedMember(window.id) }
     private var symbolName: String { block.axis == .vertical ? "rectangle.split.1x2" : "rectangle.split.2x1" }
 
     var body: some View {

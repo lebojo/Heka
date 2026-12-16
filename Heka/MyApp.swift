@@ -166,12 +166,8 @@ struct HekaApplication: App {
     }
 
     var body: some Scene {
-        Window("Heka", id: "workspace") {
-            ContentView(store: store, gitActionQueues: gitActionQueues)
-                .modifier(SheetSpaceProvider())
-                .modifier(OnboardingPresenter())
-                .modifier(EnvironmentSynchronization())
-                .modifier(WorkspaceReopening(delegate: delegate))
+        WindowGroup("Heka", id: "workspace", for: WindowSeed.self) { $seed in
+            WorkspaceWindow(seed: seed, store: store, gitActionQueues: gitActionQueues, delegate: delegate)
                 .environment(store)
                 .environment(floating)
                 .environment(usage)
@@ -183,16 +179,16 @@ struct HekaApplication: App {
                 .environment(cloner)
                 .environment(environmentStore)
                 .environment(environments)
-                .task(id: visibility.isVisible) { if visibility.isVisible { await installedAgents.refresh() } }
-                .task(id: visibility.isVisible) { if visibility.isVisible { await environments.monitorStates() } }
-                .task(id: installedAgents.agents) { await usage.setInstalled(installedAgents.agents) }
-                .onAppear(perform: startWorkspace)
+                .onAppear { if delegate.store == nil { startWorkspace() } }
+        } defaultValue: {
+            WindowSeed()
         }
         .defaultSize(width: Dimension.Window.defaultWidth, height: Dimension.Window.defaultHeight)
         .windowToolbarStyle(.unified)
         .commands {
             AppUpdateCommands(updates: updates)
             CommandGroup(replacing: .newItem) {
+                NewWindowButton()
                 Button("Add Project…") { store.chooseProjects() }.keyboardShortcut(.addProject).disabled(!store.canImport)
                 Button("Import Folder…") { store.chooseFolder() }.keyboardShortcut(.importFolder).disabled(!store.canImport)
             }

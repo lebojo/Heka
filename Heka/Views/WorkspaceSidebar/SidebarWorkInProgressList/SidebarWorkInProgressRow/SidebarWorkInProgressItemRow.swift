@@ -2,13 +2,14 @@ import SwiftUI
 
 struct SidebarWorkInProgressItemRow: View {
     @Environment(SidebarStore.self) private var store
+    @Environment(WindowSelection.self) private var window
 
     let item: WorkInProgressItem
 
-    private var isSelected: Bool { store.selection == item.id }
+    private var isSelected: Bool { window.id == item.id }
 
     var body: some View {
-        Button { store.selection = item.id } label: {
+        Button { window.id = item.id } label: {
             HStack(spacing: Spacing.s) {
                 TerminalIcon(agent: item.agent)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {

@@ -98,11 +98,12 @@ Usage comes from the agents' own sign-in, like Orca: Claude reads the `Claude Co
 
 | Shortcut | Action |
 | --- | --- |
+| ⌘N | New window (**File → New Window**) |
 | ⌘T | Open a terminal in the selected worktree (same as **+ Terminal**) |
 | ⌘D | Split the selected terminal to the right |
 | ⇧⌘D | Split the selected terminal below |
 | ⌘J | Reveal the selected terminal in the sidebar (**View → Reveal in Sidebar**) |
-| ⌘W | Close the selected terminal and stop its process; with no terminal selected, close the window |
+| ⌘W | In the key window only: close the selected terminal and stop its process; with no terminal selected, or when the window shows a terminal that is open in another window, close the window |
 | ⌘1…⌘9 | In the floating terminal, select the first to ninth tab (nothing happens beyond the last tab) |
 | ⇧⌘[ / ⇧⌘] | In the floating terminal, select the previous or next tab |
 
@@ -113,6 +114,17 @@ Split panes are regular terminals of the same worktree: they also appear in the 
 Split anything: a split can also hold a file's diff or a file (Markdown files open in their editor), beside the terminals. In the inspector, **Open in Split** (the button that appears when hovering a file row, the one next to a changed file, or the context menu of a file) opens it to the right of the focused pane; dragging a file row or a changed-file row onto a pane half puts it exactly there. A pane has a title bar like a terminal (title, × button, drag handle to move it onto another pane), takes focus when clicked, and ⌘W closes the focused pane. Opening the same file or diff again focuses the pane that already shows it. Panes belong to the worktree's layout and are restored at launch, but they have no row in the sidebar and are not sent to the iPhone or iPad, nor listed by `heka list`. When the last terminal of a layout closes, its panes close with it; closing a pane never closes a terminal. A diff pane shows the staged or unstaged diff of the file and follows the working tree while visible (FSEvents, nothing runs when the window is hidden); once the file has no such change, it says so. A file pane follows the file the same way, except a Markdown file with unsaved edits, which keeps its buffer (saving still detects changes made by another app). A file that no longer exists, or cannot be read, shows its path and the reason, with **Try Again**. Unsaved Markdown edits are kept when the pane is rebuilt (a split is rearranged, another layout is selected): closing the pane, closing or moving the last terminal of its layout, or quitting asks first, and Cancel changes nothing. ⌘S saves the focused pane only. `heka terminal close` refuses to close a terminal whose pane has unsaved edits. Panes saved by a newer version of Heka (a browser, for example) appear as “This pane type needs a newer version of Heka” and are saved back unchanged. A version of Heka from before panes cannot read a workspace that contains panes: it reports the organization as unreadable, keeps `workspace.json` untouched and stays read-only, so nothing is lost; open it with this version again (or close the panes first before going back). Open in Split needs a terminal in the worktree, and works on the Mac and in containers like the inspector does.
 
 After ⌘W, the selection moves to the neighbouring pane of a split, otherwise to another terminal in the same worktree, then in the same project if any remain. Closing a project's last terminal keeps the project and its worktrees: its name turns secondary with a moon icon, and clicking it reopens a terminal in its main worktree.
+
+## Windows
+
+**File → New Window** (⌘N, rebindable in Settings → Shortcuts) opens another workspace window with the full sidebar and nothing selected. Right-click a project, a worktree or a terminal and choose **Open Project / Worktree / Terminal in New Window** to open one on its first terminal (the item is disabled, with a hint, when there is no terminal yet). **Window → Merge All Windows** turns the windows into native tabs.
+
+- **Per window**: the selected terminal, subagent and focused pane, the sidebar page (Projects or Work in Progress), the search field and whether the right panel is shown and on which tab. The selection, the panel and the page are restored with the window at relaunch (macOS window restoration, if it is enabled in System Settings). The first window also resumes the last saved selection.
+- **Shared by all windows**: projects, worktrees, terminals and their processes, the active environment (switching it switches every window, and a window showing another environment moves to the first terminal of the new one), folder disclosure, the floating terminal and Settings.
+- **One terminal, one window**: a terminal, or a whole split layout, is displayed by one window at a time, because its terminal view cannot be in two places. The other windows show “Shown in another window” with **Show Here** (moves it) and **Go to That Window**. Opening a terminal in a new window moves it there. When the window showing it moves to another terminal or closes, a window waiting for it takes over. When two windows restore the same terminal at launch, the first one shows it. Nothing is stopped or restarted by moving a terminal.
+- **Closing a window** never stops a terminal or an agent: they stay in the sidebar of the other windows. Closing the last window keeps Heka and its processes running, and clicking the Dock icon opens a window on the last selection. ⌘W applies to the key window only. Quitting asks once, as before.
+- **Which window acts**: menu commands, shortcuts and actions that select something (opening a terminal from the sidebar, **Reveal in Sidebar**, a new terminal) apply to the key window. `heka` commands still never change the terminal selected on screen. Alerts, the floating terminal sheet and the repository import review appear in the key window; the “Retry Saving” and unreadable-organization banners appear in every window. The iPhone and iPad companion addresses terminals, not windows.
+- **Cost**: the repository watchers, usage refresh, agent detection and conversation titles run once, whatever the number of windows, and only while at least one window is visible. A window that is hidden or covered pauses its own refreshes (inspector, panes, animations).
 
 ## Markdown files
 

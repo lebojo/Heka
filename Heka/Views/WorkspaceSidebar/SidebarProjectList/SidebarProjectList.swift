@@ -2,12 +2,13 @@ import SwiftUI
 
 struct SidebarProjectList: View {
     @Environment(SidebarStore.self) private var store
+    @Environment(WindowSelection.self) private var window
 
     let result: SidebarFilterResult
     let query: String
 
     var body: some View {
-        List(selection: Bindable(store).listSelection) {
+        List(selection: Bindable(window).listSelection) {
             Section {
                 ForEach(result.groups) { group in
                     SidebarFolderRow(group: group, query: query)

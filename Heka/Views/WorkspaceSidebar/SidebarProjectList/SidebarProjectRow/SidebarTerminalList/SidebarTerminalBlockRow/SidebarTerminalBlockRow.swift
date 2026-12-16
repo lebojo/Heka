@@ -2,12 +2,13 @@ import SwiftUI
 
 struct SidebarTerminalBlockRow: View {
     @Environment(SidebarStore.self) private var store
+    @Environment(WindowSelection.self) private var window
 
     let block: SidebarTerminalBlock
 
     private var subagents: [Subagent] {
         block.terminalIDs.flatMap { store.terminalSummary($0)?.subagents ?? [] }
-            .filter { $0.isVisible || $0.id == store.selection }
+            .filter { $0.isVisible || $0.id == window.id }
     }
 
     var body: some View {

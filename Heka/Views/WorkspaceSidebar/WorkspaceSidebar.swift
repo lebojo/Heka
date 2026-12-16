@@ -4,6 +4,7 @@ struct WorkspaceSidebar: View {
     @SceneStorage("sidebarPage") private var page = SidebarPage.projects
 
     @Environment(WorkspaceStore.self) private var store
+    @Environment(WindowSelection.self) private var window
 
     @State private var search = ""
     @State private var filtered = SidebarFilterResult()
@@ -39,8 +40,8 @@ struct WorkspaceSidebar: View {
         .onChange(of: SidebarFilterInput(folders: store.folders, projects: store.projects, query: page == .projects ? search : "", environmentID: store.activeEnvironmentID), initial: true) { _, input in
             filtered = input.filtered()
         }
-        .onChange(of: store.revealRequest?.id, initial: true) {
-            guard store.revealRequest != nil else { return }
+        .onChange(of: window.revealRequest?.id, initial: true) {
+            guard window.revealRequest != nil else { return }
             page = .projects
             search = ""
         }
