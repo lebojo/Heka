@@ -7,7 +7,6 @@ struct BotConnectorEditor: View {
 
     @State private var isTesting = false
     @State private var result: Result<String, BotConnectorError>?
-    @State private var saveError: String?
 
     @Binding var settings: BotConnectorSettings
     @Binding var users: String
@@ -84,7 +83,6 @@ struct BotConnectorEditor: View {
                 case .failure(let error)?: ErrorMessage(text: error.localizedDescription)
                 case nil: EmptyView()
                 }
-                if let saveError { ErrorMessage(text: saveError) }
             }
         }
     }
@@ -92,19 +90,11 @@ struct BotConnectorEditor: View {
     private func test() {
         isTesting = true
         result = nil
-        saveError = nil
         Task {
             defer { isTesting = false }
-            do {
-                try engine.secrets.saveTyped(&typed)
-                stored.formUnion(engine.secrets.stored(secretFields.map(\.account)))
-            } catch {
-                saveError = error.localizedDescription
-                return
-            }
             var draft = bot
             draft[kind] = settings
-            result = await engine.test(kind, of: draft)
+            result = await engine.test(kind, of: draft, typed: typed)
         }
     }
 }

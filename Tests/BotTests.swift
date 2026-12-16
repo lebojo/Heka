@@ -77,6 +77,19 @@ private final class ScriptedConnector: BotConnector, @unchecked Sendable {
     func answer(_ response: AgentApprovalResponse, approvalID: String, to launch: AutomationLaunch) async throws { answers.append(response) }
 }
 
+private final class RecordingSecrets: BotSecretStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var changes = 0
+    var changeCount: Int { lock.withLock { changes } }
+    func value(for account: String) throws -> String? { nil }
+    func save(_ value: String, for account: String) throws { lock.withLock { changes += 1 } }
+    func delete(_ account: String) throws { lock.withLock { changes += 1 } }
+}
+
+@MainActor private final class SeenSecret {
+    var value: String?
+}
+
 private struct MemorySecrets: BotSecretStore {
     func value(for account: String) throws -> String? { nil }
     func save(_ value: String, for account: String) throws {}
@@ -367,10 +380,20 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
     @MainActor static func engine() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("heka-bots-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
-        let idle = BotEngine(store: AutomationStore(fileURL: url), launcher: ScriptedLauncher(), secrets: MemorySecrets(), makeConnector: { _, _ in throw BotConnectorError.offline })
+        let idle = BotEngine(store: AutomationStore(fileURL: url), launcher: ScriptedLauncher(), secrets: MemorySecrets(), makeConnector: { _, _, _ in throw BotConnectorError.offline })
         idle.start()
         try require(idle.runningConnectionCount == 0 && idle.statuses.isEmpty, "With no bot nothing runs: no connection, no timer")
         idle.stop()
+
+        let recording = RecordingSecrets()
+        let seen = SeenSecret()
+        let testedBot = bot()
+        let tester = BotEngine(store: AutomationStore(fileURL: url), launcher: ScriptedLauncher(), secrets: recording, makeConnector: { _, _, secrets in
+            seen.value = try secrets.value(for: BotSecret.telegramToken(testedBot.id))
+            throw BotConnectorError.offline
+        })
+        _ = await tester.test(.telegram, of: testedBot, typed: [BotSecret.telegramToken(testedBot.id): " 123:abc "])
+        try require(seen.value == "123:abc" && recording.changeCount == 0, "Test Connection uses the typed token in memory and writes nothing to the keychain")
 
         let store = AutomationStore(fileURL: url)
         let saved = try store.add(bot(), projects: [project])
@@ -380,7 +403,7 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
             .success(BotPoll(messages: [message("telegram:1", sender: "7"), message("telegram:8", sender: "8", direct: true), message("telegram:2", age: 3 * 3600)], cursor: "3")),
             .success(BotPoll(messages: [message("telegram:3", "fix the bug"), message("telegram:3", "fix the bug")], cursor: "4")),
         ])
-        let engine = BotEngine(store: store, launcher: launcher, secrets: MemorySecrets(), makeConnector: { _, _ in connector })
+        let engine = BotEngine(store: store, launcher: launcher, secrets: MemorySecrets(), makeConnector: { _, _, _ in connector })
         engine.knowledge = { _ in BotKnowledge(soul: "Be terse.") }
         engine.start()
         try await eventually("refusal and missed answers") { connector.texts.contains { $0.contains("not allowed") } && connector.texts.contains { $0.contains("Missed while Heka was offline") } }
@@ -418,7 +441,7 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         let authStore = AutomationStore(fileURL: url.appendingPathExtension("auth"))
         defer { try? FileManager.default.removeItem(at: url.appendingPathExtension("auth")) }
         let authBot = try authStore.add(bot(), projects: [project])
-        let authEngine = BotEngine(store: authStore, launcher: ScriptedLauncher(), secrets: MemorySecrets(), makeConnector: { _, _ in failing })
+        let authEngine = BotEngine(store: authStore, launcher: ScriptedLauncher(), secrets: MemorySecrets(), makeConnector: { _, _, _ in failing })
         authEngine.start()
         try await eventually("auth failure") { authEngine.statuses[BotEngine.Key(bot: authBot.id, kind: .telegram)] == .failed("Bad token") }
         try await Task.sleep(for: .milliseconds(100))
@@ -431,7 +454,7 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         let flakyBot = try flakyStore.add(bot(), projects: [project])
         let sleeps = Sleeps()
         let clock = BotEngine.Clock(now: { .now }, sleep: { try await sleeps.add($0) }, jitter: { 0.5 })
-        let flakyEngine = BotEngine(store: flakyStore, launcher: ScriptedLauncher(), secrets: MemorySecrets(), makeConnector: { _, _ in flaky }, clock: clock)
+        let flakyEngine = BotEngine(store: flakyStore, launcher: ScriptedLauncher(), secrets: MemorySecrets(), makeConnector: { _, _, _ in flaky }, clock: clock)
         flakyEngine.start()
         try await eventually("retries") { flaky.pollCount >= 4 }
         let recordedSleeps = await sleeps.values

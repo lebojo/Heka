@@ -84,6 +84,25 @@ protocol BotSecretStore: Sendable {
     func delete(_ account: String) throws
 }
 
+struct TypedBotSecrets: BotSecretStore {
+    let stored: any BotSecretStore
+    let typed: [String: String]
+
+    func value(for account: String) throws -> String? {
+        let secret = typed[account]?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let secret, !secret.isEmpty { return secret }
+        return try stored.value(for: account)
+    }
+
+    func save(_ value: String, for account: String) throws {
+        throw WorkspaceError(message: String(localized: "Testing a connection never saves credentials."))
+    }
+
+    func delete(_ account: String) throws {
+        throw WorkspaceError(message: String(localized: "Testing a connection never deletes credentials."))
+    }
+}
+
 enum BotSecret {
     static let linearAccount = "linear-api-key"
 

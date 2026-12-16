@@ -48,8 +48,8 @@ final class URLSessionBotSocket: BotSocket, @unchecked Sendable {
 }
 
 enum BotConnectors {
-    @MainActor static func maker(secrets: any BotSecretStore, launcher: any AutomationLaunching) -> BotEngine.Maker {
-        { bot, kind in
+    @MainActor static func maker(launcher: any AutomationLaunching) -> BotEngine.Maker {
+        { bot, kind, secrets in
             let transport = URLSessionBotTransport()
             func secret(_ account: String, _ name: String) throws -> String {
                 guard let value = try secrets.value(for: account), !value.isEmpty else { throw BotConnectorError.missingCredentials(name) }

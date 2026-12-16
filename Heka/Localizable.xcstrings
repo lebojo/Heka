@@ -10667,6 +10667,28 @@
     },
     "The agent is waiting for your approval or your answer." : {
       "extractionState" : "manual",
+    "Testing a connection never deletes credentials." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester une connexion ne supprime jamais d’identifiants."
+          }
+        }
+      }
+    },
+    "Testing a connection never saves credentials." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester une connexion n’enregistre jamais d’identifiants."
+          }
+        }
+      }
+    },
       "localizations" : {
         "fr" : {
           "stringUnit" : {

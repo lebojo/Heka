@@ -181,7 +181,7 @@ struct HekaApplication: App {
         let automationStore = AutomationStore()
         _automations = State(initialValue: AutomationEngine(store: automationStore, launcher: launcher, fetchEvents: AutomationEventSource.fetch))
         _bots = State(initialValue: BotEngine(store: automationStore, launcher: launcher, secrets: KeychainBotSecrets(),
-                                                         makeConnector: BotConnectors.maker(secrets: KeychainBotSecrets(), launcher: launcher)))
+                                                         makeConnector: BotConnectors.maker(launcher: launcher)))
     }
 
     var body: some Scene {

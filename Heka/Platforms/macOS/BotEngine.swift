@@ -41,7 +41,7 @@ import Observation
         var jitter: @Sendable () -> Double = { .random(in: 0...1) }
     }
 
-    typealias Maker = @MainActor (Bot, BotConnectorKind) async throws -> any BotConnector
+    typealias Maker = @MainActor (Bot, BotConnectorKind, any BotSecretStore) async throws -> any BotConnector
 
     private struct Signature: Equatable {
         var settings: BotConnectorSettings
@@ -172,9 +172,9 @@ import Observation
         chats = chats.filter { $0.value.key.bot != id }
     }
 
-    func test(_ kind: BotConnectorKind, of bot: Bot) async -> Result<String, BotConnectorError> {
+    func test(_ kind: BotConnectorKind, of bot: Bot, typed: [String: String]) async -> Result<String, BotConnectorError> {
         do {
-            let connector = try await makeConnector(bot, kind)
+            let connector = try await makeConnector(bot, kind, TypedBotSecrets(stored: secrets, typed: typed))
             let result = try await connector.test()
             await connector.close()
             return .success(result)
@@ -212,7 +212,7 @@ import Observation
     private func loop(_ key: Key) async {
         guard let bot = store.bot(key.bot) else { return }
         let connector: any BotConnector
-        do { connector = try await makeConnector(bot, key.kind) } catch {
+        do { connector = try await makeConnector(bot, key.kind, secrets) } catch {
             stopLoop(key, with: error)
             return
         }

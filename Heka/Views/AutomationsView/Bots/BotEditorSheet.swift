@@ -153,9 +153,6 @@ struct BotEditorSheet: View {
     }
 
     private func cancel() {
-        if case .new = target {
-            for account in BotSecret.accounts(of: draft.id) { try? engine.secrets.delete(account) }
-        }
         dismiss()
     }
 
