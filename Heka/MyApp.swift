@@ -109,7 +109,7 @@ import UserNotifications
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        guard !hasVisibleWindows, let openWorkspace else { return true }
+        guard !hasVisibleWindows, store?.windows.isEmpty != false, let openWorkspace else { return true }
         openWorkspace()
         return false
     }

@@ -45,7 +45,7 @@ struct WorkspaceWindow: View {
             .task(id: window.isLeader ? installedAgents.agents : nil) {
                 if window.isLeader { await usage.setInstalled(installedAgents.agents) }
             }
-            .onChange(of: window.persistedSelection) { _, id in storedSelection = id?.uuidString ?? "" }
+            .onChange(of: window.persistedSelection) { _, id in storedSelection = id?.uuidString ?? "none" }
     }
 
     init(seed: WindowSeed, store: WorkspaceStore, gitActionQueues: GitActionQueues, delegate: ApplicationDelegate) {
@@ -56,13 +56,17 @@ struct WorkspaceWindow: View {
     }
 
     private func appear() {
+        guard !window.isRegistered else { return }
         var seed = seed
-        if !storedSelection.isEmpty { seed.takesOver = false }
+        if !storedSelection.isEmpty {
+            seed.takesOver = false
+            window.selection.id = nil
+        }
         store.register(window, for: seed)
         if let restored = UUID(uuidString: storedSelection), store.context(for: restored)?.environmentID == store.activeEnvironmentID {
             window.selection.id = restored
         }
-        storedSelection = window.persistedSelection?.uuidString ?? ""
+        storedSelection = window.persistedSelection?.uuidString ?? "none"
     }
 }
 #endif
