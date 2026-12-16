@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct GeneralSettingsPane: View {
+    @AppStorage("editorVimMode") private var isVimEnabled = false
+
     @Environment(SettingsStore.self) private var settings
     @Environment(WorkspaceStore.self) private var store
 
@@ -15,6 +17,13 @@ struct GeneralSettingsPane: View {
             WorktreeFolderSettings()
             BrowserSettingsSection()
             McpAppSettingsSection()
+            Section {
+                Toggle("Vim keys in the code editor", isOn: $isVimEnabled)
+            } header: {
+                Text("Code Editor")
+            } footer: {
+                Text("Normal, insert and visual modes with the usual motions, operators and text objects. The mode shows in the editor’s status bar.")
+            }
             Section("Introduction") {
                 OnboardingReplayButton(store: store)
             }

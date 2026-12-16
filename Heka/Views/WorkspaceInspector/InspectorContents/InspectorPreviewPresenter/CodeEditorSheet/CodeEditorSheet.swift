@@ -2,6 +2,8 @@
 import SwiftUI
 
 struct CodeEditorSheet: View {
+    @AppStorage("editorVimMode") private var isVimEnabled = false
+
     @Environment(\.dismiss) private var dismiss
     @Environment(SettingsStore.self) private var settings
     @Environment(UnsavedEdits.self) private var unsavedEdits: UnsavedEdits?
@@ -45,6 +47,11 @@ struct CodeEditorSheet: View {
         .previewSheetFrame(.text)
         .interactiveDismissDisabled(buffer.isDirty)
         .task { await watchFile() }
+        .onChange(of: isVimEnabled, initial: true) { buffer.setVim(isVimEnabled) }
+        .onChange(of: buffer.vimCommand) { _, command in
+            guard let command else { return }
+            Task { await run(command.event) }
+        }
         .onChange(of: buffer.isDirty) { unsavedEdits?.mark(preview.id, isDirty: buffer.isDirty) }
         .onChange(of: buffer.navigationRequest) { _, request in
             guard let request else { return }
@@ -119,6 +126,14 @@ struct CodeEditorSheet: View {
             buffer.placeInitialLocation()
         } else {
             destination = EditorDestination(url: url, line: line, column: column, isReadOnly: isReadOnly)
+        }
+    }
+
+    private func run(_ event: VimEvent) async {
+        switch event {
+        case .write: await save()
+        case .quit(let force): if force { dismiss() } else { requestClose() }
+        case .writeAndQuit: await saveAndClose()
         }
     }
 

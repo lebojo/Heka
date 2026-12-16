@@ -15,6 +15,10 @@ struct CodeEditorStatusBar: View {
 
     var body: some View {
         HStack(spacing: Spacing.l) {
+            if let vim = buffer.vim {
+                Text(verbatim: vim.status).fontWeight(.semibold)
+                if let message = vim.message { Text(message) }
+            }
             Text("Line \(buffer.position.line), Column \(buffer.position.column)")
             Text(verbatim: navigator?.status ?? "").lineLimit(1).truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)

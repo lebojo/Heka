@@ -229,6 +229,18 @@ Go to Definition, Find References and documentation on hover, through the langua
 - **Status bar.** Shows what is happening: starting, indexing, no definition found, timed out, crashed, or why nothing is available: "No language server found for Swift. Install sourcekit-lsp…" (it names the command), "Code navigation is available on This Mac" for files of a container environment (the servers run on the Mac only), "isn't available for this kind of file" for languages without a server in the table.
 - **Limits.** Positions are exchanged in UTF-16 (the default of the protocol). Diagnostics, completion, rename and code actions are not used. Heka answers the server's own requests minimally (progress, configuration) and refuses edits the server asks to apply.
 
+### Vim mode
+
+Off by default; turn it on in Settings, General, Code Editor. It applies to editable files only (a read-only file keeps the normal keys). The mode (NORMAL, INSERT, VISUAL, V-LINE) and the pending keys or `:` / `/` line show in the status bar, and the caret becomes a block outside insert mode. The engine is a pure state machine, tested with a table of key sequences.
+
+- **Modes.** `i a I A o O` enter insert mode (Esc or ⌃[ leaves it), `v` and `V` visual and visual-line (`o` swaps the ends, Esc leaves them).
+- **Motions.** `h j k l`, `w b e`, `0 ^ $`, `gg G` (with a line count: `12G`, `12gg`), `f F t T` with `;` and `,`, `/` with `n` and `N` (literal text, case-sensitive, wraps around; `?` searches backwards). Counts work everywhere (`3w`, `2dd`, `d2w`).
+- **Operators.** `d c y` with a motion (`dw`, `c$`, `y2j`, `d/foo`), doubled for lines (`dd cc yy`), with text objects `iw aw`, `i" a" i' a' i\` a\``, `i( a( ib ab`, `i{ a{ iB aB`, `i[ a[`, `i< a<`. Also `x s D C Y`, in visual mode `d c y x p`.
+- **Registers.** `p P` paste the last deleted or yanked text (one internal register, not the system clipboard; ⌘C and ⌘V keep working).
+- **History.** `u` undoes, ⌃R redoes (the editor's own undo stack), `.` repeats the last change, including what you typed in insert mode.
+- **Ex commands.** `:w` saves, `:q` closes (asking first if there are unsaved changes), `:q!` closes without saving, `:wq` and `:x` save then close, `:12` goes to line 12. Anything else says "Not an editor command".
+- **Not supported.** Named registers and marks, macros, `r J ~ % { }`, `R`, block-wise visual mode, `:s` and other ex commands, regular expressions in searches, counts before insert commands (`3ix`). `o` and `O` keep the indentation of the current line. In normal mode the arrow keys move the caret without Vim's end-of-line clamping.
+
 ## Agent commands
 
 Every terminal gets the native `heka` command in its PATH, along with `HEKA_PROJECT_ID` and `HEKA_WORKTREE_ID`. If a shell configuration replaces PATH entirely, use `"$HEKA_CLI"`.

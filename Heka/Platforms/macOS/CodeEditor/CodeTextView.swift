@@ -4,6 +4,10 @@ import AppKit
 final class CodeTextView: NSTextView {
     var indentation: TextFileFormat.Indentation = .spaces(4)
     var commentPrefix: String?
+    var vim: VimEngine? {
+        didSet { needsDisplay = true }
+    }
+    var onVimEvent: (@MainActor (VimEvent) -> Void)?
     var navigate: (@MainActor (NavigationRequest.Kind, Int) -> Void)?
     var currentLineColor = NSColor.unemphasizedSelectedContentBackgroundColor.withAlphaComponent(0.35)
 
@@ -55,6 +59,27 @@ final class CodeTextView: NSTextView {
         let target = NSRange(location: min(location, textStorage?.length ?? 0), length: 0)
         setSelectedRange(target)
         scrollRangeToVisible(target)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard let vim, !hasMarkedText(), let key = VimKey(event) else { return super.keyDown(with: event) }
+        let result = vim.handle(key, in: self)
+        result.events.forEach { onVimEvent?($0) }
+        if !result.isHandled { super.keyDown(with: event) }
+    }
+
+    override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
+        guard let vim, vim.mode != .insert, let width = font?.maximumAdvancement.width else {
+            return super.drawInsertionPoint(in: rect, color: color, turnedOn: flag)
+        }
+        var block = rect
+        block.size.width = width
+        if flag {
+            color.withAlphaComponent(0.5).setFill()
+            block.fill()
+        } else {
+            setNeedsDisplay(block, avoidAdditionalLayout: true)
+        }
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -144,6 +169,53 @@ final class CodeTextView: NSTextView {
         case (.command, "g"): .nextMatch
         case ([.command, .shift], "g"), ([.command, .shift], "G"): .previousMatch
         default: nil
+        }
+    }
+}
+
+extension CodeTextView: VimBuffer {
+    var text: NSString { storageText }
+
+    var cursor: Int {
+        get { selectedRange().location }
+        set { goToLocation(newValue) }
+    }
+
+    var selection: NSRange {
+        get { selectedRange() }
+        set { setSelectedRange(newValue) }
+    }
+
+    func replace(_ range: NSRange, with string: String) {
+        guard isEditable, shouldChangeText(in: range, replacementString: string) else { return }
+        textStorage?.replaceCharacters(in: range, with: string)
+        didChangeText()
+    }
+
+    func undo() { undoManager?.undo() }
+    func redo() { undoManager?.redo() }
+}
+
+extension VimKey {
+    init?(_ event: NSEvent) {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
+        if flags.contains(.command) || flags.contains(.option) { return nil }
+        if flags.contains(.control) {
+            switch event.charactersIgnoringModifiers {
+            case "r": self = .control("r")
+            case "[": self = .escape
+            default: return nil
+            }
+            return
+        }
+        switch event.keyCode {
+        case 53: self = .escape
+        case 36, 76: self = .enter
+        case 51: self = .backspace
+        default:
+            guard let characters = event.characters, characters.count == 1, let first = characters.unicodeScalars.first,
+                  !(0xF700...0xF8FF).contains(first.value), first.value >= 0x20 || first.value == 0x09 else { return nil }
+            self = .character(characters.first ?? " ")
         }
     }
 }
