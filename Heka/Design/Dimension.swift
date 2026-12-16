@@ -118,6 +118,12 @@ enum Dimension {
         static let reviewMaxHeight: CGFloat = 180
     }
 
+    enum JumpPalette {
+        static let width: CGFloat = 560
+        static let resultsMaxHeight: CGFloat = 360
+        static let topInset: CGFloat = 72
+    }
+
     enum FloatingTerminal {
         static let idealWidth: CGFloat = 900
         static let idealHeight: CGFloat = 560

@@ -27,6 +27,7 @@ struct ForgottenWorktree: Sendable {
         get { activeWindow.selection.id }
         set { activeWindow.selection.id = newValue }
     }
+    @ObservationIgnored private(set) var recentTerminals: [UUID] = []
     var selectedContext: TerminalContext? { activeWindow.selectedContext }
     var selectedSubagent: SubagentSelection? { activeWindow.selectedSubagent }
     var persistedSelection: UUID? { activeWindow.persistedSelection }
@@ -38,7 +39,8 @@ struct ForgottenWorktree: Sendable {
             views[activeEnvironmentID] = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
         }
         views[HekaEnvironment.mainID] = nil
-        return Workspace(folders: folders, projects: projects, selection: mainView.selection, collapsed: mainView.collapsed, environmentViews: views)
+        return Workspace(folders: folders, projects: projects, selection: mainView.selection, collapsed: mainView.collapsed,
+                         environmentViews: views, recentTerminals: recentTerminals)
     }
     private(set) var persistenceError: String?
     private(set) var hasUnsavedChanges = false
@@ -908,6 +910,78 @@ struct ForgottenWorktree: Sendable {
         projects.lazy.flatMap(\.worktrees).first { $0.hasLeaf(leafID) }
     }
 
+    func jump(to target: JumpTarget, revealingOnly: Bool = false) throws {
+        switch target {
+        case .environment(let id):
+            try enterEnvironment(id)
+        case .command:
+            return
+        case .folder(let id):
+            guard let folder = folders.first(where: { $0.id == id }) else { throw Self.jumpTargetMissing }
+            try enterEnvironment(folder.environment)
+            revealFolder(id)
+            revealRequest = SidebarReveal(blockID: id)
+        case .project(let id):
+            guard let project = projects.first(where: { $0.id == id }) else { throw Self.jumpTargetMissing }
+            try enterEnvironment(project.environment)
+            if revealingOnly {
+                if let folderID = project.folderID { revealFolder(folderID) }
+                revealRequest = SidebarReveal(blockID: id)
+            } else {
+                try openFirstTerminal(inProject: id)
+            }
+        case .worktreeGroup(let projectID, let groupID):
+            guard let project = projects.first(where: { $0.id == projectID }),
+                  project.worktreeGroups.contains(where: { $0.id == groupID }) else { throw Self.jumpTargetMissing }
+            try enterEnvironment(project.environment)
+            collapsed.subtract([projectID, groupID])
+            if let folderID = project.folderID { revealFolder(folderID) }
+            revealRequest = SidebarReveal(blockID: groupID)
+        case .worktree(let projectID, let worktreeID):
+            guard let project = projects.first(where: { $0.id == projectID }),
+                  let worktree = project.worktrees.first(where: { $0.id == worktreeID }),
+                  !removingWorktrees.contains(worktreeID) else { throw Self.jumpTargetMissing }
+            try enterEnvironment(project.environment)
+            reveal(projectID: projectID, worktreeID: worktreeID)
+            if revealingOnly {
+                revealRequest = SidebarReveal(blockID: worktreeID)
+            } else if let terminal = worktree.terminals.first(where: { $0.id == selectedContext?.terminal.id }) ?? worktree.terminals.first {
+                selection = terminal.id
+            } else {
+                guard !isReadOnly else {
+                    throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals."))
+                }
+                try addTerminal(projectID: projectID, worktreeID: worktreeID)
+            }
+        case .terminal(let id):
+            guard let context = context(for: id) else { throw Self.jumpTargetMissing }
+            try enterEnvironment(context.environmentID)
+            reveal(projectID: context.project.id, worktreeID: context.worktree.id)
+            if revealingOnly {
+                revealRequest = SidebarReveal(blockID: terminalBlocksByWorktree[context.worktree.id]?.first { $0.contains(id) }?.id ?? id)
+            } else {
+                selection = id
+            }
+        }
+        save()
+    }
+
+    private func enterEnvironment(_ id: UUID) throws {
+        guard id == HekaEnvironment.mainID || environmentName(id) != nil else {
+            throw WorkspaceError(message: String(localized: "Heka can’t switch to this item’s environment because it no longer exists. Check Settings → Environments."))
+        }
+        switchEnvironment(to: id)
+    }
+
+    private static var jumpTargetMissing: WorkspaceError {
+        WorkspaceError(message: String(localized: "This item no longer exists. It was closed or removed while the palette was open. Pick another result."))
+    }
+
+    func recordRecentTerminal(of window: WindowState) {
+        guard !restoring, let used = window.selectedContext?.terminal.id else { return }
+        recentTerminals = Workspace.recentTerminals(recentTerminals, using: used)
+    }
+
     func worktree(containing terminalID: UUID) -> Worktree? {
         projects.lazy.flatMap(\.worktrees).first { $0.terminals.contains { $0.id == terminalID } }
     }
@@ -928,6 +1002,7 @@ struct ForgottenWorktree: Sendable {
         let neighbour = worktree(containing: id)?.layout(containing: id)?.neighbour(of: id)
         sessions.close(id)
         collapsed.remove(id)
+        recentTerminals.removeAll { $0 == id }
         if let worktreeID = worktree(containing: id)?.id {
             updateWorktree(worktreeID) { worktree in
                 worktree.terminals.removeAll { $0.id == id }
@@ -1331,6 +1406,7 @@ struct ForgottenWorktree: Sendable {
             return project
         }
         environmentViews = snapshot.environmentViews
+        recentTerminals = snapshot.recentTerminals
         var view = EnvironmentView(selection: snapshot.selection, collapsed: snapshot.collapsed)
         if activeEnvironmentID != HekaEnvironment.mainID {
             environmentViews[HekaEnvironment.mainID] = view

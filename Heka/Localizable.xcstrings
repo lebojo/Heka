@@ -802,6 +802,17 @@
         }
       }
     },
+    "↩ Jump   ⌘↩ Reveal in Sidebar   ↑↓ Select   esc Close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↩ Aller   ⌘↩ Afficher dans la barre latérale   ↑↓ Choisir   échap Fermer"
+          }
+        }
+      }
+    },
     "<name> becomes the automation’s name and <date> the date and time of the run." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3302,6 +3313,17 @@
         }
       }
     },
+    "Heka can’t switch to this item’s environment because it no longer exists. Check Settings → Environments." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne peut pas passer à l’environnement de cet élément, car il n’existe plus. Vérifiez Réglages → Environnements."
+          }
+        }
+      }
+    },
     "Heka could not send a message to the view: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4097,6 +4119,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses projets reviennent sur ce Mac et gardent leurs terminaux. Aucun fichier n’est supprimé."
+          }
+        }
+      }
+    },
+    "Jump Anywhere…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à…"
+          }
+        }
+      }
+    },
+    "Jump to a project, worktree, terminal or command" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à un projet, un worktree, un terminal ou une commande"
           }
         }
       }
@@ -7030,6 +7074,17 @@
         }
       }
     },
+    "No match for “%@”. Try fewer letters, or part of a project, branch or terminal name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun résultat pour « %@ ». Essayez moins de lettres, ou une partie du nom d’un projet, d’une branche ou d’un terminal."
+          }
+        }
+      }
+    },
     "No MCP servers are configured." : {
       "localizations" : {
         "fr" : {
@@ -7336,6 +7391,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien n’attend votre réponse"
+          }
+        }
+      }
+    },
+    "Nothing to jump to yet. Add a project to see its worktrees and terminals here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien où aller pour l’instant. Ajoutez un projet pour voir ici ses worktrees et ses terminaux."
           }
         }
       }
@@ -12149,6 +12215,17 @@
         }
       }
     },
+    "This item no longer exists. It was closed or removed while the palette was open. Pick another result." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet élément n’existe plus. Il a été fermé ou supprimé pendant que la palette était ouverte. Choisissez un autre résultat."
+          }
+        }
+      }
+    },
     "This Mac" : {
       "localizations" : {
         "fr" : {
@@ -13106,6 +13183,17 @@
         }
       }
     },
+    "Virtual Folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier virtuel"
+          }
+        }
+      }
+    },
     "Waiting for the tool. Approve it in the chat if asked." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13390,6 +13478,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les espaces de travail partagent les outils, agents et connexions de ce Mac. En supprimer un ramène ses projets sur ce Mac et ne supprime jamais de fichiers."
+          }
+        }
+      }
+    },
+    "Worktree Group" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groupe de worktrees"
           }
         }
       }

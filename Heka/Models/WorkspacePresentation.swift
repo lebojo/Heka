@@ -5,6 +5,7 @@ import SwiftUI
     var sheet: WorkspaceSheet?
     var removal: Removal?
     var isCloningRepository = false
+    var isJumping = false
 }
 
 extension FocusedValues {

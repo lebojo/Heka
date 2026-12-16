@@ -1000,6 +1000,45 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(switching.selection == nil && switching.selectedContext == nil, "Closing the last terminal never jumps to a hidden environment")
         print("PASS work in progress, orphans and selection stay in the active environment")
 
+        switching.setExpanded(macProject.id, false)
+        switching.setExpanded(macFolder, false)
+        try switching.jump(to: .terminal(macTerminals[0]))
+        try require(switching.activeEnvironmentID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
+                        && switching.isExpanded(macProject.id) && switching.revealRequest == nil && switching.recentTerminals.first == macTerminals[0],
+                    "Jumping to a terminal switches environment, expands its ancestors, selects it and records it as recent")
+        do { try switching.jump(to: .project(workProject.id)); throw WorkspaceError(message: "FAIL: jumped into an unknown environment") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
+            try require(error.localizedDescription.contains("environment") && switching.activeEnvironmentID == HekaEnvironment.mainID
+                            && switching.selection == macTerminals[0], "Jumping to an environment that no longer exists explains why and changes nothing")
+        }
+        switching.environmentName = { $0 == workID ? "Work" : nil }
+        try switching.jump(to: .project(workProject.id))
+        let wokenTerminal = switching.selection
+        try require(switching.activeEnvironmentID == workID && switching.selectedContext?.project.id == workProject.id && wokenTerminal != nil,
+                    "Jumping to a project without a terminal opens one in it")
+        try switching.jump(to: .terminal(macTerminals[1]), revealingOnly: true)
+        try require(switching.activeEnvironmentID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
+                        && switching.revealRequest?.blockID == macTerminals[1], "Revealing a result scrolls to it without selecting it")
+        switching.setExpanded(macFolder, false)
+        try switching.jump(to: .folder(macFolder))
+        try require(switching.isExpanded(macFolder) && switching.revealRequest?.blockID == macFolder && switching.selection == macTerminals[0],
+                    "Jumping to a virtual folder expands and reveals it")
+        try switching.jump(to: .worktree(projectID: workProject.id, worktreeID: workProject.worktrees[0].id))
+        try require(switching.activeEnvironmentID == workID && switching.selection == wokenTerminal, "Jumping to a worktree selects its terminal")
+        try switching.jump(to: .environment(HekaEnvironment.mainID))
+        try require(switching.activeEnvironmentID == HekaEnvironment.mainID, "Jumping to an environment switches to it")
+        do { try switching.jump(to: .terminal(UUID())); throw WorkspaceError(message: "FAIL: jumped to a missing terminal") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
+            try require(error.localizedDescription.contains("no longer exists"), "Jumping to a closed terminal says it no longer exists")
+        }
+        switching.closeTerminal(macTerminals[0])
+        try require(!switching.recentTerminals.contains(macTerminals[0]) && switching.recentTerminals.count <= Workspace.recentTerminalLimit,
+                    "A closed terminal leaves the recent list")
+        try await switching.flushPersistence()
+        try require(try WorkspaceDisk.load(from: environmentFile).recentTerminals == switching.recentTerminals && !switching.recentTerminals.isEmpty,
+                    "Recent terminals are saved with the workspace")
+        switching.switchEnvironment(to: workID)
+        if let wokenTerminal { switching.closeTerminal(wokenTerminal) }
+        print("PASS Jump Anywhere switches environment, reveals, opens terminals and reports missing targets")
+
         let strayView = root.appendingPathComponent("stray-view.json")
         let strayProject = Project(url: workApp.appendingPathComponent("stray"), terminals: [TerminalRecord(name: "Terminal")], environmentID: workID)
         let macOnly = Project(url: macApp.appendingPathComponent("only"), terminals: [TerminalRecord(name: "Terminal")])

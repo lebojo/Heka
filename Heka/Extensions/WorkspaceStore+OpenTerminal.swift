@@ -10,6 +10,21 @@ extension WorkspaceStore {
         catch { errorMessage = error.localizedDescription }
     }
 
+    func openTerminalInSelectedWorktree(launch: AgentLaunch) {
+        guard let current = selectedContext else { return }
+        openTerminal(projectID: current.project.id, worktreeID: current.worktree.id, launch: launch)
+    }
+
+    func splitSelectedTerminal(_ axis: SplitAxis, launch: AgentLaunch) {
+        guard let current = selectedContext else { return }
+        let runtime = nativeRuntime(for: launch, on: .newTerminal, projectID: current.project.id)
+        do {
+            let added = try splitTerminal(current.terminal.id, axis: axis, command: runtime == nil ? launch.command(on: .newTerminal) : [])
+            startNative(runtime, launch: launch, in: added)
+        }
+        catch { errorMessage = error.localizedDescription }
+    }
+
     func runAgent(prompt: String, name: String, projectID: UUID, worktreeID: UUID, launch: AgentLaunch) {
         do {
             let runtime = nativeRuntime(for: launch.agent, projectID: projectID)

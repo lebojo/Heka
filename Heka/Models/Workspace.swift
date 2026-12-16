@@ -200,9 +200,10 @@ struct Workspace: Codable, Equatable, Sendable {
     var selection: UUID?
     var collapsed: Set<UUID> = []
     var environmentViews: [UUID: EnvironmentView] = [:]
+    var recentTerminals: [UUID] = []
 
     private enum CodingKeys: String, CodingKey {
-        case version, folders, projects, selection, collapsed, environmentViews
+        case version, folders, projects, selection, collapsed, environmentViews, recentTerminals
     }
 }
 
@@ -215,6 +216,7 @@ extension Workspace {
         selection = try? container.decodeIfPresent(UUID.self, forKey: .selection)
         collapsed = (try? container.decodeIfPresent(Set<UUID>.self, forKey: .collapsed)) ?? []
         environmentViews = ((try? container.decodeIfPresent([String: EnvironmentView].self, forKey: .environmentViews)) ?? [:]).keyedByUUID
+        recentTerminals = Array(((try? container.decodeIfPresent([UUID].self, forKey: .recentTerminals)) ?? []).prefix(Self.recentTerminalLimit))
     }
 
     func encode(to encoder: Encoder) throws {
@@ -225,6 +227,13 @@ extension Workspace {
         try container.encodeIfPresent(selection, forKey: .selection)
         try container.encode(collapsed, forKey: .collapsed)
         if !environmentViews.isEmpty { try container.encode(environmentViews.keyedByUUIDString, forKey: .environmentViews) }
+        if !recentTerminals.isEmpty { try container.encode(recentTerminals, forKey: .recentTerminals) }
+    }
+
+    static let recentTerminalLimit = 20
+
+    static func recentTerminals(_ recent: [UUID], using terminalID: UUID) -> [UUID] {
+        Array(([terminalID] + recent.filter { $0 != terminalID }).prefix(recentTerminalLimit))
     }
 
     func projects(in workspaceID: UUID) -> [Project] {

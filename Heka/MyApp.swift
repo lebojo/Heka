@@ -218,6 +218,7 @@ struct HekaApplication: App {
             RevealInSidebarCommand(store: store)
             OpenBrowserCommand(store: store)
             AutomationsCommand()
+            JumpAnywhereCommand()
             CommandGroup(replacing: .help) {
                 OnboardingReplayButton(store: store)
                 Button("Agent Commands") {

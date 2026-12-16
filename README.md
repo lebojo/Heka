@@ -81,6 +81,7 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Browser pane**: open your dev server beside the terminals (⇧⌘B), with a Design Mode that sends the element you click, its selector, HTML and styles to your agent, and `heka browser` so agents can read, screenshot and drive it.
 - **Split anything**: put a file's diff or a file (Markdown included) beside the terminals, from the inspector's **Open in Split** or by dragging it onto a pane.
 - **Multiple windows**: give a project, a worktree or a terminal its own window (right-click, **Open in New Window**, or **File → New Window**), each with its own selection; a terminal is shown in one window at a time.
+- **Jump Anywhere**: ⌘K opens a fuzzy palette to reach any project, worktree or terminal across every environment.
 - **Worktree groups**: gather a project's worktrees under a named group in the sidebar.
 - **Inspector**: files, agents, Git changes, diffs, pull/merge request and GitHub Actions or GitLab pipeline checks.
 - **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal.

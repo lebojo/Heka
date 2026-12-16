@@ -98,6 +98,9 @@ struct ContentView: View {
             Button("Cancel", role: .cancel) {}
         } message: { Text("Your changes to \((store.discardRequest?.titles ?? []).formatted()) will be lost.") }
         .background { RemovalConfirmation() }
+        .overlay {
+            if presentation.isJumping { JumpPalette() }
+        }
         .environment(presentation)
         .focusedSceneValue(\.workspacePresentation, presentation)
     }

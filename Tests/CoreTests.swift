@@ -689,6 +689,7 @@ import Foundation
         try SettingsTests.run()
         try ContainerCLITests.run()
         try ShortcutTests.run()
+        try JumpTests.run()
         try await AppUpdateTests.run()
         try AgentAttentionTests.run()
         print("All core tests passed.")
