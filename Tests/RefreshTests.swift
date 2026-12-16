@@ -143,6 +143,25 @@ import Foundation
         let afterHandOff = await handingOff.perform(.push) {}
         try CoreTests.require(afterHandOff, "A Git action clicked after a cancel still runs")
         print("PASS cancelled Git action")
+        let reporting = GitActionQueue()
+        var reportedFailure = ""
+        do { try await reporting.performReporting(.commit(title: "t", message: "")) { throw ReadCommandError(message: "hook failed: lint") } }
+        catch { reportedFailure = error.localizedDescription }
+        try CoreTests.require(reportedFailure == "hook failed: lint" && reporting.failure?.action == .commit(title: "t", message: ""),
+                              "A remote Git action reports the Git error verbatim and leaves it in the Mac's queue")
+        try await reporting.performReporting(.commit(title: "t", message: "")) {}
+        try CoreTests.require(reporting.failure == nil, "A remote commit that succeeds clears the same failure on the Mac")
+        let stopping = GitActionQueue()
+        let stopped = Task { () -> String in
+            do { try await stopping.performReporting(.push) { try await Task.sleep(for: .seconds(30)) }; return "" }
+            catch { return error.localizedDescription }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        stopping.cancel()
+        let stoppedMessage = await stopped.value
+        try CoreTests.require(!stoppedMessage.isEmpty && stopping.failure == nil && stopping.pendingAction == nil,
+                              "A remote Git action stopped on the Mac reports that it was stopped")
+        print("PASS remote Git actions report through the Mac queue")
 
         let sharedQueues = GitActionQueues()
         let leaving = InspectorStore(actionQueues: sharedQueues), returning = InspectorStore(actionQueues: sharedQueues)

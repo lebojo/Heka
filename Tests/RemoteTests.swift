@@ -7,7 +7,7 @@ import Observation
         if !value() { throw RemoteError(message: "FAIL: " + message) }
     }
 
-    @MainActor static func main() throws {
+    @MainActor static func main() async throws {
         for address in ["192.168.1.42", "10.0.0.1", "172.16.0.1", "172.31.255.254", "127.0.0.1", "::1", "fd00::1", " 192.168.0.1\n", "::ffff:192.168.1.42"] {
             _ = try RemoteProtocol.host(address)
         }
@@ -167,6 +167,7 @@ import Observation
             try require(transported == snapshot, "GitHub and GitLab reviews/checks survive mobile transport")
         }
         try reviewSnapshotFitting()
+        try await repositoryActions()
         let tracked = LocalGitSnapshot(root: "/r", branch: GitBranch(name: "feature"), headSHA: "abc", changes: [],
                                        tracking: GitTracking(upstream: "origin/feature", ahead: 2, tracksSameBranch: true))
         let legacyTracking = Data(#"{"root":"/r","headSHA":"abc","changes":[],"omittedChanges":0,"tracking":{"upstream":"origin/feature","ahead":2}}"#.utf8)
@@ -328,6 +329,13 @@ import Observation
         try require(!RemoteScope.permits(.remove(removal: unroutable, branch: .keep), in: HekaEnvironment.mainID, workspace: all, environmentOfHostPath: ownedByContainer)
                     && !RemoteScope.permits(.remove(removal: unroutable, branch: .keep), in: container, workspace: all, environmentOfHostPath: ownedByContainer),
                     "A path no environment owns is refused everywhere, including on This Mac")
+        let keyedActions: [RemoteRequest] = [.gitAction(terminal: hostTerminal.id, key: UUID(), action: .stageAll), .cancelGitActions(terminal: hostTerminal.id),
+                                             .replyToReview(terminal: hostTerminal.id, key: UUID(), thread: "T", body: "ok"),
+                                             .draftReply(terminal: hostTerminal.id, prompt: "p"), .agentAction(terminal: hostTerminal.id, key: UUID(), action: .commit)]
+        try require(keyedActions.allSatisfy { onMac($0) && !inContainer($0) && $0.targets == [hostTerminal.id] },
+                    "Repository actions are refused for a terminal of another environment")
+        try require(keyedActions.allSatisfy { !$0.waitsForInspectorSlot }, "Long repository actions never hold an inspector slot")
+        print("PASS repository actions follow the environment scope")
         let wrapped = RemoteRequest.interrupt(terminal: containerTerminal.id).scoped(to: container)
         let decodedWrapped = try JSONDecoder().decode(RemoteRequest.self, from: JSONEncoder().encode(wrapped))
         guard case .scoped(container, .interrupt(containerTerminal.id)) = decodedWrapped, decodedWrapped.targets == [containerTerminal.id],
@@ -571,6 +579,132 @@ import Observation
         let legacy = try JSONDecoder().decode(TerminalSummary.self, from: Data(#"{"hasExited":false,"subagents":[]}"#.utf8))
         try require(legacy.request == nil, "A summary from a Mac that sends no request still decodes")
         print("PASS phone sidebar activity values")
+    }
+
+    @MainActor static func repositoryActions() async throws {
+        let key = UUID(), terminal = UUID()
+        let requests: [RemoteRequest] = [.gitAction(terminal: terminal, key: key, action: .commit(title: "Fix", message: "Body")),
+                                         .gitAction(terminal: terminal, key: key, action: .stage(["a.swift"])),
+                                         .gitAction(terminal: terminal, key: key, action: .pushUpstream(GitUpstream(remote: "origin", branch: "x"))),
+                                         .gitAction(terminal: terminal, key: key, action: .republish(remote: "origin", branch: "x")),
+                                         .cancelGitActions(terminal: terminal), .replyToReview(terminal: terminal, key: key, thread: "T1", body: "Thanks"),
+                                         .draftReply(terminal: terminal, prompt: "Draft"),
+                                         .agentAction(terminal: terminal, key: key, action: .reviewFix(threads: ["T1", "T2"], agent: .claude)),
+                                         .agentAction(terminal: terminal, key: key, action: .changeRequest(baseBranch: "main"))]
+        for request in requests {
+            let decoded = try JSONDecoder().decode(RemoteRequest.self, from: JSONEncoder().encode(request.scoped(to: HekaEnvironment.mainID)))
+            try require(decoded.unscoped.request.targets == [terminal] && "\(decoded.unscoped.request)" == "\(request)", "Repository action \(request) round-trips")
+        }
+        try require(RemoteRequest.gitAction(terminal: terminal, key: key, action: .push).timeout > .seconds(900)
+                    && RemoteRequest.gitAction(terminal: terminal, key: key, action: .commit(title: "t", message: "")).timeout > .seconds(3600),
+                    "A Git action may run as long as the Mac allows it")
+        print("PASS repository action requests round-trip")
+
+        try require(RemoteCapabilities.advertised(isWritable: true) == .hosted && RemoteCapabilities.advertised(isWritable: false).isEmpty,
+                    "A read-only Mac advertises nothing")
+        var snapshot = RemoteTerminalSnapshot(identity: UUID(), isChat: false, output: Data(), columns: 80, rows: 24, transcript: [],
+                                              transcriptDropped: 0, transcriptStart: 0, transcriptAppend: nil, hasExited: false, exitCode: nil)
+        snapshot.capabilities = .hosted
+        let newer = try JSONEncoder().encode(snapshot)
+        let decodedNewer = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: newer)
+        try require(decodedNewer.capabilities == .hosted, "A phone reads the capabilities of a newer Mac")
+        var object = try JSONSerialization.jsonObject(with: newer) as? [String: Any] ?? [:]
+        try require(object["capabilities"] != nil, "The Mac sends its capabilities in the terminal snapshot")
+        object["capabilities"] = nil
+        let older = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONSerialization.data(withJSONObject: object))
+        try require((older.capabilities ?? []).isEmpty, "A phone paired with an older Mac sees no capabilities and stays read-only")
+        object["capabilities"] = RemoteCapabilities.hosted.rawValue | 1 << 20
+        let future = try JSONDecoder().decode(RemoteTerminalSnapshot.self, from: JSONSerialization.data(withJSONObject: object))
+        try require(future.capabilities?.isSuperset(of: .hosted) == true, "Capabilities the phone doesn't know are ignored")
+        struct OlderPhoneSnapshot: Decodable { let identity: UUID; let isReadOnly: Bool }
+        try require((try? JSONDecoder().decode(OlderPhoneSnapshot.self, from: newer)) != nil, "A phone that predates capabilities keeps decoding a newer Mac")
+        print("PASS capability negotiation degrades in both directions")
+
+        let staged = GitChange(path: "new.swift", originalPath: "old.swift", indexStatus: "R", worktreeStatus: " ")
+        let modified = GitChange(path: "dir/m.swift", originalPath: nil, indexStatus: " ", worktreeStatus: "M")
+        let published = LocalGitSnapshot(root: "/r", branch: GitBranch(name: "feature"), headSHA: "abc", changes: [staged, modified],
+                                         tracking: GitTracking(upstream: "origin/feature", ahead: 2, tracksSameBranch: true))
+        func rejects(_ action: GitAction, _ local: LocalGitSnapshot, _ message: String) throws {
+            do {
+                try RemoteActionPolicy.validate(action, against: local)
+                throw RemoteError(message: "FAIL: accepted " + message)
+            } catch let error as RemoteError { try require(!error.message.hasPrefix("FAIL:"), error.message) }
+        }
+        try RemoteActionPolicy.validate(.stage(["dir/m.swift"]), against: published)
+        try RemoteActionPolicy.validate(.unstage(["new.swift", "old.swift"]), against: published)
+        try RemoteActionPolicy.validate(.stageAll, against: published)
+        for path in ["../etc/passwd", "/etc/passwd", "dir/../dir/m.swift", "new.swift", "unknown.swift", "-A", ":(glob)*"] {
+            try rejects(.stage([path]), published, "stage " + path)
+        }
+        try rejects(.stage([]), published, "an empty stage")
+        try rejects(.unstage(["dir/m.swift"]), published, "unstaging an unstaged file")
+        try rejects(.stage((0..<(RemoteActionPolicy.maximumPaths + 1)).map { "f\($0)" }), published, "too many paths")
+        print("PASS repository paths must be changed files of the worktree")
+
+        try RemoteActionPolicy.validate(.commit(title: "Fix", message: String(repeating: "x", count: 1_000)), against: published)
+        try rejects(.commit(title: "", message: ""), published, "an empty title")
+        try rejects(.commit(title: "a\nb", message: ""), published, "a multiline title")
+        try rejects(.commit(title: String(repeating: "x", count: 1_025), message: ""), published, "a long title")
+        try rejects(.commit(title: "Fix", message: String(repeating: "x", count: 65_537)), published, "a long description")
+        let unstaged = LocalGitSnapshot(root: "/r", branch: GitBranch(name: "feature"), headSHA: "abc", changes: [modified])
+        try rejects(.commit(title: "Fix", message: ""), unstaged, "a commit without staged changes")
+        print("PASS commit messages are bounded")
+
+        try RemoteActionPolicy.validate(.push, against: published)
+        try rejects(.pushUpstream(GitUpstream(remote: "evil", branch: "x")), published, "a push to another remote")
+        try rejects(.publish(remote: "origin", branch: "feature"), published, "publishing a published branch")
+        let gone = LocalGitSnapshot(root: "/r", branch: GitBranch(name: "feature"), headSHA: "abc", changes: [],
+                                    tracking: GitTracking(upstream: nil, ahead: 0, remote: "origin", tracksSameBranch: true, goneUpstream: "origin/feature", mergeState: .unmerged))
+        try rejects(.push, gone, "a push after the remote branch was deleted")
+        try rejects(.publish(remote: "origin", branch: "feature"), gone, "a first publish after the remote branch was deleted")
+        try RemoteActionPolicy.validate(.republish(remote: "origin", branch: "feature"), against: gone)
+        let local = LocalGitSnapshot(root: "/r", branch: GitBranch(name: "feature"), headSHA: "abc", changes: [],
+                                     tracking: GitTracking(upstream: nil, remote: "origin"))
+        try RemoteActionPolicy.validate(.publish(remote: "origin", branch: "feature"), against: local)
+        try rejects(.publish(remote: "origin", branch: "other"), local, "publishing another branch")
+        print("PASS push and publish follow the Mac's own offer")
+
+        try RemoteActionPolicy.validateReply("Thanks", thread: "T1")
+        for (body, thread) in [("  \n", "T1"), ("ok", ""), (String(repeating: "x", count: 65_537), "T1")] {
+            do { try RemoteActionPolicy.validateReply(body, thread: thread); throw RemoteError(message: "FAIL: accepted a reply") }
+            catch let error as RemoteError { try require(!error.message.hasPrefix("FAIL:"), error.message) }
+        }
+        try RemoteActionPolicy.validate(.changeRequest(baseBranch: "origin/main"))
+        try RemoteActionPolicy.validate(.reviewFix(threads: ["T1"], agent: nil))
+        for action in [RemoteAgentAction.changeRequest(baseBranch: ""), .changeRequest(baseBranch: "-x"), .changeRequest(baseBranch: "a\nb"),
+                       .changeRequest(baseBranch: String(repeating: "x", count: 257)), .reviewFix(threads: [], agent: nil),
+                       .reviewFix(threads: ["T1", "T1"], agent: nil), .reviewFix(threads: (0..<201).map(String.init), agent: nil)] {
+            do { try RemoteActionPolicy.validate(action); throw RemoteError(message: "FAIL: accepted \(action)") }
+            catch let error as RemoteError { try require(!error.message.hasPrefix("FAIL:"), error.message) }
+        }
+        print("PASS review replies and agent actions are validated")
+
+        var now = ContinuousClock.now
+        let ledger = RemoteActionLedger(now: { now })
+        final class Counter { var runs = 0 }
+        let counter = Counter()
+        let first = UUID()
+        let slow = Task { @MainActor in await ledger.run(key: first) { counter.runs += 1; try await Task.sleep(for: .milliseconds(100)); return try .success(true) } }
+        let duplicate = Task { @MainActor in await ledger.run(key: first) { counter.runs += 1; return try .success(false) } }
+        let (original, repeated) = await (slow.value, duplicate.value)
+        try require(counter.runs == 1 && original.payload == repeated.payload, "A request repeated while it runs shares its one execution")
+        let afterwards = await ledger.run(key: first) { counter.runs += 1; return try .success(false) }
+        try require(counter.runs == 1 && afterwards.payload == original.payload, "A request repeated after it finished returns the remembered result")
+        let failing = UUID()
+        let failed = await ledger.run(key: failing) { counter.runs += 1; throw RemoteError(message: "hook failed") }
+        let failedAgain = await ledger.run(key: failing) { counter.runs += 1; return try .success(true) }
+        try require(counter.runs == 2 && failed.error == "hook failed" && failedAgain.error == "hook failed", "A failure is remembered and never retried under the same key")
+        now = now.advanced(by: RemoteActionLedger.lifetime + .seconds(1))
+        _ = await ledger.run(key: UUID()) { try .success(true) }
+        try require(ledger.count == 1, "Results are forgotten after their lifetime")
+        for _ in 0..<(RemoteActionLedger.capacity + 50) { _ = await ledger.run(key: UUID()) { try .success(true) } }
+        try require(ledger.count <= RemoteActionLedger.capacity, "The ledger stays bounded")
+        print("PASS repository actions run once per idempotency key")
+
+        let reported = try? RemoteReply(error: "push rejected").decode(Bool.self)
+        try require(reported == nil, "A Mac error reaches the phone")
+        do { _ = try RemoteReply(error: "push rejected").decode(Bool.self) }
+        catch let error as RemoteError { try require(error.isReportedByMac && error.message == "push rejected", "The phone tells the Mac's answer from a transport failure") }
     }
 
     static func reviewSnapshotFitting() throws {

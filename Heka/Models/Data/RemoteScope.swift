@@ -48,7 +48,9 @@ extension RemoteRequest {
              .git(let terminal), .github(let terminal), .diff(let terminal, _, _), .branches(let terminal), .comparison(let terminal, _),
              .comparisonDiff(let terminal, _, _), .conversations(let terminal, _), .resume(let terminal, _), .launchAgent(let terminal, _),
              .sendMessage(let terminal, _), .interrupt(let terminal), .respondApproval(let terminal, _, _), .setAgentOptions(let terminal, _, _), .setAgentMode(let terminal, _),
-             .performPanel(let terminal, _), .closePanel(let terminal, _), .useAutomaticName(let terminal), .input(let terminal, _, _):
+             .performPanel(let terminal, _), .closePanel(let terminal, _), .useAutomaticName(let terminal), .input(let terminal, _, _),
+             .gitAction(let terminal, _, _), .cancelGitActions(let terminal), .replyToReview(let terminal, _, _, _), .draftReply(let terminal, _),
+             .agentAction(let terminal, _, _):
             [terminal]
         case .newTerminal(let project, let worktree, _): [project, worktree]
         case .addFolder(_, let parent, _): parent.map { [$0] } ?? []

@@ -58,6 +58,8 @@ import Observation
     }
     var wantsConnection = false
     var error: String?
+    var actionError: String?
+    var isRunningAgentAction = false
     @ObservationIgnored private let pairingStores: @Sendable (String) -> any PairingCodeStore
     @ObservationIgnored private var relayPassword: String?
     @ObservationIgnored private var isOnLocalNetwork = true
@@ -522,78 +524,5 @@ import Observation
             let id: UUID = try await call(.newTerminal(project: projectID, worktree: worktreeID, opensShell: opensShell))
             selection = id
         } catch { self.error = error.localizedDescription }
-    }
-}
-
-@MainActor struct MobileInspectorSource: InspectorSource {
-    let hostID: UUID?
-    let worktree: UUID
-    let store: MobileWorkspaceStore
-
-    var feedScope: String { "\(hostID?.uuidString ?? "-")/\(worktree)" }
-
-    private func request<Value: Decodable & Sendable>(_ request: (UUID) -> RemoteRequest) async throws -> Value {
-        guard store.wantsConnection, store.selectedHostID == hostID, let context = store.context, context.worktree.id == worktree else {
-            throw RemoteError(message: String(localized: "The Mac is disconnected."))
-        }
-        return try await RemoteChannel.call(request(context.terminal.id).scoped(to: store.activeEnvironmentID), route: try store.requiredRoute(),
-                                           key: try await store.requiredPairingKey())
-    }
-
-    func children(at url: URL) async throws -> ExplorerListing {
-        try await request { .children(terminal: $0, path: url.path) }
-    }
-    func textFile(_ url: URL) async throws -> String {
-        try await request { .text(terminal: $0, path: url.path) }
-    }
-    func localGit(at path: String) async throws -> LocalGitSnapshot {
-        try await request { .git(terminal: $0) }
-    }
-    func remote(_ snapshot: LocalGitSnapshot) async throws -> RemoteSnapshot {
-        try await request { .github(terminal: $0) }
-    }
-    func diff(_ change: GitChange, in scope: GitChangeScope, at root: String) async throws -> GitDiff {
-        let value: RemoteDiff = switch scope {
-        case .staged: try await request { .diff(terminal: $0, change: change, including: [.staged]) }
-        case .unstaged: try await request { .diff(terminal: $0, change: change, including: [.unstaged]) }
-        case .branch(let base): try await request { .comparisonDiff(terminal: $0, base: base, change: change) }
-        }
-        return value.diff
-    }
-    func branches(at root: String) async throws -> GitBranchList {
-        try await request { .branches(terminal: $0) }
-    }
-    func comparison(with base: ComparisonBranch, at root: String) async throws -> BranchComparison {
-        try await request { .comparison(terminal: $0, base: base) }
-    }
-    func conversations(at path: String, fresh: Bool) async throws -> [AgentConversation] {
-        try await request { .conversations(terminal: $0, fresh: fresh) }
-    }
-    func resume(_ conversation: AgentConversation, context: TerminalContext) async throws {
-        let id: UUID = try await request { .resume(terminal: $0, conversation: conversation) }
-        store.selection = id
-    }
-    func repositoryChanges(at path: String) async -> AsyncStream<Void> {
-        changes { [store] in (store.repositoryRevision, store.isConnected) }
-    }
-    func conversationChanges() async -> AsyncStream<Void> {
-        changes { [store] in (store.conversationRevision, store.isConnected) }
-    }
-
-    private func changes(_ revision: @escaping @MainActor () -> (Int, Bool)) -> AsyncStream<Void> {
-        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
-            let task = Task { @MainActor in
-                var last: (Int, Bool)?
-                while !Task.isCancelled {
-                    let (changed, signal) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-                    let value = withObservationTracking(revision) { signal.yield() }
-                    if value.1, last.map({ $0 != value }) ?? true { continuation.yield() }
-                    last = value
-                    for await _ in changed { break }
-                }
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
     }
 }

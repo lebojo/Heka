@@ -1916,6 +1916,17 @@
         }
       }
     },
+    "Choose between 1 and 10,000 files." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez entre 1 et 10 000 fichiers."
+          }
+        }
+      }
+    },
     "Choose Folder…" : {
       "localizations" : {
         "fr" : {
@@ -2061,6 +2072,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer la vue"
+          }
+        }
+      }
+    },
+    "Commit…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valider…"
           }
         }
       }
@@ -2943,6 +2965,17 @@
         }
       }
     },
+    "Enter a commit title." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un titre de commit."
+          }
+        }
+      }
+    },
     "Enter a name." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3225,6 +3258,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Corriger les checks en échec"
+          }
+        }
+      }
+    },
+    "Fix with Agent…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger avec l’agent…"
           }
         }
       }
@@ -8980,6 +9024,17 @@
         }
       }
     },
+    "Select between 1 and 200 review threads." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez entre 1 et 200 fils de revue."
+          }
+        }
+      }
+    },
     "Select comments with their checkbox or ⌘-click, then send them to an agent" : {
       "localizations" : {
         "fr" : {
@@ -9064,6 +9119,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyer à l’agent"
+          }
+        }
+      }
+    },
+    "Send to the Agent on the Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer à l’agent du Mac"
           }
         }
       }
@@ -9922,6 +9988,28 @@
         }
       }
     },
+    "Some of these files no longer have changes on the Mac. The list will refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains de ces fichiers n’ont plus de modifications sur le Mac. La liste va se rafraîchir."
+          }
+        }
+      }
+    },
+    "Some review threads no longer exist. The list will refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains fils de revue n’existent plus. La liste va se rafraîchir."
+          }
+        }
+      }
+    },
     "Specify the address: --url localhost:3000." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9972,6 +10060,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indique le panneau : --pane UUID (voir heka browser list)."
+          }
+        }
+      }
+    },
+    "Stage changes to commit them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indexez des modifications pour les valider."
           }
         }
       }
@@ -10346,6 +10445,17 @@
         }
       }
     },
+    "The action was stopped on the Mac before it finished." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’action a été interrompue sur le Mac avant la fin."
+          }
+        }
+      }
+    },
     "the agent" : {
       "comment" : "Fallback name of an agent.",
       "extractionState" : "manual",
@@ -10585,6 +10695,17 @@
         }
       }
     },
+    "The base branch name is not valid." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom de la branche de base n’est pas valide."
+          }
+        }
+      }
+    },
     "The browser belongs to this Mac: agents in a container environment cannot use it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10691,6 +10812,28 @@
         }
       }
     },
+    "The commit description is too long." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La description du commit est trop longue."
+          }
+        }
+      }
+    },
+    "The commit title must be a single line of at most 1,024 bytes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le titre du commit doit tenir sur une seule ligne de 1 024 octets au plus."
+          }
+        }
+      }
+    },
     "The connection to %@ isn’t secure" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10709,6 +10852,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La connexion à %@ n’est pas sécurisée : %@"
+          }
+        }
+      }
+    },
+    "The connection to the Mac was lost while this action ran, so its result is unknown. The Git state refreshes when the connection returns." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion au Mac a été perdue pendant cette action : son résultat est inconnu. L’état Git se rafraîchira au retour de la connexion."
           }
         }
       }
@@ -10977,6 +11131,17 @@
         }
       }
     },
+    "The Mac opens a new terminal with its default agent and the selected comments, then this device shows it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Mac ouvre un nouveau terminal avec son agent par défaut et les commentaires sélectionnés, puis cet appareil l’affiche."
+          }
+        }
+      }
+    },
     "The MCP server returned a resource of type %@, not an MCP App view." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11179,6 +11344,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le prompt est trop long : %lld caractères au plus."
+          }
+        }
+      }
+    },
+    "The remote branch was deleted. Use Publish Again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La branche distante a été supprimée. Utilisez Publier à nouveau."
+          }
+        }
+      }
+    },
+    "The reply is empty or too long." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse est vide ou trop longue."
+          }
+        }
+      }
+    },
+    "The request is empty or too long." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La requête est vide ou trop longue."
           }
         }
       }
@@ -11577,6 +11775,17 @@
         }
       }
     },
+    "There are no staged changes to commit on the Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune modification n’est indexée sur le Mac."
+          }
+        }
+      }
+    },
     "These automations were saved by a newer version of Heka." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11671,6 +11880,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette branche existe déjà : le worktree l’ouvrira telle quelle."
+          }
+        }
+      }
+    },
+    "This branch can’t be pushed this way anymore. The Git state will refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette branche ne peut plus être poussée ainsi. L’état Git va se rafraîchir."
           }
         }
       }
@@ -12074,6 +12294,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce projet n’existe plus."
+          }
+        }
+      }
+    },
+    "This review thread no longer exists. The list will refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fil de revue n’existe plus. La liste va se rafraîchir."
           }
         }
       }

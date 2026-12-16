@@ -1,6 +1,6 @@
 import Foundation
 
-enum GitAction: Equatable, Sendable {
+enum GitAction: Codable, Equatable, Sendable {
     case stage([String])
     case unstage([String])
     case stageAll

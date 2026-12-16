@@ -13,8 +13,13 @@ struct WorkingTreeChanges: View {
 
     var body: some View {
         if source.canWriteRepository {
+            #if os(macOS)
             GitCommitComposer(root: root, hasStagedChanges: hasStagedChanges, hasChanges: hasChanges,
                               push: push, republish: republish, upstreamIsGone: upstreamIsGone, source: source)
+            #else
+            GitCommitBar(root: root, hasStagedChanges: hasStagedChanges, hasChanges: hasChanges,
+                         push: push, republish: republish, upstreamIsGone: upstreamIsGone, source: source)
+            #endif
         }
         switch StagedChangesSection(listsChanges: !trees.staged.isEmpty, hasStagedChanges: hasStagedChanges) {
         case .listed: GitChangeList(root: root, scope: .staged, outline: trees.staged, omitted: 0, source: source)

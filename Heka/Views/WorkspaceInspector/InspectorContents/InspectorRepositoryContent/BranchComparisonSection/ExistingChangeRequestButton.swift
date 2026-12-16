@@ -1,4 +1,3 @@
-#if os(macOS)
 import SwiftUI
 
 struct ExistingChangeRequestButton: View {
@@ -23,4 +22,3 @@ struct ExistingChangeRequestButton: View {
         .help(help)
     }
 }
-#endif

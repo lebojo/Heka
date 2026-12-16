@@ -17,11 +17,13 @@ struct ReviewThreadList: View {
             } else if threads.isEmpty {
                 Text(hosting.noReviewThreadsMessage).font(.callout).foregroundStyle(Color.textSecondary)
             }
-            #if os(macOS)
-            if source.canWriteRepository, !threads.isEmpty {
+            if source.canRunAgents, !threads.isEmpty {
+                #if os(macOS)
                 ReviewFixBar(threads: threads, source: source)
+                #else
+                ReviewFixSelectionBar(threads: threads, source: source)
+                #endif
             }
-            #endif
             ForEach(threads) { thread in
                 ReviewThreadRow(isSelected: Bindable(review).selection[contains: thread.id], thread: thread, root: root, bases: bases, source: source)
             }

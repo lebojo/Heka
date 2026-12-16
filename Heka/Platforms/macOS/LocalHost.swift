@@ -42,6 +42,8 @@ import SystemConfiguration
     @ObservationIgnored private var settings: SettingsStore?
     @ObservationIgnored private weak var environments: EnvironmentStore?
     @ObservationIgnored private var installedAgents: InstalledAgents?
+    @ObservationIgnored private var repositoryActions: RemoteRepositoryActions?
+    @ObservationIgnored private let actionLedger = RemoteActionLedger()
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var listenerStart: Task<Void, Never>?
     @ObservationIgnored private var listenerRetry: Task<Void, Never>?
@@ -105,12 +107,14 @@ import SystemConfiguration
         relay.run(isListening ? relayAccess?.route(to: identifier) : nil)
     }
 
-    func configure(store: WorkspaceStore, settings: SettingsStore, installedAgents: InstalledAgents, environments: EnvironmentStore) {
+    func configure(store: WorkspaceStore, settings: SettingsStore, installedAgents: InstalledAgents, environments: EnvironmentStore,
+                   gitActionQueues: GitActionQueues) {
         guard self.store == nil else { return }
         self.store = store
         self.environments = environments
         self.settings = settings
         self.installedAgents = installedAgents
+        repositoryActions = RemoteRepositoryActions(store: store, settings: settings, installedAgents: installedAgents, queues: gitActionQueues)
         sleepPreventer.configure(settings: settings)
         pathMonitor.pathUpdateHandler = { [weak self] _ in
             Task { @MainActor [weak self] in self?.refreshAddresses() }
@@ -462,6 +466,7 @@ import SystemConfiguration
                 let screen = chat ? nil : session.screen()
                 var snapshot = session.snapshot(previousMessages: streamed.messages, chat: chat, screen: screen, previousScreen: streamed.screen)
                 snapshot.isReadOnly = !isWritable
+                snapshot.capabilities = .advertised(isWritable: isWritable)
                 let messages = session.transcript.messages
                 let source = session.transcript.source
                 let options = session.transcript.options
@@ -655,6 +660,31 @@ import SystemConfiguration
             try requireWritable()
             store.useAutomaticName(terminal)
             return try .success(true)
+        case .gitAction(let id, let key, let action):
+            try requireWritable()
+            let actions = try requiredActions()
+            return await actionLedger.run(key: key) {
+                try await actions.perform(action, terminal: id)
+                return try .success(true)
+            }
+        case .cancelGitActions(let id):
+            try requireWritable()
+            try await requiredActions().cancel(terminal: id)
+            return try .success(true)
+        case .replyToReview(let id, let key, let thread, let body):
+            try requireWritable()
+            let actions = try requiredActions()
+            return await actionLedger.run(key: key) {
+                try await actions.reply(body, to: thread, terminal: id)
+                return try .success(true)
+            }
+        case .draftReply(let id, let prompt):
+            try requireWritable()
+            return try await .success(requiredActions().draftReply(prompt, terminal: id))
+        case .agentAction(let id, let key, let action):
+            try requireWritable()
+            let actions = try requiredActions()
+            return await actionLedger.run(key: key) { try await .success(actions.run(action, terminal: id)) }
         case .deletableBranch(let removal):
             return try .success(await store.deletableBranch(for: removal))
         case .remove(.orphanWorktree, _), .remove(_, .force):
@@ -728,6 +758,11 @@ import SystemConfiguration
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.utf8.count <= 1_024 else { throw RemoteError(message: String(localized: "Invalid name.")) }
         return trimmed
+    }
+
+    private func requiredActions() throws -> RemoteRepositoryActions {
+        guard let repositoryActions else { throw RemoteError(message: String(localized: "The Mac isn’t ready.")) }
+        return repositoryActions
     }
 
     private func requireWritable() throws {

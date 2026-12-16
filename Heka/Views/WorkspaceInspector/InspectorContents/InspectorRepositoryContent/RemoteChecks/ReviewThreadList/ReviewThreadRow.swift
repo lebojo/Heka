@@ -16,17 +16,22 @@ struct ReviewThreadRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                #if os(macOS)
-                if source.canWriteRepository {
+                if source.canRunAgents {
+                    #if os(macOS)
                     Toggle("Select", isOn: $isSelected).toggleStyle(.checkbox).labelsHidden()
+                    #else
+                    Button { isSelected.toggle() } label: { Image(systemName: isSelected ? "checkmark.circle.fill" : "circle") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Select")
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    #endif
                 }
-                #endif
                 Button(action: open) { ReviewThreadSummary(thread: thread) }
                     .buttonStyle(.plain)
                     .help(thread.change == nil ? "Show the thread" : "Open the diff at this comment")
                     #if os(macOS)
                     .highPriorityGesture(TapGesture().modifiers(.command).onEnded { isSelected.toggle() },
-                                         including: source.canWriteRepository ? .all : .subviews)
+                                         including: source.canRunAgents ? .all : .subviews)
                     #endif
                 Button(action: toggleExpansion) {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")

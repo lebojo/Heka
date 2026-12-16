@@ -82,6 +82,7 @@ struct PairingKey: Equatable, Sendable {
 struct RemoteError: LocalizedError, Sendable {
     let message: String
     var isPermanent = false
+    var isReportedByMac = false
     var errorDescription: String? { message }
 }
 
@@ -123,6 +124,11 @@ enum RemoteRequest: Codable, Sendable {
     case moveWorktree(worktree: UUID, group: UUID?)
     case removeWorktreeGroup(group: UUID)
     case useAutomaticName(terminal: UUID)
+    case gitAction(terminal: UUID, key: UUID, action: GitAction)
+    case cancelGitActions(terminal: UUID)
+    case replyToReview(terminal: UUID, key: UUID, thread: String, body: String)
+    case draftReply(terminal: UUID, prompt: String)
+    case agentAction(terminal: UUID, key: UUID, action: RemoteAgentAction)
     case deletableBranch(removal: Removal)
     case remove(removal: Removal, branch: BranchRemoval)
     indirect case scoped(environment: UUID?, request: RemoteRequest)
@@ -140,7 +146,8 @@ enum RemoteRequest: Codable, Sendable {
         case .scoped(_, let request): request.waitsForInspectorSlot
         case .newTerminal, .launchAgent, .sendMessage, .interrupt, .respondApproval, .setAgentOptions, .setAgentMode, .performPanel, .closePanel, .resume, .input, .addFolder, .rename, .moveProject,
              .addWorktreeGroup, .createWorktree, .projectBranches, .fetchRemotes, .refreshWorktrees, .deletableBranch, .remove,
-             .moveFolder, .removeFolder, .moveWorktree, .removeWorktreeGroup, .useAutomaticName: false
+             .moveFolder, .removeFolder, .moveWorktree, .removeWorktreeGroup, .useAutomaticName,
+             .gitAction, .cancelGitActions, .replyToReview, .draftReply, .agentAction: false
         default: true
         }
     }
@@ -151,6 +158,9 @@ enum RemoteRequest: Codable, Sendable {
         case .git, .github, .diff, .branches, .comparison, .comparisonDiff, .conversations, .resume,
              .projectBranches, .refreshWorktrees, .performPanel: .seconds(60)
         case .createWorktree, .fetchRemotes, .remove: .seconds(150)
+        case .gitAction(_, _, let action): .seconds(action.timeout + 30)
+        case .draftReply: .seconds(330)
+        case .replyToReview, .agentAction: .seconds(60)
         default: .seconds(15)
         }
     }
@@ -183,7 +193,7 @@ struct RemoteReply: Codable, Sendable {
     }
 
     func decode<Value: Decodable>(_ type: Value.Type) throws -> Value {
-        if let error { throw RemoteError(message: error) }
+        if let error { throw RemoteError(message: error, isReportedByMac: true) }
         guard let payload else { throw RemoteError(message: String(localized: "Empty response from the Mac.")) }
         return try JSONDecoder().decode(type, from: payload)
     }
