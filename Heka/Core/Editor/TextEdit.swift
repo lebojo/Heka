@@ -47,8 +47,7 @@ struct TextEdit: Equatable, Sendable {
         let lineStart = text.lineRange(for: NSRange(location: location, length: 0)).location
         let line = text.substring(with: NSRange(location: lineStart, length: location - lineStart))
         let lead = String(line.prefix { $0 == " " || $0 == "\t" })
-        let before = text.substring(to: location)
-        let opensBlock = before.last.map { "{([:".contains($0) } ?? false
+        let opensBlock = location > 0 && "{([:".utf16.contains(text.character(at: location - 1))
         let extra = opensBlock ? indentation.unit : ""
         let insertion = "\n" + lead + extra
         return TextEdit(range: NSRange(location: location, length: 0), replacement: insertion,

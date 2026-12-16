@@ -153,9 +153,10 @@ enum RemoteImageHost {
             return true
         }
         if name.contains(":") { return isPrivateIPv6(name) }
-        let octets = name.split(separator: ".", omittingEmptySubsequences: false).compactMap { Int($0) }
-        guard octets.count == 4, octets.allSatisfy({ (0...255).contains($0) }) else { return false }
-        return isPrivateIPv4(octets)
+        var address = in_addr()
+        guard inet_aton(name, &address) != 0 else { return false }
+        let value = UInt32(bigEndian: address.s_addr)
+        return isPrivateIPv4([24, 16, 8, 0].map { Int((value >> $0) & 0xFF) })
     }
 
     private static func isPrivateIPv4(_ octets: [Int]) -> Bool {
@@ -167,13 +168,11 @@ enum RemoteImageHost {
     }
 
     private static func isPrivateIPv6(_ name: String) -> Bool {
-        if name == "::" || name == "::1" { return true }
-        if name.hasPrefix("::ffff:") {
-            let tail = name.dropFirst(7)
-            let octets = tail.split(separator: ".").compactMap { Int($0) }
-            return octets.count == 4 ? isPrivateIPv4(octets) : true
-        }
-        guard let first = name.split(separator: ":", omittingEmptySubsequences: false).first, let group = Int(first, radix: 16) else { return false }
-        return group & 0xFE00 == 0xFC00 || group & 0xFFC0 == 0xFE80
+        var address = in6_addr()
+        guard inet_pton(AF_INET6, name, &address) == 1 else { return true }
+        let bytes = withUnsafeBytes(of: address) { Array($0) }
+        if bytes[0..<12].allSatisfy({ $0 == 0 }) { return true }
+        if bytes[0..<10].allSatisfy({ $0 == 0 }), bytes[10] == 0xFF, bytes[11] == 0xFF { return isPrivateIPv4(bytes[12...].map(Int.init)) }
+        return bytes[0] & 0xFE == 0xFC || (bytes[0] == 0xFE && bytes[1] & 0xC0 == 0x80)
     }
 }

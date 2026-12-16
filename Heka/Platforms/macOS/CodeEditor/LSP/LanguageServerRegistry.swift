@@ -7,6 +7,7 @@ enum LanguageServerRegistry {
     struct Entry: Codable, Equatable, Sendable {
         let pid: Int32
         let started: Int64
+        var owner: Int32?
     }
 
     static let defaultsKey = "languageServerProcesses"
@@ -17,7 +18,7 @@ enum LanguageServerRegistry {
         guard let started = startTime(of: pid) else { return }
         update(defaults) { entries in
             entries.removeAll { startTime(of: $0.pid) != $0.started }
-            entries.append(Entry(pid: pid, started: started))
+            entries.append(Entry(pid: pid, started: started, owner: getpid()))
         }
     }
 
@@ -26,11 +27,11 @@ enum LanguageServerRegistry {
     }
 
     static func killAll(grace: Duration = .milliseconds(500), defaults: UserDefaults = .standard) {
-        let alive = entries(defaults).filter { startTime(of: $0.pid) == $0.started }
+        let alive = entries(defaults).filter { startTime(of: $0.pid) == $0.started && $0.owner == getpid() }
         alive.forEach { kill($0.pid, SIGTERM) }
         wait(until: alive, grace: grace)
         alive.filter { startTime(of: $0.pid) == $0.started }.forEach { kill($0.pid, SIGKILL) }
-        defaults.removeObject(forKey: defaultsKey)
+        update(defaults) { entries in entries.removeAll { $0.owner == getpid() } }
     }
 
     static func reapOrphansOnce(defaults: UserDefaults = .standard) {

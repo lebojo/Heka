@@ -26,7 +26,7 @@ import UniformTypeIdentifiers
 
     static func remoteHosts() throws {
         for host in ["localhost", "127.0.0.1", "10.1.2.3", "192.168.0.9", "172.16.0.1", "172.31.255.1", "169.254.169.254", "0.0.0.0", "100.64.0.1", "[::1]", "::1", "fe80::1", "fd00::1",
-                     "::ffff:127.0.0.1", "intranet", "printer.local", "api.internal", ""] {
+                     "::ffff:127.0.0.1", "127.1", "0x7f.0.0.1", "0177.0.0.1", "0:0:0:0:0:0:0:1", "intranet", "printer.local", "api.internal", ""] {
             try require(RemoteImageHost.isPrivate(host), "\(host) is private")
         }
         for host in ["example.com", "8.8.8.8", "172.32.0.1", "100.128.0.1", "2606:4700::1111", "cdn.githubusercontent.com"] {
@@ -159,6 +159,8 @@ import UniformTypeIdentifiers
 
         try require(MarkdownImageScope.hasRemoteImages(in: "text ![a](https://x.io/a.png) more") && MarkdownImageScope.hasRemoteImages(in: "![](HTTP://x.io/a.png)")
                     && !MarkdownImageScope.hasRemoteImages(in: "[link](https://x.io) and ![local](a.png)") && !MarkdownImageScope.hasRemoteImages(in: ""), "Remote image detection")
+        try require(MarkdownImageScope.hasRemoteImages(in: "![logo][1]\n\n[1]: https://x.io/logo.png") && !MarkdownImageScope.hasRemoteImages(in: "![logo][1]\n\n[1]: logo.png")
+                    && !MarkdownImageScope.hasRemoteImages(in: "[link][1]\n\n[1]: https://x.io"), "Reference-style remote images are detected")
         print("PASS markdown image scope")
     }
 

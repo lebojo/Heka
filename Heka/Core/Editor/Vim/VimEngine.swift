@@ -2,6 +2,8 @@ import Foundation
 import Observation
 
 @MainActor @Observable final class VimEngine {
+    private static let maximumCount = 100_000
+
     private enum Prefix: Equatable {
         case go
         case find(Character)
@@ -173,7 +175,7 @@ import Observation
         pending.append(character)
         if let prefix { return resolve(prefix, character, buffer) }
         if let digit = character.wholeNumberValue, digit > 0 || count != nil, character.isASCII {
-            count = (count ?? 0) * 10 + digit
+            count = min((count ?? 0) * 10 + digit, Self.maximumCount)
             return true
         }
         return dispatch(character, buffer)
@@ -194,7 +196,7 @@ import Observation
         }
     }
 
-    private var effectiveCount: Int { (operatorCount ?? 1) * (count ?? 1) }
+    private var effectiveCount: Int { min((operatorCount ?? 1) * (count ?? 1), Self.maximumCount) }
 
     private func done(_ buffer: some VimBuffer) {
         clearPending()

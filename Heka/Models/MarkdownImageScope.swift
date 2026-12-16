@@ -41,5 +41,6 @@ struct MarkdownImageScope: Equatable, Sendable {
 
     static func hasRemoteImages(in text: String) -> Bool {
         text.contains(#/!\[[^\]]*\]\(\s*<?https?:[/]{2}/#.ignoresCase())
+            || (text.contains(#/!\[[^\]]*\]\[[^\]]*\]/#) && text.contains(#/(?m)^[ ]{0,3}\[[^\]]+\]:\s*<?https?:[/]{2}/#.ignoresCase()))
     }
 }

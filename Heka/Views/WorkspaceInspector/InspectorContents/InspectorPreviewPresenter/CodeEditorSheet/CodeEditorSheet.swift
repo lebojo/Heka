@@ -15,9 +15,9 @@ struct CodeEditorSheet: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(UnsavedEdits.self) private var unsavedEdits: UnsavedEdits?
 
-    @State private var buffer: EditorBuffer
+    @State private var holder = EditorBufferHolder()
     @State private var isTruncated: Bool
-    @State private var changedOnDisk: Bool
+    @State private var changedOnDisk = false
     @State private var diskProblem: String?
     @State private var isConfirmingClose = false
     @State private var pendingNavigation: PendingNavigation?
@@ -34,7 +34,9 @@ struct CodeEditorSheet: View {
     let edits: PaneEdits?
     let navigation: EditorNavigation
     let isReadOnly: Bool
+    let location: EditorDestination?
 
+    private var buffer: EditorBuffer { holder.resolve(makeBuffer) }
     private var language: EditorLanguage? { preview.url.flatMap(EditorLanguage.of) }
     private var fileURL: URL { preview.url ?? URL(fileURLWithPath: "/") }
     private var isEditable: Bool { source.canEditFiles && !isTruncated && !isReadOnly }
@@ -66,6 +68,7 @@ struct CodeEditorSheet: View {
         .interactiveDismissDisabled(buffer.isDirty)
         .task(id: workspaceVisible) { if workspaceVisible { await watchFile() } }
         .task {
+            changedOnDisk = buffer.startsOutOfDate
             guard navigator == nil, let serverRoot, source.supportsCodeNavigation(at: fileURL),
                   CodeNavigator.hasRunningServer(for: fileURL, language: language, root: serverRoot) else { return }
             _ = codeNavigator()
@@ -82,8 +85,10 @@ struct CodeEditorSheet: View {
         }
         .onDisappear {
             if edits == nil { unsavedEdits?.mark(preview.id, isDirty: false) }
-            let navigator = navigator
-            Task { await navigator?.close() }
+            let closing = navigator
+            navigator = nil
+            buffer.navigator = nil
+            Task { await closing?.close() }
         }
         .confirmationDialog("Save changes to “\(preview.title)”?", isPresented: $isConfirmingClose, titleVisibility: .visible) {
             Button("Save") { Task { await saveAndClose() } }
@@ -113,13 +118,16 @@ struct CodeEditorSheet: View {
         self.edits = edits
         self.navigation = navigation
         self.isReadOnly = isReadOnly ?? location?.isReadOnly ?? false
-        let restored = edits.flatMap { $0.buffers.entry(for: $0.paneID) }
-        let buffer = EditorBuffer(content: preview.content, restored: restored)
-        buffer.recorder = edits.map { PaneEditRecorder(edits: $0) }
-        buffer.initialLocation = location.map { ($0.line, $0.column) }
-        _buffer = State(initialValue: buffer)
+        self.location = location
         _isTruncated = State(initialValue: preview.content.isTruncated)
-        _changedOnDisk = State(initialValue: buffer.startsOutOfDate)
+    }
+
+    private func makeBuffer() -> EditorBuffer {
+        let restored = edits.flatMap { $0.buffers.entry(for: $0.paneID) }
+        let created = EditorBuffer(content: preview.content, restored: restored)
+        created.recorder = edits.map { PaneEditRecorder(edits: $0) }
+        created.initialLocation = location.map { ($0.line, $0.column) }
+        return created
     }
 
     private func codeNavigator() -> CodeNavigator {

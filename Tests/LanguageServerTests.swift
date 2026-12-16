@@ -370,6 +370,15 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try await Task.sleep(for: .milliseconds(300))
         try require(!stubborn.isRunning && LanguageServerRegistry.entries(defaults).isEmpty, "Quitting terminates a server that ignores SIGTERM and SIGHUP")
 
+        let foreign = try RuntimeProcess(executable: shell, arguments: ["-c", "sleep 300"], directory: "/tmp")
+        defaults.set(try JSONEncoder().encode([LanguageServerRegistry.Entry(pid: foreign.processIdentifier,
+                                                                              started: LanguageServerRegistry.startTime(of: foreign.processIdentifier) ?? 0, owner: 1)]),
+                     forKey: LanguageServerRegistry.defaultsKey)
+        LanguageServerRegistry.killAll(grace: .milliseconds(100), defaults: defaults)
+        try require(foreign.isRunning, "Quitting leaves the servers of another Heka instance alone")
+        await foreign.stop(grace: .milliseconds(100))
+        defaults.removeObject(forKey: LanguageServerRegistry.defaultsKey)
+
         let launcher = try RuntimeProcess(executable: shell, arguments: ["-c", "trap '' TERM; sleep 300 & echo $!"], directory: "/tmp")
         var output = Data()
         for await chunk in launcher.output { output.append(chunk); if output.contains(10) { break } }
