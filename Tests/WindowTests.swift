@@ -80,6 +80,8 @@ enum WindowTests {
         let b = store.makeWindow(for: WindowSeed())
         try require(b.selection.id == nil, "A new window starts empty")
         store.register(b, for: WindowSeed())
+        try require(store.activeWindow === a, "A window that opens does not take the key from the active one by itself")
+        store.activate(b)
         try require(store.activeWindow === b && !b.isLeader && a.isLeader, "The newest window is active and only the first one leads")
         b.selection.id = second
         try require(a.selectedContext?.terminal.id == first && b.selectedContext?.terminal.id == second && store.selectedContext?.terminal.id == second,
@@ -112,6 +114,7 @@ enum WindowTests {
 
         let third = store.makeWindow(for: WindowSeed(terminalID: second, takesOver: true))
         store.register(third, for: WindowSeed(terminalID: second, takesOver: true))
+        store.activate(third)
         try require(store.displayOwnership.displays(third.id) && store.displayOwnership.shownElsewhere(b.id) == third.id,
                     "Open in New Window moves the terminal to the new window")
         store.closeTerminal(second)

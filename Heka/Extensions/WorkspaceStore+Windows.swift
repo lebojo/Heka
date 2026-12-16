@@ -15,7 +15,7 @@ extension WorkspaceStore {
         guard !windows.contains(where: { $0 === window }) else { return }
         windows.append(window)
         window.isRegistered = true
-        activate(window)
+        if windows.count == 1 { activate(window) }
         updateOwnership(of: window)
         if seed.takesOver, let key = window.displayKey { displayOwnership.claim(key, for: window.id) }
     }

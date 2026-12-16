@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct WorkspaceInspector: View {
-    @AppStorage("inspectorTab") private var tab: InspectorTab = .files
+    @SceneStorage("inspectorTab") private var tab: InspectorTab = .files
 
     @State private var previews = InspectorPreviews()
 
