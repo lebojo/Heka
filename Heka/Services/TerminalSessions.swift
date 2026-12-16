@@ -306,7 +306,7 @@ import Observation
         try await prepareLaunch()
         isLaunchingAgent = true
         defer { isLaunchingAgent = false }
-        try await type(ShellWords.line(command), from: origin)
+        try await type(ShellWords.line(command, expandingHome: true), from: origin)
     }
 
     private func prepareLaunch() async throws {

@@ -46,6 +46,7 @@ struct CustomAgentEditor: View {
         guard let definition = try? form.definition(among: settings.customAgents) else { return }
         if let index = settings.customAgents.firstIndex(where: { $0.id == definition.id }) { settings.customAgents[index] = definition }
         else { settings.customAgents.append(definition) }
+        if settings.agentLaunch.generic?.id == definition.id { settings.agentLaunch.generic = definition.acceptsPrompt ? definition : nil }
         dismiss()
     }
 }

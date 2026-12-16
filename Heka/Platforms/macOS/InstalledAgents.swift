@@ -19,7 +19,10 @@ import Observation
         let lookedUp = custom
         do {
             let detected = try await Self.detect(custom: lookedUp)
-            guard lookedUp == custom else { return }
+            guard lookedUp == custom else {
+                attemptedAt = nil
+                return
+            }
             detectedAt = .now
             lookupFailure = nil
             if agents != detected.agents { agents = detected.agents }
@@ -54,13 +57,13 @@ import Observation
 
     @concurrent private static func detect(custom: [AgentDefinition]) async throws -> (agents: [ConversationAgent], generic: [AgentDefinition]) {
         let definitions = AgentCatalog.agents.filter { catalogued in !custom.contains { $0.launcher == catalogued.launcher } } + custom
-        let names = ConversationAgent.allCases.map(\.rawValue) + definitions.map(\.launcher)
+        let names = ConversationAgent.allCases.map(\.rawValue) + definitions.map { AgentLookup.name(of: $0.launcher) }
         let script = AgentLookup.script(for: names)
         let searchPath = await LoginShell.loadSearchPath()
         let shell = LoginShell.running(script, searchPath: searchPath)
         let output = try await CommandRunner.run(URL(fileURLWithPath: shell.executable), shell.arguments, at: NSHomeDirectory(),
                                                  timeout: 15, limit: 65_536, readOnly: true)
         let found = AgentLookup.installed(in: String(decoding: output, as: UTF8.self))
-        return (ConversationAgent.allCases.filter { found.contains($0.rawValue) }, definitions.filter { found.contains($0.launcher) })
+        return (ConversationAgent.allCases.filter { found.contains($0.rawValue) }, definitions.filter { found.contains(AgentLookup.name(of: $0.launcher)) })
     }
 }

@@ -85,6 +85,10 @@ struct AgentMatcher: Equatable, Sendable {
 }
 
 enum AgentLookup {
+    static func name(of launcher: String, home: String = NSHomeDirectory()) -> String {
+        launcher.hasPrefix("~/") ? home + launcher.dropFirst() : launcher
+    }
+
     static func script(for names: [String]) -> String {
         let unique = names.reduce(into: [String]()) { if !$1.isEmpty, !$0.contains($1) { $0.append($1) } }
         let quoted = unique.map(ShellWords.quoted).joined(separator: " ")

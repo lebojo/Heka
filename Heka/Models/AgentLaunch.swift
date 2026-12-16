@@ -18,7 +18,7 @@ struct AgentLaunch: Codable, Hashable, Sendable {
     var nativeAgents: Set<ConversationAgent> = []
 
     var previewCommand: String {
-        ShellWords.line(generic?.command ?? agent.launchCommand(skippingPermissions: skipsPermissions))
+        ShellWords.line(generic?.command ?? agent.launchCommand(skippingPermissions: skipsPermissions), expandingHome: true)
     }
 
     var title: String { generic?.name ?? agent.title }
@@ -33,7 +33,7 @@ struct AgentLaunch: Codable, Hashable, Sendable {
         if let integrated = ConversationAgent(rawValue: id) {
             agent = integrated
             generic = nil
-        } else if let definition = definitions.first(where: { $0.id == id }) {
+        } else if let definition = definitions.first(where: { $0.id == id && $0.acceptsPrompt }) {
             generic = definition
         }
     }
@@ -54,8 +54,8 @@ struct AgentLaunch: Codable, Hashable, Sendable {
     }
 
     func command(prompt: String) -> [String] {
-        guard let generic else { return agent.promptCommand(prompt, skippingPermissions: skipsPermissions) }
-        return generic.promptCommand(prompt) ?? generic.command
+        guard let words = generic?.promptCommand(prompt) else { return agent.promptCommand(prompt, skippingPermissions: skipsPermissions) }
+        return words
     }
 
     func usesNativeRuntime(for agent: ConversationAgent) -> Bool {

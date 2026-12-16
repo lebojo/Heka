@@ -29,7 +29,8 @@ struct AgentDefinition: Codable, Hashable, Identifiable, Sendable {
     }
 
     static func restored(_ saved: AgentDefinition) -> AgentDefinition? {
-        saved.isCustom ? (saved.isUsableCustomAgent ? saved : nil) : AgentCatalog.definition(id: saved.id)
+        let current = saved.isCustom ? (saved.isUsableCustomAgent ? saved : nil) : AgentCatalog.definition(id: saved.id)
+        return current?.acceptsPrompt == true ? current : nil
     }
 
     static func hasOnePlaceholder(_ words: [String]) -> Bool {
@@ -93,7 +94,12 @@ enum ShellWords {
         return plain ? word : "'" + word.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
-    static func line(_ words: [String]) -> String {
-        words.map(quoted).joined(separator: " ")
+    static func line(_ words: [String], expandingHome: Bool = false) -> String {
+        guard expandingHome, let first = words.first else { return words.map(quoted).joined(separator: " ") }
+        return ([launcher(first)] + words.dropFirst().map(quoted)).joined(separator: " ")
+    }
+
+    static func launcher(_ word: String) -> String {
+        word.hasPrefix("~/") ? "~/" + quoted(String(word.dropFirst(2))) : quoted(word)
     }
 }

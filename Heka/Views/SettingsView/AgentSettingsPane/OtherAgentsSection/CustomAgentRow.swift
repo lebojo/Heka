@@ -9,7 +9,10 @@ struct CustomAgentRow: View {
     var body: some View {
         LabeledContent {
             Button("Edit", action: edit)
-            Button("Remove", role: .destructive) { settings.customAgents.removeAll { $0.id == agent.id } }
+            Button("Remove", role: .destructive) {
+                settings.customAgents.removeAll { $0.id == agent.id }
+                if settings.agentLaunch.generic?.id == agent.id { settings.agentLaunch.generic = nil }
+            }
         } label: {
             Label {
                 Text(agent.name)

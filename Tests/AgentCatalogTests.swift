@@ -103,6 +103,7 @@ enum AgentCatalogTests {
         let lookup = AgentLookup.script(for: ["claude", "amp", "amp", "my agent", ""])
         try require(lookup == "for name in claude amp 'my agent'; do command -v \"$name\" >/dev/null 2>&1 && printf '%s\\n' \"$name\"; done; true",
                     "One shell command looks every executable up")
+        try require(AgentLookup.name(of: "~/bin/x", home: "/Users/me") == "/Users/me/bin/x" && AgentLookup.name(of: "amp") == "amp", "A launcher in the home folder is looked up by its full path")
         try require(AgentLookup.installed(in: "claude\n amp \r\n\n") == ["claude", "amp"], "Read the installed executables")
         let screen = ["Action Required: run it?"]
         try require(AgentStatus(screen: screen, lastOutput: .distantPast) == .ready
@@ -144,7 +145,7 @@ enum AgentCatalogTests {
         again.name = "Another"
         again.command = "my-agent"
         try require(failure(again, among: [definition]) == .executableTaken("my-agent") && failure(form, among: [definition]) == nil, "Executables are unique, and editing keeps its own")
-        try require(CustomAgentForm(editing: definition).command == "'~/bin/my-agent' --verbose" || CustomAgentForm(editing: definition).command == "~/bin/my-agent --verbose",
+        try require(CustomAgentForm(editing: definition).command == "~/bin/my-agent --verbose" && ShellWords.line(["~/a b", "~x"], expandingHome: true) == "~/'a b' '~x'",
                     "Editing shows the command again")
         var control = form
         control.command = "my-agent \u{7}"

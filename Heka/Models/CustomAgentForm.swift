@@ -38,9 +38,9 @@ struct CustomAgentForm: Equatable, Sendable {
     init(editing definition: AgentDefinition) {
         id = definition.id
         name = definition.name
-        command = ShellWords.line(definition.command)
-        resumeCommand = definition.resumeCommand.map(ShellWords.line) ?? ""
-        promptCommand = definition.promptCommand.map(ShellWords.line) ?? ""
+        command = ShellWords.line(definition.command, expandingHome: true)
+        resumeCommand = definition.resumeCommand.map { ShellWords.line($0) } ?? ""
+        promptCommand = definition.promptCommand.map { ShellWords.line($0) } ?? ""
     }
 
     func definition(among others: [AgentDefinition]) throws -> AgentDefinition {
