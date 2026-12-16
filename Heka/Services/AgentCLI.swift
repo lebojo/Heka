@@ -330,7 +330,7 @@ enum AgentCLI {
         guard commands.contains(arguments[1]) else { throw WorkspaceError(message: String(localized: "Unknown command. See heka --help.")) }
         var request = base
         request.action = "browser." + arguments[1]
-        if arguments.contains("--worktree") { request.projectID = nil }
+        if arguments.prefix(while: { $0 != "--" }).contains("--worktree") { request.projectID = nil }
         var index = 2
         while index < arguments.count {
             let option = arguments[index]

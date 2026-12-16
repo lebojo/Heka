@@ -61,7 +61,7 @@ struct DesignSelection: Equatable, Sendable {
             payload.styles?[name].map { Style(name: name, value: String(sanitized($0).prefix(maximumValueCharacters))) }
         }.filter { !$0.value.isEmpty }
         return .select(DesignSelection(pageURL: pageURL?.absoluteString ?? "", tag: tagName,
-                                       selector: String(sanitized(selector).prefix(maximumSelectorCharacters)),
+                                       selector: String(sanitized(selector).split(whereSeparator: \.isNewline).joined(separator: " ").prefix(maximumSelectorCharacters)),
                                        html: String(cleanHTML.prefix(maximumHTMLCharacters)),
                                        isHTMLTruncated: cleanHTML.utf16.count > maximumHTMLCharacters, styles: styles))
     }

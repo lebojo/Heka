@@ -299,6 +299,8 @@ import Observation
         try await waitForForegroundCommand()
     }
 
+    var acceptsBracketedPaste: Bool { view.usesBracketedPaste }
+
     var isShellInForeground: Bool {
         if isInContainer {
             guard let guest, guest.isRootInForeground else { return false }

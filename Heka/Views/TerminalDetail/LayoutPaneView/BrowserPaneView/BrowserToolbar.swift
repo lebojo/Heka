@@ -53,5 +53,6 @@ struct BrowserToolbar: View {
             if page.isLoading { ProgressView(value: page.progress).progressViewStyle(.linear).controlSize(.mini) }
         }
         .task(id: shownAddress) { if !isEditing { text = shownAddress } }
+        .onChange(of: isEditing) { if !isEditing { text = shownAddress } }
     }
 }
