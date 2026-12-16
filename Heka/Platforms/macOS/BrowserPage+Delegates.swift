@@ -47,6 +47,10 @@ extension BrowserPage: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let space = challenge.protectionSpace
+        if [NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest, NSURLAuthenticationMethodNTLM].contains(space.authenticationMethod) {
+            guard let credential = await askCredentials(for: space, previousFailures: challenge.previousFailureCount) else { return (.cancelAuthenticationChallenge, nil) }
+            return (.useCredential, credential)
+        }
         guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = space.serverTrust,
               WebAddress.isLoopback(space.host), !SecTrustEvaluateWithError(trust, nil) else { return (.performDefaultHandling, nil) }
         notice = String(localized: "The certificate of \(space.host) isn’t trusted. Heka accepts it because the address is on this Mac (loopback only).")
@@ -104,6 +108,31 @@ extension BrowserPage: WKUIDelegate {
         .deny
     }
 
+    private func askCredentials(for space: URLProtectionSpace, previousFailures: Int) async -> URLCredential? {
+        guard let window = webView?.window else { return nil }
+        let user = NSTextField(frame: NSRect(x: 0, y: 28, width: 260, height: 22))
+        user.placeholderString = String(localized: "Username")
+        let password = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 22))
+        password.placeholderString = String(localized: "Password")
+        let fields = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 50))
+        fields.addSubview(user)
+        fields.addSubview(password)
+        let alert = NSAlert()
+        alert.messageText = String(localized: "\(space.host) needs a username and password")
+        alert.informativeText = previousFailures > 0
+            ? String(localized: "The username or password was refused. Try again.")
+            : String(localized: "Sign in to \(space.realm ?? space.host). Heka keeps these only until you quit.")
+        alert.addButton(withTitle: String(localized: "Sign In"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.accessoryView = fields
+        alert.window.initialFirstResponder = user
+        let response = await withCheckedContinuation { continuation in
+            alert.beginSheetModal(for: window) { continuation.resume(returning: $0) }
+        }
+        guard response == .alertFirstButtonReturn else { return nil }
+        return URLCredential(user: user.stringValue, password: password.stringValue, persistence: .forSession)
+    }
+
     private func present(message: String, frame: WKFrameInfo, buttons: [String], input: NSView?) async -> NSApplication.ModalResponse {
         guard let window = webView?.window else { return .abort }
         let alert = NSAlert()
@@ -136,6 +165,7 @@ extension BrowserPage: WKDownloadDelegate {
     }
 
     func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {
+        guard !wasCancelled(download) else { return }
         let name = finishedDownload(download)?.lastPathComponent ?? ""
         notice = String(localized: "The download of “\(name)” failed: \(error.localizedDescription)")
     }

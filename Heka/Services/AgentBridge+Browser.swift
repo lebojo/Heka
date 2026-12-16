@@ -41,7 +41,7 @@ extension AgentBridge {
         guard let worktreeID = request.worktreeID, project(containing: worktreeID, scope: scope) != nil else {
             throw WorkspaceError(message: String(localized: "Worktree not found. Use --worktree UUID, or run the command from a Heka terminal or from the folder of a worktree open in Heka."))
         }
-        guard let paneID = store.openBrowser(request.url ?? "", in: worktreeID) else {
+        guard let paneID = store.openBrowser(request.url ?? "", in: worktreeID, reveal: false) else {
             throw WorkspaceError(message: String(localized: "The browser pane couldn’t be opened. Open a terminal in this worktree first: a pane is shown beside a terminal."))
         }
         for _ in 0..<40 where BrowserPages.shared.existing(paneID)?.isLive != true { try await Task.sleep(for: .milliseconds(50)) }

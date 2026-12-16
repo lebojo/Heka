@@ -6,6 +6,7 @@ enum BrowserFailure: Equatable, Sendable {
     case offline
     case timedOut(host: String)
     case tls(host: String, detail: String)
+    case authenticationRequired(host: String)
     case crashed
     case other(String)
 
@@ -22,6 +23,7 @@ enum BrowserFailure: Equatable, Sendable {
         }
         switch error.code {
         case NSURLErrorCancelled: return nil
+        case NSURLErrorUserCancelledAuthentication, NSURLErrorUserAuthenticationRequired: self = .authenticationRequired(host: authority)
         case NSURLErrorCannotConnectToHost: self = .refused(host: authority)
         case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed: self = .dns(host: host)
         case NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff: self = .offline
@@ -41,9 +43,14 @@ enum BrowserFailure: Equatable, Sendable {
         case .offline: String(localized: "The Mac is offline.")
         case .timedOut(let host): String(localized: "\(host) did not answer in time.")
         case .tls(let host, let detail): String(localized: "The connection to \(host) isn’t secure: \(detail)")
+        case .authenticationRequired(let host): String(localized: "\(host) needs a username and password.")
         case .crashed: String(localized: "The page process crashed.")
         case .other(let message): message
         }
+    }
+
+    var isAuthenticationRequired: Bool {
+        if case .authenticationRequired = self { true } else { false }
     }
 
     var isRefused: Bool {

@@ -70,6 +70,7 @@ enum BrowserTests {
         try require(make(NSURLErrorCannotConnectToHost) == .refused(host: "localhost:3000") && make(NSURLErrorCannotConnectToHost)?.isRefused == true, "Connection refused names host and port")
         try require(make(NSURLErrorCannotFindHost) == .dns(host: "localhost") && make(NSURLErrorNotConnectedToInternet) == .offline && make(NSURLErrorTimedOut) == .timedOut(host: "localhost:3000"), "DNS, offline and timeouts are told apart")
         guard case .tls = make(NSURLErrorServerCertificateUntrusted) else { throw WorkspaceError(message: "FAIL: A bad certificate is a TLS failure") }
+        try require(make(NSURLErrorUserCancelledAuthentication) == .authenticationRequired(host: "localhost:3000"), "A declined sign-in is an authentication state")
         try require(make(NSURLErrorCancelled) == nil && make(102, domain: "WebKitErrorDomain") == nil, "A cancelled or interrupted load is not an error page")
         guard case .other = make(NSURLErrorBadServerResponse) else { throw WorkspaceError(message: "FAIL: Other errors keep their message") }
         print("PASS browser failures")

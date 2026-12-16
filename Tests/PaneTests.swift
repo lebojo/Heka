@@ -231,6 +231,10 @@ enum PaneTests {
         try require(reloaded.projects[0].worktrees[0].layouts[0].pane(paneID)?.content == .browser(BrowserPane(url: "http://localhost:4000/docs")), "The address comes back at launch")
         store.closePane(paneID)
         try require(store.layout(for: terminal).panes.isEmpty, "A browser pane closes like any pane")
+        let selection = store.selection, focus = store.focusedPane
+        guard let quietID = store.openBrowser("http://localhost:5000", in: worktreeID, reveal: false) else { throw NSError(domain: "PaneTests", code: 6, userInfo: [NSLocalizedDescriptionKey: "FAIL: A browser pane opens quietly"]) }
+        try require(store.layout(for: terminal).pane(quietID) != nil && store.selection == selection && store.focusedPane == focus, "A browser opened by an agent changes neither selection nor focus")
+        try require(store.openBrowser("http://localhost:5000", in: worktreeID, reveal: false) == quietID && store.focusedPane == focus, "Opening the same address again stays quiet too")
         print("PASS browser panes in the store")
     }
 

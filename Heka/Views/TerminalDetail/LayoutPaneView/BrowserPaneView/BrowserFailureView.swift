@@ -11,6 +11,7 @@ struct BrowserFailureView: View {
         case .offline: "You’re offline"
         case .timedOut(let host): "\(host) took too long to answer"
         case .tls(let host, _): "The connection to \(host) isn’t secure"
+        case .authenticationRequired(let host): "\(host) needs you to sign in"
         case .crashed: "The page crashed"
         case .other: "The page couldn’t be loaded"
         }
@@ -23,14 +24,23 @@ struct BrowserFailureView: View {
         case .offline: String(localized: "Check your network connection, then retry.")
         case .timedOut: String(localized: "The server did not answer in time. Retry, or check that it is running.")
         case .tls(_, let detail): String(localized: "\(detail) Heka only skips certificate checks for addresses on this Mac, such as localhost.")
+        case .authenticationRequired: String(localized: "No username and password were given. Reload to be asked again.")
         case .crashed: String(localized: "The web content process stopped. Reload to try again.")
         case .other(let message): message
         }
     }
 
+    private var symbol: String {
+        switch failure {
+        case .crashed: "exclamationmark.octagon"
+        case .authenticationRequired: "lock"
+        default: "network.slash"
+        }
+    }
+
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: failure == .crashed ? "exclamationmark.octagon" : "network.slash")
+            Label(title, systemImage: symbol)
         } description: {
             Text(detail)
             if failure.isRefused {
@@ -40,7 +50,7 @@ struct BrowserFailureView: View {
                 .toggleStyle(.checkbox)
             }
         } actions: {
-            Button(failure == .crashed ? "Reload" : "Retry") { page.reload() }
+            Button(failure == .crashed || failure.isAuthenticationRequired ? "Reload" : "Retry") { page.reload() }
             Button("Open in Default Browser") { page.openInDefaultBrowser() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -711,7 +711,7 @@ struct ForgottenWorktree: Sendable {
         return true
     }
 
-    @discardableResult func openPane(_ content: PaneContent, in worktreeID: UUID) -> Bool {
+    @discardableResult func openPane(_ content: PaneContent, in worktreeID: UUID, reveal: Bool = true) -> Bool {
         guard !isReadOnly, let worktree = worktree(worktreeID) else { return false }
         let selected = selectedContext.flatMap { $0.worktree.id == worktreeID ? $0.terminal.id : nil }
         guard let terminal = selected ?? worktree.terminals.first?.id else {
@@ -719,16 +719,16 @@ struct ForgottenWorktree: Sendable {
             return false
         }
         if let existing = worktree.layout(containing: terminal)?.panes.first(where: { $0.content == content }) {
-            show(existing.id, in: worktreeID)
+            if reveal { show(existing.id, in: worktreeID) }
             return true
         }
         let target = focusedLayoutPane.flatMap { worktree.layout(containing: terminal)?.contains($0) == true ? $0 : nil } ?? terminal
-        return place(LayoutPane(content: content), beside: target, edge: .trailing, in: worktreeID)
+        return place(LayoutPane(content: content), beside: target, edge: .trailing, in: worktreeID, reveal: reveal)
     }
 
-    @discardableResult func openBrowser(_ url: String = "", in worktreeID: UUID) -> UUID? {
+    @discardableResult func openBrowser(_ url: String = "", in worktreeID: UUID, reveal: Bool = true) -> UUID? {
         let content = PaneContent.browser(BrowserPane(url: url))
-        guard openPane(content, in: worktreeID) else { return nil }
+        guard openPane(content, in: worktreeID, reveal: reveal) else { return nil }
         return worktree(worktreeID)?.layouts.lazy.flatMap(\.panes).first { $0.content == content }?.id
     }
 
@@ -800,17 +800,17 @@ struct ForgottenWorktree: Sendable {
         activeWindow.focusPane(id)
     }
 
-    private func place(_ pane: LayoutPane, beside target: UUID, edge: DropEdge, in worktreeID: UUID) -> Bool {
+    private func place(_ pane: LayoutPane, beside target: UUID, edge: DropEdge, in worktreeID: UUID, reveal: Bool = true) -> Bool {
         guard let worktree = worktree(worktreeID), worktree.hasLeaf(target) else { return false }
         let existing = worktree.layout(containing: target)?.panes.first { $0.content == pane.content }
         let placed = LayoutPane(id: existing?.id ?? pane.id, content: pane.content)
         guard placed.id != target else {
-            show(placed.id, in: worktreeID)
+            if reveal { show(placed.id, in: worktreeID) }
             return true
         }
         let layouts = worktree.layouts(moving: .pane(placed), beside: target, edge: edge)
         apply(layouts, to: worktree)
-        show(placed.id, in: worktreeID)
+        if reveal { show(placed.id, in: worktreeID) }
         return true
     }
 

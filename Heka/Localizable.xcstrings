@@ -2,6 +2,17 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "\nheka browser open --url URL [--worktree UUID]\nheka browser list [--worktree UUID]\nheka browser navigate|reload|read|close --pane UUID [--url URL]\nheka browser screenshot --pane UUID --output FILE.png\nheka browser eval --pane UUID -- JAVASCRIPT\nBrowser panes are Mac-only. heka browser commands address a pane by its UUID, whichever window shows it.\nbrowser open shows a page in a browser pane beside the terminals of the worktree (the pane is added to that worktree’s layout without changing which terminal or pane is selected or focused in any window; if no window shows that layout, it simply exists there until shown) and replies with its paneID. A bare localhost:3000 or example.com gets http or https; only http and https are opened, and localhost is the Mac’s own, even from a container environment. The page loads only while the pane is shown: read, screenshot, eval and reload refuse a pane that isn’t, and navigate then keeps the address for when it is. read replies with the address, title, loading state and the visible text (20,000 characters at most). screenshot writes a PNG, which must be a .png file inside the current worktree. eval runs JavaScript as the body of an async function (use return to give a value, 30 seconds at most) and works only if the user turned on “Let agents run JavaScript in browser panes” in Settings. Panes are found in the environment of the caller only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nheka browser open --url URL [--worktree UUID]\nheka browser list [--worktree UUID]\nheka browser navigate|reload|read|close --pane UUID [--url URL]\nheka browser screenshot --pane UUID --output FILE.png\nheka browser eval --pane UUID -- JAVASCRIPT\nLes panneaux navigateur n’existent que sur le Mac. Les commandes heka browser désignent un panneau par son UUID, quelle que soit la fenêtre qui l’affiche.\nbrowser open affiche une page dans un panneau navigateur à côté des terminaux du worktree (le panneau est ajouté à la disposition de ce worktree sans changer le terminal ou le panneau sélectionné ou actif dans aucune fenêtre ; si aucune fenêtre n’affiche cette disposition, il existe simplement jusqu’à son affichage) et répond avec son paneID. Un simple localhost:3000 ou example.com reçoit http ou https ; seuls http et https sont ouverts, et localhost désigne toujours le Mac, même depuis un environnement container. La page ne se charge que tant que le panneau est affiché : read, screenshot, eval et reload refusent un panneau qui ne l’est pas, et navigate garde alors l’adresse pour son affichage. read répond avec l’adresse, le titre, l’état de chargement et le texte visible (20 000 caractères au plus). screenshot écrit un PNG, qui doit être un fichier .png dans le worktree courant. eval exécute du JavaScript comme corps d’une fonction asynchrone (utilisez return pour donner une valeur, 30 secondes au plus) et ne fonctionne que si l’utilisateur a activé « Let agents run JavaScript in browser panes » dans les réglages. Les panneaux ne sont trouvés que dans l’environnement de l’appelant."
+          }
+        }
+      }
+    },
     "“%@” already exists in %@ and isn’t empty. Choose another name or folder." : {
       "localizations" : {
         "fr" : {
@@ -56,6 +67,17 @@
         }
       }
     },
+    "“%@” isn’t a web address. Type a host such as localhost:3000 or example.com, or a full http:// or https:// URL. The browser pane doesn’t search the web." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas une adresse web. Saisis un hôte comme localhost:3000 ou example.com, ou une URL complète http:// ou https://. Le panneau navigateur ne fait pas de recherche web."
+          }
+        }
+      }
+    },
     "“container %@” failed (exit code %lld)." : {
       "localizations" : {
         "fr" : {
@@ -96,12 +118,34 @@
         }
       }
     },
+    "%@ asked to use the camera or microphone. Heka’s browser pane always denies it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a demandé la caméra ou le micro. Le panneau navigateur de Heka le refuse toujours."
+          }
+        }
+      }
+    },
     "%@ can’t run with the SDK inside an environment yet." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ne peut pas encore s’exécuter avec le SDK dans un environnement."
+          }
+        }
+      }
+    },
+    "%@ did not answer in time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas répondu à temps."
           }
         }
       }
@@ -134,6 +178,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’a aucune modification non indexée."
+          }
+        }
+      }
+    },
+    "%@ Heka only skips certificate checks for addresses on this Mac, such as localhost." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Heka ne saute la vérification du certificat que pour les adresses de ce Mac, comme localhost."
           }
         }
       }
@@ -174,6 +229,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ restants (%2$@ sur %3$@ tokens)"
+          }
+        }
+      }
+    },
+    "%@ needs a username and password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ demande un nom d’utilisateur et un mot de passe"
+          }
+        }
+      }
+    },
+    "%@ needs a username and password." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ demande un nom d’utilisateur et un mot de passe."
+          }
+        }
+      }
+    },
+    "%@ needs you to sign in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ demande de vous connecter"
           }
         }
       }
@@ -265,6 +353,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%@ took too long to answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a mis trop de temps à répondre"
           }
         }
       }
@@ -493,6 +592,28 @@
         }
       }
     },
+    "Added the element to “%@”. Review it, then press Return to send." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Élément ajouté à « %@ ». Relis-le, puis appuie sur Retour pour l’envoyer."
+          }
+        }
+      }
+    },
+    "Address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse"
+          }
+        }
+      }
+    },
     "Agents started in this environment follow this choice instead of Settings › Agents." : {
       "localizations" : {
         "fr" : {
@@ -627,6 +748,61 @@
         }
       }
     },
+    "Blocked a link to “%@:”. The browser pane opens http and https addresses only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien vers « %@: » bloqué. Le panneau navigateur n’ouvre que les adresses http et https."
+          }
+        }
+      }
+    },
+    "Browser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigateur"
+          }
+        }
+      }
+    },
+    "Browser pane not found. Get its UUID with heka browser list." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panneau navigateur introuvable. Obtiens son UUID avec heka browser list."
+          }
+        }
+      }
+    },
+    "Browser panes keep their logins in a store of their own, separate from Safari. With the JavaScript option on, an agent can run code in the pages you open with heka browser eval; it is off by default." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les panneaux navigateur gardent leurs connexions dans un espace à part, séparé de Safari. Avec l’option JavaScript, un agent peut exécuter du code dans les pages que tu ouvres avec heka browser eval ; elle est désactivée par défaut."
+          }
+        }
+      }
+    },
+    "Browsing data cleared." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données de navigation effacées."
+          }
+        }
+      }
+    },
     "Bypass Permissions" : {
       "comment" : "Claude Code mode that never asks for permission",
       "extractionState" : "manual",
@@ -635,6 +811,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignorer les permissions"
+          }
+        }
+      }
+    },
+    "Can’t find %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de trouver %@"
+          }
+        }
+      }
+    },
+    "Cancel Download" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler le téléchargement"
+          }
+        }
+      }
+    },
+    "Cancelled %lld downloads." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld téléchargements annulés."
+          }
+        }
+      }
+    },
+    "Cancelled the download of “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de « %@ » annulé."
           }
         }
       }
@@ -702,6 +922,28 @@
         }
       }
     },
+    "Check the spelling of the address and your network connection." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie l’orthographe de l’adresse et ta connexion au réseau."
+          }
+        }
+      }
+    },
+    "Check your network connection, then retry." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie ta connexion au réseau, puis réessaie."
+          }
+        }
+      }
+    },
     "Checking for an existing merge request…" : {
       "localizations" : {
         "fr" : {
@@ -759,6 +1001,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vierge"
+          }
+        }
+      }
+    },
+    "Clear all browsing data?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer toutes les données de navigation ?"
+          }
+        }
+      }
+    },
+    "Clear Browsing Data…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les données de navigation…"
+          }
+        }
+      }
+    },
+    "Clearing…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacement…"
           }
         }
       }
@@ -826,6 +1101,17 @@
         }
       }
     },
+    "Computed styles:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Styles calculés :"
+          }
+        }
+      }
+    },
     "Confirm" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -863,6 +1149,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conversations"
+          }
+        }
+      }
+    },
+    "Cookies, logins and caches of the browser pane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cookies, connexions et caches du panneau navigateur"
           }
         }
       }
@@ -927,6 +1224,17 @@
         }
       }
     },
+    "Copied the element’s selector, HTML and styles." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélecteur, HTML et styles de l’élément copiés."
+          }
+        }
+      }
+    },
     "Copies settings, instructions, skills, agents, commands and MCP servers. Never sign-ins, history or SSH keys." : {
       "localizations" : {
         "fr" : {
@@ -943,6 +1251,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copie de la configuration de ce Mac"
+          }
+        }
+      }
+    },
+    "Copy URL" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier l’URL"
           }
         }
       }
@@ -1044,6 +1363,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de lancer %@"
+          }
+        }
+      }
+    },
+    "Couldn’t write the screenshot: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’écrire la capture : %@"
           }
         }
       }
@@ -1158,6 +1488,28 @@
         }
       }
     },
+    "Design Mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode Design"
+          }
+        }
+      }
+    },
+    "Design Mode: click an element to copy it or send it to your agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode Design : clique sur un élément pour le copier ou l’envoyer à ton agent"
+          }
+        }
+      }
+    },
     "Diff Unavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1196,6 +1548,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ne pas demander"
+          }
+        }
+      }
+    },
+    "Downloaded “%@” to your Downloads folder." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » téléchargé dans ton dossier Téléchargements."
+          }
+        }
+      }
+    },
+    "Downloading “%@” to your Downloads folder…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de « %@ » dans ton dossier Téléchargements…"
           }
         }
       }
@@ -1252,6 +1626,17 @@
         }
       }
     },
+    "Element selected in Heka’s browser pane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Élément sélectionné dans le panneau navigateur de Heka"
+          }
+        }
+      }
+    },
     "Enable Native Runtime and Switch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1259,6 +1644,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activer le runtime natif et basculer"
+          }
+        }
+      }
+    },
+    "Enter an Address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisir une adresse"
           }
         }
       }
@@ -1383,6 +1779,17 @@
         }
       }
     },
+    "Erase Browsing Data" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les données de navigation"
+          }
+        }
+      }
+    },
     "Explores and proposes a plan, without editing anything." : {
       "comment" : "Description of the Plan mode",
       "extractionState" : "manual",
@@ -1401,6 +1808,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivre les réglages"
+          }
+        }
+      }
+    },
+    "Forward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivant"
           }
         }
       }
@@ -1543,6 +1961,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka a refusé d’exécuter la commande container : %@"
+          }
+        }
+      }
+    },
+    "HTML%@:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTML%@ :"
+          }
+        }
+      }
+    },
+    "HTTP %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTP %lld"
           }
         }
       }
@@ -1833,6 +2273,17 @@
         }
       }
     },
+    "Invalid pane UUID." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UUID de panneau invalide."
+          }
+        }
+      }
+    },
     "Invalid user name: %@" : {
       "localizations" : {
         "fr" : {
@@ -1849,6 +2300,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son conteneur n’existe pas. Démarrer l’environnement le recrée et conserve son dossier personnel."
+          }
+        }
+      }
+    },
+    "Let agents run JavaScript in browser panes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisser les agents exécuter du JavaScript dans les panneaux navigateur"
           }
         }
       }
@@ -4485,6 +4947,17 @@
         }
       }
     },
+    "No server is answering on %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun serveur ne répond sur %@."
+          }
+        }
+      }
+    },
     "No skills are available in this folder." : {
       "localizations" : {
         "fr" : {
@@ -4511,6 +4984,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun fil de discussion sur cette merge request."
+          }
+        }
+      }
+    },
+    "No username and password were given. Reload to be asked again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun nom d’utilisateur ni mot de passe n’a été fourni. Rechargez pour qu’on vous les redemande."
           }
         }
       }
@@ -4586,12 +5070,34 @@
         }
       }
     },
+    "Nothing is listening on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’écoute sur %@"
+          }
+        }
+      }
+    },
     "Nothing to redo." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien à rétablir."
+          }
+        }
+      }
+    },
+    "Nothing to run: add the JavaScript after --." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à exécuter : ajoute le JavaScript après --."
           }
         }
       }
@@ -4654,6 +5160,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir une adresse web"
+          }
+        }
+      }
+    },
+    "Open Browser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un navigateur"
+          }
+        }
+      }
+    },
+    "Open Browser (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un navigateur (%@)"
+          }
+        }
+      }
+    },
+    "Open browser pane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un panneau navigateur"
+          }
+        }
+      }
+    },
+    "Open in Default Browser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans le navigateur par défaut"
           }
         }
       }
@@ -5008,6 +5558,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écraser"
+          }
+        }
+      }
+    },
+    "Password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe"
           }
         }
       }
@@ -5555,6 +6116,28 @@
         }
       }
     },
+    "Retry when available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer dès que disponible"
+          }
+        }
+      }
+    },
+    "Retrying every 5 seconds (%lld/%lld)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel essai toutes les 5 secondes (%lld/%lld)"
+          }
+        }
+      }
+    },
     "Reveal in Sidebar" : {
       "localizations" : {
         "fr" : {
@@ -5718,12 +6301,34 @@
         }
       }
     },
+    "Run heka browser screenshot from a Heka terminal or from the folder of a worktree: the image is written inside that worktree." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lance heka browser screenshot depuis un terminal Heka ou depuis le dossier d’un worktree : l’image est écrite dans ce worktree."
+          }
+        }
+      }
+    },
     "Run this command?" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exécuter cette commande ?"
+          }
+        }
+      }
+    },
+    "Running JavaScript in browser panes is off. Ask the user to turn on “Let agents run JavaScript in browser panes” in Settings → General → Browser. Use heka browser read to get the page text instead." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’exécution de JavaScript dans les panneaux navigateur est désactivée. Demande à l’utilisateur d’activer « Laisser les agents exécuter du JavaScript dans les panneaux navigateur » dans Réglages → Général → Navigateur. Utilise heka browser read pour obtenir le texte de la page."
           }
         }
       }
@@ -5764,6 +6369,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sélectionner"
+          }
+        }
+      }
+    },
+    "Select a terminal of this worktree first: the element is sent to the selected terminal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionne d’abord un terminal de ce worktree : l’élément est envoyé au terminal sélectionné."
           }
         }
       }
@@ -5817,6 +6433,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyer à %@"
+          }
+        }
+      }
+    },
+    "Send to Agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer à l’agent"
           }
         }
       }
@@ -6439,6 +7066,17 @@
         }
       }
     },
+    "Sign in to %@. Heka keeps these only until you quit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous à %@. Heka ne les garde que jusqu’à ce que vous quittiez."
+          }
+        }
+      }
+    },
     "Sign in to OpenCode Console in OpenCode’s terminal to see your plan limits." : {
       "localizations" : {
         "fr" : {
@@ -6499,12 +7137,45 @@
         }
       }
     },
+    "Specify the address: --url localhost:3000." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique l’adresse : --url localhost:3000."
+          }
+        }
+      }
+    },
     "Specify the agent: --agent claude, codex, copilot or opencode." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indiquez l’agent : --agent claude, codex, copilot ou opencode."
+          }
+        }
+      }
+    },
+    "Specify the file: --output FILE.png." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique le fichier : --output FICHIER.png."
+          }
+        }
+      }
+    },
+    "Specify the pane: --pane UUID (see heka browser list)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique le panneau : --pane UUID (voir heka browser list)."
           }
         }
       }
@@ -6609,6 +7280,17 @@
         }
       }
     },
+    "Stop Loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter le chargement"
+          }
+        }
+      }
+    },
     "Stop the agent in the terminal and resume the conversation on Heka’s native runtime (experimental)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6636,6 +7318,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêté avant la fin. L’environnement reste dans la liste : démarrez-le de nouveau ou supprimez-le."
+          }
+        }
+      }
+    },
+    "Stopped retrying after %lld attempts. Start the server, then use Retry." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêt des nouveaux essais après %lld tentatives. Démarre le serveur, puis utilise Réessayer."
           }
         }
       }
@@ -6853,6 +7546,61 @@
         }
       }
     },
+    "The browser pane couldn’t be opened. Open a terminal in this worktree first: a pane is shown beside a terminal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le panneau navigateur n’a pas pu être ouvert. Ouvre d’abord un terminal dans ce worktree : un panneau s’affiche à côté d’un terminal."
+          }
+        }
+      }
+    },
+    "The browser pane doesn’t open local files." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le panneau navigateur n’ouvre pas les fichiers locaux."
+          }
+        }
+      }
+    },
+    "The browser pane doesn’t open local files. Use http://localhost with a dev server, or open the file in the file preview." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le panneau navigateur n’ouvre pas les fichiers locaux. Utilise http://localhost avec un serveur de développement, ou ouvre le fichier dans l’aperçu."
+          }
+        }
+      }
+    },
+    "The browser pane opens http and https addresses only, not “%@:”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le panneau navigateur n’ouvre que les adresses http et https, pas « %@: »."
+          }
+        }
+      }
+    },
+    "The certificate of %@ isn’t trusted. Heka accepts it because the address is on this Mac (loopback only)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le certificat de %@ n’est pas approuvé. Heka l’accepte car l’adresse est sur ce Mac (boucle locale uniquement)."
+          }
+        }
+      }
+    },
     "The check was cancelled." : {
       "localizations" : {
         "fr" : {
@@ -6893,6 +7641,28 @@
         }
       }
     },
+    "The connection to %@ isn’t secure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion à %@ n’est pas sécurisée"
+          }
+        }
+      }
+    },
+    "The connection to %@ isn’t secure: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion à %@ n’est pas sécurisée : %@"
+          }
+        }
+      }
+    },
     "The container %@ doesn’t exist." : {
       "localizations" : {
         "fr" : {
@@ -6919,6 +7689,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modèle actuel ne propose aucune variante."
+          }
+        }
+      }
+    },
+    "The download of “%@” failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléchargement de « %@ » a échoué : %@"
+          }
+        }
+      }
+    },
+    "The Downloads folder couldn’t be found, so the download was cancelled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier Téléchargements est introuvable : le téléchargement est annulé."
           }
         }
       }
@@ -7003,6 +7795,39 @@
         }
       }
     },
+    "The host %@ was not found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’hôte %@ est introuvable."
+          }
+        }
+      }
+    },
+    "The HTML was cut at %lld characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le HTML a été coupé à %lld caractères."
+          }
+        }
+      }
+    },
+    "The Mac is offline." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Mac est hors connexion."
+          }
+        }
+      }
+    },
     "The native runtime is off for %@. Turn it on in Settings → Agents → Native Runtime, or use heka terminal create -- %@." : {
       "localizations" : {
         "fr" : {
@@ -7023,6 +7848,94 @@
         }
       }
     },
+    "The page at %@ says:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page sur %@ indique :"
+          }
+        }
+      }
+    },
+    "The page couldn’t be captured as an image." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page n’a pas pu être capturée en image."
+          }
+        }
+      }
+    },
+    "The page couldn’t be loaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page n’a pas pu être chargée"
+          }
+        }
+      }
+    },
+    "The page crashed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page a planté"
+          }
+        }
+      }
+    },
+    "The page didn’t answer within %lld seconds. It may be busy or stuck: reload it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page n’a pas répondu en %lld secondes. Elle est peut-être occupée ou bloquée : recharge-la."
+          }
+        }
+      }
+    },
+    "The page process crashed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le processus de la page a planté."
+          }
+        }
+      }
+    },
+    "The page sent a selection Heka couldn’t read." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page a envoyé une sélection que Heka n’a pas pu lire."
+          }
+        }
+      }
+    },
+    "The page sent a selection that is too large. Select a smaller element." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page a envoyé une sélection trop volumineuse. Sélectionne un élément plus petit."
+          }
+        }
+      }
+    },
     "The pane “%@” beside this terminal has unsaved changes. Save or close it in Heka first." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7034,12 +7947,122 @@
         }
       }
     },
+    "The pane is open but not on screen yet: the page loads once its worktree is shown." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le panneau est ouvert mais pas encore à l’écran : la page se charge dès que son worktree est affiché."
+          }
+        }
+      }
+    },
+    "The pane isn’t shown: it loads this address once its worktree is shown." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le panneau n’est pas affiché : il charge cette adresse dès que son worktree est affiché."
+          }
+        }
+      }
+    },
     "The path must be absolute: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le chemin doit être absolu : %@"
+          }
+        }
+      }
+    },
+    "The saved organization is unreadable. Fix it, then use Retry in the app before opening a browser pane." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’organisation enregistrée est illisible. Corrige-la, puis utilise Réessayer dans l’app avant d’ouvrir un panneau navigateur."
+          }
+        }
+      }
+    },
+    "The saved organization is unreadable. Fix it, then use Retry in the app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’organisation enregistrée est illisible. Corrige-la, puis utilise Réessayer dans l’app."
+          }
+        }
+      }
+    },
+    "The screenshot must be a .png file inside the current worktree." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La capture doit être un fichier .png dans le worktree courant."
+          }
+        }
+      }
+    },
+    "The screenshot path is a folder or a link. Choose a new .png file name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chemin de la capture est un dossier ou un lien. Choisis un nouveau nom de fichier .png."
+          }
+        }
+      }
+    },
+    "The script failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le script a échoué : %@"
+          }
+        }
+      }
+    },
+    "The server did not answer in time. Retry, or check that it is running." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n’a pas répondu à temps. Réessaie, ou vérifie qu’il fonctionne."
+          }
+        }
+      }
+    },
+    "The server may not be started. Start it in a terminal, then retry." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n’est peut-être pas démarré. Démarre-le dans un terminal, puis réessaie."
+          }
+        }
+      }
+    },
+    "The username or password was refused. Try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom d’utilisateur ou le mot de passe a été refusé. Réessayez."
           }
         }
       }
@@ -7060,6 +8083,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le volume disparaît de tous les environnements. Votre dossier reste là où il est : %@"
+          }
+        }
+      }
+    },
+    "The web content process stopped. Reload to try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le processus de contenu web s’est arrêté. Recharge pour réessayer."
           }
         }
       }
@@ -7085,6 +8119,17 @@
         }
       }
     },
+    "This address is longer than %lld characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse dépasse %lld caractères."
+          }
+        }
+      }
+    },
     "This agent has no modes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7092,6 +8137,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet agent n’a pas de modes."
+          }
+        }
+      }
+    },
+    "This browser pane isn’t shown. Select its worktree so the page loads, then try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce panneau navigateur n’est pas affiché. Sélectionne son worktree pour charger la page, puis réessaie."
           }
         }
       }
@@ -7608,6 +8664,28 @@
         }
       }
     },
+    "Type an address, such as localhost:3000 or example.com." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisis une adresse, par exemple localhost:3000 ou example.com."
+          }
+        }
+      }
+    },
+    "Type localhost:3000 or example.com above to open a page. It loads only while this pane is shown." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisis localhost:3000 ou example.com ci-dessus pour ouvrir une page. Elle ne se charge que tant que ce panneau est affiché."
+          }
+        }
+      }
+    },
     "Ubuntu 24.04 LTS" : {
       "localizations" : {
         "fr" : {
@@ -7941,6 +9019,17 @@
         }
       }
     },
+    "Username" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom d’utilisateur"
+          }
+        }
+      }
+    },
     "value" : {
       "localizations" : {
         "fr" : {
@@ -8161,6 +9250,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dossiers de travail"
+          }
+        }
+      }
+    },
+    "Worktree not found. Use --worktree UUID, or run the command from a Heka terminal or from the folder of a worktree open in Heka." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree introuvable. Utilise --worktree UUID, ou lance la commande depuis un terminal Heka ou depuis le dossier d’un worktree ouvert dans Heka."
+          }
+        }
+      }
+    },
+    "You will be signed out of the sites opened in browser panes. Open pages keep what they already loaded until you reload them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu seras déconnecté des sites ouverts dans les panneaux navigateur. Les pages ouvertes gardent ce qu’elles ont déjà chargé jusqu’à leur rechargement."
+          }
+        }
+      }
+    },
+    "You’re offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu es hors connexion"
           }
         }
       }

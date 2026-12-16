@@ -20,11 +20,6 @@ enum AgentCLI {
     heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group delete --group UUID|NAME
-    heka browser open --url URL [--worktree UUID]
-    heka browser list [--worktree UUID]
-    heka browser navigate|reload|read|close --pane UUID [--url URL]
-    heka browser screenshot --pane UUID --output FILE.png
-    heka browser eval --pane UUID -- JAVASCRIPT
     Any command accepts --format toon|json before --.
 
     From a Heka terminal, the project and worktree are implicit.
@@ -55,7 +50,17 @@ enum AgentCLI {
     group create makes a worktree group in the project of --project, of the given worktrees, or the current one, and moves the given worktrees into it. If the project already has a group with that name, it is reused.
     A group given by name is looked up in the project of the given worktrees, or the current one; a group UUID is found in any project. A project’s main folder can’t be grouped.
     group delete removes only the group: its worktrees stay, outside any group. Replies include groupID.
-    browser open shows a page in a browser pane beside the terminals of the worktree (it comes to the front) and replies with its paneID. A bare localhost:3000 or example.com gets http or https; only http and https are opened, and localhost is the Mac’s own, even from a container environment. The page loads only while the pane is shown: read, screenshot, eval and reload refuse a pane that isn’t, and navigate then keeps the address for when it is. read replies with the address, title, loading state and the visible text (20,000 characters at most). screenshot writes a PNG, which must be a .png file inside the current worktree. eval runs JavaScript as the body of an async function (use return to give a value, 30 seconds at most) and works only if the user turned on “Let agents run JavaScript in browser panes” in Settings. Panes are found in the environment of the caller only.
+    """) + browserHelp
+
+    static let browserHelp = String(localized: """
+
+    heka browser open --url URL [--worktree UUID]
+    heka browser list [--worktree UUID]
+    heka browser navigate|reload|read|close --pane UUID [--url URL]
+    heka browser screenshot --pane UUID --output FILE.png
+    heka browser eval --pane UUID -- JAVASCRIPT
+    Browser panes are Mac-only. heka browser commands address a pane by its UUID, whichever window shows it.
+    browser open shows a page in a browser pane beside the terminals of the worktree (the pane is added to that worktree’s layout without changing which terminal or pane is selected or focused in any window; if no window shows that layout, it simply exists there until shown) and replies with its paneID. A bare localhost:3000 or example.com gets http or https; only http and https are opened, and localhost is the Mac’s own, even from a container environment. The page loads only while the pane is shown: read, screenshot, eval and reload refuse a pane that isn’t, and navigate then keeps the address for when it is. read replies with the address, title, loading state and the visible text (20,000 characters at most). screenshot writes a PNG, which must be a .png file inside the current worktree. eval runs JavaScript as the body of an async function (use return to give a value, 30 seconds at most) and works only if the user turned on “Let agents run JavaScript in browser panes” in Settings. Panes are found in the environment of the caller only.
     """)
 
     static func run(arguments rawArguments: [String]) -> Int32 {

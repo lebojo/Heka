@@ -39,6 +39,10 @@ struct BrowserToolbar: View {
                 .popover(isPresented: selectionShown) {
                     if let selection = page.selection { DesignSelectionPopover(page: page, selection: selection, worktreeID: worktreeID) }
                 }
+            if page.activeDownloads > 0 {
+                Button { page.cancelDownloads() } label: { Image(systemName: "arrow.down.circle.dotted") }
+                    .help("Cancel Download").accessibilityLabel("Cancel Download")
+            }
             Button { page.copyURL() } label: { Image(systemName: "doc.on.doc") }
                 .disabled(shownAddress.isEmpty).help("Copy URL").accessibilityLabel("Copy URL")
             Button { page.openInDefaultBrowser() } label: { Image(systemName: "safari") }

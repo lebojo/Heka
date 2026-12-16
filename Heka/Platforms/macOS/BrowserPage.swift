@@ -29,8 +29,11 @@ import WebKit
     @ObservationIgnored private var requested: URL?
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private var releaseTask: Task<Void, Never>?
+    @ObservationIgnored private var showing = 0
     @ObservationIgnored private var retryTask: Task<Void, Never>?
-    @ObservationIgnored private var downloads: [ObjectIdentifier: URL] = [:]
+    @ObservationIgnored private var downloads: [ObjectIdentifier: (download: WKDownload, destination: URL)] = [:]
+    @ObservationIgnored private var cancelledDownloads: Set<ObjectIdentifier> = []
+    private(set) var activeDownloads = 0
 
     var isLive: Bool { webView != nil }
 
@@ -39,6 +42,7 @@ import WebKit
     }
 
     func show(address: String) {
+        showing += 1
         releaseTask?.cancel()
         releaseTask = nil
         guard webView == nil else { return }
@@ -49,6 +53,8 @@ import WebKit
     }
 
     func hide() {
+        showing = max(0, showing - 1)
+        guard showing == 0 else { return }
         releaseTask?.cancel()
         releaseTask = Task { [weak self] in
             try? await Task.sleep(for: BrowserPages.hiddenLifetime)
@@ -58,6 +64,7 @@ import WebKit
     }
 
     func release() {
+        showing = 0
         releaseTask?.cancel()
         releaseTask = nil
         cancelRetry()
@@ -285,11 +292,31 @@ import WebKit
     }
 
     func recordDownload(_ download: WKDownload, destination: URL) {
-        downloads[ObjectIdentifier(download)] = destination
+        downloads[ObjectIdentifier(download)] = (download, destination)
+        activeDownloads = downloads.count
     }
 
     func finishedDownload(_ download: WKDownload) -> URL? {
-        downloads.removeValue(forKey: ObjectIdentifier(download))
+        defer { activeDownloads = downloads.count }
+        return downloads.removeValue(forKey: ObjectIdentifier(download))?.destination
+    }
+
+    func wasCancelled(_ download: WKDownload) -> Bool {
+        cancelledDownloads.remove(ObjectIdentifier(download)) != nil
+    }
+
+    func cancelDownloads() {
+        let running = downloads
+        downloads.removeAll()
+        activeDownloads = 0
+        for (id, entry) in running {
+            cancelledDownloads.insert(id)
+            entry.download.cancel { _ in }
+            try? FileManager.default.removeItem(at: entry.destination)
+        }
+        notice = running.count == 1
+            ? String(localized: "Cancelled the download of “\(running.values.first?.destination.lastPathComponent ?? "")”.")
+            : String(localized: "Cancelled \(running.count) downloads.")
     }
 }
 
