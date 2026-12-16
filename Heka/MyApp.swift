@@ -38,7 +38,6 @@ import UserNotifications
     var cloner: RepositoryCloner?
     var environments: EnvironmentController?
     var automations: AutomationEngine?
-    var bots: BotEngine?
     var attention: AgentAttentionMonitor?
     var notifiedTerminal: UUID?
 
@@ -129,7 +128,6 @@ import UserNotifications
 
     func applicationWillTerminate(_ notification: Notification) {
         automations?.stop()
-        bots?.stop()
         CommandRunner.terminateAll()
         attention?.stop()
         floating?.persist()
@@ -159,7 +157,6 @@ struct HekaApplication: App {
     @State private var host = LocalHost()
     @State private var installedAgents: InstalledAgents
     @State private var automations: AutomationEngine
-    @State private var bots: BotEngine
     @State private var gitActionQueues = GitActionQueues()
     @State private var chatDrafts = ChatDrafts()
     @State private var unsavedEdits = UnsavedEdits()
@@ -180,8 +177,6 @@ struct HekaApplication: App {
         let launcher = WorkspaceAutomationLauncher(store: store, settings: settings, environments: environmentStore, installedAgents: installedAgents)
         let automationStore = AutomationStore()
         _automations = State(initialValue: AutomationEngine(store: automationStore, launcher: launcher, fetchEvents: AutomationEventSource.fetch))
-        _bots = State(initialValue: BotEngine(store: automationStore, launcher: launcher, secrets: KeychainBotSecrets(),
-                                                         makeConnector: BotConnectors.maker(launcher: launcher)))
     }
 
     var body: some Scene {
@@ -234,7 +229,6 @@ struct HekaApplication: App {
                 .environment(store)
                 .environment(settings)
                 .environment(automations)
-                .environment(bots)
         }
         .defaultSize(width: 900, height: 560)
         DocumentGroup(newDocument: MarkdownDocument()) { file in
@@ -265,7 +259,6 @@ struct HekaApplication: App {
         delegate.cloner = cloner
         delegate.environments = environments
         delegate.automations = automations
-        delegate.bots = bots
         host.configure(store: store, settings: settings, installedAgents: installedAgents, environments: environmentStore)
         store.sessions.makeNativeRuntime = { [settings] agent, environmentID in
             settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent, in: environmentID) : nil
@@ -280,10 +273,6 @@ struct HekaApplication: App {
         automations.notify = { [store, weak automations] in AutomationNotifier.post(title: $0, body: $1, store: store) { automations?.failure = $0 } }
         automations.announceWaiting = { [store, weak automations] in AutomationNotifier.post(title: $0, body: $1, terminal: $2, store: store) { automations?.failure = $0 } }
         automations.start()
-        bots.knowledge = { BotDisk.knowledge(of: $0.id) }
-        bots.notify = { [store, weak bots] in AutomationNotifier.post(title: $0, body: $1, store: store) { bots?.failure = $0 } }
-        bots.announceWaiting = { [store, weak bots] in AutomationNotifier.post(title: $0, body: $1, terminal: $2, store: store) { bots?.failure = $0 } }
-        bots.start()
         environments.environmentDeleted = { [floating] id in
             floating.forgetEnvironment(id)
             Task { await CopilotRuntimeServers.discard(id) }

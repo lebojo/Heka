@@ -210,45 +210,12 @@
         }
       }
     },
-    "%@ · %@: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %@ : %@"
-          }
-        }
-      }
-    },
     "%@ (read only)" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (lecture seule)"
-          }
-        }
-      }
-    },
-    "%@ answered with HTTP %lld. Heka tries again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ a répondu par HTTP %lld. Heka réessaie."
-          }
-        }
-      }
-    },
-    "%@ answered with something Heka can’t read." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ a répondu quelque chose que Heka ne peut pas lire."
           }
         }
       }
@@ -361,17 +328,6 @@
         }
       }
     },
-    "%@ is missing. Open the bot, paste it and save." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ est manquant. Ouvrez le bot, collez-le et enregistrez."
-          }
-        }
-      }
-    },
     "%@ is starting. Try again once the terminal is ready." : {
       "localizations" : {
         "fr" : {
@@ -445,17 +401,6 @@
         }
       }
     },
-    "%@ Next try %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Prochain essai à %@."
-          }
-        }
-      }
-    },
     "%@ of %@ tokens" : {
       "localizations" : {
         "fr" : {
@@ -472,50 +417,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ sur %2$@ utilisés (%3$@)"
-          }
-        }
-      }
-    },
-    "%@ on %@ is not in the allowed list. Allow them to accept their requests." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ sur %@ n’est pas dans la liste des personnes autorisées. Autorisez-la pour accepter ses demandes."
-          }
-        }
-      }
-    },
-    "%@ on %@ is not in the allowed list. Nothing was posted in reply." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ sur %@ n’est pas dans la liste des personnes autorisées. Rien n’a été publié en réponse."
-          }
-        }
-      }
-    },
-    "%@ refused the credentials (HTTP %lld). Paste a new one in the bot and save." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ a refusé les identifiants (HTTP %lld). Collez-en de nouveaux dans le bot et enregistrez."
-          }
-        }
-      }
-    },
-    "%@ Retry at %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Nouvel essai à %@."
           }
         }
       }
@@ -835,17 +736,6 @@
         }
       }
     },
-    "A bot named “%@” already exists." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un bot nommé « %@ » existe déjà."
-          }
-        }
-      }
-    },
     "A container environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -926,28 +816,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un nom utilise des lettres, des chiffres et des tirets bas, et ne commence pas par un chiffre."
-          }
-        }
-      }
-    },
-    "A new worktree for each request" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un nouveau worktree par demande"
-          }
-        }
-      }
-    },
-    "A request that waited longer, for example while Heka was closed, is answered “missed while offline” instead of being run." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une demande restée en attente plus longtemps, par exemple pendant que Heka était fermé, reçoit la réponse « manquée hors ligne » au lieu d’être exécutée."
           }
         }
       }
@@ -1058,17 +926,6 @@
         }
       }
     },
-    "Add that id to the allowed users below, then save. Nobody else can command the bot." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez cet identifiant aux utilisateurs autorisés ci-dessous, puis enregistrez. Personne d’autre ne peut commander le bot."
-          }
-        }
-      }
-    },
     "Add Variable" : {
       "localizations" : {
         "fr" : {
@@ -1121,17 +978,6 @@
         }
       }
     },
-    "Allow approvals from chat" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autoriser les approbations depuis le chat"
-          }
-        }
-      }
-    },
     "Alpine Linux 3.20" : {
       "localizations" : {
         "fr" : {
@@ -1160,17 +1006,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une automatisation envoie un prompt à un agent selon un horaire, ou quand un événement survient dans un dépôt."
-          }
-        }
-      }
-    },
-    "An automation sends a prompt to an agent on a schedule, or when something happens in a repository. A bot answers requests sent from Telegram, Slack, GitHub or Linear." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une automatisation envoie une consigne à un agent selon un horaire, ou quand il se passe quelque chose dans un dépôt. Un bot répond aux demandes envoyées depuis Telegram, Slack, GitHub ou Linear."
           }
         }
       }
@@ -1279,28 +1114,6 @@
         }
       }
     },
-    "Another program is reading this Telegram bot’s messages (%@). Stop it, or use one bot token per Heka bot." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un autre programme lit les messages de ce bot Telegram (%@). Arrêtez-le, ou utilisez un jeton par bot Heka."
-          }
-        }
-      }
-    },
-    "Another program or a webhook is already reading this Telegram bot’s messages (%@). Stop it, or use one bot token per Heka bot." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un autre programme ou un webhook lit déjà les messages de ce bot Telegram (%@). Arrêtez-le, ou utilisez un jeton par bot Heka."
-          }
-        }
-      }
-    },
     "Another tool call from this view is still running." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1323,78 +1136,12 @@
         }
       }
     },
-    "Answer with one of the numbers %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Répondez par l’un des numéros %@."
-          }
-        }
-      }
-    },
     "Any Linux image. On first start, Heka installs Git, Bash and curl if the image doesn’t include them." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "N’importe quelle image Linux. Au premier démarrage, Heka installe Git, Bash et curl si l’image ne les contient pas."
-          }
-        }
-      }
-    },
-    "Anyone on an allowed list can then make the agent run commands and change files on this Mac without being asked. Leave this off unless you trust every one of them and their account." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toute personne autorisée pourra alors faire exécuter des commandes et modifier des fichiers à l’agent sur ce Mac sans qu’on le lui demande. Laissez cette option désactivée sauf si vous faites confiance à chacune d’elles et à son compte."
-          }
-        }
-      }
-    },
-    "Anyone on the allowed list can then approve commands and file changes on this Mac by replying “yes”. Leave this off unless you trust every one of them and their account." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toute personne de la liste autorisée pourra alors approuver des commandes et des modifications de fichiers sur ce Mac en répondant « yes ». Laissez cette option désactivée sauf si vous faites confiance à chacune d’elles et à son compte."
-          }
-        }
-      }
-    },
-    "Approval needed: %@\nOpen the run in Heka to approve it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approbation requise : %@\nOuvrez l’exécution dans Heka pour l’approuver."
-          }
-        }
-      }
-    },
-    "Approval needed: %@\nReply “yes” to allow it once, or “no” to deny it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approbation requise : %@\nRépondez « yes » pour l’autoriser une fois, ou « no » pour refuser."
-          }
-        }
-      }
-    },
-    "Approvals from chat" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approbations depuis le chat"
           }
         }
       }
@@ -1539,28 +1286,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bot"
-          }
-        }
-      }
-    },
-    "Bot not found. It may have been deleted." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot introuvable. Il a peut-être été supprimé."
-          }
-        }
-      }
-    },
-    "Bots" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bots"
           }
         }
       }
@@ -1813,17 +1538,6 @@
         }
       }
     },
-    "Choose a maximum age from 1 minute to 24 hours." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez un âge maximal de 1 minute à 24 heures."
-          }
-        }
-      }
-    },
     "Choose an interval from %lld minutes to 7 days." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2017,61 +1731,6 @@
         }
       }
     },
-    "Connected as @%@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecté en tant que @%@."
-          }
-        }
-      }
-    },
-    "Connected as %@, watching %@ for “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecté en tant que %@, surveille %@ pour « %@ »."
-          }
-        }
-      }
-    },
-    "Connected as %@, watching issues assigned to you for “%@”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecté en tant que %@, surveille les tickets qui vous sont assignés pour « %@ »."
-          }
-        }
-      }
-    },
-    "Connected to %@ as %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecté à %@ en tant que %@."
-          }
-        }
-      }
-    },
-    "Connectors" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecteurs"
-          }
-        }
-      }
-    },
     "Container Environments" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2205,34 +1864,12 @@
         }
       }
     },
-    "Copy Manifest" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copier le manifeste"
-          }
-        }
-      }
-    },
     "Copy of This Mac’s configuration" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copie de la configuration de ce Mac"
-          }
-        }
-      }
-    },
-    "Copy the token BotFather gives you and paste it below." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez le jeton donné par BotFather et collez-le ci-dessous."
           }
         }
       }
@@ -2330,39 +1967,6 @@
         }
       }
     },
-    "Couldn’t open %@: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’ouvrir %@ : %@"
-          }
-        }
-      }
-    },
-    "Couldn’t post a reply on %@: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de publier une réponse sur %@ : %@"
-          }
-        }
-      }
-    },
-    "Couldn’t post a reply on %@: the connection is closed. Heka doesn’t retry: send the request again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de publier une réponse sur %@ : la connexion est fermée. Heka ne réessaie pas : renvoyez la demande."
-          }
-        }
-      }
-    },
     "Couldn’t read the automations, so none of them runs. The original file was preserved: %@\n%@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2370,17 +1974,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de lire les automatisations : aucune ne s’exécute. Le fichier d’origine est conservé : %1$@\n%2$@"
-          }
-        }
-      }
-    },
-    "Couldn’t read the bot’s credentials from the keychain (error %d). Unlock the keychain, then try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de lire les identifiants du bot dans le trousseau (erreur %d). Déverrouillez le trousseau, puis réessayez."
           }
         }
       }
@@ -2405,45 +1998,12 @@
         }
       }
     },
-    "Couldn’t remove the credentials from the keychain (error %d)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de retirer les identifiants du trousseau (erreur %d)."
-          }
-        }
-      }
-    },
-    "Couldn’t save the credentials to the keychain (error %d)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’enregistrer les identifiants dans le trousseau (erreur %d)."
-          }
-        }
-      }
-    },
     "Couldn’t save the environments: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d’enregistrer les environnements : %@"
-          }
-        }
-      }
-    },
-    "Couldn’t send the answer to the agent: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’envoyer la réponse à l’agent : %@"
           }
         }
       }
@@ -2497,17 +2057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer"
-          }
-        }
-      }
-    },
-    "Create a new worktree for each request" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer un nouveau worktree pour chaque demande"
           }
         }
       }
@@ -2732,17 +2281,6 @@
         }
       }
     },
-    "Done. I have nothing to add." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminé. Je n’ai rien à ajouter."
-          }
-        }
-      }
-    },
     "Downloaded “%@” to your Downloads folder." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2901,17 +2439,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisir une adresse"
-          }
-        }
-      }
-    },
-    "Enter the %@ trigger as one word, for example %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saisissez le déclencheur %@ en un seul mot, par exemple %@."
           }
         }
       }
@@ -3135,17 +2662,6 @@
         }
       }
     },
-    "Follow-up · %@: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suivi · %@ : %@"
-          }
-        }
-      }
-    },
     "Forward" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3248,17 +2764,6 @@
         }
       }
     },
-    "GitHub refused the sign-in of the gh tool. Run “gh auth login” in a terminal, then use Test Connection. %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub a refusé la connexion de l’outil gh. Lancez « gh auth login » dans un terminal, puis utilisez Tester la connexion. %@"
-          }
-        }
-      }
-    },
     "Go to That Window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3280,17 +2785,6 @@
         }
       }
     },
-    "Heka answers on the same issue or pull request, as the account signed in to gh. Add the GitHub logins that may command the bot to the allowed users." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heka répond sur le même ticket ou la même pull request, avec le compte connecté à gh. Ajoutez aux utilisateurs autorisés les identifiants GitHub qui peuvent commander le bot."
-          }
-        }
-      }
-    },
     "Heka asks GitHub (gh) or GitLab (glab) for new events every few minutes while Heka is open, and runs once per event." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3298,28 +2792,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka interroge GitHub (gh) ou GitLab (glab) toutes les quelques minutes tant qu’il est ouvert, et exécute une fois par événement."
-          }
-        }
-      }
-    },
-    "Heka built an invalid web address for this request. Check the credentials of the bot for stray characters." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heka a construit une adresse web invalide pour cette requête. Vérifiez qu’aucun caractère parasite ne se trouve dans les identifiants du bot."
-          }
-        }
-      }
-    },
-    "Heka can’t run this bot right now. Its owner can see why in Heka, under Window → Automations." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heka ne peut pas exécuter ce bot pour le moment. Son propriétaire peut voir pourquoi dans Heka, sous Fenêtre → Automatisations."
           }
         }
       }
@@ -3410,17 +2882,6 @@
         }
       }
     },
-    "Heka is busy: %lld runs are already going, which is the limit. Try again when one has finished." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heka est occupé : %lld exécutions sont déjà en cours, ce qui est la limite. Réessayez quand l’une sera terminée."
-          }
-        }
-      }
-    },
     "Heka notifies you when an agent stops in a terminal you aren’t looking at. Clicking the notification opens that terminal. A turn shorter than 5 seconds isn’t announced." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3439,28 +2900,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka a quitté avant la fin de cette exécution. Ouvrez son terminal pour voir où l’agent s’est arrêté."
-          }
-        }
-      }
-    },
-    "Heka quit before this run ended. Open its terminal to see where the agent stopped. A request received by a bot is not answered again: send it again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heka s’est fermé avant la fin de cette exécution. Ouvrez son terminal pour voir où l’agent s’est arrêté. Une demande reçue par un bot n’est pas traitée de nouveau : renvoyez-la."
-          }
-        }
-      }
-    },
-    "Heka reads the comments of the project’s repository with the gh tool, so run “gh auth login” once in a terminal." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heka lit les commentaires du dépôt du projet avec l’outil gh : lancez « gh auth login » une fois dans un terminal."
           }
         }
       }
@@ -3714,116 +3153,6 @@
         }
       }
     },
-    "I couldn’t finish this request. Its owner can see why in Heka, under Window → Automations." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’ai pas pu terminer cette demande. Son propriétaire peut voir pourquoi dans Heka, sous Fenêtre → Automatisations."
-          }
-        }
-      }
-    },
-    "I couldn’t finish: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’ai pas pu terminer : %@"
-          }
-        }
-      }
-    },
-    "I couldn’t pass that answer on. Its owner can see why in Heka." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’ai pas pu transmettre cette réponse. Son propriétaire peut voir pourquoi dans Heka."
-          }
-        }
-      }
-    },
-    "I couldn’t pass your message on: %@ Send it again to start a new session." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’ai pas pu transmettre votre message : %@ Renvoyez-le pour démarrer une nouvelle session."
-          }
-        }
-      }
-    },
-    "I couldn’t pass your message on. Send it again to start a new session." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’ai pas pu transmettre votre message. Renvoyez-le pour démarrer une nouvelle session."
-          }
-        }
-      }
-    },
-    "I couldn’t send that answer: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’ai pas pu envoyer cette réponse : %@"
-          }
-        }
-      }
-    },
-    "I couldn’t start this request. Its owner can see why in Heka, under Window → Automations." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’ai pas pu démarrer cette demande. Son propriétaire peut voir pourquoi dans Heka, sous Fenêtre → Automatisations."
-          }
-        }
-      }
-    },
-    "I couldn’t start: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n’ai pas pu démarrer : %@"
-          }
-        }
-      }
-    },
-    "I’m still starting. Send your message again in a minute." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je démarre encore. Renvoyez votre message dans une minute."
-          }
-        }
-      }
-    },
-    "I’m still working on the previous message. Send this again when I’ve answered." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je travaille encore sur le message précédent. Renvoyez celui-ci quand j’aurai répondu."
-          }
-        }
-      }
-    },
     "If a run is still going when the next one is due, the next one is skipped and recorded in the history with the reason. At most %lld automations run at once. A run in a terminal ends when its agent has finished its turn or exits; closing its terminal ends it too." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3835,100 +3164,12 @@
         }
       }
     },
-    "Ignore requests older than %lld minutes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignorer les demandes plus anciennes que %lld minutes"
-          }
-        }
-      }
-    },
-    "Ignored a mention from %@ on %@: not in the allowed list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mention de %@ sur %@ ignorée : absent de la liste des personnes autorisées"
-          }
-        }
-      }
-    },
-    "Ignored mentions" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mentions ignorées"
-          }
-        }
-      }
-    },
-    "Ignores requests older than" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignore les demandes plus anciennes que"
-          }
-        }
-      }
-    },
     "Image" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image"
-          }
-        }
-      }
-    },
-    "In Basic Information, create an App-Level Token with the connections:write scope and copy it (xapp-…)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Basic Information, créez un App-Level Token avec la portée connections:write et copiez-le (xapp-…)."
-          }
-        }
-      }
-    },
-    "In Linear, open Settings → Account → Security & access and create a personal API key." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Linear, ouvrez Réglages → Compte → Sécurité et accès et créez une clé d’API personnelle."
-          }
-        }
-      }
-    },
-    "In Telegram, open @BotFather and send /newbot. Choose a name and a username." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Telegram, ouvrez @BotFather et envoyez /newbot. Choisissez un nom et un identifiant."
-          }
-        }
-      }
-    },
-    "Install the app to your workspace and copy the Bot User OAuth Token (xoxb-…) from OAuth & Permissions." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installez l’app dans votre espace de travail et copiez le Bot User OAuth Token (xoxb-…) depuis OAuth & Permissions."
           }
         }
       }
@@ -3987,24 +3228,13 @@
         }
       }
     },
-    "Interrupted: %lld automation runs, %lld bot requests. Their agents are not resumed and nobody was told in the chat. Open Window → Automations to see where each stopped." : {
+    "Interrupted: %lld automation runs. Their agents are not resumed. Open Window → Automations to see where each stopped." : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Interrompues : %lld exécutions d’automatisations, %lld demandes de bots. Leurs agents ne sont pas repris et personne n’a été prévenu dans la discussion. Ouvrez Fenêtre → Automatisations pour voir où chacun s’est arrêté."
-          }
-        }
-      }
-    },
-    "Invalid address: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse invalide : %@"
+            "value" : "Interrompues : %lld exécutions d’automatisation. Leurs agents ne sont pas repris. Ouvrez Fenêtre → Automatisations pour voir où chacune s’est arrêtée."
           }
         }
       }
@@ -4035,17 +3265,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Référence d’image non valide : %@"
-          }
-        }
-      }
-    },
-    "Invalid issue number." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numéro de ticket invalide."
           }
         }
       }
@@ -4207,50 +3426,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laisser les agents exécuter du JavaScript dans les panneaux navigateur"
-          }
-        }
-      }
-    },
-    "Linear answered with an error: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linear a répondu par une erreur : %@"
-          }
-        }
-      }
-    },
-    "Linear didn’t say who the key belongs to." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linear n’a pas indiqué à qui appartient la clé."
-          }
-        }
-      }
-    },
-    "Linear refused the API key (%@). Create a new personal API key in Linear → Settings → API, paste it in the bot and save." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linear a refusé la clé d’API (%@). Créez une nouvelle clé d’API personnelle dans Linear → Réglages → API, collez-la dans le bot et enregistrez."
-          }
-        }
-      }
-    },
-    "Listen on %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écouter sur %@"
           }
         }
       }
@@ -6483,28 +5658,6 @@
         }
       }
     },
-    "Missed while Heka was offline: this arrived %@, longer ago than this bot’s limit of %lld minutes. Send it again if you still want it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manquée pendant que Heka était hors ligne : elle est arrivée le %@, il y a plus longtemps que la limite de %lld minutes de ce bot. Renvoyez-la si vous la voulez toujours."
-          }
-        }
-      }
-    },
-    "Missed while offline: %@ request from %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manquée hors ligne : demande %@ de %@"
-          }
-        }
-      }
-    },
     "Missing" : {
       "localizations" : {
         "fr" : {
@@ -6571,17 +5724,6 @@
         }
       }
     },
-    "Model, effort and mode apply when the native runtime is on for this agent (Settings → Agents). Without it the agent runs in a terminal: Heka can’t read its answer or take follow-up messages, and only tells the chat when it ends." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le modèle, l’effort et le mode s’appliquent quand le runtime natif est activé pour cet agent (Réglages → Agents). Sans lui, l’agent tourne dans un terminal : Heka ne peut ni lire sa réponse ni recevoir de messages de suivi, et prévient seulement le chat quand il termine."
-          }
-        }
-      }
-    },
     "Model, effort and mode are single words of %lld characters at most that don’t start with “-”." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6589,17 +5731,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modèle, l’effort et le mode sont des mots uniques de %lld caractères au plus, ne commençant pas par « - »."
-          }
-        }
-      }
-    },
-    "Model, effort and mode are single words of 100 characters at most that don’t start with “-”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le modèle, l’effort et le mode sont des mots uniques de 100 caractères au plus qui ne commencent pas par « - »."
           }
         }
       }
@@ -6769,17 +5900,6 @@
         }
       }
     },
-    "Needs You" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre réponse"
-          }
-        }
-      }
-    },
     "Never asks. Only for a safe environment." : {
       "comment" : "Description of the Bypass Permissions mode",
       "extractionState" : "manual",
@@ -6820,17 +5940,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle automatisation"
-          }
-        }
-      }
-    },
-    "New Bot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau bot"
           }
         }
       }
@@ -7024,39 +6133,6 @@
         }
       }
     },
-    "No connection to the internet. Heka reconnects by itself when the Mac is back online." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas de connexion à internet. Heka se reconnecte seul dès que le Mac est de nouveau en ligne."
-          }
-        }
-      }
-    },
-    "No connector is on. Edit the bot to connect Telegram, Slack, GitHub or Linear." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun connecteur n’est activé. Modifiez le bot pour connecter Telegram, Slack, GitHub ou Linear."
-          }
-        }
-      }
-    },
-    "No connector yet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun connecteur pour l’instant"
-          }
-        }
-      }
-    },
     "No experimental features are available." : {
       "localizations" : {
         "fr" : {
@@ -7219,17 +6295,6 @@
         }
       }
     },
-    "No request yet. Send the bot a message from a connector." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune demande pour l’instant. Envoyez un message au bot depuis un connecteur."
-          }
-        }
-      }
-    },
     "No review comments on this pull request." : {
       "localizations" : {
         "fr" : {
@@ -7323,28 +6388,6 @@
         }
       }
     },
-    "Nobody is allowed until you add someone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personne n’est autorisé tant que vous n’ajoutez pas quelqu’un"
-          }
-        }
-      }
-    },
-    "Nobody is allowed yet: every request is refused." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personne n’est encore autorisé : toutes les demandes sont refusées."
-          }
-        }
-      }
-    },
     "None" : {
       "comment" : "Reasoning effort level that turns reasoning off",
       "localizations" : {
@@ -7413,17 +6456,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien n’écoute sur %@"
-          }
-        }
-      }
-    },
-    "Nothing Needs You" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien n’attend votre réponse"
           }
         }
       }
@@ -7524,17 +6556,6 @@
         }
       }
     },
-    "Off: the bot is disabled." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désactivé : le bot est désactivé."
-          }
-        }
-      }
-    },
     "On GitHub, it runs when the label is added to an issue (read from the repository’s issue events). On GitLab, only new issues that already carry the label are noticed." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7546,28 +6567,6 @@
         }
       }
     },
-    "On it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C’est parti."
-          }
-        }
-      }
-    },
-    "On it. I’m working on the branch %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C’est parti. Je travaille sur la branche %@."
-          }
-        }
-      }
-    },
     "Only http and https links can be opened." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7575,17 +6574,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seuls les liens http et https peuvent être ouverts."
-          }
-        }
-      }
-    },
-    "Only in Heka" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seulement dans Heka"
           }
         }
       }
@@ -7639,17 +6627,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir une adresse web"
-          }
-        }
-      }
-    },
-    "Open api.slack.com/apps, choose Create New App, then From a manifest, and paste the manifest below." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez api.slack.com/apps, choisissez Create New App puis From a manifest, et collez le manifeste ci-dessous."
           }
         }
       }
@@ -7753,17 +6730,6 @@
         }
       }
     },
-    "Open MEMORY.md" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir MEMORY.md"
-          }
-        }
-      }
-    },
     "Open Notification Settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7792,17 +6758,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir la page des versions"
-          }
-        }
-      }
-    },
-    "Open SOUL.md" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir SOUL.md"
           }
         }
       }
@@ -8151,28 +7106,6 @@
         }
       }
     },
-    "Paste both tokens below. Message the bot or mention it in a channel: it answers with your Slack user id, to add to the allowed users." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collez les deux jetons ci-dessous. Écrivez au bot ou mentionnez-le dans un canal : il répond avec votre identifiant Slack, à ajouter aux utilisateurs autorisés."
-          }
-        }
-      }
-    },
-    "Paste it below. It is stored in the keychain and shared by all your bots." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collez-la ci-dessous. Elle est stockée dans le trousseau et partagée par tous vos bots."
-          }
-        }
-      }
-    },
     "Pasted ~%lld lines" : {
       "comment" : "Placeholder for a large paste in the chat composer",
       "localizations" : {
@@ -8439,34 +7372,12 @@
         }
       }
     },
-    "Pull request: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pull request : %@"
-          }
-        }
-      }
-    },
     "Quit without saving your changes?" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitter sans enregistrer vos modifications ?"
-          }
-        }
-      }
-    },
-    "Rate limited. Heka tries again in %lld seconds." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Limite de requêtes atteinte. Heka réessaie dans %lld secondes."
           }
         }
       }
@@ -8547,17 +7458,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rétablir les messages annulés"
-          }
-        }
-      }
-    },
-    "Refused: %@ request from %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refusée : demande %@ de %@"
           }
         }
       }
@@ -8701,17 +7601,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Répondre"
-          }
-        }
-      }
-    },
-    "Reply “yes” to allow this once, or “no” to deny it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Répondez « yes » pour autoriser une fois, ou « no » pour refuser."
           }
         }
       }
@@ -9142,17 +8031,6 @@
         }
       }
     },
-    "Safety" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sécurité"
-          }
-        }
-      }
-    },
     "Save changes to “%@”?" : {
       "localizations" : {
         "fr" : {
@@ -9236,34 +8114,12 @@
         }
       }
     },
-    "Select an Automation or a Bot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez une automatisation ou un bot"
-          }
-        }
-      }
-    },
     "Select comments with their checkbox or ⌘-click, then send them to an agent" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sélectionnez des commentaires avec leur case à cocher ou par ⌘-clic, puis envoyez-les à un agent"
-          }
-        }
-      }
-    },
-    "Send any message to your new bot: it answers with your Telegram user id." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyez un message à votre nouveau bot : il répond avec votre identifiant Telegram."
           }
         }
       }
@@ -9275,17 +8131,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyer quand même"
-          }
-        }
-      }
-    },
-    "Send the bot a direct message: it answers with your Slack user id, to add to the allowed users. A mention in a channel by someone not allowed gets no reply." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyez un message privé au bot : il répond avec votre identifiant Slack, à ajouter aux personnes autorisées. La mention du bot dans un canal par une personne non autorisée ne reçoit aucune réponse."
           }
         }
       }
@@ -9329,17 +8174,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyé avec les commentaires de revue sélectionnés par « Corriger avec… » dans l’inspecteur Checks. La fenêtre permet de le modifier et de choisir un autre agent avant l’envoi."
-          }
-        }
-      }
-    },
-    "Sent. I’m continuing." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyé. Je continue."
           }
         }
       }
@@ -10111,105 +8945,6 @@
         }
       }
     },
-    "Slack answered with an error: %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slack a répondu par une erreur : %@."
-          }
-        }
-      }
-    },
-    "Slack answered with something Heka can’t read." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slack a répondu quelque chose que Heka ne peut pas lire."
-          }
-        }
-      }
-    },
-    "Slack closed the connection because Socket Mode or the app is turned off. Turn Socket Mode on in your Slack app, then save the bot again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slack a fermé la connexion car le mode Socket ou l’app est désactivé. Activez le mode Socket dans votre app Slack, puis enregistrez de nouveau le bot."
-          }
-        }
-      }
-    },
-    "Slack didn’t give a Socket Mode address. Check that Socket Mode is on in your Slack app." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slack n’a pas donné d’adresse Socket Mode. Vérifiez que Socket Mode est activé dans votre app Slack."
-          }
-        }
-      }
-    },
-    "Slack refused the token (%@). Copy the token again from your Slack app’s settings, paste it in the bot and save." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slack a refusé le jeton (%@). Copiez-le à nouveau depuis les réglages de votre app Slack, collez-le dans le bot et enregistrez."
-          }
-        }
-      }
-    },
-    "Someone allowed comments the trigger on an issue assigned to you. Add their Linear user ids to the allowed users: a comment from someone not allowed gets no reply: it is listed under Ignored mentions in the bot, where you can allow them." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une personne autorisée commente le déclencheur sur un ticket qui vous est assigné. Ajoutez son identifiant Linear aux personnes autorisées : un commentaire d’une personne non autorisée ne reçoit aucune réponse, il apparaît sous Mentions ignorées dans le bot, où vous pouvez l’autoriser."
-          }
-        }
-      }
-    },
-    "Someone allowed comments the trigger on an issue assigned to you. Add their Linear user ids to the allowed users: a refused comment is answered with the id to add." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une personne autorisée commente avec le déclencheur un ticket qui vous est assigné. Ajoutez leurs identifiants Linear aux utilisateurs autorisés : un commentaire refusé reçoit une réponse avec l’identifiant à ajouter."
-          }
-        }
-      }
-    },
-    "Someone allowed writes a comment containing the trigger on an issue or pull request, for example “@heka fix this”." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une personne autorisée écrit un commentaire contenant le déclencheur sur un ticket ou une pull request, par exemple « @heka corrige ça »."
-          }
-        }
-      }
-    },
-    "Soul and Memory" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Âme et mémoire"
-          }
-        }
-      }
-    },
     "Specify the address: --url localhost:3000." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10365,34 +9100,12 @@
         }
       }
     },
-    "Step %lld: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Étape %lld : %@"
-          }
-        }
-      }
-    },
     "Steps" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Étapes"
-          }
-        }
-      }
-    },
-    "Still going: %lld automation runs, %lld bot requests. Their agents are not resumed and nobody was told in the chat. Open Window → Automations to see where each stopped." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En cours : %lld exécutions d’automatisations, %lld demandes de bots. Leurs agents ne sont pas repris et personne n’a été prévenu dans la discussion. Ouvrez Fenêtre → Automatisations pour voir où chacun s’est arrêté."
           }
         }
       }
@@ -10446,17 +9159,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêt des nouveaux essais après %lld tentatives. Démarre le serveur, puis utilise Réessayer."
-          }
-        }
-      }
-    },
-    "Stopped: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêté : %@"
           }
         }
       }
@@ -10613,78 +9315,12 @@
         }
       }
     },
-    "Telegram answered with an error (%lld): %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Telegram a répondu par une erreur (%lld) : %@"
-          }
-        }
-      }
-    },
-    "Telegram refused the bot token (%@). Create a new one with BotFather (/token), paste it in the bot and save." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Telegram a refusé le jeton du bot (%@). Créez-en un nouveau avec BotFather (/token), collez-le dans le bot et enregistrez."
-          }
-        }
-      }
-    },
-    "Telegram says another request is reading this bot’s messages (%@). Heka tries again; if it keeps happening, stop the other program using this bot token." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Telegram indique qu’une autre requête lit les messages de ce bot (%@). Heka réessaie ; si cela continue, arrêtez l’autre programme qui utilise ce jeton de bot."
-          }
-        }
-      }
-    },
     "Template" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modèle"
-          }
-        }
-      }
-    },
-    "Test Connection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tester la connexion"
-          }
-        }
-      }
-    },
-    "Testing a connection never deletes credentials." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tester une connexion ne supprime jamais d’identifiants."
-          }
-        }
-      }
-    },
-    "Testing a connection never saves credentials." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tester une connexion n’enregistre jamais d’identifiants."
           }
         }
       }
@@ -10753,17 +9389,6 @@
         }
       }
     },
-    "The agent finished. It runs in a terminal, so Heka can’t read its answer: its owner can open the terminal in Heka to see the result." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’agent a terminé. Il s’exécute dans un terminal : Heka ne peut pas lire sa réponse, son propriétaire peut ouvrir le terminal dans Heka pour voir le résultat."
-          }
-        }
-      }
-    },
     "The agent is waiting for an answer in the terminal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10813,17 +9438,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’agent s’est arrêté avant d’avoir fini. Ouvrez son terminal pour voir où il s’est arrêté."
-          }
-        }
-      }
-    },
-    "The agent’s session is closed." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La session de l’agent est fermée."
           }
         }
       }
@@ -10890,39 +9504,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les automatisations ne peuvent pas être modifiées car leur fichier n’a pas pu être lu."
-          }
-        }
-      }
-    },
-    "The bot “%@” failed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bot « %@ » a échoué"
-          }
-        }
-      }
-    },
-    "The bot “%@” stopped listening on %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bot « %@ » a cessé d’écouter sur %@"
-          }
-        }
-      }
-    },
-    "The bot, its history, SOUL.md, MEMORY.md and its tokens are deleted. Worktrees and terminals it created stay." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bot, son historique, SOUL.md, MEMORY.md et ses jetons sont supprimés. Les worktrees et terminaux qu’il a créés restent."
           }
         }
       }
@@ -11051,17 +9632,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La connexion à %@ n’est pas sécurisée : %@"
-          }
-        }
-      }
-    },
-    "The connection to Slack was lost: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La connexion à Slack a été perdue : %@"
           }
         }
       }
@@ -11308,17 +9878,6 @@
         }
       }
     },
-    "The Linear API key" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La clé d’API Linear"
-          }
-        }
-      }
-    },
     "The Mac is offline." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11514,17 +10073,6 @@
         }
       }
     },
-    "The project of this bot was removed from Heka. Edit the bot to choose another project." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le projet de ce bot a été retiré de Heka. Modifiez le bot pour choisir un autre projet."
-          }
-        }
-      }
-    },
     "The prompt is required: text after -- or --stdin." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11613,17 +10161,6 @@
         }
       }
     },
-    "The server answered with something Heka can’t read." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le serveur a répondu quelque chose que Heka ne peut pas lire."
-          }
-        }
-      }
-    },
     "The server did not answer in time. Retry, or check that it is running." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11642,94 +10179,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’est peut-être pas démarré. Démarre-le dans un terminal, puis réessaie."
-          }
-        }
-      }
-    },
-    "The service didn’t answer in time. Heka tries again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le service n’a pas répondu à temps. Heka réessaie."
-          }
-        }
-      }
-    },
-    "The session ended with an error. Its owner can see why in Heka, under Window → Automations." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La session s’est terminée par une erreur. Son propriétaire peut voir pourquoi dans Heka, sous Fenêtre → Automatisations."
-          }
-        }
-      }
-    },
-    "The session ended: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La session s’est terminée : %@"
-          }
-        }
-      }
-    },
-    "The session ended. Open its terminal in Heka to see the result." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La session s’est terminée. Ouvrez son terminal dans Heka pour voir le résultat."
-          }
-        }
-      }
-    },
-    "The Slack app-level token" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le jeton d’app Slack"
-          }
-        }
-      }
-    },
-    "The Slack bot token" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le jeton du bot Slack"
-          }
-        }
-      }
-    },
-    "The Slack token lacks a permission (%@). Recreate the app from the manifest shown in the bot, then paste the new tokens." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il manque une permission au jeton Slack (%@). Recréez l’app à partir du manifeste affiché dans le bot, puis collez les nouveaux jetons."
-          }
-        }
-      }
-    },
-    "The Telegram bot token" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le jeton du bot Telegram"
           }
         }
       }
@@ -11785,17 +10234,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le résultat de l’outil est trop volumineux pour être transmis à la vue."
-          }
-        }
-      }
-    },
-    "The turn was interrupted." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le tour a été interrompu."
           }
         }
       }
@@ -12079,28 +10517,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette automatisation s’exécute sans demander d’autorisation : un agent ne peut donc pas la modifier. Seul l’utilisateur le peut, dans l’éditeur de l’automatisation dans Heka. La désactiver reste possible."
-          }
-        }
-      }
-    },
-    "This bot already exists." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce bot existe déjà."
-          }
-        }
-      }
-    },
-    "This bot doesn’t take requests from this conversation (%@)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce bot n’accepte pas les demandes de cette conversation (%@)."
           }
         }
       }
@@ -12397,17 +10813,6 @@
         }
       }
     },
-    "This needs your approval in Heka. Open the run in Heka’s Needs You list; approvals can’t be given from chat." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cela demande votre approbation dans Heka. Ouvrez l’exécution dans la liste « Votre réponse » de Heka : les approbations ne se donnent pas depuis le chat."
-          }
-        }
-      }
-    },
     "This pane type needs a newer version of Heka" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12458,28 +10863,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce projet n’existe plus."
-          }
-        }
-      }
-    },
-    "This run can’t be answered from here." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de répondre à cette exécution d’ici."
-          }
-        }
-      }
-    },
-    "This run can’t take follow-up messages." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette exécution ne peut pas recevoir de messages de suivi."
           }
         }
       }
@@ -12654,17 +11037,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tokens utilisés"
-          }
-        }
-      }
-    },
-    "Too many requests in a short time. Wait a few minutes, then try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trop de demandes en peu de temps. Attendez quelques minutes, puis réessayez."
           }
         }
       }
@@ -13359,17 +11731,6 @@
         }
       }
     },
-    "Waiting since %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En attente depuis %@"
-          }
-        }
-      }
-    },
     "Wall duration" : {
       "localizations" : {
         "fr" : {
@@ -13468,17 +11829,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quand"
-          }
-        }
-      }
-    },
-    "When a bot’s agent asks a question or waits for an approval, it appears here." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand l’agent d’un bot pose une question ou attend une approbation, cela apparaît ici."
           }
         }
       }
@@ -13654,28 +12004,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktree introuvable. Utilise --worktree UUID, ou lance la commande depuis un terminal Heka ou depuis le dossier d’un worktree ouvert dans Heka."
-          }
-        }
-      }
-    },
-    "You are not allowed to command this bot. Ask its owner to add “%@” to the allowed users in Heka." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous n’avez pas le droit de commander ce bot. Demandez à son propriétaire d’ajouter « %@ » aux utilisateurs autorisés dans Heka."
-          }
-        }
-      }
-    },
-    "You are the bot “%@”, driven from %@ on your owner’s Mac." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous êtes le bot « %@ », piloté depuis %@ sur le Mac de votre propriétaire."
           }
         }
       }

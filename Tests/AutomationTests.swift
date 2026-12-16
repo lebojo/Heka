@@ -429,15 +429,6 @@ private actor Counter {
                     "A second request while waiting is announced again and keeps the waiting time")
         let again = await engine.run(store.automation(waiter.id)!)
         try require(again.outcome == .skipped && again.error?.contains("still going") == true, "The same automation still doesn't overlap itself while waiting")
-        let bot = try store.add(Bot(name: "Helper", projectID: project), projects: [project])
-        let botTerminal = UUID()
-        var botRun = AutomationRun(automationID: bot.id, startedAt: clock.now, cause: "chat")
-        botRun.terminalID = botTerminal
-        store.record(botRun)
-        try require(!store.runningTerminals.contains(botTerminal) && store.runningTerminals.contains(terminal),
-                    "The notifier still announces a bot run in a plain terminal, an automation run is left to its engine")
-        store.markWaiting(botRun.id, of: bot.id, since: clock.now)
-        try require(store.runningTerminals.contains(botTerminal), "A bot run that announced its wait is left to the bot engine")
         launcher.waiting = [:]
         try await Task.sleep(for: .milliseconds(150))
         try require(store.activeRun(of: waiter.id)?.waitingSince == nil && announced.count == 2, "A run that resumes is no longer waiting and is not announced again")

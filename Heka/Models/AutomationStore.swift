@@ -3,7 +3,6 @@ import Observation
 
 @MainActor @Observable final class AutomationStore {
     private(set) var automations: [Automation] = []
-    var bots: [Bot] = []
     var runs: [UUID: [AutomationRun]] = [:]
     private(set) var persistenceError: String?
     private(set) var loadError: String?
@@ -32,10 +31,7 @@ import Observation
     var activeRunCount: Int { runs.values.reduce(0) { $0 + $1.count { $0.outcome == .running && $0.waitingSince == nil } } }
 
     var runningTerminals: Set<UUID> {
-        let announced = Set(automations.map(\.id))
-        return Set(runs.flatMap { entry in
-            entry.value.filter { $0.outcome == .running && (announced.contains(entry.key) || $0.waitingSince != nil) }.compactMap(\.terminalID)
-        })
+        Set(runs.values.joined().filter { $0.outcome == .running }.compactMap(\.terminalID))
     }
 
     var waitingTerminals: Set<UUID> {
@@ -43,7 +39,7 @@ import Observation
     }
 
     private var file: AutomationFile {
-        AutomationFile(automations: automations, bots: bots, runs: (automations.map(\.id) + bots.map(\.id)).flatMap { runs[$0] ?? [] })
+        AutomationFile(automations: automations, runs: automations.map(\.id).flatMap { runs[$0] ?? [] })
     }
 
     func retryLoading(now: Date = .now) {
@@ -145,7 +141,7 @@ import Observation
     }
 
     func record(_ run: AutomationRun) {
-        guard canSave, automation(run.automationID) != nil || bot(run.automationID) != nil else { return }
+        guard canSave, automation(run.automationID) != nil else { return }
         var history = runs[run.automationID] ?? []
         if let index = history.firstIndex(where: { $0.id == run.id }) {
             history[index] = run
@@ -218,9 +214,8 @@ import Observation
 
     private func adopt(_ file: AutomationFile, now: Date) {
         automations = file.automations
-        bots = file.bots
         var interrupted: [AutomationRun] = []
-        let owners = Set(file.automations.map(\.id) + file.bots.map(\.id))
+        let owners = Set(file.automations.map(\.id))
         runs = Dictionary(grouping: file.runs.filter { owners.contains($0.automationID) }, by: \.automationID)
             .mapValues { history in
                 Self.bounded(history.map { run in
@@ -229,7 +224,7 @@ import Observation
                     run.outcome = .interrupted
                     run.waitingSince = nil
                     run.endedAt = now
-                    run.error = String(localized: "Heka quit before this run ended. Open its terminal to see where the agent stopped. A request received by a bot is not answered again: send it again.")
+                    run.error = String(localized: "Heka quit before this run ended. Open its terminal to see where the agent stopped.")
                     interrupted.append(run)
                     return run
                 })
