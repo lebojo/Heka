@@ -25,7 +25,9 @@ import Observation
     private var index: Int { order.firstIndex(of: active) ?? 0 }
 
     func begin(order: [UUID], active: UUID) {
-        guard phase == .idle else { return }
+        guard phase != .settling else { return }
+        offset = 0
+        incoming = nil
         self.order = order
         self.active = active
         travel = 0
