@@ -1006,6 +1006,7 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(switching.activeEnvironmentID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
                         && switching.isExpanded(macProject.id) && switching.revealRequest == nil && switching.recentTerminals.first == macTerminals[0],
                     "Jumping to a terminal switches environment, expands its ancestors, selects it and records it as recent")
+        switching.environmentName = { _ in nil }
         do { try switching.jump(to: .project(workProject.id)); throw WorkspaceError(message: "FAIL: jumped into an unknown environment") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
             try require(error.localizedDescription.contains("environment") && switching.activeEnvironmentID == HekaEnvironment.mainID
                             && switching.selection == macTerminals[0], "Jumping to an environment that no longer exists explains why and changes nothing")
@@ -1033,7 +1034,8 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(!switching.recentTerminals.contains(macTerminals[0]) && switching.recentTerminals.count <= Workspace.recentTerminalLimit,
                     "A closed terminal leaves the recent list")
         try await switching.flushPersistence()
-        try require(try WorkspaceDisk.load(from: environmentFile).recentTerminals == switching.recentTerminals && !switching.recentTerminals.isEmpty,
+        let savedRecents = try WorkspaceDisk.load(from: environmentFile).recentTerminals
+        try require(savedRecents == switching.recentTerminals && !switching.recentTerminals.isEmpty,
                     "Recent terminals are saved with the workspace")
         switching.switchEnvironment(to: workID)
         if let wokenTerminal { switching.closeTerminal(wokenTerminal) }
