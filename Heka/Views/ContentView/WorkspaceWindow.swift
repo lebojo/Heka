@@ -16,6 +16,7 @@ struct WorkspaceWindow: View {
     @SceneStorage("windowSelection") private var storedSelection = ""
 
     @Environment(InstalledAgents.self) private var installedAgents
+    @Environment(SettingsStore.self) private var settings
     @Environment(UsageStore.self) private var usage
     @Environment(EnvironmentController.self) private var environments
 
@@ -45,6 +46,7 @@ struct WorkspaceWindow: View {
             .background(WindowAccessor(window: window, store: store))
             .task(id: monitorsInstalledAgents) { if monitorsInstalledAgents { await installedAgents.refresh() } }
             .task(id: monitorsInstalledAgents) { if monitorsInstalledAgents { await environments.monitorStates() } }
+            .task(id: window.isLeader ? settings.customAgents : nil) { if window.isLeader { installedAgents.setCustom(settings.customAgents) } }
             .task(id: window.isLeader ? installedAgents.agents : nil) {
                 if window.isLeader { await usage.setInstalled(installedAgents.agents) }
             }

@@ -287,7 +287,7 @@ import AppKit
         }
         var response = BridgeResponse(ok: true, projectID: context.project.id, worktreeID: context.worktree.id,
                                       terminalID: context.terminal.id, path: context.worktree.path)
-        response.agent = agent
+        response.agent = .integrated(agent)
         response.sessionID = store.sessions.session(context.terminal.id)?.native?.sessionID
         return response
     }
@@ -558,7 +558,7 @@ import AppKit
         let session = store.sessions.session(id)
         var response = BridgeResponse(ok: true, projectID: context?.project.id, worktreeID: context?.worktree.id, terminalID: id,
                                       path: context?.worktree.path, running: session.map { !$0.hasExited } ?? false,
-                                      exitCode: session?.exitCode, agent: session?.agentKind, status: session?.agentStatus?.identifier)
+                                      exitCode: session?.exitCode, agent: session?.terminalAgent, status: session?.agentStatus?.identifier)
         if let native = session?.native { response.describe(native.transcript) }
         return response
     }

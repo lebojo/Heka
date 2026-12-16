@@ -169,6 +169,17 @@
         }
       }
     },
+    "“%@” runs many programs, so Heka couldn’t tell which agent is running. Use the agent’s own executable." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » lance de nombreux programmes : Heka ne pourrait pas savoir quel agent s’exécute. Utilisez l’exécutable propre à l’agent."
+          }
+        }
+      }
+    },
     "“container %@” failed (exit code %lld)." : {
       "localizations" : {
         "fr" : {
@@ -318,6 +329,17 @@
         }
       }
     },
+    "%@ has no command to resume its last session." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de commande pour reprendre sa dernière session."
+          }
+        }
+      }
+    },
     "%@ has no staged changes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -392,6 +414,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’est pas connecté. Ajoutez vos identifiants dans Réglages › Tâches."
+          }
+        }
+      }
+    },
+    "%@ isn’t installed anymore. Check the Agents pane in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est plus installé. Vérifiez le volet Agents des Réglages."
           }
         }
       }
@@ -1119,6 +1152,17 @@
         }
       }
     },
+    "A quote is not closed in “%@”. Close it or remove it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un guillemet n’est pas fermé dans « %@ ». Fermez-le ou supprimez-le."
+          }
+        }
+      }
+    },
     "A shared volume is a folder that several environments can open, at %@/<name>. It is the only way for environments to exchange files." : {
       "localizations" : {
         "fr" : {
@@ -1225,6 +1269,17 @@
         }
       }
     },
+    "Add a Custom Agent…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un agent personnalisé…"
+          }
+        }
+      }
+    },
     "Add a note on this line" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1274,6 +1329,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les agents lancés dans cet environnement suivent ce choix plutôt que Réglages › Agents."
+          }
+        }
+      }
+    },
+    "Agents that can’t take a prompt as an argument are not offered as the default agent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les agents qui ne peuvent pas recevoir un prompt en argument ne sont pas proposés comme agent par défaut."
           }
         }
       }
@@ -1411,6 +1477,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un serveur MCP peut renvoyer une vue interactive avec le résultat d’un outil. Heka affiche une carte et ne charge la vue que si vous l’ouvrez. Avec cette option, la vue s’ouvre toute seule quand aucune autre vue n’est ouverte. Les vues s’exécutent dans une vue web verrouillée : ni cookies, ni fichiers, ni caméra ni micro, et les liens s’ouvrent dans votre navigateur après confirmation."
+          }
+        }
+      }
+    },
+    "Another custom agent already has this name. Pick a different name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre agent personnalisé porte déjà ce nom. Choisissez-en un autre."
+          }
+        }
+      }
+    },
+    "Another custom agent already starts with “%@”. Edit that one instead." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre agent personnalisé démarre déjà avec « %@ ». Modifiez plutôt celui-ci."
           }
         }
       }
@@ -1755,6 +1843,17 @@
         }
       }
     },
+    "Chat isn’t available for %@: its output is shown in the terminal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chat n’est pas disponible pour %@ : sa sortie s’affiche dans le terminal."
+          }
+        }
+      }
+    },
     "Chat types this message into the terminal, so slash commands such as /model, approvals, interactive menus and paired devices don’t work. They need %@ on Heka’s native runtime." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2072,6 +2171,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer la vue"
+          }
+        }
+      }
+    },
+    "Command to resume" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commande de reprise"
+          }
+        }
+      }
+    },
+    "Command to resume (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commande de reprise (facultatif)"
+          }
+        }
+      }
+    },
+    "Command with a prompt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commande avec un prompt"
+          }
+        }
+      }
+    },
+    "Command with a prompt (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commande avec un prompt (facultatif)"
           }
         }
       }
@@ -2624,6 +2767,17 @@
         }
       }
     },
+    "Custom Agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent personnalisé"
+          }
+        }
+      }
+    },
     "Daily at %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3009,6 +3163,17 @@
         }
       }
     },
+    "Enter the command that starts the agent, for example my-agent --verbose." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez la commande qui lance l’agent, par exemple my-agent --verbose."
+          }
+        }
+      }
+    },
     "Enter the issue label to watch, without a comma." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3385,6 +3550,17 @@
         }
       }
     },
+    "Give the agent a name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnez un nom à l’agent."
+          }
+        }
+      }
+    },
     "Go to That Window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3402,6 +3578,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "heka — organiser les terminaux et worktrees de l’application ouverte\n\nheka list\nheka project add /chemin/du/projet\nheka terminal create [--name NOM] [--project UUID] [--worktree UUID] [-- COMMANDE ARGUMENTS…]\nheka worktree create --branch BRANCHE [--name NOM] [--project UUID] [--group UUID|NOM] [-- COMMANDE ARGUMENTS…]\nheka worktree delete --worktree UUID [--delete-branch [--force-branch]] [--force]\nheka terminal send --terminal UUID [--enter] (-- TEXTE… | --stdin)\nheka terminal send --terminal UUID --key TOUCHE [--key TOUCHE…]\nheka terminal read --terminal UUID [--lines N | --reply | --messages N]\nheka terminal wait --terminal UUID [--idle SECONDES | --exit] [--timeout SECONDES]\nheka terminal close --terminal UUID [--force]\nheka agent create --agent claude|codex|copilot|opencode [--name NOM] [--model MODÈLE] [--effort EFFORT] [--mode MODE] [--project UUID] [--worktree UUID] [-- PROMPT… | --stdin]\nheka agent send|read|wait|close …\nheka group create --name NOM [--project UUID] [--worktree UUID…]\nheka group add --group UUID|NOM --worktree UUID [--worktree UUID…]\nheka group remove --group UUID|NOM --worktree UUID [--worktree UUID…]\nheka group delete --group UUID|NOM\nToute commande accepte --format toon|json avant --.\n\nDepuis un terminal Heka, le projet et le worktree sont implicites.\nAilleurs, ils sont déduits du dossier courant s’il appartient à un projet ouvert dans Heka.\nLes commandes enfant sont passées comme arguments, sans interprétation shell.\nExemples :\n  heka terminal create --name Review -- claude \"Relis les modifications\"\n  heka worktree create --branch feature/tests -- codex \"Ajoute les tests\"\nChaque création renvoie les identifiants et le chemin au format JSON.\n--format toon (ou HEKA_FORMAT=toon) affiche les réponses en TOON, une notation compacte qui coûte moins de tokens que le JSON sur les listes comme heka list ; l’option l’emporte sur la variable. Le JSON reste le format par défaut, pour les scripts et jq.\nUne branche existante est ouverte telle quelle ; sinon elle est créée depuis le HEAD du projet.\nworktree delete ferme ses terminaux et efface son dossier ; par défaut, la branche et ses commits restent dans le dépôt.\nAvec --delete-branch, la branche est aussi supprimée si elle est fusionnée dans la branche principale du dépôt ; sinon, rien n’est supprimé. Ajoutez --force-branch pour la supprimer même si elle ne l’est pas, en perdant ses commits non fusionnés.\nLa branche principale du dépôt et une branche utilisée ailleurs ne sont jamais supprimées.\nSans --force, un worktree avec des modifications non commitées ou des fichiers non suivis, ou dont un agent travaille dans un autre terminal, est conservé ; --force ne supprime jamais une branche non fusionnée.\nLe dossier principal d’un projet ne peut pas être supprimé. Depuis son propre worktree, la commande répond une fois tout vérifié, puis ferme le terminal courant et supprime le worktree.\nterminal send tape TEXTE dans un autre terminal, ou l’entrée standard avec --stdin. Avec --enter, le texte est envoyé en un seul message, comme avec la touche Retour ; --enter seul appuie juste sur Retour.\n--key appuie sur les touches l’une après l’autre, dans l’ordre : enter, escape, tab, shift-tab, backspace, delete, space, up, down, left, right, home, end, page-up, page-down, ctrl-a … ctrl-z.\nterminal read renvoie dans output les dernières lignes d’un terminal (50 par défaut, 10 000 au maximum).\nPour Claude, Codex, Copilot et OpenCode, --reply renvoie plutôt dans output la réponse de l’agent au dernier message, et --messages N les N derniers messages de sa conversation (200 au maximum) dans messages.\nterminal wait rend la main quand le terminal n’a rien affiché pendant --idle SECONDES (5 par défaut), ou quand sa commande s’est terminée avec --exit. Il abandonne après --timeout SECONDES (120 par défaut, 3 600 au maximum) avec ok: false.\nLeurs réponses incluent running, exitCode et, pour un agent reconnu, agent et status (working, ready ou waitingForInput).\nPour un agent dans le runtime natif de Heka, le texte envoyé sans --enter est gardé comme brouillon et --enter (ou --key enter) envoie le brouillon et le texte en un seul message de chat ; rien n’atteint le shell. --key escape ou ctrl-c interrompt son tour, backspace, space et tab modifient le brouillon, les autres touches sont refusées. terminal wait rend la main quand son tour est fini (terminé, échoué ou interrompu) ou qu’il demande une approbation, puis, avec --idle SECONDES, quand le runtime n’a rien signalé pendant cette durée ; --exit garde son sens. Ses réponses ajoutent native, turn (running, idle ou awaitingApproval), outcome, turnError et approval. Une commande slash que l’agent affiche comme un menu dans sa propre interface (/skills, /mcp…) ouvre un panneau dans le Chat de Heka au lieu de lancer un tour : la réponse ajoute alors panel, son titre, et l’utilisateur s’en sert depuis l’app.\nterminal close arrête les processus du terminal et le retire. Sans --force, il refuse tant que son agent travaille. Le terminal courant se ferme lui-même après la réponse.\nLe terminal courant ne peut ni s’envoyer de texte ni s’attendre lui-même.\nagent create démarre un agent sur le runtime natif de Heka, comme ceux lancés depuis Chat : outils, approbations sur le Mac et sur les appareils appairés, et conversation dans Chat. Le runtime doit être activé pour cet agent dans les réglages ; sinon, utilisez terminal create. --mode choisit le mode de l’agent, comme dans le compositeur de Chat (Claude : default, acceptEdits, plan ; Codex : readOnly, workspace ; Copilot : interactive, plan, autopilot ; OpenCode : ses agents principaux comme build et plan). Le prompt après -- (ou l’entrée standard) est envoyé une fois l’agent démarré ; la réponse ajoute agent et sessionID. agent send, read, wait et close sont les commandes terminal du même nom : utilisez le terminalID de la réponse.\nworktree create --group range le nouveau worktree dans ce groupe de son projet ; un groupe donné par son nom est créé s’il n’existe pas.\ngroup create crée un groupe de worktrees dans le projet de --project, des worktrees donnés ou le projet courant, et y range les worktrees donnés. Si le projet a déjà un groupe de ce nom, il est réutilisé.\nUn groupe donné par son nom est cherché dans le projet des worktrees donnés, ou le projet courant ; l’UUID d’un groupe est trouvé dans n’importe quel projet. Le dossier principal d’un projet ne peut pas être groupé.\ngroup delete supprime seulement le groupe : ses worktrees restent, hors de tout groupe. Les réponses incluent groupID."
+          }
+        }
+      }
+    },
+    "heka agent create only starts Heka’s native runtimes: claude, codex, copilot or opencode. For %@, run it in a terminal with heka terminal create -- %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heka agent create ne démarre que les runtimes natifs de Heka : claude, codex, copilot ou opencode. Pour %@, lancez-le dans un terminal avec heka terminal create -- %@."
           }
         }
       }
@@ -3446,6 +3633,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas pu demander l’autorisation d’envoyer des notifications : %@"
+          }
+        }
+      }
+    },
+    "Heka couldn’t look for the installed agents through your login shell: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu chercher les agents installés via votre shell de connexion : %@"
           }
         }
       }
@@ -3532,6 +3730,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka a quitté avant la fin de cette exécution. Ouvrez son terminal pour voir où l’agent s’est arrêté."
+          }
+        }
+      }
+    },
+    "Heka recognizes about thirty other coding agents in your terminals: it names the terminal after them and shows their status. Chat stays on the terminal output for them. Add your own command below to recognize any other CLI agent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka reconnaît une trentaine d’autres agents de code dans vos terminaux : il nomme le terminal d’après eux et affiche leur statut. Le chat reste sur la sortie du terminal pour eux. Ajoutez votre propre commande ci-dessous pour reconnaître n’importe quel autre agent en ligne de commande."
+          }
+        }
+      }
+    },
+    "Heka recognizes the agent by the first word of the command while it runs in a terminal. The command with a prompt lets you pick it as the default agent: {prompt} stands for the prompt, passed as a single argument." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka reconnaît l’agent au premier mot de la commande lorsqu’il s’exécute dans un terminal. La commande avec un prompt permet de le choisir comme agent par défaut : {prompt} représente le prompt, passé en un seul argument."
           }
         }
       }
@@ -3813,6 +4033,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image"
+          }
+        }
+      }
+    },
+    "Installed on this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installés sur ce Mac"
           }
         }
       }
@@ -6145,6 +6376,17 @@
         }
       }
     },
+    "Look Again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher à nouveau"
+          }
+        }
+      }
+    },
     "Main folder" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6568,6 +6810,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monter"
+          }
+        }
+      }
+    },
+    "My Agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon agent"
           }
         }
       }
@@ -7207,6 +7460,17 @@
         }
       }
     },
+    "None found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun trouvé"
+          }
+        }
+      }
+    },
     "Not available in environments yet" : {
       "localizations" : {
         "fr" : {
@@ -7407,6 +7671,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur GitHub, elle s’exécute quand l’étiquette est ajoutée à un ticket (lue dans les événements de tickets du dépôt). Sur GitLab, seuls les nouveaux tickets qui portent déjà l’étiquette sont repérés."
+          }
+        }
+      }
+    },
+    "Only for Claude, Codex, Copilot and OpenCode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement pour Claude, Codex, Copilot et OpenCode"
           }
         }
       }
@@ -7897,6 +8172,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres"
+          }
+        }
+      }
+    },
+    "Other Agents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres agents"
           }
         }
       }
@@ -8621,6 +8907,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprendre"
+          }
+        }
+      }
+    },
+    "Resume the Last Session of %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre la dernière session de %@"
           }
         }
       }
@@ -10808,6 +11105,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La commande à exécuter est vide."
+          }
+        }
+      }
+    },
+    "The command with a prompt must contain %@ exactly once, where the prompt goes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La commande avec un prompt doit contenir %@ exactement une fois, à l’endroit du prompt."
+          }
+        }
+      }
+    },
+    "The commands can’t contain control characters or words longer than 1,024 bytes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les commandes ne peuvent contenir ni caractères de contrôle ni mots de plus de 1 024 octets."
           }
         }
       }

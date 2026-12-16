@@ -47,6 +47,7 @@ import Observation
     private(set) var divergentBranch: GitBranch?
     private(set) var agent: AgentProcess?
     private(set) var agentKind: ConversationAgent?
+    private(set) var genericAgent: AgentDefinition?
     private(set) var agentStatus: AgentStatus?
     private(set) var subagents: [Subagent] = []
     private(set) var native: AgentRuntimeSession?
@@ -105,6 +106,10 @@ import Observation
         }
         _ = fcntl(view.process.childfd, F_SETFD, FD_CLOEXEC)
         hasStarted = true
+    }
+
+    var terminalAgent: TerminalAgent? {
+        agentKind.map(TerminalAgent.integrated) ?? genericAgent.map { .generic($0.reference) }
     }
 
     var isNative: Bool { native != nil }
@@ -284,17 +289,34 @@ import Observation
     }
 
     func launch(_ agent: ConversationAgent, skippingPermissions: Bool, from origin: InputOrigin) async throws {
-        if native?.hasLostAttachedTerminal == true { await endNative(notice: native?.transcript.exitError) }
-        guard self.agent == nil, native == nil, !isLaunchingAgent, isShellInForeground else {
-            throw WorkspaceError(message: String(localized: "The terminal isn’t at the shell prompt. Finish the current command before launching an agent."))
-        }
+        try await prepareLaunch()
         isLaunchingAgent = true
         defer { isLaunchingAgent = false }
         if let runtime = owner?.nativeRuntime(for: agent, in: environmentID) {
             try await startNative(runtime, agent: agent, skippingPermissions: skippingPermissions)
             return
         }
-        let command = agent.launchCommand(skippingPermissions: skippingPermissions).joined(separator: " ")
+        try await type(agent.launchCommand(skippingPermissions: skippingPermissions).joined(separator: " "), from: origin)
+    }
+
+    func launch(_ definition: AgentDefinition, resuming: Bool, from origin: InputOrigin) async throws {
+        guard let command = resuming ? definition.resumeCommand : definition.command else {
+            throw WorkspaceError(message: String(localized: "\(definition.name) has no command to resume its last session."))
+        }
+        try await prepareLaunch()
+        isLaunchingAgent = true
+        defer { isLaunchingAgent = false }
+        try await type(ShellWords.line(command), from: origin)
+    }
+
+    private func prepareLaunch() async throws {
+        if native?.hasLostAttachedTerminal == true { await endNative(notice: native?.transcript.exitError) }
+        guard self.agent == nil, genericAgent == nil, native == nil, !isLaunchingAgent, isShellInForeground else {
+            throw WorkspaceError(message: String(localized: "The terminal isn’t at the shell prompt. Finish the current command before launching an agent."))
+        }
+    }
+
+    private func type(_ command: String, from origin: InputOrigin) async throws {
         try await send(Data(("\u{15}" + command + "\r").utf8), from: origin)
         try await waitForForegroundCommand()
     }
@@ -409,6 +431,7 @@ import Observation
         }
         agent = nil
         agentKind = nil
+        genericAgent = nil
         agentStatus = nil
         subagents = []
         journalMonitor.attach(nil)
@@ -421,15 +444,21 @@ import Observation
         if self.divergentBranch != divergentBranch { self.divergentBranch = divergentBranch }
     }
 
-    func updateAgent(_ process: AgentProcess?, subagents: [Subagent]) -> Bool {
+    func updateAgent(_ process: AgentProcess?, generic: AgentDefinition? = nil, subagents: [Subagent]) -> Bool {
         if native != nil { return updateNativeAgent(attached: hasExited ? nil : process?.keepingTranscript(of: agent)) }
         let running = hasExited ? nil : process?.keepingTranscript(of: agent)
+        let definition = running == nil && !hasExited ? generic : nil
         let children = running == nil ? [] : subagents
-        let status = running.map { process in
-            process.claudeStatus.flatMap(AgentStatus.init(claudeStatus:))
+        let status: AgentStatus? = if let running {
+            running.claudeStatus.flatMap(AgentStatus.init(claudeStatus:))
                 ?? AgentStatus(screen: view.visibleLines, lastOutput: view.lastOutput)
+        } else if let definition {
+            AgentStatus(screen: view.visibleLines, lastOutput: view.lastOutput, additionalPrompts: definition.approvalPrompts)
+        } else {
+            nil
         }
-        if running != nil { hadAgent = true }
+        if running != nil || definition != nil { hadAgent = true }
+        if genericAgent != definition { genericAgent = definition }
         let agentChanged = agent != running
         if agentChanged { agent = running }
         if agentKind != running?.agent { agentKind = running?.agent }
@@ -438,7 +467,7 @@ import Observation
         updatePrompt()
         if running == nil || chatViewers > 0 || chatRelease != nil { journalMonitor.attach(running.flatMap(journal(of:))) }
         if agentChanged { scheduleTranscriptRefresh() }
-        return owner?.recordAgent(agentKind, status: agentStatus, of: terminalID) ?? false
+        return owner?.recordAgent(terminalAgent, status: agentStatus, of: terminalID) ?? false
     }
 
     func stop() {
@@ -659,7 +688,7 @@ extension TerminalSession {
         if let notice { nativeExitNotice = notice }
         if agentKind != nil { agentKind = nil }
         if agentStatus != nil { agentStatus = nil }
-        owner?.nativeAgentChanged(agentKind, status: agentStatus, of: terminalID)
+        owner?.nativeAgentChanged(terminalAgent, status: agentStatus, of: terminalID)
     }
 
     func dismissNativeExitNotice() {
@@ -684,8 +713,9 @@ extension TerminalSession {
         journalMonitor.attach(nil)
         if !subagents.isEmpty { subagents = [] }
         if agentKind != native.agent { agentKind = native.agent }
+        if genericAgent != nil { genericAgent = nil }
         if agentStatus != native.status { agentStatus = native.status }
-        return owner?.nativeAgentChanged(agentKind, status: agentStatus, of: terminalID) ?? false
+        return owner?.nativeAgentChanged(terminalAgent, status: agentStatus, of: terminalID) ?? false
     }
 
     private static func removeLater(_ url: URL) {
@@ -803,7 +833,7 @@ struct AgentScan: Sendable {
     var environment: [String: String] = [:]
     @ObservationIgnored private var branchesByPath: [String: GitBranch] = [:]
     @ObservationIgnored private var branchStates: [String: BranchState] = [:]
-    private(set) var runningAgents: [UUID: ConversationAgent] = [:]
+    private(set) var runningAgents: [UUID: TerminalAgent] = [:]
     private(set) var agentStatuses: [UUID: AgentStatus] = [:]
     @ObservationIgnored weak var delegate: TerminalSessionsDelegate?
     @ObservationIgnored private var refreshingRepositories = false
@@ -813,6 +843,9 @@ struct AgentScan: Sendable {
     @ObservationIgnored private let subagentCatalog = ClaudeSubagents()
     @ObservationIgnored private var remoteGrids: [UUID: RemoteGridRequests] = [:]
     @ObservationIgnored var makeNativeRuntime: @MainActor (ConversationAgent, UUID) -> (any AgentRuntime)? = { _, _ in nil }
+
+    @ObservationIgnored var customAgents: @MainActor () -> [AgentDefinition] = { [] }
+    @ObservationIgnored private var agentMatcher = AgentMatcher.catalog
 
     @ObservationIgnored var skipsNativePermissions: @MainActor () -> Bool = { false }
 
@@ -926,34 +959,44 @@ struct AgentScan: Sendable {
             return (id: id, identity: session.identity, scan: scan, directory: session.currentDirectory, previous: session.agent)
         }
         let catalog = subagentCatalog
+        let custom = customAgents()
+        if custom != agentMatcher.custom { agentMatcher = AgentMatcher(custom: custom) }
+        let matcher = agentMatcher
         let found = await Task.detached(priority: .utility) {
             let now = Date.now
-            var result: [UUID: (process: AgentProcess, subagents: [Subagent])] = [:]
+            var result: [UUID: (process: AgentProcess?, generic: AgentDefinition?, subagents: [Subagent])] = [:]
             for shell in shells {
-                guard let process = AgentProcess.find(under: shell.scan.pid, fallbackDirectory: shell.directory, previous: shell.previous,
-                                                      homes: shell.scan.homes, table: shell.scan.table) else { continue }
-                result[shell.identity] = (process, await catalog.list(of: process.keepingTranscript(of: shell.previous), pathMap: shell.scan.table.pathMap, now: now))
+                switch AgentProcess.detect(under: shell.scan.pid, fallbackDirectory: shell.directory, previous: shell.previous,
+                                           homes: shell.scan.homes, matcher: matcher, table: shell.scan.table) {
+                case .integrated(let process):
+                    result[shell.identity] = (process, nil, await catalog.list(of: process.keepingTranscript(of: shell.previous),
+                                                                              pathMap: shell.scan.table.pathMap, now: now))
+                case .generic(let definition): result[shell.identity] = (nil, definition, [])
+                case nil: continue
+                }
             }
             return result
         }.value
         guard !Task.isCancelled else { return }
         let changes = entries.values.map { session in
-            guard !unknown.contains(session.identity) else { return session.updateAgent(session.agent, subagents: session.subagents) }
+            guard !unknown.contains(session.identity) else {
+                return session.updateAgent(session.agent, generic: session.genericAgent, subagents: session.subagents)
+            }
             let agent = found[session.identity]
-            return session.updateAgent(agent?.process, subagents: agent?.subagents ?? [])
+            return session.updateAgent(agent?.process, generic: agent?.generic, subagents: agent?.subagents ?? [])
         }
         if changes.contains(true) { delegate?.terminalSessionsDidChangeAgents() }
         delegate?.terminalSessionsDidRefreshAgents()
     }
 
-    fileprivate func recordAgent(_ agent: ConversationAgent?, status: AgentStatus?, of id: UUID) -> Bool {
+    fileprivate func recordAgent(_ agent: TerminalAgent?, status: AgentStatus?, of id: UUID) -> Bool {
         guard runningAgents[id] != agent || agentStatuses[id] != status else { return false }
         if runningAgents[id] != agent { runningAgents[id] = agent }
         if agentStatuses[id] != status { agentStatuses[id] = status }
         return true
     }
 
-    @discardableResult fileprivate func nativeAgentChanged(_ agent: ConversationAgent?, status: AgentStatus?, of id: UUID) -> Bool {
+    @discardableResult fileprivate func nativeAgentChanged(_ agent: TerminalAgent?, status: AgentStatus?, of id: UUID) -> Bool {
         guard recordAgent(agent, status: status, of: id) else { return false }
         delegate?.terminalSessionsDidChangeAgents()
         return true
@@ -996,12 +1039,14 @@ struct AgentScan: Sendable {
     func conversationTitles() async -> [UUID: String] {
         let natives = entries.compactMapValues(\.native)
         let processes = entries.compactMapValues(\.agent).filter { natives[$0.key] == nil }
-        guard !processes.isEmpty || !natives.isEmpty else { return [:] }
+        let generics = entries.compactMapValues { $0.native == nil && $0.agent == nil ? $0.genericAgent?.name : nil }
+        guard !processes.isEmpty || !natives.isEmpty || !generics.isEmpty else { return [:] }
         var conversations: [String: [AgentConversation]] = [:]
         for directory in Set(processes.values.map(\.directory) + natives.values.map(\.directory)) {
             conversations[directory] = await ConversationIndex.index(forHostPath: directory).conversations(at: directory)
         }
         var titles = AgentProcess.titles(for: processes, conversations: conversations)
+        titles.merge(generics) { current, _ in current }
         for (id, native) in natives {
             guard let sessionID = native.sessionID,
                   let found = conversations[native.directory]?.first(where: { $0.agent == native.agent && $0.sessionID == sessionID }) else { continue }

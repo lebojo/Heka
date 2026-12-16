@@ -1,6 +1,11 @@
 import Darwin
 import Foundation
 
+enum AgentDetection: Equatable, Sendable {
+    case integrated(AgentProcess)
+    case generic(AgentDefinition)
+}
+
 struct AgentProcess: Equatable, Sendable {
     let agent: ConversationAgent
     let startedAt: Date
@@ -58,13 +63,21 @@ struct AgentProcess: Equatable, Sendable {
 
     static func find(under shellPID: Int32, fallbackDirectory: String, previous: AgentProcess? = nil,
                      claudeConfig: URL? = nil, homes: AgentHomes? = nil, table: any ProcessTable = HostProcessTable()) -> AgentProcess? {
+        if case .integrated(let process) = detect(under: shellPID, fallbackDirectory: fallbackDirectory, previous: previous, claudeConfig: claudeConfig,
+                                                  homes: homes, matcher: .none, table: table) { return process }
+        return nil
+    }
+
+    static func detect(under shellPID: Int32, fallbackDirectory: String, previous: AgentProcess? = nil, claudeConfig: URL? = nil,
+                       homes: AgentHomes? = nil, matcher: AgentMatcher, table: any ProcessTable = HostProcessTable()) -> AgentDetection? {
         var pending = [shellPID]
         var visited: Set<Int32> = []
         while !pending.isEmpty, visited.count < 128 {
             let pid = pending.removeFirst()
             guard pid > 0, visited.insert(pid).inserted else { continue }
             let arguments = table.arguments(of: pid)
-            if let agent = agent(processName: table.name(of: pid), arguments: arguments) {
+            let launchers = launcherNames(processName: table.name(of: pid), arguments: arguments)
+            if let agent = agent(named: launchers) {
                 let homes = homes ?? .main()
                 let claudeConfig = claudeConfig ?? homes.claudeConfig
                 let startedAt = table.startDate(of: pid) ?? .distantPast
@@ -74,12 +87,13 @@ struct AgentProcess: Equatable, Sendable {
                 let lookup = SessionLookup(table: table, homes: homes, pids: subtree(of: pid, in: table), claudeConfig: config,
                                            previous: known, arguments: arguments, directory: directory, startedAt: startedAt)
                 let session = resolveSession(of: agent, lookup)
-                return AgentProcess(agent: agent, startedAt: startedAt, directory: directory,
-                                    sessionID: session.id, transcriptPath: session.path, claudeStatus: session.status,
-                                    skipsPermissions: agent.skipsPermissions(in: arguments),
-                                    launchOptions: agent == .claude ? AgentOptionsReport(launchArguments: arguments) : AgentOptionsReport(),
-                                    pid: pid)
+                return .integrated(AgentProcess(agent: agent, startedAt: startedAt, directory: directory,
+                                                sessionID: session.id, transcriptPath: session.path, claudeStatus: session.status,
+                                                skipsPermissions: agent.skipsPermissions(in: arguments),
+                                                launchOptions: agent == .claude ? AgentOptionsReport(launchArguments: arguments) : AgentOptionsReport(),
+                                                pid: pid))
             }
+            if let definition = matcher.agent(named: launchers, arguments: arguments) { return .generic(definition) }
             pending += table.children(of: pid)
         }
         return nil
@@ -135,14 +149,17 @@ struct AgentProcess: Equatable, Sendable {
     }
 
     static func agent(processName: String?, arguments: [String]) -> ConversationAgent? {
+        agent(named: launcherNames(processName: processName, arguments: arguments))
+    }
+
+    static func launcherNames(processName: String?, arguments: [String]) -> [String] {
         let launchers = [processName, arguments.first].compactMap { $0 }.map(fileName)
-        if let agent = agent(named: launchers) { return agent }
-        guard launchers.contains(where: isScriptHost), let script = arguments.dropFirst().first, script.contains("/") else { return nil }
-        return agent(named: [fileName(script)])
+        guard launchers.contains(where: isScriptHost), let script = arguments.dropFirst().first, script.contains("/") else { return launchers }
+        return launchers + [fileName(script)]
     }
 
     private static func fileName(_ path: String) -> String {
-        URL(fileURLWithPath: path).lastPathComponent
+        path.lastIndex(of: "/").map { String(path[path.index(after: $0)...]) } ?? path
     }
 
     private static func isScriptHost(_ name: String) -> Bool {

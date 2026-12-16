@@ -1,0 +1,238 @@
+import Foundation
+
+enum AgentCatalogTests {
+    struct FakeProcesses: ProcessTable {
+        var names: [Int32: String] = [:]
+        var arguments: [Int32: [String]] = [:]
+        var tree: [Int32: [Int32]] = [:]
+
+        var pathMap: EnvironmentPathMap { .identity }
+        func children(of pid: Int32) -> [Int32] { tree[pid] ?? [] }
+        func name(of pid: Int32) -> String? { names[pid] }
+        func commandLine(of pid: Int32, includingEnvironment: Bool) -> ProcessCommandLine { ProcessCommandLine(arguments: arguments[pid] ?? []) }
+        func startDate(of pid: Int32) -> Date? { Date(timeIntervalSince1970: 1_000) }
+        func openFiles(of pid: Int32) -> [String] { [] }
+        func directory(of pid: Int32) -> String? { "/work" }
+        func processGroup(of pid: Int32) -> Int32? { pid }
+        func foregroundGroup(ofTerminalOf pid: Int32) -> Int32? { nil }
+        func isRunning(_ pid: Int32) -> Bool { names[pid] != nil }
+    }
+
+    static func run() throws {
+        try catalog()
+        try matching()
+        try decoding()
+        try commands()
+        try customAgents()
+        try launches()
+        try detection()
+        try benchmark()
+    }
+
+    private static func catalog() throws {
+        let require = CoreTests.require
+        let agents = AgentCatalog.agents
+        try require(Set(agents.map(\.id)).count == agents.count, "Catalog ids are unique")
+        let executables = agents.flatMap(\.executables)
+        try require(Set(executables).count == executables.count, "Catalog executables are unique")
+        try require(agents.allSatisfy { !$0.name.isEmpty && !$0.command.isEmpty && !$0.executables.isEmpty && $0.executables.contains($0.launcher) },
+                    "Every catalog agent has a name, a command and its launcher among its executables")
+        try require(agents.allSatisfy { agent in
+            [agent.resumeCommand, agent.promptCommand].compactMap { $0 }.allSatisfy { $0.first == agent.launcher && $0.count > 1 }
+        }, "Resume and prompt commands start with the launcher and add arguments")
+        try require(agents.allSatisfy { $0.promptCommand.map(AgentDefinition.hasOnePlaceholder) ?? true }, "A prompt command has exactly one placeholder")
+        try require(agents.allSatisfy { $0.website?.hasPrefix("https://") == true }, "Every catalog agent has a website")
+        try require(agents.allSatisfy { ConversationAgent(rawValue: $0.id) == nil && !$0.isCustom }, "Catalog ids never shadow the integrated agents")
+        try require(Set(executables).isDisjoint(with: ConversationAgent.allCases.map(\.rawValue) + Array(AgentDefinition.sharedLaunchers)),
+                    "No catalog executable is an integrated agent or a shared launcher")
+        print("PASS agent catalog is valid (\(agents.count) agents)")
+    }
+
+    private static func matching() throws {
+        let require = CoreTests.require
+        let matcher = AgentMatcher.catalog
+        try require(matcher.agent(named: ["gemini"], arguments: ["gemini"])?.id == "gemini"
+                    && matcher.agent(named: ["node", "gemini"], arguments: ["node", "/usr/lib/gemini"])?.id == "gemini"
+                    && matcher.agent(named: ["zsh"], arguments: ["zsh"]) == nil, "Match a catalog agent by process name, also behind a script host")
+        try require(matcher.agent(named: ["acli"], arguments: ["acli", "jira"]) == nil
+                    && matcher.agent(named: ["acli"], arguments: ["acli", "rovodev", "run"])?.id == "rovo-dev",
+                    "Rovo Dev is only recognized behind acli rovodev")
+        let mine = AgentDefinition(id: "custom.1", name: "Mine", executables: ["gemini"], command: ["gemini"])
+        try require(AgentMatcher(custom: [mine]).agent(named: ["gemini"], arguments: [])?.id == "custom.1", "A custom agent wins over the catalog")
+        try require(AgentProcess.launcherNames(processName: "node", arguments: ["node", "/x/bin/qwen"]) == ["node", "node", "qwen"]
+                    && AgentProcess.agent(processName: "claude", arguments: ["claude"]) == .claude, "Script hosts expose the script name")
+        print("PASS agent matcher")
+    }
+
+    private static func decoding() throws {
+        let require = CoreTests.require
+        let decoder = JSONDecoder()
+        let unknown = try decoder.decode(TerminalAgent.self, from: Data(#""brand-new-agent""#.utf8))
+        try require(unknown.generic?.id == "brand-new-agent" && unknown.title == "brand-new-agent", "An unknown id decodes as a generic agent named after its id")
+        let claude = try decoder.decode(TerminalAgent.self, from: Data(#""claude""#.utf8))
+        let amp = try decoder.decode(TerminalAgent.self, from: Data(#""amp""#.utf8))
+        try require(claude == .claude && amp.title == "Amp", "Integrated and catalog ids decode to their agent")
+        let custom = try decoder.decode(TerminalAgent.self, from: Data(#"{"id":"custom.1","name":"Mine"}"#.utf8))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let encoded = try encoder.encode([TerminalAgent.claude, TerminalAgent(id: "amp"), custom])
+        let roundTrip = try decoder.decode([TerminalAgent].self, from: encoded)
+        try require(String(decoding: encoded, as: UTF8.self) == #"["claude","amp",{"id":"custom.1","name":"Mine"}]"# && roundTrip == [.claude, amp, custom],
+                    "Agents round-trip as ids, or objects for custom agents")
+        let huge = try decoder.decode(TerminalAgent.self, from: Data(("\"" + String(repeating: "x", count: 5_000) + "\"").utf8))
+        try require(huge.id.count == GenericAgent.maximumIDLength, "A huge id from a companion is truncated")
+        try require(GenericAgent(id: "gemini", name: "Gemini CLI").monogram == "GC" && GenericAgent(id: "amp", name: "Amp").monogram == "Am"
+                    && GenericAgent(id: "a", name: "!!!").monogram == "?" && GenericAgent(id: "amp", name: "Amp").colorIndex == GenericAgent(id: "amp", name: "Other").colorIndex,
+                    "Monograms and colors are stable")
+        print("PASS terminal agents decode safely")
+    }
+
+    private static func commands() throws {
+        let require = CoreTests.require
+        let gemini = AgentCatalog.definition(id: "gemini")!
+        let prompt = "Fix it's \"bug\" $(rm -rf ~) `x`; \n done"
+        let words = gemini.promptCommand(prompt)
+        try require(words == ["gemini", "-i", prompt], "The prompt becomes one argument")
+        try require(ShellWords.split(ShellWords.line(words!)) == words, "A quoted prompt is read back as the same words")
+        try require(ShellWords.line(["a b", "c'd", "", "plain-1.2"]) == #"'a b' 'c'\''d' '' plain-1.2"#, "Quote only what needs it")
+        try require(ShellWords.split(#"my-agent --flag "two words" 'single \n' esc\ aped"#) == ["my-agent", "--flag", "two words", #"single \n"#, "esc aped"]
+                    && ShellWords.split("a \"open") == nil && ShellWords.split("   ") == [], "Split shell words, refusing an open quote")
+        try require(AgentCatalog.definition(id: "amp")!.promptCommand("x") == nil && !AgentCatalog.definition(id: "amp")!.acceptsPrompt, "An agent without prompt form refuses one")
+        let sneaky = AgentDefinition(id: "x", name: "x", executables: ["x"], command: ["x"], promptCommand: ["x", "{prompt}"])
+        try require(sneaky.promptCommand("{prompt} {prompt}") == ["x", "{prompt} {prompt}"], "A placeholder inside the prompt is not expanded again")
+        let lookup = AgentLookup.script(for: ["claude", "amp", "amp", "my agent", ""])
+        try require(lookup == "for name in claude amp 'my agent'; do command -v \"$name\" >/dev/null 2>&1 && printf '%s\\n' \"$name\"; done; true",
+                    "One shell command looks every executable up")
+        try require(AgentLookup.installed(in: "claude\n amp \r\n\n") == ["claude", "amp"], "Read the installed executables")
+        let screen = ["Action Required: run it?"]
+        try require(AgentStatus(screen: screen, lastOutput: .distantPast) == .ready
+                    && AgentStatus(screen: screen, lastOutput: .distantPast, additionalPrompts: ["Action Required:"]) == .waitingForInput
+                    && AgentStatus(screen: [], lastOutput: .now) == .working, "Catalog approval prompts mark the agent as waiting")
+        print("PASS agent commands and quoting")
+    }
+
+    private static func customAgents() throws {
+        let require = CoreTests.require
+        var form = CustomAgentForm()
+        func failure(_ form: CustomAgentForm, among others: [AgentDefinition] = []) -> CustomAgentForm.Failure? {
+            do { _ = try form.definition(among: others) } catch { return error as? CustomAgentForm.Failure }
+            return nil
+        }
+        try require(failure(form) == .missingName, "A custom agent needs a name")
+        form.name = "  My Agent "
+        try require(failure(form) == .missingCommand, "A custom agent needs a command")
+        form.command = "my-agent \"open"
+        try require(failure(form) == .unbalancedQuotes("Command"), "An open quote is reported")
+        form.command = "node server.js"
+        try require(failure(form) == .sharedLauncher("node"), "A shared launcher cannot identify an agent")
+        form.command = "~/bin/my-agent --verbose"
+        form.promptCommand = "my-agent --verbose"
+        try require(failure(form) == .missingPlaceholder, "A prompt form needs the placeholder")
+        form.promptCommand = "my-agent {prompt} {prompt}"
+        try require(failure(form) == .missingPlaceholder, "A prompt form needs it exactly once")
+        form.promptCommand = "my-agent --ask={prompt}"
+        form.resumeCommand = "my-agent --continue"
+        let definition = try form.definition(among: [])
+        try require(definition.name == "My Agent" && definition.executables == ["my-agent"] && definition.command == ["~/bin/my-agent", "--verbose"]
+                    && definition.resumeCommand == ["my-agent", "--continue"] && definition.promptCommand("hi") == ["my-agent", "--ask=hi"]
+                    && definition.isUsableCustomAgent && definition.isCustom, "A valid form becomes a custom definition")
+        let other = CustomAgentForm()
+        var again = other
+        again.name = "my agent"
+        again.command = "other"
+        try require(failure(again, among: [definition]) == .nameTaken, "Names are unique, ignoring case")
+        again.name = "Another"
+        again.command = "my-agent"
+        try require(failure(again, among: [definition]) == .executableTaken("my-agent") && failure(form, among: [definition]) == nil, "Executables are unique, and editing keeps its own")
+        try require(CustomAgentForm(editing: definition).command == "'~/bin/my-agent' --verbose" || CustomAgentForm(editing: definition).command == "~/bin/my-agent --verbose",
+                    "Editing shows the command again")
+        var control = form
+        control.command = "my-agent \u{7}"
+        try require(failure(control) == .unsafeWord, "Control characters are refused")
+        var broken = definition
+        broken.executables = ["other"]
+        try require(!broken.isUsableCustomAgent && !AgentCatalog.agents[0].isCustom, "A saved definition whose executable doesn't match is dropped")
+        let saved = try JSONEncoder().encode([definition, broken])
+        let restored = try JSONDecoder().decode([AgentDefinition].self, from: saved).filter(\.isUsableCustomAgent)
+        try require(restored == [definition], "Invalid saved custom agents are filtered out")
+        print("PASS custom agent validation")
+    }
+
+    private static func launches() throws {
+        let require = CoreTests.require
+        var launch = AgentLaunch()
+        launch.onNewTerminal = true
+        let claudeCommand = launch.command(on: .newTerminal)
+        let pi = AgentCatalog.definition(id: "pi")!
+        launch.choose("pi", among: [pi])
+        try require(launch.generic == pi && launch.title == "Pi" && launch.integratedAgent == nil && launch.terminalAgent == .generic(pi.reference)
+                    && launch.command(on: .newTerminal) == ["pi"] && launch.command(prompt: "go") == ["pi", "go"] && launch.previewCommand == "pi",
+                    "A generic default agent launches its own commands")
+        launch.choose("amp", among: [pi])
+        try require(launch.choiceID == "pi", "An unknown choice is ignored")
+        launch.choose("codex", among: [pi])
+        try require(launch.generic == nil && launch.agent == .codex && launch.integratedAgent == .codex && launch.command(on: .newTerminal) == ["codex"]
+                    && claudeCommand == ["claude"], "Choosing an integrated agent clears the generic one")
+        try require(launch.choices(among: [.claude], generic: [pi, AgentCatalog.definition(id: "amp")!]).map(\.id) == ["codex", "claude", "pi"],
+                    "Choices list the installed agents that take a prompt, and keep the current one")
+        launch.choose("pi", among: [pi])
+        let saved = try JSONEncoder().encode(launch)
+        let reloaded = try JSONDecoder().decode(AgentLaunch.self, from: saved)
+        try require(reloaded == launch, "A generic launch round-trips")
+        let stale = Data(#"{"agent":"claude","generic":{"id":"pi","name":"Old","executables":["old"],"command":["old"],"approvalPrompts":[]}}"#.utf8)
+        let refreshed = try JSONDecoder().decode(AgentLaunch.self, from: stale)
+        try require(refreshed.generic == pi, "A catalog agent is read again from the catalog")
+        let gone = Data(#"{"agent":"codex","generic":{"id":"retired","name":"Gone","executables":["gone"],"command":["gone"],"approvalPrompts":[]}}"#.utf8)
+        let decoded = try JSONDecoder().decode(AgentLaunch.self, from: gone)
+        try require(decoded.generic == nil && decoded.agent == .codex, "An unknown agent falls back to the integrated one")
+        let request = AgentRequest.reviewFix(prompt: "Fix it", launch: launch)
+        try require(request.launch(from: AgentLaunch()).generic == pi && AgentRequest.commit.launch(from: launch) == launch, "A review fix keeps the agent chosen in its sheet")
+        print("PASS generic agents as the default agent")
+    }
+
+    private static func detection() throws {
+        let require = CoreTests.require
+        var table = FakeProcesses()
+        table.names = [1: "zsh", 2: "node", 3: "gemini-helper", 4: "tool"]
+        table.arguments = [1: ["zsh"], 2: ["node", "/usr/local/lib/node_modules/gemini"], 4: ["tool"]]
+        table.tree = [1: [4, 2], 2: [3]]
+        let found = AgentProcess.detect(under: 1, fallbackDirectory: "/", matcher: .catalog, table: table)
+        try require(found == .generic(AgentCatalog.definition(id: "gemini")!), "Find a generic agent in the process tree")
+        try require(AgentProcess.detect(under: 1, fallbackDirectory: "/", matcher: .none, table: table) == nil
+                    && AgentProcess.find(under: 1, fallbackDirectory: "/", table: table) == nil, "Without a matcher, only the integrated agents are found")
+        var deep = table
+        deep.names[2] = "claude"
+        deep.arguments[2] = ["claude"]
+        deep.names[3] = "gemini"
+        deep.arguments[3] = ["gemini"]
+        guard case .integrated(let process)? = AgentProcess.detect(under: 1, fallbackDirectory: "/", matcher: .catalog, table: deep) else {
+            throw WorkspaceError(message: "FAIL: an integrated agent is found before the generic agent it started")
+        }
+        try require(process.agent == .claude, "The first agent of the tree wins, integrated or generic")
+        print("PASS generic agent detection")
+    }
+
+    private static func benchmark() throws {
+        let require = CoreTests.require
+        var table = FakeProcesses()
+        let hosts = ["zsh", "node", "python3", "login", "tmux", "ssh", "vim", "git"]
+        for pid in Int32(1)...1_000 {
+            table.names[pid] = hosts[Int(pid) % hosts.count]
+            table.arguments[pid] = [hosts[Int(pid) % hosts.count], "/opt/tools/script-\(pid).js"]
+        }
+        table.tree[1] = Array(2...1_000)
+        let start = ContinuousClock.now
+        let rounds = 100
+        var hits = 0
+        for _ in 0..<rounds {
+            for pid in Int32(1)...1_000 {
+                let launchers = AgentProcess.launcherNames(processName: table.names[pid], arguments: table.arguments[pid] ?? [])
+                if AgentMatcher.catalog.agent(named: launchers, arguments: table.arguments[pid] ?? []) != nil { hits += 1 }
+            }
+        }
+        let elapsed = start.duration(to: .now)
+        let perScan = elapsed / rounds
+        try require(hits == 0 && perScan < .milliseconds(25), "Match 1,000 processes against the full catalog in under 25 ms (took \(perScan))")
+        print("PASS matcher benchmark: 1,000 processes x \(AgentCatalog.agents.count) catalog agents in \(perScan) per scan")
+    }
+}

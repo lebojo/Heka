@@ -751,6 +751,7 @@ import SystemConfiguration
             throw RemoteError(message: String(localized: "\(agent.title) isn’t installed on the Mac."))
         }
         launch.agent = agent
+        launch.generic = nil
         return launch
     }
 

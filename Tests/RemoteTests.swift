@@ -349,7 +349,7 @@ import Observation
     }
 
     @MainActor static func testNativeRuntimeProtocol() throws {
-        try require(RemoteProtocol.version == 12, "Per-device environments use protocol 12")
+        try require(RemoteProtocol.version == 13, "Terminal summaries that carry any coding agent use protocol 13")
         let approval = AgentApproval(id: "a1", kind: .fileChange, title: "Edit main.swift", paths: ["main.swift"], diff: "+x",
                                      decisions: [.allowOnce, .allowForSession, .deny], toolCallID: "call-1")
         let turn = AgentTurn(state: .awaitingApproval, approvals: [approval], outcome: nil, error: nil)
@@ -436,7 +436,7 @@ import Observation
         }
         try require(panelTerminal == terminal && request == AgentPanelRequest(panelID: "skills", itemID: "pr", actionID: "rename", input: "x"),
                     "A panel action keeps its terminal, item and input")
-        print("PASS remote protocol 12 for native runtime sessions")
+        print("PASS remote protocol 13 for native runtime sessions")
     }
 
     static func testRelay() throws {
@@ -564,6 +564,9 @@ import Observation
     }
 
     @MainActor static func testActivityValues() throws {
+        let future = try JSONDecoder().decode(TerminalSummary.self, from: Data(#"{"agent":"future-agent","hasExited":true,"subagents":[]}"#.utf8))
+        try require(future.agent?.title == "future-agent" && future.hasExited && future.agent?.generic != nil,
+                    "A terminal summary with an unknown agent still decodes")
         let values = MobileActivityValues()
         let terminal = UUID()
         nonisolated(unsafe) var notified = false

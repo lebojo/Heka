@@ -10,7 +10,7 @@ struct ReviewFixDraft: Equatable, Sendable {
     }
 
     var prompt: String
-    var agent: ConversationAgent
+    var launch: AgentLaunch
     let count: Int
     var kind = Kind.comments
     var destination = Destination.newTerminal
@@ -25,23 +25,23 @@ struct ReviewFixDraft: Equatable, Sendable {
         }
     }
 
-    init(threads: [ReviewThread], template: String, agent: ConversationAgent) {
+    init(threads: [ReviewThread], template: String, launch: AgentLaunch) {
         prompt = ReviewPrompt.fix(threads, template: template)
-        self.agent = agent
+        self.launch = launch
         count = threads.count
     }
 
-    init(notes: [DiffNote], template: String, agent: ConversationAgent, destination: Destination) {
+    init(notes: [DiffNote], template: String, launch: AgentLaunch, destination: Destination) {
         prompt = ReviewPrompt.notes(notes, template: template)
-        self.agent = agent
+        self.launch = launch
         count = notes.count
         kind = .notes
         self.destination = destination
     }
 
-    init(checks: [FailedCheck], agent: ConversationAgent) {
+    init(checks: [FailedCheck], launch: AgentLaunch) {
         prompt = ""
-        self.agent = agent
+        self.launch = launch
         count = checks.count
         kind = .checks
         isPreparing = true

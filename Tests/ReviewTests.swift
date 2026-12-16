@@ -167,7 +167,9 @@ enum ReviewTests {
         let require = CoreTests.require
         var launch = AgentLaunch()
         launch.skipsPermissions = true
-        let request = AgentRequest.reviewFix(prompt: "Fix it", agent: .codex)
+        var chosen = launch
+        chosen.agent = .codex
+        let request = AgentRequest.reviewFix(prompt: "Fix it", launch: chosen)
         try require(request.prompt(from: AgentPrompts()) == "Fix it" && request.launch(from: launch).agent == .codex
                     && request.launch(from: launch).skipsPermissions && AgentRequest.commit.launch(from: launch) == launch,
                     "Sending review comments runs the chosen agent with the default launch options")

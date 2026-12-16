@@ -29,6 +29,7 @@ import Foundation
         try BrowserTests.commands()
         try BrowserTests.benchmark()
 
+        try AgentCatalogTests.run()
         try await EnvironmentTerminalTests.run(in: root.appendingPathComponent("environment-terminals", isDirectory: true))
 
         let terminalEnvironment = LoginShell.terminalEnvironment(inheriting: ["PATH": "/bin", "CLAUDECODE": "1", "CLAUDE_CODE_CHILD_SESSION": "1", "CLAUDE_PID": "4",

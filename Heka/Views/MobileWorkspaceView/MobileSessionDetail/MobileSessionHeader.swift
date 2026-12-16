@@ -3,7 +3,7 @@ import SwiftUI
 struct MobileSessionHeader: View {
     let project: String
     let worktree: String
-    let agent: ConversationAgent?
+    let agent: TerminalAgent?
 
     var body: some View {
         HStack(spacing: Spacing.s) {
@@ -15,7 +15,7 @@ struct MobileSessionHeader: View {
             .foregroundStyle(Color.textSecondary)
             Spacer(minLength: Spacing.s)
             if let agent {
-                AgentLogo(agent: agent, size: IconSize.m)
+                TerminalAgentLogo(agent: agent, size: IconSize.m)
                     .accessibilityLabel(agent.title)
             }
         }

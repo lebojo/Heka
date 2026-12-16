@@ -1,7 +1,7 @@
 import Foundation
 
 struct TerminalSummary: Codable, Equatable, Sendable {
-    var agent: ConversationAgent?
+    var agent: TerminalAgent?
     var status: AgentStatus?
     var hasExited = false
     var divergentBranch: GitBranch?
@@ -14,5 +14,5 @@ struct SidebarActivity: Codable, Equatable, Sendable {
     var branches: [String: GitBranch] = [:]
 
     var statuses: [UUID: AgentStatus] { terminals.compactMapValues(\.status) }
-    var agents: [UUID: ConversationAgent] { terminals.compactMapValues(\.agent) }
+    var agents: [UUID: TerminalAgent] { terminals.compactMapValues(\.agent) }
 }

@@ -27,7 +27,7 @@ extension WorkspaceStore {
 
     func runAgent(prompt: String, name: String, projectID: UUID, worktreeID: UUID, launch: AgentLaunch) {
         do {
-            let runtime = nativeRuntime(for: launch.agent, projectID: projectID)
+            let runtime = launch.integratedAgent.flatMap { nativeRuntime(for: $0, projectID: projectID) }
             let context = try addTerminal(projectID: projectID, worktreeID: worktreeID, name: name, command: runtime == nil ? launch.command(prompt: prompt) : [])
             startNative(runtime, launch: launch, prompt: prompt, in: context)
         }
@@ -53,11 +53,12 @@ extension WorkspaceStore {
     }
 
     func nativeRuntime(for launch: AgentLaunch, on trigger: AgentLaunch.Trigger, projectID: UUID) -> (any AgentRuntime)? {
-        launch.launches(on: trigger) ? nativeRuntime(for: launch.agent, projectID: projectID) : nil
+        guard launch.launches(on: trigger), let agent = launch.integratedAgent else { return nil }
+        return nativeRuntime(for: agent, projectID: projectID)
     }
 
     func startNative(_ runtime: (any AgentRuntime)?, launch: AgentLaunch, prompt: String? = nil, in context: TerminalContext) {
-        guard let runtime, let session = sessions.session(context.terminal.id) else { return }
+        guard let runtime, launch.integratedAgent != nil, let session = sessions.session(context.terminal.id) else { return }
         Task {
             do { try await session.startNative(runtime, agent: launch.agent, prompt: prompt, skippingPermissions: launch.skipsPermissions) }
             catch { errorMessage = error.localizedDescription }

@@ -18,6 +18,7 @@ struct WorkspaceEditor: View {
     let sheet: WorkspaceSheet
     let defaultLaunch: AgentLaunch
     let agents: [ConversationAgent]
+    var generic: [AgentDefinition] = []
 
     private var isWorktree: Bool { worktreeProject != nil }
     private var worktreeProject: UUID? { if case .worktree(let id, _) = sheet { id } else { nil } }
@@ -92,7 +93,7 @@ struct WorkspaceEditor: View {
                 }
             }
             if isWorktree {
-                WorktreeLaunchPicker(launch: $launch, agents: agents).disabled(submitting)
+                WorktreeLaunchPicker(launch: $launch, agents: agents, generic: generic).disabled(submitting)
             }
             if let appearance = Binding($appearance) {
                 SidebarAppearancePicker(appearance: appearance)

@@ -12,7 +12,7 @@ import Observation
     func subagent(_ id: UUID?) -> SubagentSelection? { nil }
     var branchesByPath: [String: GitBranch] = [:]
     var agentStatuses: [UUID: AgentStatus] = [:]
-    var runningAgents: [UUID: ConversationAgent] = [:]
+    var runningAgents: [UUID: TerminalAgent] = [:]
     var liveNativeConversationIDs: Set<String> = []
 
     func readBranches(of projects: [Project]) {

@@ -53,8 +53,11 @@ struct LocalSessionContent: View {
                 if let native = session.native, !session.attachesNativeTerminal, !session.hasExited {
                     RuntimeSessionBar(agent: native.agent, isBusy: native.turn.isBusy) { continueInTerminal() }
                 }
-                if displayMode == .chat, !session.hasExited, !installedAgents.agents.isEmpty {
-                    AgentShortcutBar(agents: installedAgents.agents) { agent in launch(agent) }
+                if displayMode == .chat, let generic = session.genericAgent {
+                    GenericAgentChatNotice(agent: generic.reference)
+                }
+                if displayMode == .chat, !session.hasExited, !installedAgents.launchable.isEmpty {
+                    AgentShortcutBar(agents: installedAgents.launchable, resumable: installedAgents.resumable) { agent, resuming in launch(agent, resuming: resuming) }
                         .disabled(session.isLaunchingAgent)
                 }
             }
@@ -97,11 +100,19 @@ struct LocalSessionContent: View {
         relaunchWithRuntime()
     }
 
-    private func launch(_ agent: ConversationAgent) {
+    private func launch(_ agent: TerminalAgent, resuming: Bool) {
         focus()
         Task {
-            do { try await session.launch(agent, skippingPermissions: settings.agentLaunch.skipsPermissions, from: .local) }
-            catch { launchError = error.localizedDescription }
+            do {
+                switch agent {
+                case .integrated(let agent): try await session.launch(agent, skippingPermissions: settings.agentLaunch.skipsPermissions, from: .local)
+                case .generic(let agent):
+                    guard let definition = installedAgents.definition(id: agent.id) else {
+                        throw WorkspaceError(message: String(localized: "\(agent.name) isn’t installed anymore. Check the Agents pane in Settings."))
+                    }
+                    try await session.launch(definition, resuming: resuming, from: .local)
+                }
+            } catch { launchError = error.localizedDescription }
         }
     }
 }

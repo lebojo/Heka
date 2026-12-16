@@ -20,7 +20,7 @@ struct CheckFixButton: View {
     }
 
     private func open(_ check: FailedCheck, in review: ReviewSession) {
-        review.fixChecks([check], template: settings.prompts.checkFix, agent: settings.agentLaunch.agent) { [source, remote, root] check in
+        review.fixChecks([check], template: settings.prompts.checkFix, launch: settings.agentLaunch) { [source, remote, root] check in
             try await source.failingLog(of: check, in: remote, at: root)
         }
     }

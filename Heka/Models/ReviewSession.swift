@@ -43,10 +43,10 @@ import Observation
         }
     }
 
-    func fixChecks(_ checks: [FailedCheck], template: String, agent: ConversationAgent, fetch: @escaping FetchLog) {
+    func fixChecks(_ checks: [FailedCheck], template: String, launch: AgentLaunch, fetch: @escaping FetchLog) {
         guard !checks.isEmpty else { return }
         closeCheckFix()
-        checkFix = ReviewFixDraft(checks: checks, agent: agent)
+        checkFix = ReviewFixDraft(checks: checks, launch: launch)
         let token = UUID()
         let task = Task { [weak self] in
             var logs: [String: String] = [:]

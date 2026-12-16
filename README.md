@@ -7,7 +7,7 @@
 <p align="center">
   <b>All your coding agents. One native window.</b><br>
   Projects, Git worktrees and agent terminals organized in one fast, native macOS app.<br>
-  Claude, Codex, Copilot, OpenCode: bring the ones you use.
+  Claude, Codex, Copilot, OpenCode and thirty more CLI agents: bring the ones you use.
 </p>
 
 <p align="center">

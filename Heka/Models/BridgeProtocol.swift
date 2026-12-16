@@ -108,7 +108,7 @@ struct BridgeResponse: Codable, Sendable {
     var output: String?
     var running: Bool?
     var exitCode: Int32?
-    var agent: ConversationAgent?
+    var agent: TerminalAgent?
     var status: String?
     var messages: [SessionMessage]?
     var native: Bool?

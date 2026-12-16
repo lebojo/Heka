@@ -1,20 +1,24 @@
 import SwiftUI
 
 struct AgentShortcutBar: View {
-    let agents: [ConversationAgent]
-    let launch: (ConversationAgent) -> Void
+    let agents: [TerminalAgent]
+    let resumable: Set<String>
+    let launch: (TerminalAgent, Bool) -> Void
 
     var body: some View {
         HStack(spacing: Spacing.s) {
             ForEach(agents) { agent in
-                Button { launch(agent) } label: {
+                Button { launch(agent, false) } label: {
                     Label {
                         Text(agent.title)
                     } icon: {
-                        AgentLogo(agent: agent, size: IconSize.xs)
+                        TerminalAgentLogo(agent: agent, size: IconSize.xs)
                     }
                 }
                 .accessibilityLabel("Launch \(agent.title)")
+                .contextMenu {
+                    if resumable.contains(agent.id) { Button("Resume the Last Session of \(agent.title)") { launch(agent, true) } }
+                }
             }
             Spacer(minLength: 0)
         }

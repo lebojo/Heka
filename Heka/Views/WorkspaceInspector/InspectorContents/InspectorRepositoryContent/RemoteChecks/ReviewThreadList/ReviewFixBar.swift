@@ -25,7 +25,7 @@ struct ReviewFixBar: View {
             Button(isAllSelected ? "Deselect All" : "Select All") { review.toggleSelection(of: threads) }
                 .disabled(!hasUnresolvedThreads)
             Spacer(minLength: Spacing.xs)
-            Button("Fix with \(settings.agentLaunch.agent.title)…", systemImage: "wand.and.sparkles", action: openFix)
+            Button("Fix with \(settings.agentLaunch.title)…", systemImage: "wand.and.sparkles", action: openFix)
                 .disabled(selected.isEmpty)
                 .help("Select comments with their checkbox or ⌘-click, then send them to an agent")
         }
@@ -39,7 +39,7 @@ struct ReviewFixBar: View {
     }
 
     private func openFix() {
-        review.fix = ReviewFixDraft(threads: selected, template: settings.prompts.reviewFix, agent: settings.agentLaunch.agent)
+        review.fix = ReviewFixDraft(threads: selected, template: settings.prompts.reviewFix, launch: settings.agentLaunch)
     }
 }
 #endif

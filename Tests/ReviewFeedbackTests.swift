@@ -199,16 +199,16 @@ enum ReviewFeedbackTests {
                               url: "https://github.com/o/r/actions/runs/9", startedAt: nil, updatedAt: nil)
         guard let failed = FailedCheck(run, in: github) else { throw WorkspaceError(message: "FAIL: no failed run") }
         let review = ReviewSession()
-        review.fixChecks([failed], template: "Fix", agent: .claude) { _ in "boom\nend" }
+        review.fixChecks([failed], template: "Fix", launch: AgentLaunch()) { _ in "boom\nend" }
         try require(review.checkFix?.isPreparing == true && review.checkFix?.kind == .checks, "The sheet opens while the logs are being fetched")
         for _ in 0..<100 where review.checkFix?.isPreparing == true { try await Task.sleep(for: .milliseconds(10)) }
         try require(review.checkFix?.isPreparing == false && review.checkFix?.prompt.contains("boom\nend") == true && review.checkFix?.notices.isEmpty == true,
                     "The prompt is ready once the log is fetched")
-        review.fixChecks([failed], template: "Fix", agent: .claude) { _ in throw ReadCommandError(message: "gh isn’t signed in") }
+        review.fixChecks([failed], template: "Fix", launch: AgentLaunch()) { _ in throw ReadCommandError(message: "gh isn’t signed in") }
         for _ in 0..<100 where review.checkFix?.isPreparing == true { try await Task.sleep(for: .milliseconds(10)) }
         try require(review.checkFix?.notices.first?.contains("gh isn’t signed in") == true && review.checkFix?.prompt.contains("The failing log isn’t included") == true,
                     "A failed fetch is explained and the check can still be sent")
-        review.fixChecks([failed], template: "Fix", agent: .claude) { _ in
+        review.fixChecks([failed], template: "Fix", launch: AgentLaunch()) { _ in
             try await Task.sleep(for: .seconds(30))
             return "late"
         }

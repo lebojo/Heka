@@ -15,9 +15,9 @@ struct ReviewFixSheet: View {
     let onSent: () -> Void
     let onClose: () -> Void
 
-    private var agents: [ConversationAgent] {
+    private var choices: [AgentChoice] {
         let installed = installedAgents.agents.isEmpty ? ConversationAgent.allCases : installedAgents.agents
-        return installed.contains(draft.agent) ? installed : [draft.agent] + installed
+        return draft.launch.choices(among: installed, generic: installedAgents.generic)
     }
 
     private var running: RunningAgent? {
@@ -49,7 +49,7 @@ struct ReviewFixSheet: View {
     }
 
     private var sendTitle: LocalizedStringKey {
-        if let running, sendsToRunningAgent { "Send to \(running.title)" } else { "Send to \(draft.agent.title)" }
+        if let running, sendsToRunningAgent { "Send to \(running.title)" } else { "Send to \(draft.launch.title)" }
     }
 
     private var count: LocalizedStringKey {
@@ -80,8 +80,9 @@ struct ReviewFixSheet: View {
                 }
             }
             if !sendsToRunningAgent {
-                Picker("Agent", selection: $draft.agent) {
-                    ForEach(agents) { agent in Text(agent.title).tag(agent) }
+                Picker("Agent", selection: Binding(get: { draft.launch.choiceID },
+                                                   set: { draft.launch.choose($0, among: installedAgents.generic) })) {
+                    ForEach(choices) { choice in Text(choice.title).tag(choice.id) }
                 }
                 .fixedSize()
             }
@@ -124,7 +125,7 @@ struct ReviewFixSheet: View {
 
     private func send() {
         guard let worktree else { return }
-        let request = AgentRequest.reviewFix(prompt: draft.prompt, agent: draft.agent)
+        let request = AgentRequest.reviewFix(prompt: draft.prompt, launch: draft.launch)
         let prompt = draft.prompt
         let name = draft.terminalName
         let target = sendsToRunningAgent ? running : nil

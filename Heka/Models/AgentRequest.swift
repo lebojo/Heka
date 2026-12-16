@@ -3,7 +3,7 @@ import Foundation
 enum AgentRequest: Hashable, Sendable {
     case commit
     case changeRequest(baseBranch: String)
-    case reviewFix(prompt: String, agent: ConversationAgent)
+    case reviewFix(prompt: String, launch: AgentLaunch)
 
     func prompt(from prompts: AgentPrompts) -> String {
         switch self {
@@ -14,9 +14,7 @@ enum AgentRequest: Hashable, Sendable {
     }
 
     func launch(from launch: AgentLaunch) -> AgentLaunch {
-        guard case .reviewFix(_, let agent) = self else { return launch }
-        var chosen = launch
-        chosen.agent = agent
+        guard case .reviewFix(_, let chosen) = self else { return launch }
         return chosen
     }
 }

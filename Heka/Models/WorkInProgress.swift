@@ -3,7 +3,7 @@ import Foundation
 struct WorkInProgressItem: Identifiable, Equatable, Sendable {
     let id: UUID
     let name: String
-    let agent: ConversationAgent?
+    let agent: TerminalAgent?
     let projectID: UUID
     let projectName: String
     let worktreeName: String
@@ -55,7 +55,7 @@ enum WorkInProgressRow: Identifiable, Equatable, Sendable {
 }
 
 enum WorkInProgress {
-    static func groups(in projects: [Project], statuses: [UUID: AgentStatus], agents: [UUID: ConversationAgent]) -> [WorkInProgressGroup] {
+    static func groups(in projects: [Project], statuses: [UUID: AgentStatus], agents: [UUID: TerminalAgent]) -> [WorkInProgressGroup] {
         guard !statuses.isEmpty else { return [] }
         var items: [AgentStatus: [WorkInProgressItem]] = [:]
         for project in projects {

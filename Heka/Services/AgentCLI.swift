@@ -273,6 +273,9 @@ enum AgentCLI {
             switch option {
             case "--agent":
                 guard let agent = ConversationAgent.allCases.first(where: { $0.rawValue == value.lowercased() }) else {
+                    if AgentCatalog.definition(id: value.lowercased()) != nil {
+                        throw WorkspaceError(message: String(localized: "heka agent create only starts Heka’s native runtimes: claude, codex, copilot or opencode. For \(value), run it in a terminal with heka terminal create -- \(value)."))
+                    }
                     throw WorkspaceError(message: String(localized: "Unknown agent: \(value). Use claude, codex, copilot or opencode."))
                 }
                 request.agent = agent
