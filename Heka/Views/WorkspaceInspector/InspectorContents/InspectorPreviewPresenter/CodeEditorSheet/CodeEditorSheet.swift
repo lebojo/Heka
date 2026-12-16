@@ -38,6 +38,7 @@ struct CodeEditorSheet: View {
     private var language: EditorLanguage? { preview.url.flatMap(EditorLanguage.of) }
     private var fileURL: URL { preview.url ?? URL(fileURLWithPath: "/") }
     private var isEditable: Bool { source.canEditFiles && !isTruncated && !isReadOnly }
+    private var serverRoot: URL? { root.map { URL(fileURLWithPath: $0) } }
     private var isConfirmingNavigation: Binding<Bool> {
         Binding(get: { pendingNavigation != nil }, set: { if !$0 { pendingNavigation = nil } })
     }
@@ -64,6 +65,11 @@ struct CodeEditorSheet: View {
         .previewSheetFrame(.text)
         .interactiveDismissDisabled(buffer.isDirty)
         .task(id: workspaceVisible) { if workspaceVisible { await watchFile() } }
+        .task {
+            guard navigator == nil, let serverRoot, source.supportsCodeNavigation(at: fileURL),
+                  CodeNavigator.hasRunningServer(for: fileURL, language: language, root: serverRoot) else { return }
+            _ = codeNavigator()
+        }
         .onChange(of: isVimEnabled, initial: true) { buffer.setVim(isVimEnabled) }
         .onChange(of: buffer.vimCommand) { _, command in
             guard let command else { return }
@@ -118,7 +124,7 @@ struct CodeEditorSheet: View {
 
     private func codeNavigator() -> CodeNavigator {
         if let navigator { return navigator }
-        let created = CodeNavigator(url: fileURL, language: language, supportsNavigation: source.supportsCodeNavigation(at: fileURL), buffer: buffer)
+        let created = CodeNavigator(url: fileURL, language: language, root: serverRoot, supportsNavigation: source.supportsCodeNavigation(at: fileURL), buffer: buffer)
         buffer.navigator = created
         navigator = created
         return created
@@ -246,6 +252,7 @@ struct CodeEditorSheet: View {
         guard let root, let url = preview.url, !FilePane.path(of: url, in: root).hasPrefix("/") else { return }
         defer { hasWatched = true }
         for await _ in RepositoryFeed.shared.changes(at: root, source: source).dropFirst(hasWatched ? 0 : 1) {
+            guard !buffer.isSaving else { continue }
             do {
                 let content = try await source.editableTextContent(url)
                 diskProblem = nil

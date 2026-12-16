@@ -48,6 +48,11 @@ enum LSPMessages {
         return .object(params)
     }
 
+    static func syncKind(from initializeResult: RuntimeJSON) -> Int? {
+        guard let sync = initializeResult["capabilities"]?["textDocumentSync"] else { return nil }
+        return sync.int ?? sync["change"]?.int
+    }
+
     static func locations(from result: RuntimeJSON) -> [LSPLocation] {
         let items: [RuntimeJSON]
         switch result {

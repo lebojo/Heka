@@ -44,7 +44,8 @@ struct TextEdit: Equatable, Sendable {
     }
 
     static func newline(_ text: NSString, at location: Int, indentation: TextFileFormat.Indentation) -> TextEdit {
-        let line = text.substring(with: text.lineRange(for: NSRange(location: location, length: 0)))
+        let lineStart = text.lineRange(for: NSRange(location: location, length: 0)).location
+        let line = text.substring(with: NSRange(location: lineStart, length: location - lineStart))
         let lead = String(line.prefix { $0 == " " || $0 == "\t" })
         let before = text.substring(to: location)
         let opensBlock = before.last.map { "{([:".contains($0) } ?? false

@@ -91,6 +91,8 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try await crashes()
         try await timeoutsAndIdle()
         try await sharedDocuments()
+        try await retirement()
+        try await fullSync()
         try await processes()
     }
 
@@ -228,8 +230,10 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         server.push(["jsonrpc": "2.0", "id": 78, "method": "workspace/unknown", "params": .null])
         try await eventually("the unknown method answer") { server.sent.contains { $0.method == nil && $0.id == 78 } }
         await client.detach(file)
+        try require(client.isIdle && server.stopped == 0, "Closing a document leaves the retirement to the server pool")
+        await client.shutdown()
         try await eventually("shutdown") { server.methods.suffix(2) == ["shutdown", "exit"] && server.stopped == 1 }
-        try require(client.lifecycle.state == .idle, "Closing the last document stops the server")
+        try require(client.lifecycle.state == .idle, "Shutting a client down stops the server")
         print("PASS language server client over a fake transport")
     }
 
@@ -301,8 +305,53 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         await client.detach(file)
         try require(!client.isIdle && launcher.servers[0].stopped == 0 && client.lifecycle.state == .ready, "Closing one of two editors keeps the server")
         await client.detach(file)
-        try await eventually("the last editor stops the server") { client.isIdle && launcher.servers[0].stopped == 1 && client.lifecycle.state == .idle }
+        try require(client.isIdle, "The last editor leaves no document")
         print("PASS language server documents shared by several editors")
+    }
+
+    @MainActor static func fullSync() async throws {
+        let file = URL(fileURLWithPath: "/tmp/project/A.swift")
+        let (client, launcher) = make {
+            $0.answer("initialize", with: ["capabilities": ["textDocumentSync": 1]])
+            $0.answer("textDocument/definition", with: [location])
+        }
+        client.attach(file, languageID: "swift") { "whole file" }
+        _ = try await client.definition(of: file, at: LSPPosition(line: 0, character: 0))
+        await client.didChange(file, range: LSPRange(start: LSPPosition(line: 0, character: 0), end: LSPPosition(line: 0, character: 0)), text: "x")
+        let change = launcher.servers[0].sent.last
+        try require(change?.params["contentChanges"]?[0]?["text"]?.string == "whole file" && change?.params["contentChanges"]?[0]?["range"] == nil,
+                    "A server that only supports full sync gets the whole document")
+        client.attach(file, languageID: "swift") { "second editor" }
+        try await eventually("the second editor is synced") { launcher.servers[0].sent.last?.params["contentChanges"]?[0]?["text"]?.string == "second editor" }
+        await client.shutdown()
+        print("PASS language server honours the sync kind and resyncs a second editor")
+    }
+
+    @MainActor static func retirement() async throws {
+        let file = URL(fileURLWithPath: "/tmp/project/A.swift")
+        let root = URL(fileURLWithPath: "/tmp/project")
+        let spec = LanguageServerSpec.of(EditorLanguage.of(file)!)!
+        let launcher = FakeLauncher { let server = FakeServer(); server.answer("textDocument/definition", with: [location]); return server }
+        let pool = LanguageServers(grace: .milliseconds(300), launcher: launcher)
+        try require(!pool.hasClient(for: spec, root: root), "Nothing exists until an editor asks")
+        let first = pool.client(for: spec, root: root)
+        try require(pool.client(for: spec, root: root) === first, "A worktree and language share one client")
+        first.attach(file, languageID: "swift") { "x" }
+        _ = try await first.definition(of: file, at: LSPPosition(line: 0, character: 0))
+        await first.detach(file)
+        pool.release(first)
+        try await Task.sleep(for: .milliseconds(100))
+        let second = pool.client(for: spec, root: root)
+        try require(second === first && launcher.servers[0].stopped == 0, "An editor that opens within the grace period keeps the running server")
+        second.attach(file, languageID: "swift") { "x" }
+        await second.detach(file)
+        pool.release(second)
+        try await eventually("the last editor stops the server") { launcher.servers[0].stopped == 1 && !pool.hasClient(for: spec, root: root) }
+        try require(pool.client(for: spec, root: root) !== first, "A retired client is replaced by a new one")
+        let other = pool.client(for: spec, root: URL(fileURLWithPath: "/tmp/other"))
+        try require(other !== first, "Another worktree gets its own client")
+        pool.terminateAll()
+        print("PASS language server pool retires idle clients after a grace period")
     }
 
     static func processes() async throws {

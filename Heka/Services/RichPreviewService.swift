@@ -46,7 +46,8 @@ enum RichPreviewService {
 
     @concurrent static func download(_ url: URL) async throws -> PreviewImageInfo {
         guard ["http", "https"].contains(url.scheme?.lowercased()) else { throw URLError(.unsupportedURL) }
-        let (bytes, response) = try await downloads.bytes(from: url)
+        guard !RemoteImageHost.isPrivate(url.host() ?? "") else { throw RichPreviewError.privateAddress }
+        let (bytes, response) = try await downloads.bytes(from: url, delegate: PublicRedirects())
         guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false else { throw URLError(.badServerResponse) }
         guard response.expectedContentLength <= Int64(downloadLimit) else { throw URLError(.dataLengthExceedsMaximum) }
         var data = Data()
@@ -91,5 +92,13 @@ enum RichPreviewService {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         return try handle.read(upToCount: RichPreviewKind.sniffedLength) ?? Data()
+    }
+}
+
+private final class PublicRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        let isPublic = request.url?.host().map { !RemoteImageHost.isPrivate($0) } ?? false
+        completionHandler(isPublic ? request : nil)
     }
 }

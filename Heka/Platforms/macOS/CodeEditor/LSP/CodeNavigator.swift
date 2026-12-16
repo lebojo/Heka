@@ -13,10 +13,14 @@ import Observation
     @ObservationIgnored private let url: URL
     @ObservationIgnored private weak var buffer: EditorBuffer?
 
-    init(url: URL, language: EditorLanguage?, supportsNavigation: Bool, buffer: EditorBuffer) {
+    static func hasRunningServer(for url: URL, language: EditorLanguage?, root: URL) -> Bool {
+        language.flatMap(LanguageServerSpec.of).map { LanguageServers.shared.hasClient(for: $0, root: root) } ?? false
+    }
+
+    init(url: URL, language: EditorLanguage?, root: URL?, supportsNavigation: Bool, buffer: EditorBuffer) {
         self.url = url
         self.buffer = buffer
-        let root = GitRepository.containing(url.path)?.root ?? url.deletingLastPathComponent()
+        let root = root ?? GitRepository.containing(url.path)?.root ?? url.deletingLastPathComponent()
         self.root = root
         guard supportsNavigation else {
             client = nil
@@ -95,7 +99,7 @@ import Observation
     func close() async {
         guard let client else { return }
         await client.detach(url)
-        await LanguageServers.shared.release(client)
+        LanguageServers.shared.release(client)
     }
 
     private func perform<T>(_ offset: Int, activity message: String, empty: String,

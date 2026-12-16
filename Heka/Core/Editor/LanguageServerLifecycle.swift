@@ -53,9 +53,9 @@ struct LanguageServerLifecycle: Equatable, Sendable {
         case (.progressBegan(let title), .ready), (.progressBegan(let title), .indexing), (.progressBegan(let title), .timedOut):
             activeProgress += 1
             state = .indexing(title)
-        case (.progressEnded, .indexing):
+        case (.progressEnded, .indexing), (.progressEnded, .ready), (.progressEnded, .timedOut):
             activeProgress = max(0, activeProgress - 1)
-            if activeProgress == 0 { state = .ready }
+            if activeProgress == 0, case .indexing = state { state = .ready }
         case (.responded, .timedOut):
             state = .ready
         case (.requestTimedOut, .ready), (.requestTimedOut, .indexing):

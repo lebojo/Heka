@@ -26,6 +26,8 @@ import os
 
     private(set) var lifecycle = LanguageServerLifecycle()
 
+    @ObservationIgnored private var sendsFullText = false
+
     @ObservationIgnored private var connection: LanguageServerConnection?
     @ObservationIgnored private var startTask: Task<LanguageServerConnection, any Error>?
     @ObservationIgnored private var monitor: Task<Void, Never>?
@@ -54,6 +56,7 @@ import os
         if documents[url] != nil {
             documents[url]?.references += 1
             documents[url]?.text = text
+            if connection != nil { Task { await didChange(url, range: nil, text: text()) } }
             return
         }
         documents[url] = Document(languageID: languageID, text: text)
@@ -69,14 +72,15 @@ import os
         }
         documents[url] = nil
         if document.isOpen, let connection { try? await connection.rpc.notify("textDocument/didClose", LSPMessages.didClose(url)) }
-        if documents.isEmpty { await stop(.editorsClosed) }
     }
 
     func didChange(_ url: URL, range: LSPRange?, text: String) async {
         guard let connection, var document = documents[url], document.isOpen else { return }
         document.version += 1
         documents[url] = document
-        try? await connection.rpc.notify("textDocument/didChange", LSPMessages.didChange(url, version: document.version, range: range, text: text))
+        let whole = sendsFullText && range != nil
+        try? await connection.rpc.notify("textDocument/didChange", LSPMessages.didChange(url, version: document.version, range: whole ? nil : range,
+                                                                                        text: whole ? document.text() : text))
     }
 
     func didSave(_ url: URL) async {
@@ -142,7 +146,8 @@ import os
         }
         monitor = Task { await watch(connection) }
         do {
-            _ = try await Self.race(.seconds(60)) { try await connection.rpc.request("initialize", LSPMessages.initialize(root: self.root, processID: connection.processIdentifier), timeout: nil) }
+            let result = try await Self.race(.seconds(60)) { try await connection.rpc.request("initialize", LSPMessages.initialize(root: self.root, processID: connection.processIdentifier), timeout: nil) }
+            sendsFullText = LSPMessages.syncKind(from: result) == 1
             try await connection.rpc.notify("initialized", [:])
         } catch {
             monitor?.cancel()

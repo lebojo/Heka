@@ -133,6 +133,7 @@ enum RichPreviewError: LocalizedError, Equatable {
     case tooLarge(size: String, limit: String)
     case undecodable
     case missing
+    case privateAddress
 
     var errorDescription: String? {
         switch self {
@@ -140,6 +141,39 @@ enum RichPreviewError: LocalizedError, Equatable {
         case .tooLarge(let size, let limit): String(localized: "This file is \(size). Heka previews files of this kind up to \(limit).")
         case .undecodable: String(localized: "This file is damaged or in a format the system can’t decode.")
         case .missing: String(localized: "This file was moved or deleted.")
+        case .privateAddress: String(localized: "Heka doesn’t load images from this computer or a private network address. Open the image in your browser instead.")
         }
+    }
+}
+
+enum RemoteImageHost {
+    static func isPrivate(_ host: String) -> Bool {
+        let name = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]."))
+        if name.isEmpty || name == "localhost" || name.hasSuffix(".localhost") || name.hasSuffix(".local") || name.hasSuffix(".internal") || !name.contains(".") && !name.contains(":") {
+            return true
+        }
+        if name.contains(":") { return isPrivateIPv6(name) }
+        let octets = name.split(separator: ".", omittingEmptySubsequences: false).compactMap { Int($0) }
+        guard octets.count == 4, octets.allSatisfy({ (0...255).contains($0) }) else { return false }
+        return isPrivateIPv4(octets)
+    }
+
+    private static func isPrivateIPv4(_ octets: [Int]) -> Bool {
+        switch (octets[0], octets[1]) {
+        case (0, _), (10, _), (127, _), (169, 254), (192, 168): true
+        case (172, 16...31), (100, 64...127): true
+        default: false
+        }
+    }
+
+    private static func isPrivateIPv6(_ name: String) -> Bool {
+        if name == "::" || name == "::1" { return true }
+        if name.hasPrefix("::ffff:") {
+            let tail = name.dropFirst(7)
+            let octets = tail.split(separator: ".").compactMap { Int($0) }
+            return octets.count == 4 ? isPrivateIPv4(octets) : true
+        }
+        guard let first = name.split(separator: ":", omittingEmptySubsequences: false).first, let group = Int(first, radix: 16) else { return false }
+        return group & 0xFE00 == 0xFC00 || group & 0xFFC0 == 0xFE80
     }
 }

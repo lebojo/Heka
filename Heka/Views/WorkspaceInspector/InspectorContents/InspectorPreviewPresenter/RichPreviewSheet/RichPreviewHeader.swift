@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RichPreviewHeader: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPaneEmbedded) private var isPaneEmbedded
 
     @Binding var zoom: RichImageZoom
 
@@ -25,7 +26,7 @@ struct RichPreviewHeader: View {
             if source.canOpenLocalFiles {
                 Button("Open") { source.openLocalFile(preview.url) }
             }
-            Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
+            if !isPaneEmbedded { Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) }
         }.padding()
     }
 }

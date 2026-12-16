@@ -31,7 +31,7 @@ struct RichImageView: View {
 
     private var decoding: Decoding? {
         guard let info, container.width > 0 else { return nil }
-        return Decoding(info: info, dimension: PreviewImageInfo.decodedDimension(for: Int(max(shownSize.width, shownSize.height) * displayScale)))
+        return Decoding(info: info, dimension: PreviewImageInfo.decodedDimension(for: Int(max(shownSize.width, shownSize.height) * displayScale)), revision: revision)
     }
 
     private var pinch: some Gesture {
@@ -51,6 +51,7 @@ struct RichImageView: View {
             } else if let info {
                 ScrollView([.horizontal, .vertical]) {
                     RichImageContent(info: info, image: image, size: shownSize)
+                        .id(revision)
                         .frame(minWidth: container.width, minHeight: container.height)
                 }
                 .accessibilityLabel(Text(verbatim: "\(url.lastPathComponent), \(info.formattedDimensions)"))
@@ -77,6 +78,7 @@ struct RichImageView: View {
     private struct Decoding: Equatable {
         let info: PreviewImageInfo
         let dimension: Int
+        let revision: Int
     }
 
     private func loadInfo() async {

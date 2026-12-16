@@ -91,6 +91,7 @@ struct PreviewPaneView: View {
         }
         phase = .shown
         if source.canEditFiles, case .file(let current) = preview, case .file(let new) = loaded, current.url == new.url { return }
+        if case .rich(let current) = preview, case .rich(let new) = loaded, current.url == new.url { return }
         if case .markdown(let current) = preview, case .markdown(let new) = loaded,
            current.text == new.text || edits.isDirty(paneID) { return }
         preview = loaded

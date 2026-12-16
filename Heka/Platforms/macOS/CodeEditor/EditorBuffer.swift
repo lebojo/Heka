@@ -14,6 +14,7 @@ import Observation
     }
 
     private(set) var isDirty = false
+    @ObservationIgnored private(set) var isSaving = false
     private(set) var position = Position()
     private(set) var lineCount = 1
     private(set) var format: TextFileFormat
@@ -114,6 +115,8 @@ import Observation
         guard overwriting || isDirty else { return .unchanged }
         let normalized = text
         let output = format.restored(normalized)
+        isSaving = true
+        defer { isSaving = false }
         do {
             try await source.writeTextFile(output, to: url, replacing: overwriting ? nil : diskText)
         } catch TextFileWriteError.changedOnDisk {

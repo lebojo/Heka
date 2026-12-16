@@ -4153,6 +4153,17 @@
         }
       }
     },
+    "Heka doesn’t load images from this computer or a private network address. Open the image in your browser instead." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne charge pas les images depuis cet ordinateur ni depuis une adresse de réseau privé. Ouvrez plutôt l’image dans votre navigateur."
+          }
+        }
+      }
+    },
     "Heka fetches the logs of the first %lld checks only." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11673,6 +11684,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur de langage %@ n’a pas démarré. %@"
+          }
+        }
+      }
+    },
+    "The %@ language server stopped. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage %@ s’est arrêté. %@"
           }
         }
       }

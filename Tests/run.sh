@@ -191,7 +191,7 @@ rm -f "$editor_binary"
 language_server_binary="$(mktemp -t heka-language-server-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Core/Editor/TextFileFormat.swift Heka/Core/Editor/LineIndex.swift Heka/Core/Editor/EditorLanguage.swift Heka/Core/Editor/LSPPosition.swift Heka/Core/Editor/LanguageServerTable.swift Heka/Core/Editor/LanguageServerLifecycle.swift \
-  Heka/Platforms/macOS/CodeEditor/LSP/LSPMessages.swift Heka/Platforms/macOS/CodeEditor/LSP/LanguageServerConnection.swift Heka/Platforms/macOS/CodeEditor/LSP/LanguageServerClient.swift Heka/Platforms/macOS/CodeEditor/LSP/LanguageServerRegistry.swift \
+  Heka/Platforms/macOS/CodeEditor/LSP/LSPMessages.swift Heka/Platforms/macOS/CodeEditor/LSP/LanguageServerConnection.swift Heka/Platforms/macOS/CodeEditor/LSP/LanguageServerClient.swift Heka/Platforms/macOS/CodeEditor/LSP/LanguageServerRegistry.swift Heka/Platforms/macOS/CodeEditor/LSP/LanguageServers.swift \
   Heka/Core/Runtime/AgentRuntime.swift Heka/Core/Runtime/RuntimeSlashInvocation.swift Heka/Core/Runtime/RuntimeJSON.swift Heka/Core/Runtime/RuntimeFraming.swift Heka/Core/Runtime/RuntimeProcess.swift Heka/Core/Runtime/RuntimeRPC.swift \
   Heka/Models/Data/AgentApproval.swift Heka/Models/Data/AgentPanel.swift Heka/Models/Data/NativeAgentOptions.swift Heka/Models/Data/SessionMessage.swift Heka/Models/Data/AgentOptions.swift Heka/Models/Data/CopilotModel.swift \
   Heka/Services/CommandRunner.swift Heka/Services/LoginShell.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
