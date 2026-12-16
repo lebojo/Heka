@@ -16,7 +16,7 @@ struct McpAppControls: View {
                 let host = access.host
                 if let page = host.page(for: app) {
                     HStack(spacing: Spacing.m) {
-                        Button("Close View", systemImage: "chevron.up") { host.close(app) }
+                        Button("Close View", systemImage: "chevron.up") { host.dismiss(app) }
                         if page.isCalling {
                             ProgressView().controlSize(.small)
                             Text("Waiting for the tool. Approve it in the chat if asked.").font(Font.caption).foregroundStyle(Color.textSecondary)
@@ -32,7 +32,7 @@ struct McpAppControls: View {
             }
         }
         .task {
-            guard opensAutomatically, let access, access.host.page == nil else { return }
+            guard opensAutomatically, let access, access.host.page == nil, !access.host.isDismissed(app) else { return }
             access.host.open(app, access: access, isDark: isDark)
         }
         .onAppear { access?.host.show(app) }

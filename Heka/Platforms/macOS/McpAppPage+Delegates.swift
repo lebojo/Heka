@@ -24,10 +24,12 @@ extension McpAppPage: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        guard !Self.isCancellation(error) else { return }
         fail(String(localized: "The view could not be displayed: \(error.localizedDescription)"))
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        guard !Self.isCancellation(error) else { return }
         fail(String(localized: "The view could not be displayed: \(error.localizedDescription)"))
     }
 
@@ -43,6 +45,11 @@ extension McpAppPage: WKNavigationDelegate {
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
         download.cancel()
         note(String(localized: "The view tried to download a file. Heka blocked it."))
+    }
+
+    private static func isCancellation(_ error: any Error) -> Bool {
+        let error = error as NSError
+        return error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
     }
 
     private func offer(_ url: URL) {

@@ -8683,6 +8683,17 @@
         }
       }
     },
+    "The user did not allow this tool call." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’utilisateur n’a pas autorisé cet appel d’outil."
+          }
+        }
+      }
+    },
     "The username or password was refused. Try again." : {
       "extractionState" : "manual",
       "localizations" : {

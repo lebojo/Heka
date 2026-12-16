@@ -16,7 +16,10 @@ extension EnvironmentValues {
 
     private(set) var page: McpAppPage?
 
+    static let maximumDismissed = 64
+
     @ObservationIgnored private var owner: ObjectIdentifier?
+    @ObservationIgnored private var dismissed: Set<McpAppReference> = []
     @ObservationIgnored private var release: Task<Void, Never>?
 
     func page(for reference: McpAppReference) -> McpAppPage? {
@@ -25,12 +28,23 @@ extension EnvironmentValues {
 
     func open(_ reference: McpAppReference, access: McpAppAccess, isDark: Bool) {
         show(reference)
+        dismissed.remove(reference)
         guard page?.reference != reference else { return }
         page?.close()
         let opened = McpAppPage(reference: reference, runtime: access.runtime)
         owner = access.owner
         page = opened
         opened.open(isDark: isDark)
+    }
+
+    func isDismissed(_ reference: McpAppReference) -> Bool {
+        dismissed.contains(reference)
+    }
+
+    func dismiss(_ reference: McpAppReference) {
+        if dismissed.count >= Self.maximumDismissed { dismissed = [] }
+        dismissed.insert(reference)
+        close(reference)
     }
 
     func close(_ reference: McpAppReference) {

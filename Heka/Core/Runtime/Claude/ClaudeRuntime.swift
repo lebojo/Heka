@@ -30,7 +30,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     private var held: [AgentRuntimeEvent]? = []
     private var appIndex: McpAppToolIndex?
     private var appIndexFetch: Task<McpAppToolIndex?, Never>?
-    private var appIndexFailures = 0
+    private var appIndexRetryAfter: ContinuousClock.Instant?
     private var absentTools: Set<String> = []
     private var unannotatedTools: [String: AgentRuntimeTool] = [:]
     private var viewApprovals: [String: CheckedContinuation<AgentApprovalResponse, Never>] = [:]
@@ -41,8 +41,8 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
 
     static let initializeRequest = "req_1"
     static let maximumApprovalDetail = 500
-    static let maximumIndexFailures = 3
-    static let maximumAbsentTools = 256
+    static let indexRetryDelay: Duration = .seconds(30)
+    static let indexTimeout: Duration = .seconds(5)
 
     init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60), launcher: any RuntimeLauncher = HostRuntimeLauncher()) {
         self.executableName = executableName
@@ -492,9 +492,19 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
 
     private func finishAnnotating(_ id: String, on process: RuntimeProcess) async {
         guard let name = unannotatedTools[id]?.name else { return }
+        let watchdog = Task { [weak self] in
+            try await Task.sleep(for: Self.indexTimeout)
+            await self?.emitUnannotated(id)
+        }
         let index = await toolIndex(on: process, containing: name)
+        watchdog.cancel()
         guard var tool = unannotatedTools.removeValue(forKey: id) else { return }
         tool.app = index?.reference(forToolNamed: name, callID: id)
+        emit([.tool(tool)])
+    }
+
+    private func emitUnannotated(_ id: String) {
+        guard let tool = unannotatedTools.removeValue(forKey: id) else { return }
         emit([.tool(tool)])
     }
 
@@ -507,7 +517,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     private func toolIndex(on process: RuntimeProcess, containing name: String) async -> McpAppToolIndex? {
         if let appIndex, appIndex.tools[name] != nil || absentTools.contains(name) { return appIndex }
         if let appIndexFetch { return await appIndexFetch.value }
-        guard appIndexFailures < Self.maximumIndexFailures else { return appIndex }
+        if let retryAfter = appIndexRetryAfter, ContinuousClock.now < retryAfter { return appIndex }
         let fetch = Task { [weak self] () -> McpAppToolIndex? in
             guard let status = try? await self?.query(ClaudeRuntimeMessage.mcpStatus, on: process) else { return nil }
             return McpAppToolIndex(status: status)
@@ -516,19 +526,19 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
         let index = await fetch.value
         appIndexFetch = nil
         guard let index else {
-            appIndexFailures += 1
+            appIndexRetryAfter = .now + Self.indexRetryDelay
             return appIndex
         }
         appIndex = index
-        if index.tools[name] == nil {
-            if absentTools.count >= Self.maximumAbsentTools { absentTools = [] }
-            absentTools.insert(name)
-        }
+        appIndexRetryAfter = nil
+        absentTools = []
+        if index.tools[name] == nil { absentTools.insert(name) }
         return index
     }
 
     private func emit(_ events: [AgentRuntimeEvent]) {
         if held != nil { held?.append(contentsOf: events) } else { events.forEach { continuation.yield($0) } }
+        if events.contains(where: { if case .turnEnded = $0 { true } else { false } }) { viewApprovals.keys.forEach(cancelViewApproval) }
     }
 
     private func release() {
