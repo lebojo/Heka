@@ -753,6 +753,10 @@ import Observation
         try require(ledger.count == 1, "Results are forgotten after their lifetime")
         for _ in 0..<(RemoteActionLedger.capacity + 50) { _ = await ledger.run(key: UUID()) { try .success(true) } }
         try require(ledger.count <= RemoteActionLedger.capacity, "The ledger stays bounded")
+        let early = UUID(), runsBefore = counter.runs
+        _ = ledger.cancel(key: early)
+        let lateReply = await ledger.run(key: early) { counter.runs += 1; return try .success(true) }
+        try require(counter.runs == runsBefore && lateReply.error != nil, "A stop that reaches the Mac before its action keeps the action from running")
         print("PASS repository actions run once per idempotency key")
 
         let reported = try? RemoteReply(error: "push rejected").decode(Bool.self)

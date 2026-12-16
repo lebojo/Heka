@@ -41,7 +41,7 @@ struct CustomAgentForm: Equatable, Sendable {
         command = ShellWords.line(definition.command, expandingHome: true)
         resumeCommand = definition.resumeCommand.map { ShellWords.line($0, expandingHome: true) } ?? ""
         promptCommand = definition.promptCommand.map {
-            ShellWords.line($0, expandingHome: true).replacingOccurrences(of: #"'([^'\s]*\{prompt\}[^'\s]*)'"#, with: "$1", options: .regularExpression)
+            ShellWords.line($0, expandingHome: true).replacingOccurrences(of: #"'([^'\s\\"]*\{prompt\}[^'\s\\"]*)'"#, with: "$1", options: .regularExpression)
         } ?? ""
     }
 

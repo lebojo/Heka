@@ -4,6 +4,7 @@ import Observation
 @MainActor final class WorkspaceAutomationLauncher: AutomationLaunching {
     nonisolated static let nativeStartTimeout: Duration = .seconds(90)
     nonisolated static let closedTerminalCheck: Duration = .seconds(30)
+    nonisolated static let genericQuietPeriod: Duration = .seconds(20)
 
     private let store: WorkspaceStore
     private let settings: SettingsStore
@@ -124,7 +125,11 @@ import Observation
             } else {
                 let status = store.sessions.agentStatuses[launch.terminalID]
                 sawWorking = sawWorking || status == .working
-                if sawWorking, status == .ready { return .finished }
+                if sawWorking, status == .ready {
+                    if session.genericAgent == nil { return .finished }
+                    try? await Task.sleep(for: Self.genericQuietPeriod)
+                    if store.sessions.agentStatuses[launch.terminalID] == .ready { return .finished }
+                }
             }
             await Self.nextChange { _ = (session.hasExited, session.native?.transcript.wait, session.native?.isLive, self.store.sessions.agentStatuses[launch.terminalID]) }
         }

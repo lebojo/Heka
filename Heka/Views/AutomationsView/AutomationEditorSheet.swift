@@ -86,6 +86,8 @@ struct AutomationEditorSheet: View {
                 if draft.genericAgent != nil {
                     Text("This agent receives the prompt as a command argument. Model, effort and mode are not available for it.")
                         .font(.caption).foregroundStyle(Color.textSecondary)
+                    Text("Heka can only read its terminal: the run counts as finished once the agent has been quiet for 20 seconds.")
+                        .font(.caption).foregroundStyle(Color.textSecondary)
                 } else if usesNativeRuntime {
                     TextField("Model (optional)", text: optional($draft.model))
                     TextField("Effort (optional)", text: optional($draft.effort))

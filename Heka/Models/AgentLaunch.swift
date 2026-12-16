@@ -64,8 +64,8 @@ struct AgentLaunch: Codable, Hashable, Sendable {
     }
 
     func command(prompt: String) -> [String] {
-        guard let words = generic?.promptCommand(prompt) else { return agent.promptCommand(prompt, skippingPermissions: skipsPermissions) }
-        return words
+        guard let generic else { return agent.promptCommand(prompt, skippingPermissions: skipsPermissions) }
+        return generic.promptCommand(prompt) ?? generic.launchCommand
     }
 
     func usesNativeRuntime(for agent: ConversationAgent) -> Bool {

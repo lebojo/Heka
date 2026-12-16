@@ -34,7 +34,7 @@ struct AgentSettingsPane: View {
                     Text(settings.agentLaunch.generic == nil ? settings.agentLaunch.agent.permissionBypassFlag : String(localized: "Only for Claude, Codex, Copilot and OpenCode"))
                         .font(.captionMono)
                 }
-                .disabled(settings.agentLaunch.generic != nil)
+                .disabled(settings.agentLaunch.generic != nil && !settings.agentLaunch.skipsPermissions)
             } footer: {
                 Text("The agent runs commands and edits files without confirmation. Keep this for isolated worktrees.")
                     .font(.caption).foregroundStyle(Color.textSecondary)

@@ -3681,6 +3681,17 @@
         }
       }
     },
+    "Heka can only read its terminal: the run counts as finished once the agent has been quiet for 20 seconds." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne peut lire que son terminal : l’exécution est considérée comme terminée quand l’agent reste silencieux pendant 20 secondes."
+          }
+        }
+      }
+    },
     "Heka can’t switch to this item’s workspace because it no longer exists. Check Settings → Workspaces." : {
       "extractionState" : "manual",
       "localizations" : {
