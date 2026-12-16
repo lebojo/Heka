@@ -451,7 +451,7 @@ import AppKit
     }
 
     private static func leavesWorkspaceUnchanged(_ action: String) -> Bool {
-        ["list", "terminal.send", "terminal.read", "terminal.wait", "browser.list", "browser.reload", "browser.read", "browser.screenshot", "browser.eval"].contains(action) || action.hasPrefix("debug.") || action.hasPrefix("automation.")
+        ["list", "terminal.send", "terminal.read", "terminal.wait", "browser.list", "browser.reload", "browser.read", "browser.screenshot", "browser.eval"].contains(action) || action.hasPrefix("debug.") || (action.hasPrefix("automation.") && action != "automation.run")
     }
 
     private func sendInput(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {

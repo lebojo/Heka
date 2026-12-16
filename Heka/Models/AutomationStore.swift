@@ -38,8 +38,9 @@ import Observation
     func retryLoading(now: Date = .now) {
         guard isReadOnly else { return }
         do {
-            adopt(try AutomationDisk.load(from: fileURL), now: now)
+            let file = try AutomationDisk.load(from: fileURL)
             canSave = true
+            adopt(file, now: now)
             loadError = nil
         } catch {
             loadError = String(localized: "The automations are still unreadable, so none of them runs. The original file is kept: \(fileURL.path)\n\(error.localizedDescription)")

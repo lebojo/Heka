@@ -42,7 +42,7 @@ struct BotDetail: View {
                         LabeledContent {
                             Button("Allow") { engine.allow(entry) }.disabled(engine.store.isReadOnly)
                         } label: {
-                            Text("\(entry.senderName) on \(entry.kind.title) is not in the allowed list. Nothing was posted in reply.")
+                            Text("\(entry.senderName) on \(entry.kind.title) is not in the allowed list. Allow them to accept their requests.")
                         }
                     }
                 }

@@ -80,8 +80,8 @@ extension Automation {
 
     func branch(at date: Date, calendar: Calendar) -> String? {
         guard case .newWorktree(let template) = workspace else { return nil }
-        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-        let stamp = String(format: "%04d-%02d-%02d-%02d%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0, parts.hour ?? 0, parts.minute ?? 0)
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        let stamp = String(format: "%04d-%02d-%02d-%02d%02d%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0, parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0)
         return template.replacingOccurrences(of: "<name>", with: Self.slug(name)).replacingOccurrences(of: "<date>", with: stamp)
     }
 

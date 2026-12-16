@@ -476,6 +476,17 @@
         }
       }
     },
+    "%@ on %@ is not in the allowed list. Allow them to accept their requests." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sur %@ n’est pas dans la liste des personnes autorisées. Autorisez-la pour accepter ses demandes."
+          }
+        }
+      }
+    },
     "%@ on %@ is not in the allowed list. Nothing was posted in reply." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9081,6 +9092,17 @@
         }
       }
     },
+    "Send the bot a direct message: it answers with your Slack user id, to add to the allowed users. A mention in a channel by someone not allowed gets no reply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyez un message privé au bot : il répond avec votre identifiant Slack, à ajouter aux personnes autorisées. La mention du bot dans un canal par une personne non autorisée ne reçoit aucune réponse."
+          }
+        }
+      }
+    },
     "Send to %@" : {
       "comment" : "Sends the review fix prompt; the variable is the agent's name.",
       "localizations" : {
@@ -9898,6 +9920,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Slack a refusé le jeton (%@). Copiez-le à nouveau depuis les réglages de votre app Slack, collez-le dans le bot et enregistrez."
+          }
+        }
+      }
+    },
+    "Someone allowed comments the trigger on an issue assigned to you. Add their Linear user ids to the allowed users: a comment from someone not allowed gets no reply: it is listed under Ignored mentions in the bot, where you can allow them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une personne autorisée commente le déclencheur sur un ticket qui vous est assigné. Ajoutez son identifiant Linear aux personnes autorisées : un commentaire d’une personne non autorisée ne reçoit aucune réponse, il apparaît sous Mentions ignorées dans le bot, où vous pouvez l’autoriser."
           }
         }
       }
@@ -11716,6 +11749,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette automatisation existe déjà."
+          }
+        }
+      }
+    },
+    "This automation runs without asking for permission, so an agent can’t change it. Only the user can, in the automation’s editor in Heka. Disabling it is allowed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette automatisation s’exécute sans demander d’autorisation : un agent ne peut donc pas la modifier. Seul l’utilisateur le peut, dans l’éditeur de l’automatisation dans Heka. La désactiver reste possible."
           }
         }
       }

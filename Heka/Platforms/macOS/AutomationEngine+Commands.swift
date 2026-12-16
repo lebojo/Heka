@@ -13,6 +13,12 @@ extension AutomationEngine {
             throw WorkspaceError(message: String(localized: "Project not found. Use --project UUID, or run the command from a Heka terminal or from the folder of a project open in Heka."))
         }
         if command.refusesMode { throw AutomationCommand.skipPermissionsRefusal }
+        if base?.skipsPermissions == true {
+            var rest = command
+            rest.reference = nil
+            rest.isEnabled = nil
+            if rest != AutomationCommand() || prompt != nil || projectID != base?.projectID { throw AutomationCommand.unattendedEditRefusal }
+        }
         var automation = base ?? Automation(name: command.name ?? "", projectID: projectID, prompt: prompt ?? "", trigger: .daily(hour: 3, minute: 0))
         automation.projectID = projectID
         if base == nil { automation.createdBy = createdBy }

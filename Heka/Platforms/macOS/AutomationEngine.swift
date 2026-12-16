@@ -136,6 +136,13 @@ import Observation
             store.record(run)
             return run
         }
+        if let blocker = launcher.blocker(for: automation) {
+            run.outcome = .skipped
+            run.endedAt = run.startedAt
+            run.error = blocker.reason
+            store.record(run)
+            return run
+        }
         store.record(run)
         do {
             let launch = try await launcher.launch(automation, prompt: context.prompt(for: automation),

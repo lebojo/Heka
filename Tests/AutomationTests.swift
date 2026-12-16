@@ -188,7 +188,7 @@ private actor Counter {
         var traversal = valid
         traversal.workspace = .newWorktree(branchTemplate: "../<date>")
         try require(traversal.issues(among: [], projects: [project])[.branch] != nil, "A branch template can’t contain ..")
-        try require(valid.branch(at: date("2026-12-16 09:05"), calendar: newYork) == "auto/nightly-2026-12-16-0905", "The branch template expands name and date")
+        try require(valid.branch(at: date("2026-12-16 09:05"), calendar: newYork) == "auto/nightly-2026-12-16-090500", "The branch template expands name and date")
         try require(Automation.slug("Rév  Triage!") == "rev-triage", "A name becomes a branch-safe slug")
     }
 
@@ -279,7 +279,7 @@ private actor Counter {
         clock.now = date("2026-12-17 03:00").addingTimeInterval(5)
         engine.rearm()
         try await Task.sleep(for: .milliseconds(100))
-        try require(launcher.launched.count == 1 && launcher.launched[0].branch == "auto/nightly-2026-12-17-0300", "A due schedule launches once with its branch")
+        try require(launcher.launched.count == 1 && launcher.launched[0].branch == "auto/nightly-2026-12-17-030005", "A due schedule launches once with its branch")
         try require(store.activeRun(of: nightly.id) != nil, "The run is recorded as running")
         engine.rearm()
         try await Task.sleep(for: .milliseconds(50))

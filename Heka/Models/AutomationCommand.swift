@@ -19,7 +19,11 @@ struct AutomationCommand: Codable, Equatable, Sendable {
 
     static let unattendedModes: Set<String> = ["bypasspermissions", "fullaccess", "autopilot"]
 
-    var refusesMode: Bool { mode.map { Self.unattendedModes.contains($0.lowercased()) } ?? false }
+    var refusesMode: Bool { mode.map { Self.unattendedModes.contains($0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) } ?? false }
+
+    static var unattendedEditRefusal: WorkspaceError {
+        WorkspaceError(message: String(localized: "This automation runs without asking for permission, so an agent can’t change it. Only the user can, in the automation’s editor in Heka. Disabling it is allowed."))
+    }
 
     static var skipPermissionsRefusal: WorkspaceError {
         WorkspaceError(message: String(localized: "--skip-permissions is refused: an agent can’t schedule runs without permission prompts. Only the user can turn it on, in the automation’s editor in Heka."))

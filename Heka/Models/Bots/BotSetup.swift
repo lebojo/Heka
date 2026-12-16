@@ -30,7 +30,7 @@ enum BotSetup {
             [String(localized: "Open api.slack.com/apps, choose Create New App, then From a manifest, and paste the manifest below."),
              String(localized: "Install the app to your workspace and copy the Bot User OAuth Token (xoxb-…) from OAuth & Permissions."),
              String(localized: "In Basic Information, create an App-Level Token with the connections:write scope and copy it (xapp-…)."),
-             String(localized: "Paste both tokens below. Message the bot or mention it in a channel: it answers with your Slack user id, to add to the allowed users.")]
+             String(localized: "Paste both tokens below. Send the bot a direct message: it answers with your Slack user id, to add to the allowed users. A mention in a channel by someone not allowed gets no reply.")]
         case .github:
             [String(localized: "Heka reads the comments of the project’s repository with the gh tool, so run “gh auth login” once in a terminal."),
              String(localized: "Someone allowed writes a comment containing the trigger on an issue or pull request, for example “@heka fix this”."),
@@ -38,7 +38,7 @@ enum BotSetup {
         case .linear:
             [String(localized: "In Linear, open Settings → Account → Security & access and create a personal API key."),
              String(localized: "Paste it below. It is stored in the keychain and shared by all your bots."),
-             String(localized: "Someone allowed comments the trigger on an issue assigned to you. Add their Linear user ids to the allowed users: a refused comment is answered with the id to add.")]
+             String(localized: "Someone allowed comments the trigger on an issue assigned to you. Add their Linear user ids to the allowed users: a comment from someone not allowed gets no reply: it is listed under Ignored mentions in the bot, where you can allow them.")]
         }
     }
 }
