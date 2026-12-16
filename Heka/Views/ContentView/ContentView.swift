@@ -75,6 +75,10 @@ struct ContentView: View {
         .alert("Couldn’t Complete the Operation", isPresented: $store.errorMessage.isPresent) {
             Button("OK") { store.errorMessage = nil }
         } message: { Text(store.errorMessage ?? "") }
+        .confirmationDialog("Discard unsaved changes?", isPresented: $store.discardRequest.isPresent, titleVisibility: .visible) {
+            Button("Discard Changes", role: .destructive) { store.confirmDiscard() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Your changes to \((store.discardRequest?.titles ?? []).formatted()) will be lost.") }
         .background { RemovalConfirmation() }
         .environment(presentation)
         .focusedSceneValue(\.workspacePresentation, presentation)

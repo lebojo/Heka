@@ -1158,6 +1158,17 @@
         }
       }
     },
+    "Discard unsaved changes?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner les modifications non enregistrées ?"
+          }
+        }
+      }
+    },
     "Documents" : {
       "localizations" : {
         "fr" : {
@@ -6902,6 +6913,17 @@
         }
       }
     },
+    "The pane “%@” beside this terminal has unsaved changes. Save or close it in Heka first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le volet « %@ » à côté de ce terminal contient des modifications non enregistrées. Enregistrez-le ou fermez-le d’abord dans Heka."
+          }
+        }
+      }
+    },
     "The path must be absolute: %@" : {
       "localizations" : {
         "fr" : {
@@ -8029,6 +8051,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dossiers de travail"
+          }
+        }
+      }
+    },
+    "Your changes to %@ will be lost." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications de %@ seront perdues."
           }
         }
       }

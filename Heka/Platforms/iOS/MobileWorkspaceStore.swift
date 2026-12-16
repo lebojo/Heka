@@ -512,6 +512,8 @@ import Observation
     let worktree: UUID
     let store: MobileWorkspaceStore
 
+    var feedScope: String { "\(hostID?.uuidString ?? "-")/\(worktree)" }
+
     private func request<Value: Decodable & Sendable>(_ request: (UUID) -> RemoteRequest) async throws -> Value {
         guard store.wantsConnection, store.selectedHostID == hostID, let context = store.context, context.worktree.id == worktree else {
             throw RemoteError(message: String(localized: "The Mac is disconnected."))

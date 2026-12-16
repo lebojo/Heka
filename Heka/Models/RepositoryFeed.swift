@@ -13,26 +13,29 @@ import Foundation
 
     func changes(at path: String, source: any InspectorSource) -> AsyncStream<Void> {
         let (stream, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-        let id = UUID()
-        watches[path, default: Watch()].subscribers[id] = continuation
-        if watches[path]?.upstream == nil {
-            watches[path]?.upstream = Task { [weak self] in
-                for await _ in await source.repositoryChanges(at: path) { self?.broadcast(path) }
+        let id = UUID(), key = Self.key(path, source)
+        watches[key, default: Watch()].subscribers[id] = continuation
+        if watches[key]?.upstream == nil {
+            watches[key]?.upstream = Task { [weak self] in
+                for await _ in await source.repositoryChanges(at: path) { self?.broadcast(key) }
             }
         } else {
             continuation.yield()
         }
-        continuation.onTermination = { [weak self] _ in Task { @MainActor in self?.unsubscribe(id, from: path) } }
+        continuation.onTermination = { [weak self] _ in Task { @MainActor in self?.unsubscribe(id, from: key) } }
         return stream
     }
 
     func snapshot(at path: String, source: any InspectorSource) async throws -> LocalGitSnapshot {
-        if let running = watches[path]?.snapshot { return try await running.value }
+        let key = Self.key(path, source)
+        if let running = watches[key]?.snapshot { return try await running.value }
         let task = Task { try await source.localGit(at: path) }
-        watches[path]?.snapshot = task
-        defer { if watches[path]?.snapshot == task { watches[path]?.snapshot = nil } }
+        watches[key]?.snapshot = task
+        defer { if watches[key]?.snapshot == task { watches[key]?.snapshot = nil } }
         return try await task.value
     }
+
+    static func key(_ path: String, _ source: any InspectorSource) -> String { "\(source.feedScope)\n\(path)" }
 
     private func broadcast(_ path: String) {
         watches[path]?.snapshot = nil

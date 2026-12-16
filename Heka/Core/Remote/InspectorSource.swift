@@ -17,6 +17,7 @@ import Foundation
     func branches(at root: String) async throws -> GitBranchList
     func comparison(with base: ComparisonBranch, at root: String) async throws -> BranchComparison
     func conversations(at path: String, fresh: Bool) async throws -> [AgentConversation]
+    var feedScope: String { get }
     func repositoryChanges(at path: String) async -> AsyncStream<Void>
     func conversationChanges() async -> AsyncStream<Void>
     func resume(_ conversation: AgentConversation, context: TerminalContext) async throws
@@ -27,6 +28,7 @@ import Foundation
 }
 
 extension InspectorSource {
+    var feedScope: String { "local" }
     var canOpenLocalFiles: Bool { false }
     func openLocalFile(_ url: URL) {}
     func revealLocalFile(_ url: URL) {}

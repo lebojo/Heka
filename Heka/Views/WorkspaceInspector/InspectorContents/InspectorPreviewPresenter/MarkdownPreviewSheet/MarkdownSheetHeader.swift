@@ -4,6 +4,7 @@ struct MarkdownSheetHeader: View {
     @AppStorage("markdownEditorMode") private var mode: MarkdownEditorMode = .preview
 
     @Environment(\.isPaneEmbedded) private var isPaneEmbedded
+    @Environment(\.isPaneFocused) private var isPaneFocused
 
     let title: String
     let isDirty: Bool
@@ -30,7 +31,7 @@ struct MarkdownSheetHeader: View {
                 Button("Open") { source.openLocalFile(url) }
             }
             if isEditable {
-                Button("Save", action: save).keyboardShortcut("s").disabled(!isDirty)
+                Button("Save", action: save).keyboardShortcut(isPaneEmbedded && !isPaneFocused ? nil : KeyboardShortcut("s")).disabled(!isDirty)
             }
             if !isPaneEmbedded { Button("Close", action: close).keyboardShortcut(.cancelAction) }
         }.padding()

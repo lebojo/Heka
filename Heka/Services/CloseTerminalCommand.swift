@@ -37,7 +37,7 @@ import AppKit
         if canCloseFloatingTerminal { floating.closeFocused() }
         else if canCloseTerminal, store.selectedSubagent != nil { store.leaveSubagent() }
         else if canCloseTerminal, let pane = store.focusedLayoutPane { store.requestClosePane(pane) }
-        else if canCloseTerminal, let id = store.selectedContext?.terminal.id { store.closeTerminal(id) }
+        else if canCloseTerminal, let id = store.selectedContext?.terminal.id { store.requestCloseTerminal(id) }
         else { NSApp.keyWindow?.performClose(sender) }
     }
 

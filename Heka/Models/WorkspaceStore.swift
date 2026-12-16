@@ -59,7 +59,9 @@ struct ForgottenWorktree: Sendable {
     private var isDraggingPane = false
     @ObservationIgnored private var draggedPane: (pane: LayoutPane, worktreeID: UUID)?
     var focusedPane: UUID?
-    var paneCloseRequest: UUID?
+    @ObservationIgnored private var dragExpiry: Task<Void, Never>?
+    var discardRequest: DiscardRequest?
+    let paneEdits = PaneEditBuffers()
     var focusedLayoutPane: UUID? {
         guard let focusedPane, selectedSubagent == nil, let terminal = selectedContext?.terminal.id,
               layout(for: terminal).pane(focusedPane) != nil else { return nil }
@@ -603,7 +605,7 @@ struct ForgottenWorktree: Sendable {
         guard !isBusy(removal) else { throw WorkspaceError(message: Self.busyRemovalMessage) }
         switch removal {
         case .project(let id): removeProject(id)
-        case .terminal(let id): closeTerminal(id)
+        case .terminal(let id): requestCloseTerminal(id)
         case .worktree(let projectID, let worktreeID, _):
             let cleanup = try await deleteWorktree(projectID: projectID, worktreeID: worktreeID, branch: branch)
             if let failure = cleanup.failure { throw WorkspaceError(message: failure) }
@@ -679,13 +681,20 @@ struct ForgottenWorktree: Sendable {
         draggedTerminal = pane.id
         isDraggingPane = true
         draggedTerminalWorktree = worktreeID
+        dragExpiry?.cancel()
+        dragExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(120)) } catch { return }
+            self?.endDragging()
+        }
         return pane.id
     }
 
     func endDragging() {
+        dragExpiry?.cancel()
         draggedTerminal = nil
         draggedTerminalWorktree = nil
         isDraggingPane = false
+        draggedPane = nil
     }
 
     func acceptsTerminalInsert(in worktreeID: UUID) -> Bool {
@@ -698,14 +707,16 @@ struct ForgottenWorktree: Sendable {
         return worktree(holding: id)?.hasLeaf(target) == true
     }
 
-    @discardableResult func moveTerminal(_ id: UUID, beside target: UUID, edge: DropEdge) -> Bool {
+    @discardableResult func moveTerminal(_ id: UUID, beside target: UUID, edge: DropEdge, discardingEdits: Bool = false) -> Bool {
         guard canMoveTerminal(id, beside: target) else { return false }
         if let dragged = draggedPane, dragged.pane.id == id {
             draggedPane = nil
             return place(dragged.pane, beside: target, edge: edge, in: dragged.worktreeID)
         }
         guard let worktree = worktree(holding: id) else { return false }
-        apply(worktree.layouts(moving: id, beside: target, edge: edge), to: worktree)
+        let layouts = worktree.layouts(moving: id, beside: target, edge: edge)
+        if !discardingEdits, requestDiscard(of: worktree.layouts, replacedBy: layouts, action: .moveTerminal(id, target, edge)) { return false }
+        apply(layouts, to: worktree)
         show(id, in: worktree.id)
         return true
     }
@@ -733,7 +744,44 @@ struct ForgottenWorktree: Sendable {
 
     func requestClosePane(_ id: UUID) {
         guard !isReadOnly else { return }
-        paneCloseRequest = id
+        if paneEdits.isDirty(id), let title = pane(id)?.content.title {
+            discardRequest = DiscardRequest(titles: [title], action: .closePane(id))
+        } else {
+            closePane(id)
+        }
+    }
+
+    func requestCloseTerminal(_ id: UUID) {
+        if let worktree = worktree(containing: id), requestDiscard(of: worktree.layouts, replacedBy: worktree.layouts(removing: id), action: .closeTerminal(id)) { return }
+        closeTerminal(id)
+    }
+
+    func dirtyPaneTitles(losing terminalID: UUID) -> [String] {
+        guard let worktree = worktree(containing: terminalID) else { return [] }
+        return dirtyTitles(of: worktree.layouts, replacedBy: worktree.layouts(removing: terminalID))
+    }
+
+    func confirmDiscard() {
+        guard let request = discardRequest else { return }
+        discardRequest = nil
+        switch request.action {
+        case .closePane(let id): closePane(id)
+        case .closeTerminal(let id): closeTerminal(id)
+        case .moveTerminal(let id, let target, let edge): moveTerminal(id, beside: target, edge: edge, discardingEdits: true)
+        }
+    }
+
+    private func requestDiscard(of old: [TerminalLayout], replacedBy new: [TerminalLayout], action: DiscardRequest.Action) -> Bool {
+        let titles = dirtyTitles(of: old, replacedBy: new)
+        guard !titles.isEmpty else { return false }
+        discardRequest = DiscardRequest(titles: titles, action: action)
+        return true
+    }
+
+    private func dirtyTitles(of old: [TerminalLayout], replacedBy new: [TerminalLayout]) -> [String] {
+        guard !paneEdits.isEmpty else { return [] }
+        let kept = Set(new.flatMap(\.panes).map(\.id))
+        return old.flatMap(\.panes).filter { !kept.contains($0.id) && paneEdits.isDirty($0.id) }.map(\.content.title)
     }
 
     func pane(_ id: UUID) -> LayoutPane? {
@@ -1220,6 +1268,7 @@ struct ForgottenWorktree: Sendable {
     }
 
     func save() {
+        paneEdits.prune(keeping: Set(projects.flatMap(\.worktrees).flatMap(\.layouts).flatMap(\.panes).map(\.id)))
         guard canSave, !restoring else { return }
         revision += 1
         hasUnsavedChanges = true

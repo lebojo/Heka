@@ -14,7 +14,7 @@ struct TerminalPane: View {
             if isSplit {
                 TerminalPaneHeader(title: context.terminal.name,
                                    branch: store.sessions.branch(for: context.terminal.id, initialPath: context.worktree.path),
-                                   isFocused: isFocused) { store.closeTerminal(context.terminal.id) }
+                                   isFocused: isFocused) { store.requestCloseTerminal(context.terminal.id) }
                     .onTapGesture { select() }
                     .terminalDragSource(context.terminal.id)
                 Divider()

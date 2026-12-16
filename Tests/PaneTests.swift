@@ -121,9 +121,12 @@ enum PaneTests {
 
         let dragged = store.beginDragging(.file(FilePane(path: "dropped.txt")), in: worktreeID)
         try require(store.canMoveTerminal(dragged, beside: first) && !store.acceptsTerminalInsert(in: worktreeID), "A dragged file is accepted on a pane, not in the terminal list")
-        store.endDragging()
         try require(store.moveTerminal(dragged, beside: first, edge: .top) && store.layout(for: first).pane(dragged)?.content == .file(FilePane(path: "dropped.txt")),
                     "Dropping a file on a pane half adds a pane")
+        store.endDragging()
+        let cancelled = store.beginDragging(.file(FilePane(path: "cancelled.txt")), in: worktreeID)
+        store.endDragging()
+        try require(!store.canMoveTerminal(cancelled, beside: first), "A cancelled drag leaves no pane behind")
         try require(store.moveTerminal(diffPane.id, beside: second, edge: .leading) && store.layout(for: first).leafIDs.count == 5, "A pane can be dragged onto a terminal")
         let foreignRoot = root.appendingPathComponent("panes-other")
         try fm.createDirectory(at: foreignRoot, withIntermediateDirectories: true)
@@ -142,6 +145,63 @@ enum PaneTests {
         try require(store.layout(for: first).panes.count == 2, "Panes stay while a terminal remains")
         store.closeTerminal(first)
         try require(store.worktree(containing: first) == nil && store.projects[0].worktrees[0].layouts.isEmpty, "Panes go with the last terminal of their layout")
+        let editRoot = root.appendingPathComponent("panes-edits")
+        try fm.createDirectory(at: editRoot, withIntermediateDirectories: true)
+        let editing = try store.addProject(editRoot)
+        let editWorktree = editing.worktrees[0].id
+        try store.addTerminal(projectID: editing.id, worktreeID: editWorktree, select: true)
+        func terminals() -> [UUID] { store.projects.first { $0.id == editing.id }!.worktrees[0].terminals.map(\.id) }
+        let t1 = terminals()[0]
+        func openDirtyPane(_ name: String, beside terminal: UUID) throws -> UUID {
+            store.selection = terminal
+            try require(store.openPane(.file(FilePane(path: name)), in: editWorktree), "Open \(name)")
+            let id = store.layout(for: terminal).panes.first { $0.content == .file(FilePane(path: name)) }!.id
+            store.paneEdits.record(text: "edited", saved: "", for: id)
+            return id
+        }
+        let p1 = try openDirtyPane("one.md", beside: t1)
+        store.requestClosePane(p1)
+        try require(store.discardRequest?.action == .closePane(p1) && store.discardRequest?.titles == ["one.md"] && store.layout(for: t1).pane(p1) != nil,
+                    "Closing a pane with unsaved edits asks first")
+        store.discardRequest = nil
+        try require(store.layout(for: t1).pane(p1) != nil && store.paneEdits.isDirty(p1), "Cancelling keeps the pane and its edits")
+        store.requestClosePane(p1)
+        store.confirmDiscard()
+        try require(store.layout(for: t1).pane(p1) == nil && !store.paneEdits.isDirty(p1) && store.discardRequest == nil, "Discarding closes the pane and drops its buffer")
+
+        let p2 = try openDirtyPane("two.md", beside: t1)
+        try store.addTerminal(projectID: editing.id, worktreeID: editWorktree, select: false)
+        let t2 = terminals().first { $0 != t1 }!
+        store.requestCloseTerminal(t2)
+        try require(store.discardRequest == nil && !terminals().contains(t2), "Closing a terminal that holds no edited pane does not ask")
+        try store.addTerminal(projectID: editing.id, worktreeID: editWorktree, select: false)
+        let t3 = terminals().first { $0 != t1 }!
+        try require(!store.moveTerminal(t1, beside: t3, edge: .trailing) && store.discardRequest?.action == .moveTerminal(t1, t3, .trailing) && store.layout(for: t1).pane(p2) != nil,
+                    "Moving the last terminal away from an edited pane asks first")
+        store.discardRequest = nil
+        try require(store.layout(for: t1).pane(p2) != nil, "Cancelling a move changes nothing")
+        store.moveTerminal(t1, beside: t3, edge: .trailing)
+        store.confirmDiscard()
+        try require(store.layout(for: t1).pane(p2) == nil && !store.paneEdits.isDirty(p2) && store.layout(for: t1).contains(t3), "Confirming the move drops the pane and its buffer")
+
+        let p3 = try openDirtyPane("three.md", beside: t3)
+        store.requestCloseTerminal(t1)
+        try require(store.discardRequest == nil && !terminals().contains(t1), "Closing a terminal beside an edited pane does not ask while another terminal remains")
+        store.requestCloseTerminal(t3)
+        try require(store.discardRequest?.action == .closeTerminal(t3) && terminals().contains(t3) && store.dirtyPaneTitles(losing: t3) == ["three.md"], "Closing the last terminal of an edited pane asks first")
+        store.discardRequest = nil
+        try require(terminals().contains(t3) && store.paneEdits.isDirty(p3), "Cancelling a close keeps the terminal, the pane and the edits")
+        store.requestCloseTerminal(t3)
+        store.confirmDiscard()
+        try require(!terminals().contains(t3) && store.paneEdits.isEmpty, "Confirming the close removes everything, buffers included")
+
+        let buffers = PaneEditBuffers(), alive = UUID(), gone = UUID()
+        buffers.record(text: "a", saved: "b", for: alive)
+        buffers.record(text: "a", saved: "b", for: gone)
+        buffers.record(text: "b", saved: "b", for: gone)
+        try require(buffers.isDirty(alive) && !buffers.isDirty(gone), "A buffer equal to the saved text is not an edit")
+        buffers.prune(keeping: [gone])
+        try require(buffers.isEmpty, "Buffers of panes that no longer exist are dropped")
         print("PASS panes in the store")
 
         let missing = TerminalLayout.split(.horizontal, [.terminal(UUID()), .pane(LayoutPane(content: filePaneMissing))])

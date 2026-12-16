@@ -2,12 +2,14 @@ import SwiftUI
 
 struct PreviewPaneView: View {
     @Environment(\.workspaceVisible) private var workspaceVisible
-    @Environment(UnsavedEdits.self) private var unsavedEdits: UnsavedEdits?
 
     @State private var phase = PanePhase.loading
+    @State private var reloadTask: Task<Void, Never>?
 
     @Binding var preview: InspectorPreview?
 
+    let paneID: UUID
+    let edits: PaneEditBuffers
     let content: PaneContent
     let worktreePath: String
     let source: any InspectorSource
@@ -16,22 +18,32 @@ struct PreviewPaneView: View {
         Group {
             switch preview {
             case .file(let file): TextPreviewSheet(preview: file, source: source)
-            case .markdown(let file): MarkdownPreviewSheet(preview: file, source: source).id(file.id)
+            case .markdown(let file): MarkdownPreviewSheet(preview: file, source: source, edits: PaneEdits(buffers: edits, paneID: paneID)).id(file.id)
             case .diff(let diff): DiffPreviewSheet(preview: diff)
-            case nil: PaneUnavailableView(phase: phase, content: content) { Task { await reload() } }
+            case nil: PaneUnavailableView(phase: phase, content: content) { reload() }
             }
         }
         .task(id: workspaceVisible) {
             guard workspaceVisible else { return }
-            for await _ in RepositoryFeed.shared.changes(at: worktreePath, source: source) { await reload() }
+            defer { reloadTask?.cancel() }
+            for await _ in RepositoryFeed.shared.changes(at: worktreePath, source: source) { reload() }
         }
+        .onDisappear { reloadTask?.cancel() }
     }
 
-    private func reload() async {
-        do { apply(try await loadPreview()) }
-        catch is CancellationError { return }
+    private func reload() {
+        reloadTask?.cancel()
+        reloadTask = Task { await performReload() }
+    }
+
+    private func performReload() async {
+        do {
+            let loaded = try await loadPreview()
+            try Task.checkCancellation()
+            apply(loaded)
+        } catch is CancellationError { return }
         catch {
-            if case .markdown(let current) = preview, unsavedEdits?.editors.contains(current.id) == true { return }
+            if edits.isDirty(paneID) { return }
             preview = nil
             phase = .failed(error.localizedDescription)
         }
@@ -45,7 +57,7 @@ struct PreviewPaneView: View {
         }
         phase = .shown
         if case .markdown(let current) = preview, case .markdown(let new) = loaded,
-           current.text == new.text || unsavedEdits?.editors.contains(current.id) == true { return }
+           current.text == new.text || edits.isDirty(paneID) { return }
         preview = loaded
     }
 

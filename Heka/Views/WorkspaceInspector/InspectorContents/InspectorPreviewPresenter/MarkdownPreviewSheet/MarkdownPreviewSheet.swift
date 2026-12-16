@@ -16,6 +16,7 @@ struct MarkdownPreviewSheet: View {
 
     let preview: MarkdownFilePreview
     let source: any InspectorSource
+    let edits: PaneEdits?
 
     private var isEditable: Bool { source.canEditFiles && !isTruncated }
     private var isDirty: Bool { text != savedText }
@@ -34,8 +35,10 @@ struct MarkdownPreviewSheet: View {
         }
         .previewSheetFrame(.markdown)
         .interactiveDismissDisabled(isDirty)
-        .onChange(of: isDirty) { unsavedEdits?.mark(preview.id, isDirty: isDirty) }
-        .onDisappear { unsavedEdits?.mark(preview.id, isDirty: false) }
+        .onChange(of: isDirty) { if edits == nil { unsavedEdits?.mark(preview.id, isDirty: isDirty) } }
+        .onChange(of: text) { record() }
+        .onChange(of: savedText) { record() }
+        .onDisappear { if edits == nil { unsavedEdits?.mark(preview.id, isDirty: false) } }
         .confirmationDialog("Save changes to “\(preview.title)”?", isPresented: $isConfirmingClose, titleVisibility: .visible) {
             Button("Save") { Task { await saveAndClose() } }
             Button("Discard Changes", role: .destructive) { dismiss() }
@@ -51,12 +54,18 @@ struct MarkdownPreviewSheet: View {
         } message: { Text(saveError ?? "") }
     }
 
-    init(preview: MarkdownFilePreview, source: any InspectorSource) {
+    init(preview: MarkdownFilePreview, source: any InspectorSource, edits: PaneEdits? = nil) {
         self.preview = preview
         self.source = source
-        _text = State(initialValue: preview.text)
-        _savedText = State(initialValue: preview.text)
+        self.edits = edits
+        let restored = edits.flatMap { $0.buffers.entry(for: $0.paneID) }
+        _text = State(initialValue: restored?.text ?? preview.text)
+        _savedText = State(initialValue: restored?.saved ?? preview.text)
         _isTruncated = State(initialValue: preview.isTruncated)
+    }
+
+    private func record() {
+        edits?.buffers.record(text: text, saved: savedText, for: edits?.paneID ?? preview.id)
     }
 
     private func requestClose() {

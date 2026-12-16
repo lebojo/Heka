@@ -42,7 +42,7 @@ import UserNotifications
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !finishingTermination else { return .terminateLater }
-        if unsavedEdits?.isEmpty == false, !confirmsQuitWithUnsavedEdits() { return .terminateCancel }
+        if unsavedEdits?.isEmpty == false || store?.paneEdits.isEmpty == false, !confirmsQuitWithUnsavedEdits() { return .terminateCancel }
         guard let store else { return .terminateNow }
         let isRunningGitAction = gitActionQueues?.hasPendingAction == true
         let isChangingWorktrees = !store.busyProjects.isEmpty

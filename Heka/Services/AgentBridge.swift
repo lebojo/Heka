@@ -441,6 +441,9 @@ import AppKit
         if !closesCaller, request.force != true, response.status == AgentStatus.working.identifier {
             throw WorkspaceError(message: String(localized: "The agent in this terminal is working. Wait for it with heka terminal wait, or run again with --force to stop it."))
         }
+        if let title = store.dirtyPaneTitles(losing: id).first {
+            throw WorkspaceError(message: String(localized: "The pane “\(title)” beside this terminal has unsaved changes. Save or close it in Heka first."))
+        }
         response.running = false
         response.removed = true
         if closesCaller { await replyBeforeClosingCaller(scope.presented(response), to: request.id) }
