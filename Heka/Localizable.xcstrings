@@ -1226,13 +1226,13 @@
         }
       }
     },
-    "Claude has questions" : {
+    "Claude Code did not give Heka its tool list. Try again in a moment." : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude a des questions"
+            "value" : "Claude Code n’a pas transmis sa liste d’outils à Heka. Réessayez dans un instant."
           }
         }
       }
@@ -6928,17 +6928,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sélectionnez des commentaires avec leur case à cocher ou par ⌘-clic, puis envoyez-les à un agent"
-          }
-        }
-      }
-    },
-    "Send Answers" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer les réponses"
           }
         }
       }

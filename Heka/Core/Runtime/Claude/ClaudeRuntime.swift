@@ -441,7 +441,10 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     func callAppTool(_ app: McpAppReference, tool: String, arguments: RuntimeJSON) async throws -> RuntimeJSON {
         let process = try runningProcess()
         let name = McpAppToolIndex.qualifiedName(server: app.server, tool: tool)
-        guard let index = await toolIndex(on: process, containing: name), index.tool(server: app.server, name: tool).map({ $0.server == app.server && $0.isCallableByApp }) == true else {
+        guard let index = await toolIndex(on: process, containing: name) else {
+            throw McpAppError.failed(String(localized: "Claude Code did not give Heka its tool list. Try again in a moment."))
+        }
+        guard index.tool(server: app.server, name: tool).map({ $0.server == app.server && $0.isCallableByApp }) == true else {
             throw McpAppError.toolRefused(tool)
         }
         guard await approveViewCall(name: name, display: tool, arguments: arguments) else {

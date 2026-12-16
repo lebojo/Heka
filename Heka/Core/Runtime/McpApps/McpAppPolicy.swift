@@ -57,7 +57,7 @@ struct McpAppPolicy: Equatable, Sendable {
         let isWildcard = authority.hasPrefix("*.")
         if isWildcard { authority = authority.dropFirst(2) }
         let labels = authority.split(separator: ".", omittingEmptySubsequences: false)
-        guard labels.count >= 2, labels.allSatisfy(isValidLabel) else { return false }
+        guard labels.count >= 2, labels.allSatisfy(isValidLabel), labels.last?.utf8.allSatisfy({ (48...57).contains($0) }) == false else { return false }
         return !isWildcard || !coversUnrelatedSites(labels)
     }
 

@@ -10,7 +10,7 @@ import WebKit
     (function () {
       const handler = window.webkit.messageHandlers.hekaApp;
       window.addEventListener('message', function (event) {
-        if (!event.isTrusted || event.source !== window) { return; }
+        if (!event.isTrusted || event.source !== window || !event.data || event.data.jsonrpc !== '2.0') { return; }
         event.stopImmediatePropagation();
         let text;
         try { text = JSON.stringify(event.data); } catch (error) { return; }
