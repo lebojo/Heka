@@ -176,6 +176,8 @@ enum AgentCatalogTests {
         try require(failure(again, among: [definition]) == .executableTaken("my-agent") && failure(form, among: [definition]) == nil, "Executables are unique, and editing keeps its own")
         try require(CustomAgentForm(editing: definition).command == "~/bin/my-agent --verbose" && ShellWords.line(["~/a b", "~x"], expandingHome: true) == "~/'a b' '~x'",
                     "Editing shows the command again")
+        let reopened = CustomAgentForm(editing: definition)
+        try require(reopened.promptCommand == "my-agent --ask={prompt}" && reopened.resumeCommand == "my-agent --continue", "A reopened prompt form shows its placeholder unquoted")
         var control = form
         control.command = "my-agent \u{7}"
         try require(failure(control) == .unsafeWord, "Control characters are refused")

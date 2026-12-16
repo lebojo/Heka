@@ -15,13 +15,15 @@ import Observation
     private(set) var environmentID = HekaEnvironment.mainID
     private(set) var stoppedEnvironment: String?
     private(set) var lookupFailure: String?
-    @ObservationIgnored private var results: [UUID: Detected] = [:]
+    private var results: [UUID: Detected] = [:]
     @ObservationIgnored private var custom: [AgentDefinition] = []
     @ObservationIgnored private var detectedAt: [UUID: ContinuousClock.Instant] = [:]
     @ObservationIgnored private var attemptedAt: [UUID: ContinuousClock.Instant] = [:]
 
     var agents: [ConversationAgent] { results[environmentID]?.agents ?? [] }
     var generic: [AgentDefinition] { results[environmentID]?.generic ?? [] }
+
+    var host: Detected { results[HekaEnvironment.mainID] ?? Detected() }
 
     func detected(in id: UUID) -> Detected? { results[id] }
 
@@ -33,18 +35,24 @@ import Observation
     }
 
     func refresh() async {
-        guard Self.isOlder(detectedAt[environmentID], than: .seconds(600)), Self.isOlder(attemptedAt[environmentID], than: .seconds(60)) else { return }
-        await reload()
+        for id in environmentID == HekaEnvironment.mainID ? [environmentID] : [environmentID, HekaEnvironment.mainID] {
+            guard Self.isOlder(detectedAt[id], than: .seconds(600)), Self.isOlder(attemptedAt[id], than: .seconds(60)) else { continue }
+            await reload(of: id)
+        }
     }
 
     func reload() async {
-        let id = environmentID
+        await reload(of: environmentID)
+    }
+
+    private func reload(of id: UUID) async {
         attemptedAt[id] = .now
         let lookedUp = custom
         do {
             let lookup = try await Self.detect(custom: lookedUp, in: EnvironmentRouting.shared.target(for: id))
             guard lookedUp == custom else {
                 attemptedAt[id] = nil
+                if id == environmentID { await reload(of: id) }
                 return
             }
             let isCurrent = id == environmentID

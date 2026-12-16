@@ -42,7 +42,10 @@ struct AutomationEditorSheet: View {
     private var agentChoices: [AgentChoice] {
         var launch = AgentLaunch()
         launch.agent = draft.agent
-        launch.generic = draft.genericAgent.flatMap { reference in installedAgents.generic.first { $0.id == reference.id } }
+        launch.generic = draft.genericAgent.flatMap { reference in
+            installedAgents.generic.first { $0.id == reference.id } ?? AgentCatalog.definition(id: reference.id)
+                ?? settings.customAgents.first { $0.id == reference.id }
+        }
         return launch.choices(among: ConversationAgent.allCases, generic: installedAgents.generic)
     }
 

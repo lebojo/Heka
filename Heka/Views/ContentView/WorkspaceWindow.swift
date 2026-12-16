@@ -51,8 +51,8 @@ struct WorkspaceWindow: View {
             }
             .task(id: monitorsInstalledAgents) { if monitorsInstalledAgents { await environments.monitorStates() } }
             .task(id: window.isLeader ? settings.customAgents : nil) { if window.isLeader { installedAgents.setCustom(settings.customAgents) } }
-            .task(id: window.isLeader ? installedAgents.agents : nil) {
-                if window.isLeader { await usage.setInstalled(installedAgents.agents) }
+            .task(id: window.isLeader ? installedAgents.host.agents : nil) {
+                if window.isLeader { await usage.setInstalled(installedAgents.host.agents) }
             }
             .onChange(of: window.persistedSelection) { _, id in storedSelection = id?.uuidString ?? "none" }
     }

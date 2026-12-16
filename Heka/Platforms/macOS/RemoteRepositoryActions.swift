@@ -25,7 +25,7 @@ import Foundation
     func draftReply(_ prompt: String, terminal: UUID) async throws -> String {
         try RemoteActionPolicy.validatePrompt(prompt)
         let root = try await InspectorService.root(at: context(terminal).worktree.path)
-        return try await ReviewService.draft(prompt, agent: settings.agentLaunch.draftingAgent(among: installedAgents?.agents ?? []), at: root)
+        return try await ReviewService.draft(prompt, agent: settings.agentLaunch.draftingAgent(among: installedAgents?.host.agents ?? []), at: root)
     }
 
     func fixOptions(threads ids: [String], terminal: UUID) async throws -> RemoteFixOptions {
@@ -52,19 +52,19 @@ import Foundation
 
     private var choices: AgentChoices {
         guard let installedAgents else { return .integratedOnly }
-        return AgentChoices(integrated: installedAgents.agents.isEmpty ? ConversationAgent.allCases : installedAgents.agents,
-                            generic: installedAgents.generic.filter(\.acceptsPrompt))
+        return AgentChoices(integrated: installedAgents.host.agents.isEmpty ? ConversationAgent.allCases : installedAgents.host.agents,
+                            generic: installedAgents.host.generic.filter(\.acceptsPrompt))
     }
 
     private func installed(_ launch: AgentLaunch) throws -> AgentLaunch {
         if let generic = launch.generic {
-            guard installedAgents?.definition(id: generic.id) != nil else {
+            guard installedAgents?.host.generic.contains(where: { $0.id == generic.id }) == true else {
                 throw RemoteError(message: String(localized: "\(generic.name) isn’t installed on the Mac."))
             }
             guard generic.acceptsPrompt else {
                 throw RemoteError(message: String(localized: "\(generic.name) can’t take a prompt as an argument, so the Mac can’t start it with this request."))
             }
-        } else if let installedAgents, !installedAgents.agents.isEmpty, !installedAgents.agents.contains(launch.agent) {
+        } else if let installed = installedAgents?.host.agents, !installed.isEmpty, !installed.contains(launch.agent) {
             throw RemoteError(message: String(localized: "\(launch.agent.title) isn’t installed on the Mac."))
         }
         return launch

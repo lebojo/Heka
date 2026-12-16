@@ -408,7 +408,7 @@ import SystemConfiguration
                 _ = session?.hasExited
                 _ = session?.agent
                 _ = session?.native
-                _ = installedAgents?.agents
+                _ = installedAgents?.host
                 _ = settings?.agentLaunch
                 _ = store.sidebarActivity
             } onChange: { continuation.yield(()) }
@@ -424,7 +424,7 @@ import SystemConfiguration
                 try await RemoteChannel.push(RemoteEvent.workspace(workspace), on: connection)
                 previousWorkspace = workspace
             }
-            let agents = installedAgents?.agents ?? []
+            let agents = installedAgents?.host.agents ?? []
             if previousAgents != agents {
                 try await RemoteChannel.push(RemoteEvent.installedAgents(agents), on: connection)
                 previousAgents = agents
@@ -748,7 +748,7 @@ import SystemConfiguration
         var launch = settings?.agentLaunch ?? AgentLaunch()
         launch.onNewWorktree = agent != nil || generic != nil
         if let generic {
-            guard let definition = installedAgents?.definition(id: generic) else {
+            guard let definition = installedAgents?.host.generic.first(where: { $0.id == generic }) else {
                 let name = AgentCatalog.definition(id: generic)?.name ?? settings?.customAgents.first { $0.id == generic }?.name
                 throw RemoteError(message: name.map { String(localized: "\($0) isn’t installed on the Mac.") }
                                   ?? String(localized: "The Mac doesn’t know the agent “\(generic.prefix(GenericAgent.maximumIDLength))”."))
@@ -757,7 +757,7 @@ import SystemConfiguration
             return launch
         }
         guard let agent else { return launch }
-        guard installedAgents?.agents.contains(agent) == true else {
+        guard installedAgents?.host.agents.contains(agent) == true else {
             throw RemoteError(message: String(localized: "\(agent.title) isn’t installed on the Mac."))
         }
         launch.agent = agent
