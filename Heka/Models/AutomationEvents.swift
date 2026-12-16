@@ -29,7 +29,8 @@ enum AutomationEventParser {
                   let created = date(item["created_at"] as? String) else { return nil }
             let title = (issue["title"] as? String).map { ": " + $0 } ?? ""
             let link = (issue["html_url"] as? String).flatMap { $0.hasPrefix("https://") ? $0 : nil }
-            return AutomationOccurrence(id: "labeled:\(eventID)", date: created, title: String(localized: "Issue #\(number) labeled “\(name)”") + title, url: link)
+            let issueNumber = String(number)
+            return AutomationOccurrence(id: "labeled:\(eventID)", date: created, title: String(localized: "Issue #\(issueNumber) labeled “\(name)”") + title, url: link)
         }
     }
 

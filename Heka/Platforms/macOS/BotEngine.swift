@@ -256,6 +256,7 @@ import Observation
         guard !Task.isCancelled else { return }
         let reason = error.localizedDescription
         statuses[key] = .failed(reason)
+        if let connector = connectors.removeValue(forKey: key) { Task { await connector.close() } }
         let name = store.bot(key.bot)?.name ?? ""
         notify(String(localized: "The bot “\(name)” stopped listening on \(key.kind.title)"), reason)
     }
@@ -448,7 +449,10 @@ import Observation
     }
 
     private func post(_ text: String, to conversation: BotConversation, _ key: Key, footer: String? = nil) async {
-        guard let connector = connectors[key] else { return }
+        guard let connector = connectors[key] else {
+            postProblems[key] = String(localized: "Couldn’t post a reply on \(key.kind.title): the connection is closed. Heka doesn’t retry: send the request again.")
+            return
+        }
         do {
             try await connector.send(BotFormat.text(text, for: key.kind, footer: footer), to: conversation)
             postProblems[key] = nil

@@ -17,6 +17,10 @@ struct AutomationCommand: Codable, Equatable, Sendable {
     var catchesUp: Bool?
     var skipsPermissions: Bool?
 
+    static let unattendedModes: Set<String> = ["bypasspermissions", "fullaccess", "autopilot"]
+
+    var refusesMode: Bool { mode.map { Self.unattendedModes.contains($0.lowercased()) } ?? false }
+
     static var skipPermissionsRefusal: WorkspaceError {
         WorkspaceError(message: String(localized: "--skip-permissions is refused: an agent can’t schedule runs without permission prompts. Only the user can turn it on, in the automation’s editor in Heka."))
     }

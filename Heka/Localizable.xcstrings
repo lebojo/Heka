@@ -2330,6 +2330,17 @@
         }
       }
     },
+    "Couldn’t post a reply on %@: the connection is closed. Heka doesn’t retry: send the request again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de publier une réponse sur %@ : la connexion est fermée. Heka ne réessaie pas : renvoyez la demande."
+          }
+        }
+      }
+    },
     "Couldn’t read the automations, so none of them runs. The original file was preserved: %@\n%@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3999,6 +4010,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Issue"
+          }
+        }
+      }
+    },
+    "Issue #%@ labeled “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ticket n°%@ étiqueté « %@ »"
           }
         }
       }

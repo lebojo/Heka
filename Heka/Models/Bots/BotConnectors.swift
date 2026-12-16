@@ -42,7 +42,9 @@ struct TelegramConnector: BotConnector {
     }
 
     func send(_ text: String, to conversation: BotConversation) async throws {
-        _ = try await call("sendMessage", ["chat_id": conversation.channel, "text": text, "link_preview_options": ["is_disabled": true]])
+        var body: [String: Any] = ["chat_id": conversation.channel, "text": text, "link_preview_options": ["is_disabled": true]]
+        if let topic = conversation.thread.flatMap(Int64.init) { body["message_thread_id"] = topic }
+        _ = try await call("sendMessage", body)
     }
 
     func test() async throws -> String {

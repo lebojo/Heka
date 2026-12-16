@@ -21,6 +21,7 @@ enum BotParser {
                 var date: TimeInterval
                 var text: String?
                 var message_thread_id: Int64?
+                var is_topic_message: Bool?
             }
             var update_id: Int64
             var message: Message?
@@ -39,7 +40,8 @@ enum BotParser {
         let updates = reply.result ?? []
         let messages = updates.compactMap { update -> BotIncoming? in
             guard let message = update.message, let text = message.text, let sender = message.from else { return nil }
-            return BotIncoming(id: "telegram:\(update.update_id)", conversation: BotConversation(kind: .telegram, channel: String(message.chat.id)),
+            return BotIncoming(id: "telegram:\(update.update_id)", conversation: BotConversation(kind: .telegram, channel: String(message.chat.id),
+                                                                     thread: message.is_topic_message == true ? message.message_thread_id.map(String.init) : nil),
                                senderID: String(sender.id), senderName: sender.username.map { "@" + $0 } ?? sender.first_name ?? String(sender.id),
                                text: text, date: Date(timeIntervalSince1970: message.date),
                                isDirect: message.chat.type == "private")

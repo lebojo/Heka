@@ -152,6 +152,8 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         let parsed = try BotParser.telegram(data)
         try require(parsed.messages.count == 1 && parsed.messages[0].senderID == "42" && parsed.messages[0].senderName == "@jo" && parsed.messages[0].id == "telegram:10", "Telegram text messages are read")
         try require(parsed.messages[0].isDirect, "A private Telegram chat is direct")
+        let forum = try BotParser.telegram(Data(#"{"ok":true,"result":[{"update_id":1,"message":{"message_id":1,"message_thread_id":77,"is_topic_message":true,"from":{"id":42},"chat":{"id":-100,"type":"supergroup"},"date":1765000000,"text":"hi"}},{"update_id":2,"message":{"message_id":2,"message_thread_id":5,"from":{"id":42},"chat":{"id":-100,"type":"supergroup"},"date":1765000000,"text":"reply"}}]}"#.utf8))
+        try require(forum.messages[0].conversation.thread == "77" && forum.messages[1].conversation.thread == nil && !forum.messages[0].isDirect, "A forum topic is kept, a plain reply chain is not a topic")
         try require(parsed.next == "13", "The next offset follows the last update, even ones without text")
         try require(try BotParser.telegram(Data(#"{"ok":true,"result":[]}"#.utf8)).next == nil, "No update keeps the offset")
         func failure(_ status: Int, _ json: String) -> BotConnectorError? { BotParser.telegramStatus(status, data: Data(json.utf8), retryAfter: nil) }
