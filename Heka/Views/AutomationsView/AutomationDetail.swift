@@ -13,6 +13,8 @@ struct AutomationDetail: View {
 
     private var runs: [AutomationRun] { engine.store.history(of: automation.id).reversed() }
 
+    private var activeRun: AutomationRun? { engine.store.activeRun(of: automation.id) }
+
     private var project: String {
         workspace.projects.first { $0.id == automation.projectID }?.name ?? String(localized: "Removed project")
     }
@@ -30,6 +32,11 @@ struct AutomationDetail: View {
                     }
                 }
                 Text(automation.prompt).lineLimit(6).textSelection(.enabled)
+                if let active = activeRun {
+                    Label("Running since \(active.startedAt.formatted(date: .omitted, time: .shortened)). Until it ends, the next runs are skipped.", systemImage: "play.circle.fill")
+                }
+                Text("If a run is still going when the next one is due, the next one is skipped and recorded in the history with the reason. At most \(AutomationEngine.concurrentRunLimit) automations run at once. A run in a terminal ends when its agent has finished its turn or exits; closing its terminal ends it too.")
+                    .font(.caption).foregroundStyle(Color.textSecondary)
                 if let reason = engine.blockers[automation.id]?.reason ?? automation.progress.problem {
                     Label(reason, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.warning).textSelection(.enabled)
                 }
@@ -44,7 +51,7 @@ struct AutomationDetail: View {
         .navigationTitle(automation.name)
         .toolbar {
             Button("Run Now", systemImage: "play.fill") { engine.runNow(automation) }
-                .disabled(engine.store.isReadOnly || engine.store.activeRun(of: automation.id) != nil)
+                .disabled(engine.store.isReadOnly || activeRun != nil)
             Button("Edit", systemImage: "pencil") { editing = .edit(automation.id) }
                 .disabled(engine.store.isReadOnly)
             Button("Delete", systemImage: "trash") { isConfirmingDeletion = true }

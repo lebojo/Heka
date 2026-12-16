@@ -21,6 +21,7 @@ struct AutomationStatusLine: View {
     private var summary: String {
         if !automation.isEnabled { return String(localized: "Disabled") }
         if blocker != nil { return String(localized: "Paused") }
+        if engine.store.activeRun(of: automation.id) != nil { return [automation.trigger.title, String(localized: "Running")].joined(separator: " · ") }
         return [automation.trigger.title, next, last].compactMap { $0 }.joined(separator: " · ")
     }
 

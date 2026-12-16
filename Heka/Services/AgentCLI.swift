@@ -20,10 +20,6 @@ enum AgentCLI {
     heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group delete --group UUID|NAME
-    heka automation list
-    heka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--skip-permissions] [--start-environment] [--disable] (-- PROMPT… | --stdin)
-    heka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]
-    heka automation run|history|delete --automation NAME|UUID [--limit N]
     Any command accepts --format toon|json before --.
 
     From a Heka terminal, the project and worktree are implicit.
@@ -50,12 +46,11 @@ enum AgentCLI {
     terminal close stops the terminal’s processes and removes it. Without --force, it refuses while its agent is working. The current terminal closes itself after the reply.
     The current terminal can’t send to or wait for itself.
     agent create starts an agent on Heka’s native runtime, like the ones started from Chat: tools, approvals on the Mac and on paired devices, and the conversation in Chat. The runtime must be on for that agent in Settings; otherwise, use terminal create. --mode picks the agent’s mode, as in the Chat composer (Claude: default, acceptEdits, plan; Codex: readOnly, workspace; Copilot: interactive, plan, autopilot; OpenCode: its primary agents such as build and plan). The prompt after -- (or the standard input) is sent once the agent has started; the reply adds agent and sessionID. agent send, read, wait and close are the terminal commands of the same names: use the terminalID of the reply.
-    An automation sends a prompt to an agent on a schedule or when an event happens in the project’s repository (polled through gh or glab every few minutes while Heka is open). It runs in a new worktree per run (the default; the branch template needs <date>) or in the project’s main folder. --every takes minutes or a number followed by m, h or d (5 minutes to 7 days); times use the Mac’s time zone. A run that would start while the previous one is still going is skipped and recorded. Without --catch-up, a run missed while the Mac slept or Heka was closed is skipped. --skip-permissions only works when it is allowed in Settings → Agents. automation run starts a run now and replies once it has launched; automation history lists the latest runs, newest first, with outcome, error, worktreeID and terminalID (use terminal read or wait on it). Replies include automationID, automations and runs.
     worktree create --group puts the new worktree in that group of its project; a group given by name is created if it doesn’t exist.
     group create makes a worktree group in the project of --project, of the given worktrees, or the current one, and moves the given worktrees into it. If the project already has a group with that name, it is reused.
     A group given by name is looked up in the project of the given worktrees, or the current one; a group UUID is found in any project. A project’s main folder can’t be grouped.
     group delete removes only the group: its worktrees stay, outside any group. Replies include groupID.
-    """) + browserHelp
+    """) + browserHelp + automationHelp
 
     static let browserHelp = String(localized: """
 
@@ -66,6 +61,15 @@ enum AgentCLI {
     heka browser eval --pane UUID -- JAVASCRIPT
     Browser panes are Mac-only. heka browser commands address a pane by its UUID, whichever window shows it.
     browser open shows a page in a browser pane beside the terminals of the worktree (the pane is added to that worktree’s layout without changing which terminal or pane is selected or focused in any window; if no window shows that layout, it simply exists there until shown) and replies with its paneID. A bare localhost:3000 or example.com gets http or https; only http and https are opened, and localhost is the Mac’s own. The page loads only while the pane is shown: read, screenshot, eval and reload refuse a pane that isn’t, and navigate then keeps the address for when it is. read replies with the address, title, loading state and the visible text (20,000 characters at most). screenshot writes a PNG, which must be a .png file inside the current worktree. eval runs JavaScript as the body of an async function (use return to give a value, 30 seconds at most) and works only if the user turned on “Let agents run JavaScript in browser panes” in Settings. The browser belongs to this Mac: agents in a container environment cannot use heka browser, which refuses them.
+    """)
+
+    static let automationHelp = String(localized: """
+
+    heka automation list
+    heka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--skip-permissions] [--start-environment] [--disable] (-- PROMPT… | --stdin)
+    heka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]
+    heka automation run|history|delete --automation NAME|UUID [--limit N]
+    An automation sends a prompt to an agent on a schedule or when an event happens in the project’s repository (polled through gh or glab every few minutes while Heka is open). It runs in a new worktree per run (the default; the branch template needs <date>) or in the project’s main folder. --every takes minutes or a number followed by m, h or d (5 minutes to 7 days); times use the Mac’s time zone. A run that would start while the previous one is still going is skipped and recorded. Without --catch-up, a run missed while the Mac slept or Heka was closed is skipped. --skip-permissions only works when it is allowed in Settings → Agents. automation run starts a run now and replies once it has launched; automation history lists the latest runs, newest first, with outcome, error, worktreeID and terminalID (use terminal read or wait on it). Replies include automationID, automations and runs.
     """)
 
     static func run(arguments rawArguments: [String]) -> Int32 {

@@ -8,7 +8,10 @@ struct BotRow: View {
 
     private var problem: String? {
         bot.enabledConnectors.compactMap { kind -> String? in
-            if case .failed(let reason) = engine.statuses[BotEngine.Key(bot: bot.id, kind: kind)] { reason } else { nil }
+            switch engine.statuses[BotEngine.Key(bot: bot.id, kind: kind)] {
+            case .failed(let reason)?, .retrying(let reason, _)?, .rateLimited(let reason, _)?: reason
+            case .connecting?, .connected?, nil: nil
+            }
         }.first
     }
 

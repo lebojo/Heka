@@ -65,6 +65,10 @@ struct BotEditorSheet: View {
                 }
                 Toggle("Run without asking for permission", isOn: $draft.skipsPermissions)
                     .disabled(!settings.agentLaunch.skipsPermissions)
+                if draft.skipsPermissions {
+                    Label("Anyone on an allowed list can then make the agent run commands and change files on this Mac without being asked. Leave this off unless you trust every one of them and their account.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(Color.warning)
+                }
                 if !settings.agentLaunch.skipsPermissions {
                     Text("Turn on “skip permissions” in Settings → Agents to offer this option.")
                         .font(.caption).foregroundStyle(Color.textSecondary)

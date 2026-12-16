@@ -4,6 +4,17 @@
     "" : {
       "localizations" : {}
     },
+    "\nheka automation list\nheka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--skip-permissions] [--start-environment] [--disable] (-- PROMPT… | --stdin)\nheka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]\nheka automation run|history|delete --automation NAME|UUID [--limit N]\nAn automation sends a prompt to an agent on a schedule or when an event happens in the project’s repository (polled through gh or glab every few minutes while Heka is open). It runs in a new worktree per run (the default; the branch template needs <date>) or in the project’s main folder. --every takes minutes or a number followed by m, h or d (5 minutes to 7 days); times use the Mac’s time zone. A run that would start while the previous one is still going is skipped and recorded. Without --catch-up, a run missed while the Mac slept or Heka was closed is skipped. --skip-permissions only works when it is allowed in Settings → Agents. automation run starts a run now and replies once it has launched; automation history lists the latest runs, newest first, with outcome, error, worktreeID and terminalID (use terminal read or wait on it). Replies include automationID, automations and runs." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nheka automation list\nheka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--skip-permissions] [--start-environment] [--disable] (-- PROMPT… | --stdin)\nheka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]\nheka automation run|history|delete --automation NAME|UUID [--limit N]\nUne automatisation envoie un prompt à un agent selon un horaire ou quand un événement survient dans le dépôt du projet (interrogé via gh ou glab toutes les quelques minutes tant que Heka est ouvert). Elle s’exécute dans un nouveau worktree à chaque fois (par défaut ; le modèle de branche exige <date>) ou dans le dossier principal du projet. --every accepte des minutes ou un nombre suivi de m, h ou d (de 5 minutes à 7 jours) ; les heures suivent le fuseau horaire du Mac. Une exécution qui démarrerait alors que la précédente tourne encore est ignorée et enregistrée. Sans --catch-up, une exécution manquée pendant que le Mac dormait ou que Heka était fermé est ignorée. --skip-permissions ne fonctionne que si Réglages → Agents l’autorise. automation run lance une exécution maintenant et répond une fois l’agent lancé ; automation history liste les dernières exécutions, la plus récente d’abord, avec outcome, error, worktreeID et terminalID (utilisez terminal read ou wait dessus). Les réponses incluent automationID, automations et runs."
+          }
+        }
+      }
+    },
     "\nheka browser open --url URL [--worktree UUID]\nheka browser list [--worktree UUID]\nheka browser navigate|reload|read|close --pane UUID [--url URL]\nheka browser screenshot --pane UUID --output FILE.png\nheka browser eval --pane UUID -- JAVASCRIPT\nBrowser panes are Mac-only. heka browser commands address a pane by its UUID, whichever window shows it.\nbrowser open shows a page in a browser pane beside the terminals of the worktree (the pane is added to that worktree’s layout without changing which terminal or pane is selected or focused in any window; if no window shows that layout, it simply exists there until shown) and replies with its paneID. A bare localhost:3000 or example.com gets http or https; only http and https are opened, and localhost is the Mac’s own. The page loads only while the pane is shown: read, screenshot, eval and reload refuse a pane that isn’t, and navigate then keeps the address for when it is. read replies with the address, title, loading state and the visible text (20,000 characters at most). screenshot writes a PNG, which must be a .png file inside the current worktree. eval runs JavaScript as the body of an async function (use return to give a value, 30 seconds at most) and works only if the user turned on “Let agents run JavaScript in browser panes” in Settings. The browser belongs to this Mac: agents in a container environment cannot use heka browser, which refuses them." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -758,17 +769,6 @@
         }
       }
     },
-    "%lld. %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld. %@"
-          }
-        }
-      }
-    },
     "<name> becomes the automation’s name and <date> the date and time of the run." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1224,6 +1224,17 @@
         }
       }
     },
+    "Another program or a webhook is already reading this Telegram bot’s messages (%@). Stop it, or use one bot token per Heka bot." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre programme ou un webhook lit déjà les messages de ce bot Telegram (%@). Arrêtez-le, ou utilisez un jeton par bot Heka."
+          }
+        }
+      }
+    },
     "Another tool call from this view is still running." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1263,6 +1274,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "N’importe quelle image Linux. Au premier démarrage, Heka installe Git, Bash et curl si l’image ne les contient pas."
+          }
+        }
+      }
+    },
+    "Anyone on an allowed list can then make the agent run commands and change files on this Mac without being asked. Leave this off unless you trust every one of them and their account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toute personne autorisée pourra alors faire exécuter des commandes et modifier des fichiers à l’agent sur ce Mac sans qu’on le lui demande. Laissez cette option désactivée sauf si vous faites confiance à chacune d’elles et à son compte."
           }
         }
       }
@@ -2338,6 +2360,17 @@
         }
       }
     },
+    "Couldn’t send the answer to the agent: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’envoyer la réponse à l’agent : %@"
+          }
+        }
+      }
+    },
     "Couldn’t start %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3170,6 +3203,28 @@
         }
       }
     },
+    "Heka built an invalid web address for this request. Check the credentials of the bot for stray characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka a construit une adresse web invalide pour cette requête. Vérifiez qu’aucun caractère parasite ne se trouve dans les identifiants du bot."
+          }
+        }
+      }
+    },
+    "Heka can’t run this bot right now. Its owner can see why in Heka, under Window → Automations." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne peut pas exécuter ce bot pour le moment. Son propriétaire peut voir pourquoi dans Heka, sous Fenêtre → Automatisations."
+          }
+        }
+      }
+    },
     "Heka could not send a message to the view: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3230,6 +3285,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka a quitté avant la fin de cette exécution. Ouvrez son terminal pour voir où l’agent s’est arrêté."
+          }
+        }
+      }
+    },
+    "Heka quit before this run ended. Open its terminal to see where the agent stopped. A request received by a bot is not answered again: send it again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka s’est fermé avant la fin de cette exécution. Ouvrez son terminal pour voir où l’agent s’est arrêté. Une demande reçue par un bot n’est pas traitée de nouveau : renvoyez-la."
           }
         }
       }
@@ -3483,6 +3549,17 @@
         }
       }
     },
+    "I couldn’t finish this request. Its owner can see why in Heka, under Window → Automations." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas pu terminer cette demande. Son propriétaire peut voir pourquoi dans Heka, sous Fenêtre → Automatisations."
+          }
+        }
+      }
+    },
     "I couldn’t finish: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3490,6 +3567,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je n’ai pas pu terminer : %@"
+          }
+        }
+      }
+    },
+    "I couldn’t pass that answer on. Its owner can see why in Heka." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas pu transmettre cette réponse. Son propriétaire peut voir pourquoi dans Heka."
           }
         }
       }
@@ -3505,6 +3593,17 @@
         }
       }
     },
+    "I couldn’t pass your message on. Send it again to start a new session." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas pu transmettre votre message. Renvoyez-le pour démarrer une nouvelle session."
+          }
+        }
+      }
+    },
     "I couldn’t send that answer: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3512,6 +3611,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je n’ai pas pu envoyer cette réponse : %@"
+          }
+        }
+      }
+    },
+    "I couldn’t start this request. Its owner can see why in Heka, under Window → Automations." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas pu démarrer cette demande. Son propriétaire peut voir pourquoi dans Heka, sous Fenêtre → Automatisations."
           }
         }
       }
@@ -3545,6 +3655,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je travaille encore sur le message précédent. Renvoyez celui-ci quand j’aurai répondu."
+          }
+        }
+      }
+    },
+    "If a run is still going when the next one is due, the next one is skipped and recorded in the history with the reason. At most %lld automations run at once. A run in a terminal ends when its agent has finished its turn or exits; closing its terminal ends it too." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si une exécution est encore en cours quand la suivante est due, la suivante est ignorée et enregistrée dans l’historique avec la raison. Au plus %lld automatisations s’exécutent en même temps. Une exécution dans un terminal se termine quand son agent a fini son tour ou quitte ; fermer son terminal la termine aussi."
           }
         }
       }
@@ -8647,6 +8768,17 @@
         }
       }
     },
+    "Running since %@. Until it ends, the next runs are skipped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours depuis %@. Tant qu’il n’est pas terminé, les exécutions suivantes sont ignorées."
+          }
+        }
+      }
+    },
     "Running without asking for permission is off. Turn it on in Settings → Agents first." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8654,6 +8786,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’exécution sans demande de permission est désactivée. Activez-la d’abord dans Réglages → Agents."
+          }
+        }
+      }
+    },
+    "Runs were interrupted when Heka last quit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des exécutions ont été interrompues à la dernière fermeture de Heka"
           }
         }
       }
@@ -9583,6 +9726,17 @@
         }
       }
     },
+    "Slack closed the connection because Socket Mode or the app is turned off. Turn Socket Mode on in your Slack app, then save the bot again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slack a fermé la connexion car le mode Socket ou l’app est désactivé. Activez le mode Socket dans votre app Slack, puis enregistrez de nouveau le bot."
+          }
+        }
+      }
+    },
     "Slack didn’t give a Socket Mode address. Check that Socket Mode is on in your Slack app." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9810,6 +9964,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Étapes"
+          }
+        }
+      }
+    },
+    "Still going: %lld automation runs, %lld bot requests. Their agents are not resumed and nobody was told in the chat. Open Window → Automations to see where each stopped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours : %lld exécutions d’automatisations, %lld demandes de bots. Leurs agents ne sont pas repris et personne n’a été prévenu dans la discussion. Ouvrez Fenêtre → Automatisations pour voir où chacun s’est arrêté."
           }
         }
       }
@@ -10122,6 +10287,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’agent s’est arrêté avec le code %d. Ouvrez son terminal pour voir pourquoi."
+          }
+        }
+      }
+    },
+    "The agent finished. It runs in a terminal, so Heka can’t read its answer: its owner can open the terminal in Heka to see the result." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent a terminé. Il s’exécute dans un terminal : Heka ne peut pas lire sa réponse, son propriétaire peut ouvrir le terminal dans Heka pour voir le résultat."
           }
         }
       }
@@ -10960,6 +11136,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’est peut-être pas démarré. Démarre-le dans un terminal, puis réessaie."
+          }
+        }
+      }
+    },
+    "The session ended with an error. Its owner can see why in Heka, under Window → Automations." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La session s’est terminée par une erreur. Son propriétaire peut voir pourquoi dans Heka, sous Fenêtre → Automatisations."
           }
         }
       }

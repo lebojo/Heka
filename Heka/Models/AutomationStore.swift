@@ -8,6 +8,7 @@ import Observation
     private(set) var persistenceError: String?
     private(set) var loadError: String?
     private(set) var hasUnsavedChanges = false
+    private(set) var interruptedAtLaunch: [AutomationRun] = []
     @ObservationIgnored private var revision: UInt64 = 0
     @ObservationIgnored private var persistedRevision: UInt64 = 0
     @ObservationIgnored private var failedRevision: UInt64 = 0
@@ -157,21 +158,22 @@ import Observation
     private func adopt(_ file: AutomationFile, now: Date) {
         automations = file.automations
         bots = file.bots
-        var interrupted = false
+        var interrupted: [AutomationRun] = []
         let owners = Set(file.automations.map(\.id) + file.bots.map(\.id))
         runs = Dictionary(grouping: file.runs.filter { owners.contains($0.automationID) }, by: \.automationID)
             .mapValues { history in
                 Self.bounded(history.map { run in
                     guard run.outcome == .running else { return run }
-                    interrupted = true
                     var run = run
                     run.outcome = .interrupted
                     run.endedAt = now
-                    run.error = String(localized: "Heka quit before this run ended. Open its terminal to see where the agent stopped.")
+                    run.error = String(localized: "Heka quit before this run ended. Open its terminal to see where the agent stopped. A request received by a bot is not answered again: send it again.")
+                    interrupted.append(run)
                     return run
                 })
             }
-        if interrupted { save() }
+        interruptedAtLaunch = interrupted
+        if !interrupted.isEmpty { save() }
     }
 
     func requireWritable() throws {

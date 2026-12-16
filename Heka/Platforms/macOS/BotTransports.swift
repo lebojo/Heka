@@ -20,10 +20,11 @@ struct URLSessionBotTransport: BotTransport {
 }
 
 final class URLSessionBotSocket: BotSocket, @unchecked Sendable {
+    private let session = URLSession(configuration: .ephemeral)
     private let task: URLSessionWebSocketTask
 
     init(url: URL) {
-        task = URLSession(configuration: .ephemeral).webSocketTask(with: url)
+        task = session.webSocketTask(with: url)
         task.resume()
     }
 
@@ -41,6 +42,7 @@ final class URLSessionBotSocket: BotSocket, @unchecked Sendable {
 
     func close() {
         task.cancel(with: .goingAway, reason: nil)
+        session.invalidateAndCancel()
     }
 }
 

@@ -63,7 +63,16 @@ import Observation
                 MainActor.assumeIsolated { self?.rearm() }
             })
         }
+        reportInterruptedRuns()
         rearm()
+    }
+
+    private func reportInterruptedRuns() {
+        let runs = store.interruptedAtLaunch
+        guard !runs.isEmpty else { return }
+        let botRuns = runs.filter { store.bot($0.automationID) != nil }.count
+        notify(String(localized: "Runs were interrupted when Heka last quit"),
+               String(localized: "Still going: \(runs.count - botRuns) automation runs, \(botRuns) bot requests. Their agents are not resumed and nobody was told in the chat. Open Window → Automations to see where each stopped."))
     }
 
     func stop() {

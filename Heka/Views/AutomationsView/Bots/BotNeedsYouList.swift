@@ -1,11 +1,9 @@
 #if os(macOS)
 import SwiftUI
-import AppKit
 
 struct BotNeedsYouList: View {
     @Environment(BotEngine.self) private var engine
     @Environment(WorkspaceStore.self) private var workspace
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         List(engine.needsYou) { item in
@@ -17,8 +15,7 @@ struct BotNeedsYouList: View {
                         .font(.caption).foregroundStyle(Color.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Open Terminal", systemImage: "terminal") { open(item) }
-                    .disabled(item.terminalID.flatMap { workspace.context(for: $0) } == nil)
+                OpenInNewWindowButton(title: "Open Terminal", terminalID: item.terminalID.flatMap { workspace.context(for: $0) == nil ? nil : $0 })
             }
         }
         .overlay {
@@ -28,13 +25,6 @@ struct BotNeedsYouList: View {
             }
         }
         .navigationTitle("Needs You")
-    }
-
-    private func open(_ item: BotEngine.NeedsYou) {
-        guard let id = item.terminalID else { return }
-        workspace.selection = id
-        openWindow(id: "workspace")
-        NSApp.activate()
     }
 }
 #endif

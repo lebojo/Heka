@@ -1,10 +1,8 @@
 #if os(macOS)
 import SwiftUI
-import AppKit
 
 struct AutomationRunRow: View {
     @Environment(WorkspaceStore.self) private var workspace
-    @Environment(\.openWindow) private var openWindow
 
     let run: AutomationRun
 
@@ -25,18 +23,9 @@ struct AutomationRunRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if run.terminalID != nil {
-                Button("Open Terminal", systemImage: "terminal") { open() }
-                    .disabled(!canOpen)
-                    .help(canOpen ? "Show this run’s terminal" : "The terminal of this run was closed")
+                OpenInNewWindowButton(title: "Open Terminal", terminalID: canOpen ? run.terminalID : nil)
             }
         }
-    }
-
-    private func open() {
-        guard let id = run.terminalID else { return }
-        workspace.selection = id
-        openWindow(id: "workspace")
-        NSApp.activate()
     }
 }
 #endif

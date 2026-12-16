@@ -284,6 +284,15 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         let first = try await telegram.poll(cursor: nil)
         let second = try await telegram.poll(cursor: first.cursor)
         try require(first.cursor == "7" && second.cursor == "9", "Telegram offsets advance from the cursor")
+        let sentBody = Capture()
+        let sender = TelegramConnector(token: "T", transport: FakeTransport { request in
+            Task { await sentBody.add([String(decoding: request.httpBody ?? Data(), as: UTF8.self)]) }
+            return BotHTTPResponse(status: 200, data: Data(#"{"ok":true,"result":{}}"#.utf8))
+        })
+        try await sender.send("hi", to: BotConversation(kind: .telegram, channel: "42"))
+        try await Task.sleep(for: .milliseconds(50))
+        let posted = await sentBody.last
+        try require(posted.contains("link_preview_options") && !posted.contains("disable_web_page_preview"), "Telegram replies use link_preview_options")
         let identity = try await telegram.test()
         try require(identity.contains("hekabot"), "Telegram test names the bot")
 
@@ -293,12 +302,24 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         let slack = SlackConnector(botToken: "b", appToken: "a", transport: FakeTransport { _ in
             BotHTTPResponse(status: 200, data: Data(#"{"ok":true,"url":"wss://example.test/link"}"#.utf8))
         }, openSocket: { _ in await opened.increment(); return socket })
+        let greeting = try await slack.poll(cursor: nil)
+        try require(greeting.messages.isEmpty, "Slack’s hello returns at once, so the bot shows as connected before any event")
         let poll = try await slack.poll(cursor: nil)
         try require(poll.messages.first?.text == "go" && socket.sent == [#"{"envelope_id":"e1"}"#], "Slack events are acknowledged and returned")
         let openings = await opened.value
         try require(openings == 2, "Slack reconnects after a disconnect request")
         await slack.close()
         try require(socket.isClosed, "Closing Slack closes the socket")
+        let disabled = SlackConnector(botToken: "b", appToken: "a", transport: FakeTransport { _ in
+            BotHTTPResponse(status: 200, data: Data(#"{"ok":true,"url":"wss://example.test/link"}"#.utf8))
+        }, openSocket: { _ in FakeSocket([#"{"type":"disconnect","reason":"link_disabled"}"#]) })
+        do { _ = try await disabled.poll(cursor: nil); throw BotTestFailure(description: "FAIL link_disabled stops Slack") }
+        catch let error as BotConnectorError { try require(error.stopsRetrying, "A disabled Slack link stops retrying with an explanation") }
+        let escaped = BotParser.slack(#"{"envelope_id":"e2","type":"events_api","payload":{"event_id":"Ev2","event":{"type":"app_mention","user":"U1","text":"<@B> fix a &lt; b &amp;&amp; c","channel":"C1","ts":"2.0"}}}"#)
+        if case .event(let message?) = escaped.kind { try require(message.text == "fix a < b && c", "Slack’s escaped characters are restored") }
+        else { throw BotTestFailure(description: "FAIL Slack escapes") }
+        do { _ = try BotHTTP.json("not a url \u{0}secret-token", headers: [:], body: nil) }
+        catch { try require(!error.localizedDescription.contains("secret-token"), "An invalid address never repeats the credentials") }
 
         let calls = Counter()
         let github = GitHubConnector(trigger: "@heka") { arguments in

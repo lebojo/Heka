@@ -62,7 +62,7 @@ enum BotParser {
         case 401, 404:
             throw BotConnectorError.auth(String(localized: "Telegram refused the bot token (\(detail)). Create a new one with BotFather (/token), paste it in the bot and save."))
         case 409:
-            throw BotConnectorError.auth(String(localized: "Another program is reading this Telegram bot’s messages (\(detail)). Stop it, or use one bot token per Heka bot."))
+            throw BotConnectorError.auth(String(localized: "Another program or a webhook is already reading this Telegram bot’s messages (\(detail)). Stop it, or use one bot token per Heka bot."))
         case 429:
             throw BotConnectorError.rateLimited(retryAfter: retry ?? 30)
         default:
@@ -91,7 +91,9 @@ enum BotParser {
               let user = event["user"] as? String, let channel = event["channel"] as? String,
               var text = event["text"] as? String, let stamp = event["ts"] as? String else { return nil }
         if type == "message", event["channel_type"] as? String != "im" { return nil }
-        text = text.replacingOccurrences(of: #"<@[A-Z0-9]+>"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        text = text.replacingOccurrences(of: #"<@[A-Z0-9]+>"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&amp;", with: "&")
+            .trimmingCharacters(in: .whitespaces)
         let thread = (event["thread_ts"] as? String) ?? (type == "app_mention" ? stamp : nil)
         return BotIncoming(id: "slack:" + (id ?? "\(channel)-\(stamp)"), conversation: BotConversation(kind: .slack, channel: channel, thread: thread),
                            senderID: user, senderName: user, text: text, date: Date(timeIntervalSince1970: Double(stamp) ?? 0))
@@ -108,7 +110,7 @@ enum BotParser {
                 throw BotConnectorError.auth(String(localized: "Slack refused the token (\(code)). Copy the token again from your Slack app’s settings, paste it in the bot and save."))
             case "missing_scope", "not_allowed_token_type":
                 throw BotConnectorError.auth(String(localized: "The Slack token lacks a permission (\(code)). Recreate the app from the manifest shown in the bot, then paste the new tokens."))
-            case "ratelimited":
+            case "ratelimited", "rate_limited":
                 throw BotConnectorError.rateLimited(retryAfter: 30)
             default:
                 throw BotConnectorError.failed(String(localized: "Slack answered with an error: \(code)."))

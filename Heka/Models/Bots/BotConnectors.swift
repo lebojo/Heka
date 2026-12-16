@@ -14,7 +14,7 @@ enum BotHTTP {
     }
 
     static func json(_ url: String, method: String = "POST", headers: [String: String], body: [String: Any]?, timeout: TimeInterval = 30) throws -> URLRequest {
-        guard let url = URL(string: url) else { throw BotConnectorError.failed(String(localized: "Invalid address: \(url)")) }
+        guard let url = URL(string: url) else { throw BotConnectorError.failed(String(localized: "Heka built an invalid web address for this request. Check the credentials of the bot for stray characters.")) }
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = method
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
@@ -42,7 +42,7 @@ struct TelegramConnector: BotConnector {
     }
 
     func send(_ text: String, to conversation: BotConversation) async throws {
-        _ = try await call("sendMessage", ["chat_id": conversation.channel, "text": text, "disable_web_page_preview": true])
+        _ = try await call("sendMessage", ["chat_id": conversation.channel, "text": text, "link_preview_options": ["is_disabled": true]])
     }
 
     func test() async throws -> String {
@@ -89,9 +89,14 @@ actor SlackConnector: BotConnector {
             let envelope = BotParser.slack(text)
             if let id = envelope.id { try? await socket.send(#"{"envelope_id":"\#(id)"}"#) }
             switch envelope.kind {
-            case .disconnect: disconnect()
+            case .hello: return BotPoll()
+            case .disconnect(let reason):
+                disconnect()
+                if reason == "link_disabled" {
+                    throw BotConnectorError.auth(String(localized: "Slack closed the connection because Socket Mode or the app is turned off. Turn Socket Mode on in your Slack app, then save the bot again."))
+                }
             case .event(let message?): return BotPoll(messages: [message])
-            case .hello, .event, .other: continue
+            case .event, .other: continue
             }
         }
     }

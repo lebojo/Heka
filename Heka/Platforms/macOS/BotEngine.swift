@@ -292,7 +292,7 @@ import Observation
         }
         if let blocker = launcher.blocker(for: bot.automation) {
             recordSkipped(bot, cause, blocker.reason, now)
-            await post(blocker.reason, to: message.conversation, key)
+            await post(String(localized: "Heka can’t run this bot right now. Its owner can see why in Heka, under Window → Automations."), to: message.conversation, key)
             return
         }
         var run = AutomationRun(automationID: bot.id, startedAt: now, cause: cause)
@@ -312,7 +312,7 @@ import Observation
             run.apply((error as? AutomationLaunchError)?.launch)
             chats[chatKey] = nil
             finish(run, failure: error.localizedDescription, bot: bot)
-            await post(String(localized: "I couldn’t start: \(error.localizedDescription)"), to: message.conversation, key)
+            await post(String(localized: "I couldn’t start this request. Its owner can see why in Heka, under Window → Automations."), to: message.conversation, key)
             return
         }
         await monitor(chatKey, run, bot)
@@ -330,7 +330,8 @@ import Observation
                     try await launcher.answer(response, approvalID: approval.id, to: launch)
                     await post(String(localized: "Sent. I’m continuing."), to: message.conversation, key)
                 } catch {
-                    await post(String(localized: "I couldn’t send that answer: \(error.localizedDescription)"), to: message.conversation, key)
+                    recordFailure(String(localized: "Couldn’t send the answer to the agent: \(error.localizedDescription)"), for: bot)
+                    await post(String(localized: "I couldn’t pass that answer on. Its owner can see why in Heka."), to: message.conversation, key)
                 }
             }
             return
@@ -363,7 +364,7 @@ import Observation
         } catch {
             chats[chatKey] = nil
             finish(run, failure: error.localizedDescription, bot: bot)
-            await post(String(localized: "I couldn’t pass your message on: \(error.localizedDescription) Send it again to start a new session."), to: message.conversation, key)
+            await post(String(localized: "I couldn’t pass your message on. Send it again to start a new session."), to: message.conversation, key)
             return
         }
         await monitor(chatKey, run, bot)
@@ -392,7 +393,7 @@ import Observation
                 needsYou.removeAll { $0.id == run.id }
                 finish(run, failure: failure, bot: bot)
                 let footer = pullRequest.map { String(localized: "Pull request: \($0)") }
-                let text = failure.map { String(localized: "I couldn’t finish: \($0)") } ?? reply ?? String(localized: "Done. I have nothing to add.")
+                let text = failure == nil ? reply ?? String(localized: "Done. I have nothing to add.") : String(localized: "I couldn’t finish this request. Its owner can see why in Heka, under Window → Automations.")
                 await post(text, to: conversation, key, footer: footer)
                 if !launcher.isConversational(launch) { chats[chatKey] = nil }
                 return
@@ -400,11 +401,16 @@ import Observation
                 needsYou.removeAll { $0.id == run.id }
                 chats[chatKey] = nil
                 finish(run, failure: failure, bot: bot)
-                await post(failure.map { String(localized: "The session ended: \($0)") } ?? String(localized: "The session ended. Open its terminal in Heka to see the result."),
+                await post(failure == nil ? String(localized: "The agent finished. It runs in a terminal, so Heka can’t read its answer: its owner can open the terminal in Heka to see the result.")
+                                          : String(localized: "The session ended with an error. Its owner can see why in Heka, under Window → Automations."),
                            to: conversation, key)
                 return
             }
         }
+    }
+
+    private func recordFailure(_ message: String, for bot: Bot) {
+        notify(String(localized: "The bot “\(bot.name)” failed"), message)
     }
 
     private func finish(_ run: AutomationRun, failure: String?, bot: Bot) {

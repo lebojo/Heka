@@ -90,6 +90,7 @@ import Observation
     }
 
     func ending(of launch: AutomationLaunch) async -> AutomationEnding {
+        var sawWorking = false
         while true {
             guard store.context(for: launch.terminalID) != nil, let session = store.sessions.session(launch.terminalID) else { return .finished }
             if let native = session.native {
@@ -103,8 +104,12 @@ import Observation
             } else if session.hasExited {
                 guard let code = session.exitCode, code != 0 else { return .finished }
                 return .failed(String(localized: "The agent exited with code \(code). Open its terminal to see why."))
+            } else {
+                let status = store.sessions.agentStatuses[launch.terminalID]
+                sawWorking = sawWorking || status == .working
+                if sawWorking, status == .ready { return .finished }
             }
-            await Self.nextChange { _ = (session.hasExited, session.native?.transcript.wait, session.native?.isLive) }
+            await Self.nextChange { _ = (session.hasExited, session.native?.transcript.wait, session.native?.isLive, self.store.sessions.agentStatuses[launch.terminalID]) }
         }
     }
 
