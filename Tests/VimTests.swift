@@ -173,6 +173,8 @@ import Foundation
             Case(name: ". repeats dw", text: "a b c d", keys: "dw.", result: "c d", cursor: 0),
             Case(name: ". repeats x", text: "abcd", keys: "x.", result: "cd", cursor: 0),
             Case(name: ". repeats an insert", text: "a\nb", keys: "AX\u{1B}j.", result: "aX\nbX", cursor: 4, start: 0),
+            Case(name: ". ignores a visual change", text: "ab cd ef", keys: "vlcx\u{1B}.", result: "x cd ef", cursor: 0),
+            Case(name: "2dgg goes to line 2", text: "a\nb\nc\nd", keys: "2dgg", result: "a\nd", cursor: 2, start: 4),
             Case(name: ". repeats cw", text: "foo bar baz", keys: "cwX\u{1B}w.", result: "X X baz", cursor: 2),
             Case(name: ". repeats dd with its count", text: "a\nb\nc\nd\ne", keys: "2dd.", result: "e", cursor: 0),
             Case(name: "i inserts", text: "ac", keys: "ib\u{1B}", result: "bac", cursor: 0),

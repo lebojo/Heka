@@ -202,24 +202,27 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         return (LanguageServerClient(spec: spec, root: URL(fileURLWithPath: "/tmp/project"), launcher: launcher, idleTimeout: idle, requestTimeout: timeout), launcher)
     }
 
+    static let editor = ObjectIdentifier(FakeServer.self)
+    static let other = ObjectIdentifier(FakeLauncher.self)
+
     static let location: RuntimeJSON = ["uri": "file:///tmp/project/B.swift", "range": ["start": ["line": 3, "character": 4], "end": ["line": 3, "character": 9]]]
 
     @MainActor static func client() async throws {
         let file = URL(fileURLWithPath: "/tmp/project/A.swift")
         let (client, launcher) = make { $0.answer("textDocument/definition", with: [location]) }
         let text = "let a = b"
-        client.attach(file, languageID: "swift") { text }
-        await client.didChange(file, range: nil, text: "ignored")
+        client.attach(file, languageID: "swift", owner: editor) { text }
+        await client.didChange(file, owner: editor, range: nil, text: "ignored")
         try require(launcher.servers.isEmpty && client.lifecycle.state == .idle, "Nothing starts until the first request")
         let found = try await client.definition(of: file, at: LSPPosition(line: 0, character: 8))
         try require(found.count == 1 && found[0].range.start == LSPPosition(line: 3, character: 4), "The definition comes back")
         let server = launcher.servers[0]
         try require(server.methods == ["initialize", "initialized", "textDocument/didOpen", "textDocument/definition"], "Handshake, then the open document, then the request: \(server.methods)")
         try require(server.sent[2].params["textDocument"]?["text"]?.string == "let a = b" && client.lifecycle.state == .ready, "The server gets the current text")
-        await client.didChange(file, range: LSPRange(start: LSPPosition(line: 0, character: 9), end: LSPPosition(line: 0, character: 9)), text: "b")
+        await client.didChange(file, owner: editor, range: LSPRange(start: LSPPosition(line: 0, character: 9), end: LSPPosition(line: 0, character: 9)), text: "b")
         let change = server.sent.last
         try require(change?.method == "textDocument/didChange" && change?.params["textDocument"]?["version"]?.int == 2 && change?.params["contentChanges"]?[0]?["text"]?.string == "b", "Edits are sent incrementally")
-        await client.didSave(file)
+        await client.didSave(file, owner: editor)
         try require(server.methods.last == "textDocument/didSave", "Saving is announced")
         server.push(["jsonrpc": "2.0", "id": 77, "method": "window/workDoneProgress/create", "params": ["token": "t"]])
         server.push(["jsonrpc": "2.0", "method": "$/progress", "params": ["token": "t", "value": ["kind": "begin", "title": "Indexing"]]])
@@ -229,7 +232,7 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try await eventually("ready") { client.lifecycle.state == .ready }
         server.push(["jsonrpc": "2.0", "id": 78, "method": "workspace/unknown", "params": .null])
         try await eventually("the unknown method answer") { server.sent.contains { $0.method == nil && $0.id == 78 } }
-        await client.detach(file)
+        await client.detach(file, owner: editor)
         try require(client.isIdle && server.stopped == 0, "Closing a document leaves the retirement to the server pool")
         await client.shutdown()
         try await eventually("shutdown") { server.methods.suffix(2) == ["shutdown", "exit"] && server.stopped == 1 }
@@ -240,7 +243,7 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
     @MainActor static func crashes() async throws {
         let file = URL(fileURLWithPath: "/tmp/project/A.swift")
         let (client, launcher) = make { $0.answer("textDocument/hover", with: ["contents": "doc"]) }
-        client.attach(file, languageID: "swift") { "x" }
+        client.attach(file, languageID: "swift", owner: editor) { "x" }
         _ = try await client.hover(at: file, LSPPosition(line: 0, character: 0))
         launcher.servers[0].crash("segfault")
         try await eventually("the crash") { client.lifecycle.state == .crashed("segfault") }
@@ -263,7 +266,7 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try require(launcher.servers.count == launches, "A failed server is not relaunched")
         let (absent, missing) = make()
         missing.missing = true
-        absent.attach(file, languageID: "swift") { "x" }
+        absent.attach(file, languageID: "swift", owner: editor) { "x" }
         do { _ = try await absent.definition(of: file, at: LSPPosition(line: 0, character: 0)); throw NSError(domain: "FAIL: missing server answered", code: 1) }
         catch let error as LanguageServerClient.RequestError {
             try require(error.localizedDescription.contains("No language server found for Swift") && error.localizedDescription.contains("sourcekit-lsp"), "The missing server names what to install: \(error.localizedDescription)")
@@ -275,7 +278,7 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
     @MainActor static func timeoutsAndIdle() async throws {
         let file = URL(fileURLWithPath: "/tmp/project/A.swift")
         let (slow, slowLauncher) = make(timeout: .milliseconds(150)) { $0.answer("textDocument/hover", with: ["contents": "late"]) }
-        slow.attach(file, languageID: "swift") { "x" }
+        slow.attach(file, languageID: "swift", owner: editor) { "x" }
         _ = try await slow.hover(at: file, LSPPosition(line: 0, character: 0))
         slowLauncher.servers[0].ignore("textDocument/hover")
         do { _ = try await slow.hover(at: file, LSPPosition(line: 0, character: 0)); throw NSError(domain: "FAIL: a silent server answered", code: 1) }
@@ -285,7 +288,7 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         _ = try await slow.hover(at: file, LSPPosition(line: 0, character: 0))
         try require(slow.lifecycle.state == .ready, "The next answer clears it")
         let (idle, idleLauncher) = make(idle: .milliseconds(150))
-        idle.attach(file, languageID: "swift") { "x" }
+        idle.attach(file, languageID: "swift", owner: editor) { "x" }
         _ = try await idle.definition(of: file, at: LSPPosition(line: 0, character: 0))
         try await eventually("the idle shutdown") { idle.lifecycle.state == .idle && idleLauncher.servers[0].stopped == 1 }
         try require(idleLauncher.servers[0].methods.suffix(2) == ["shutdown", "exit"], "The idle server is shut down politely")
@@ -298,13 +301,21 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
     @MainActor static func sharedDocuments() async throws {
         let file = URL(fileURLWithPath: "/tmp/project/A.swift")
         let (client, launcher) = make { $0.answer("textDocument/definition", with: [location]) }
-        client.attach(file, languageID: "swift") { "window" }
-        client.attach(file, languageID: "swift") { "pane" }
+        client.attach(file, languageID: "swift", owner: editor) { "window" }
+        client.attach(file, languageID: "swift", owner: other) { "pane" }
         _ = try await client.definition(of: file, at: LSPPosition(line: 0, character: 0))
-        try require(launcher.servers.count == 1 && launcher.servers[0].sent[2].params["textDocument"]?["text"]?.string == "pane", "Two editors of one file share one server and one document")
-        await client.detach(file)
-        try require(!client.isIdle && launcher.servers[0].stopped == 0 && client.lifecycle.state == .ready, "Closing one of two editors keeps the server")
-        await client.detach(file)
+        let server = launcher.servers[0]
+        try require(launcher.servers.count == 1 && server.sent[2].params["textDocument"]?["text"]?.string == "window", "Two editors of one file share one server and the first one's document")
+        let range = LSPRange(start: LSPPosition(line: 0, character: 0), end: LSPPosition(line: 0, character: 0))
+        await client.didChange(file, owner: other, range: range, text: "ignored")
+        try require(server.methods.last == "textDocument/didOpen" || server.methods.last == "textDocument/definition", "Only the editor that owns the document sends its changes")
+        await client.didChange(file, owner: editor, range: range, text: "x")
+        try require(server.methods.last == "textDocument/didChange", "The owner's changes are sent")
+        await client.detach(file, owner: editor)
+        try require(!client.isIdle && server.stopped == 0 && client.lifecycle.state == .ready, "Closing one of two editors keeps the server")
+        try require(server.sent.last?.params["contentChanges"]?[0]?["text"]?.string == "pane" && server.sent.last?.params["contentChanges"]?[0]?["range"] == nil,
+                    "The remaining editor becomes the owner and resyncs the whole text")
+        await client.detach(file, owner: other)
         try require(client.isIdle, "The last editor leaves no document")
         print("PASS language server documents shared by several editors")
     }
@@ -315,16 +326,14 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
             $0.answer("initialize", with: ["capabilities": ["textDocumentSync": 1]])
             $0.answer("textDocument/definition", with: [location])
         }
-        client.attach(file, languageID: "swift") { "whole file" }
+        client.attach(file, languageID: "swift", owner: editor) { "whole file" }
         _ = try await client.definition(of: file, at: LSPPosition(line: 0, character: 0))
-        await client.didChange(file, range: LSPRange(start: LSPPosition(line: 0, character: 0), end: LSPPosition(line: 0, character: 0)), text: "x")
+        await client.didChange(file, owner: editor, range: LSPRange(start: LSPPosition(line: 0, character: 0), end: LSPPosition(line: 0, character: 0)), text: "x")
         let change = launcher.servers[0].sent.last
         try require(change?.params["contentChanges"]?[0]?["text"]?.string == "whole file" && change?.params["contentChanges"]?[0]?["range"] == nil,
                     "A server that only supports full sync gets the whole document")
-        client.attach(file, languageID: "swift") { "second editor" }
-        try await eventually("the second editor is synced") { launcher.servers[0].sent.last?.params["contentChanges"]?[0]?["text"]?.string == "second editor" }
         await client.shutdown()
-        print("PASS language server honours the sync kind and resyncs a second editor")
+        print("PASS language server honours the sync kind")
     }
 
     @MainActor static func retirement() async throws {
@@ -336,15 +345,15 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try require(!pool.hasClient(for: spec, root: root), "Nothing exists until an editor asks")
         let first = pool.client(for: spec, root: root)
         try require(pool.client(for: spec, root: root) === first, "A worktree and language share one client")
-        first.attach(file, languageID: "swift") { "x" }
+        first.attach(file, languageID: "swift", owner: editor) { "x" }
         _ = try await first.definition(of: file, at: LSPPosition(line: 0, character: 0))
-        await first.detach(file)
+        await first.detach(file, owner: editor)
         pool.release(first)
         try await Task.sleep(for: .milliseconds(100))
         let second = pool.client(for: spec, root: root)
         try require(second === first && launcher.servers[0].stopped == 0, "An editor that opens within the grace period keeps the running server")
-        second.attach(file, languageID: "swift") { "x" }
-        await second.detach(file)
+        second.attach(file, languageID: "swift", owner: editor) { "x" }
+        await second.detach(file, owner: editor)
         pool.release(second)
         try await eventually("the last editor stops the server") { launcher.servers[0].stopped == 1 && !pool.hasClient(for: spec, root: root) }
         try require(pool.client(for: spec, root: root) !== first, "A retired client is replaced by a new one")

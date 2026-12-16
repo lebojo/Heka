@@ -18,6 +18,7 @@ struct CodeEditorSheet: View {
     @State private var holder = EditorBufferHolder()
     @State private var isTruncated: Bool
     @State private var changedOnDisk = false
+    @State private var notifiedDiskText: String?
     @State private var diskProblem: String?
     @State private var isConfirmingClose = false
     @State private var pendingNavigation: PendingNavigation?
@@ -229,6 +230,7 @@ struct CodeEditorSheet: View {
         switch await buffer.save(to: url, source: source, overwriting: overwriting) {
         case .saved:
             changedOnDisk = false
+            notifiedDiskText = nil
             return true
         case .unchanged:
             return true
@@ -250,6 +252,7 @@ struct CodeEditorSheet: View {
             isTruncated = content.isTruncated
             buffer.reload(content)
             changedOnDisk = false
+            notifiedDiskText = nil
             diskProblem = nil
         } catch {
             saveError = TextFileSaveFailure.message(for: error, file: preview.title)
@@ -266,7 +269,10 @@ struct CodeEditorSheet: View {
                 diskProblem = nil
                 guard buffer.isDiskChange(content) else { continue }
                 if buffer.isDirty {
-                    changedOnDisk = true
+                    if content.text != notifiedDiskText {
+                        notifiedDiskText = content.text
+                        changedOnDisk = true
+                    }
                 } else {
                     isTruncated = content.isTruncated
                     buffer.reload(content)

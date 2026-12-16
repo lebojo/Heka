@@ -46,7 +46,7 @@ enum RichPreviewService {
 
     @concurrent static func download(_ url: URL) async throws -> PreviewImageInfo {
         guard ["http", "https"].contains(url.scheme?.lowercased()) else { throw URLError(.unsupportedURL) }
-        guard !RemoteImageHost.isPrivate(url.host() ?? "") else { throw RichPreviewError.privateAddress }
+        guard !RemoteImageHost.isPrivate(url.host() ?? ""), !resolvesToPrivateAddress(url.host() ?? "") else { throw RichPreviewError.privateAddress }
         let (bytes, response) = try await downloads.bytes(from: url, delegate: PublicRedirects())
         guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false else { throw URLError(.badServerResponse) }
         guard response.expectedContentLength <= Int64(downloadLimit) else { throw URLError(.dataLengthExceedsMaximum) }
@@ -56,6 +56,22 @@ enum RichPreviewService {
             data.append(byte)
         }
         return try info(of: .data(data))
+    }
+
+    static func resolvesToPrivateAddress(_ host: String) -> Bool {
+        var hints = addrinfo()
+        hints.ai_socktype = SOCK_STREAM
+        var result: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(host, nil, &hints, &result) == 0, let first = result else { return false }
+        defer { freeaddrinfo(first) }
+        var cursor: UnsafeMutablePointer<addrinfo>? = first
+        while let entry = cursor {
+            var name = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(entry.pointee.ai_addr, entry.pointee.ai_addrlen, &name, socklen_t(name.count), nil, 0, NI_NUMERICHOST) == 0,
+               RemoteImageHost.isPrivate(String(cString: name)) { return true }
+            cursor = entry.pointee.ai_next
+        }
+        return false
     }
 
     static func info(of source: PreviewImageSource) throws -> PreviewImageInfo {
@@ -98,7 +114,7 @@ enum RichPreviewService {
 private final class PublicRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-        let isPublic = request.url?.host().map { !RemoteImageHost.isPrivate($0) } ?? false
+        let isPublic = request.url?.host().map { !RemoteImageHost.isPrivate($0) && !RichPreviewService.resolvesToPrivateAddress($0) } ?? false
         completionHandler(isPublic ? request : nil)
     }
 }

@@ -44,6 +44,7 @@ import Observation
     private var log: [VimKey] = []
     private var lastChange: [VimKey] = []
     private var didChange = false
+    private var isUnrepeatable = false
     private var isReplaying = false
     private var events: [VimEvent] = []
 
@@ -80,9 +81,10 @@ import Observation
 
     private func finishCommandIfIdle() {
         guard isIdle else { return }
-        if didChange, !isReplaying, !log.isEmpty { lastChange = log }
+        if didChange, !isReplaying, !log.isEmpty, !isUnrepeatable { lastChange = log }
         log = []
         didChange = false
+        isUnrepeatable = false
     }
 
     private func record(_ key: VimKey) {
@@ -322,7 +324,7 @@ import Observation
         switch prefix {
         case .go:
             guard character == "g" else { done(buffer); return true }
-            return apply(lineMotion(count.map { _ in effectiveCount } ?? 1, buffer), buffer)
+            return apply(lineMotion(hasCountValue ? effectiveCount : 1, buffer), buffer)
         case .find(let kind):
             lastFind = (kind, character)
             guard let target = VimText.find(text, kind: kind, character: character, count: effectiveCount, from: buffer.cursor, repeating: false) else {
@@ -479,7 +481,7 @@ import Observation
         if linewise, !yanked.hasSuffix("\n") { yanked += "\n" }
         register = Register(text: yanked, isLinewise: linewise)
         mode = .normal
-        if !wasVisual { didChange = didChange || op != "y" } else { log = [] }
+        if !wasVisual { didChange = didChange || op != "y" } else { log = []; isUnrepeatable = true }
         switch op {
         case "y":
             let start = VimText.lineStart(text, originalCursor)

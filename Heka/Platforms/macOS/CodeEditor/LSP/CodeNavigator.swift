@@ -35,7 +35,7 @@ import Observation
         let client = LanguageServers.shared.client(for: spec, root: root)
         self.client = client
         unavailableReason = nil
-        client.attach(url, languageID: language.languageID) { [weak buffer] in buffer?.text ?? "" }
+        client.attach(url, languageID: language.languageID, owner: ObjectIdentifier(self)) { [weak buffer] in buffer?.text ?? "" }
     }
 
     var status: String? {
@@ -73,32 +73,36 @@ import Observation
     }
 
     func isInsideWorktree(_ location: URL) -> Bool {
-        location.path.hasPrefix(root.path.hasSuffix("/") ? root.path : root.path + "/")
+        let prefix = root.resolvingSymlinksInPath().path
+        return location.resolvingSymlinksInPath().path.hasPrefix(prefix.hasSuffix("/") ? prefix : prefix + "/")
     }
 
     func willChange(_ range: NSRange, replacement: String) {
-        guard let client, let buffer else { return }
+        guard let client, let buffer, client.isOpen(url) else { return }
         let index = buffer.lineIndex()
         let change = LSPRange(start: index.position(at: range.location), end: index.position(at: range.location + range.length))
         let url = url
-        Task { await client.didChange(url, range: change, text: replacement) }
+        let owner = ObjectIdentifier(self)
+        Task { await client.didChange(url, owner: owner, range: change, text: replacement) }
     }
 
     func replaced(with text: String) {
         guard let client else { return }
         let url = url
-        Task { await client.didChange(url, range: nil, text: text) }
+        let owner = ObjectIdentifier(self)
+        Task { await client.didChange(url, owner: owner, range: nil, text: text) }
     }
 
     func saved() {
         guard let client else { return }
         let url = url
-        Task { await client.didSave(url) }
+        let owner = ObjectIdentifier(self)
+        Task { await client.didSave(url, owner: owner) }
     }
 
     func close() async {
         guard let client else { return }
-        await client.detach(url)
+        await client.detach(url, owner: ObjectIdentifier(self))
         LanguageServers.shared.release(client)
     }
 

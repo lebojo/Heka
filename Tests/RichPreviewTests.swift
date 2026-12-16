@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
         try classification()
         try routing()
         try remoteHosts()
+        try resolvedHosts()
         try sizeCaps()
         try paths()
         try await images()
@@ -32,6 +33,11 @@ import UniformTypeIdentifiers
         for host in ["example.com", "8.8.8.8", "172.32.0.1", "100.128.0.1", "2606:4700::1111", "cdn.githubusercontent.com"] {
             try require(!RemoteImageHost.isPrivate(host), "\(host) is public")
         }
+    }
+
+    static func resolvedHosts() throws {
+        try require(RichPreviewService.resolvesToPrivateAddress("localhost") && RichPreviewService.resolvesToPrivateAddress("127.0.0.1"), "A name that resolves to loopback is private")
+        try require(!RichPreviewService.resolvesToPrivateAddress("no-such-host.invalid"), "An unresolvable name is left to fail on its own")
     }
 
     static func routing() throws {

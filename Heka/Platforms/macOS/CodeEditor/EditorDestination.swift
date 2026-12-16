@@ -34,12 +34,14 @@ struct ReferenceRow: Identifiable, Sendable {
             guard let content = try? await source.editableTextContent(url) else { continue }
             files[url] = content.text.split(separator: "\n", omittingEmptySubsequences: false)
         }
-        let prefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
+        let resolvedRoot = root.resolvingSymlinksInPath().path
+        let prefix = resolvedRoot.hasSuffix("/") ? resolvedRoot : resolvedRoot + "/"
         let rows = shown.map { location -> ReferenceRow in
-            let inside = location.url.path.hasPrefix(prefix)
+            let path = location.url.resolvingSymlinksInPath().path
+            let inside = path.hasPrefix(prefix)
             let lines = files[location.url]
             let text = lines.flatMap { $0.indices.contains(location.range.start.line) ? $0[location.range.start.line] : nil }
-            return ReferenceRow(url: location.url, displayPath: inside ? String(location.url.path.dropFirst(prefix.count)) : location.url.path,
+            return ReferenceRow(url: location.url, displayPath: inside ? String(path.dropFirst(prefix.count)) : location.url.path,
                                 line: location.range.start.line + 1, column: location.range.start.character + 1,
                                 snippet: text.map { String($0.trimmingCharacters(in: .whitespaces).prefix(200)) } ?? "", isReadOnly: !inside)
         }

@@ -37,7 +37,7 @@ struct TextFileFormat: Equatable, Sendable {
     }
 
     func restored(_ text: String) -> String {
-        lineEnding == .crlf ? text.replacingOccurrences(of: "\n", with: "\r\n") : text
+        lineEnding == .crlf ? normalized(text).replacingOccurrences(of: "\n", with: "\r\n") : text
     }
 
     private static func lineEnding(of text: String) -> LineEnding {

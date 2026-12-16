@@ -54,6 +54,8 @@ import Observation
 
     var savedContent: String { savedText }
 
+    var startText: String { capturedText ?? initialText }
+
     func captureText() {
         capturedText = textView?.string
         textView = nil
@@ -69,7 +71,10 @@ import Observation
     }
 
     func didEdit() {
-        if announcedEdits == 0 { cachedIndex = nil }
+        if announcedEdits == 0 {
+            cachedIndex = nil
+            navigator?.replaced(with: text)
+        }
         announcedEdits = 0
         refreshDirty()
         refreshPosition()
@@ -135,6 +140,7 @@ import Observation
         format = TextFileFormat(content.text)
         diskText = content.text
         savedText = format.normalized(content.text)
+        if textView == nil { capturedText = savedText }
         textView?.replaceAll(with: savedText)
         navigator?.replaced(with: savedText)
         cachedIndex = nil

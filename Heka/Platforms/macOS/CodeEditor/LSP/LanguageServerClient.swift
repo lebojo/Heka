@@ -16,12 +16,18 @@ import os
         }
     }
 
+    private struct Holder {
+        let id: ObjectIdentifier
+        let text: @MainActor () -> String
+    }
+
     private struct Document {
         let languageID: String
-        var text: @MainActor () -> String
+        var holders: [Holder]
         var version = 1
-        var references = 1
         var isOpen = false
+
+        @MainActor var text: String { holders.first?.text() ?? "" }
     }
 
     private(set) var lifecycle = LanguageServerLifecycle()
@@ -52,39 +58,47 @@ import os
 
     var isIdle: Bool { documents.isEmpty }
 
-    func attach(_ url: URL, languageID: String, text: @escaping @MainActor () -> String) {
+    func attach(_ url: URL, languageID: String, owner: ObjectIdentifier, text: @escaping @MainActor () -> String) {
         if documents[url] != nil {
-            documents[url]?.references += 1
-            documents[url]?.text = text
-            if connection != nil { Task { await didChange(url, range: nil, text: text()) } }
+            if documents[url]?.holders.contains(where: { $0.id == owner }) == false { documents[url]?.holders.append(Holder(id: owner, text: text)) }
             return
         }
-        documents[url] = Document(languageID: languageID, text: text)
+        documents[url] = Document(languageID: languageID, holders: [Holder(id: owner, text: text)])
         if let connection { Task { await open(url, on: connection) } }
     }
 
-    func detach(_ url: URL) async {
-        guard var document = documents[url] else { return }
-        document.references -= 1
-        guard document.references <= 0 else {
+    func detach(_ url: URL, owner: ObjectIdentifier) async {
+        guard var document = documents[url], let index = document.holders.firstIndex(where: { $0.id == owner }) else { return }
+        document.holders.remove(at: index)
+        if !document.holders.isEmpty {
             documents[url] = document
+            if index == 0, document.isOpen { await sendWholeDocument(url) }
             return
         }
         documents[url] = nil
         if document.isOpen, let connection { try? await connection.rpc.notify("textDocument/didClose", LSPMessages.didClose(url)) }
     }
 
-    func didChange(_ url: URL, range: LSPRange?, text: String) async {
-        guard let connection, var document = documents[url], document.isOpen else { return }
+    func isOpen(_ url: URL) -> Bool { documents[url]?.isOpen == true }
+
+    func didChange(_ url: URL, owner: ObjectIdentifier, range: LSPRange?, text: String) async {
+        guard let connection, var document = documents[url], document.isOpen, document.holders.first?.id == owner else { return }
         document.version += 1
         documents[url] = document
         let whole = sendsFullText && range != nil
         try? await connection.rpc.notify("textDocument/didChange", LSPMessages.didChange(url, version: document.version, range: whole ? nil : range,
-                                                                                        text: whole ? document.text() : text))
+                                                                                        text: whole ? document.text : text))
     }
 
-    func didSave(_ url: URL) async {
-        guard let connection, documents[url]?.isOpen == true else { return }
+    private func sendWholeDocument(_ url: URL) async {
+        guard let connection, var document = documents[url], document.isOpen else { return }
+        document.version += 1
+        documents[url] = document
+        try? await connection.rpc.notify("textDocument/didChange", LSPMessages.didChange(url, version: document.version, range: nil, text: document.text))
+    }
+
+    func didSave(_ url: URL, owner: ObjectIdentifier) async {
+        guard let connection, documents[url]?.isOpen == true, documents[url]?.holders.first?.id == owner else { return }
         try? await connection.rpc.notify("textDocument/didSave", LSPMessages.didSave(url))
     }
 
@@ -171,7 +185,7 @@ import os
         guard var document = documents[url], !document.isOpen else { return }
         document.isOpen = true
         documents[url] = document
-        try? await connection.rpc.notify("textDocument/didOpen", LSPMessages.didOpen(url, languageID: document.languageID, version: document.version, text: document.text()))
+        try? await connection.rpc.notify("textDocument/didOpen", LSPMessages.didOpen(url, languageID: document.languageID, version: document.version, text: document.text))
     }
 
     private func watch(_ connection: LanguageServerConnection) async {

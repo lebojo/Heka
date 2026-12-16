@@ -16,7 +16,7 @@ struct CodeEditorView: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let textView = CodeTextView.make()
         textView.delegate = context.coordinator
-        textView.string = buffer.initialText
+        textView.string = buffer.startText
         textView.indentation = buffer.format.indentation
         textView.commentPrefix = language?.commentPrefix
         buffer.textView = textView
