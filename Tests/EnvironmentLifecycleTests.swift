@@ -93,6 +93,47 @@ struct ShellResult {
         try await busyEnvironments(in: root.appendingPathComponent("busy", isDirectory: true))
         try await launchAvailability(in: root.appendingPathComponent("launch", isDirectory: true))
         try template(in: root.appendingPathComponent("template", isDirectory: true))
+        try await sshEnvironments(in: root.appendingPathComponent("ssh", isDirectory: true))
+    }
+
+    @MainActor static func sshEnvironments(in directory: URL) async throws {
+        let suite = "heka-ssh-lifecycle-tests-\(UUID())"
+        guard let defaults = UserDefaults(suiteName: suite) else { throw WorkspaceError(message: "FAIL: no defaults suite") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = EnvironmentStore(fileURL: EnvironmentDisk.fileURL(in: directory), defaults: defaults)
+        let runner = FakeSSHRunner { _ in result(0, goodProbe) }
+        let trash = TrashLog()
+        let targets = SSHTargets()
+        let controller = EnvironmentController(store: store, engineFactory: { _ in FakeContainerEngine() }, facts: { facts(executable: nil) },
+                                               routing: EnvironmentRouting(applicationDirectory: directory),
+                                               ssh: SSHConnections(runner: runner, targets: targets, controlDirectory: { directory.path }),
+                                               applicationDirectory: directory, trashItem: { url in trash.append(url) })
+        let box = try controller.addSSH(name: " Box ", symbol: .server, destination: " me@box ", port: 2200)
+        try require(box.name == "Box" && box.ssh == SSHSpec(destination: "me@box", port: 2200) && store.state(of: box.id) == .stopped
+                    && FileManager.default.fileExists(atPath: EnvironmentDisk.home(for: box.id, in: directory).path),
+                    "An SSH host is saved trimmed, disconnected, with a placeholder home")
+        try require(targets.isSSH(box.id) && controller.sshEnvironment(box.id) == box, "The host is registered for routing")
+        let duplicate = await throwsError { try controller.addSSH(name: "box", destination: "other") }
+        try require(duplicate != nil, "Names stay unique across kinds")
+        let invalid = await throwsError { try controller.addSSH(name: "Bad", destination: "-oProxyCommand=x") }
+        try require(invalid?.localizedDescription.contains("-") == true && store.environments.count == 1, "An option can’t be saved as a host")
+        try await controller.start(box.id)
+        try require(store.state(of: box.id) == .running && targets.target(for: box.id)?.facts.home == "/home/dev", "Starting connects and publishes the running state")
+        try await controller.ensureRunning(box.id)
+        try require(runner.calls.filter { $0.remoteCommand == SSHProbe.command }.count == 1, "A connected host isn’t probed again")
+        var edited = box
+        edited.kind = .ssh(SSHSpec(destination: "me@other"))
+        try controller.update(edited)
+        try await Task.sleep(for: .milliseconds(100))
+        try require(store.state(of: box.id) == .stopped, "Changing the address disconnects the host")
+        try await controller.stop(box.id)
+        try require(store.state(of: box.id) == .stopped, "Stopping disconnects")
+        let report = await controller.deletionReport(for: box.id)
+        try require(report.remoteSessionsError != nil, "A disconnected host can’t list its sessions and says so")
+        try await controller.start(box.id)
+        try await controller.delete(box.id, keepHome: true)
+        try require(store.environment(box.id) == nil && !targets.isSSH(box.id) && trash.value.count == 1, "Deleting forgets the host and trashes its placeholder")
+        print("PASS ssh environments")
     }
 
     static func mounts(in directory: URL) throws {

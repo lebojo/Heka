@@ -94,7 +94,7 @@ xcrun swiftc "${swift_flags[@]}" \
   Heka/Services/EnvironmentTemplate.swift Heka/Services/SharedVolumeFolders.swift Heka/Extensions/EnvironmentController+SharedVolumes.swift Heka/Extensions/EnvironmentController+SSH.swift Heka/Services/SSHShell.swift Heka/Services/SSHFailure.swift Heka/Services/SSHTransport.swift Heka/Services/SSHProbe.swift Heka/Services/SSHLaunch.swift Heka/Services/SSHHostKeys.swift Heka/Services/SSHTargets.swift Heka/Services/SSHConnections.swift Heka/Extensions/SharedVolume+Summary.swift Heka/Models/UI/EnvironmentOperation.swift Heka/Models/UI/EnvironmentServiceStart.swift Heka/Models/UI/EnvironmentDeletionReport.swift \
   Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
   Heka/Services/CommandRunner.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
-  Tests/FakeContainerEngine.swift Tests/EnvironmentLifecycleTests.swift -o "$environment_lifecycle_binary"
+  Tests/FakeContainerEngine.swift Tests/FakeSSHRunner.swift Tests/EnvironmentLifecycleTests.swift -o "$environment_lifecycle_binary"
 "$environment_lifecycle_binary" || { rm -f "$environment_lifecycle_binary"; exit 1; }
 rm -f "$environment_lifecycle_binary"
 
@@ -228,6 +228,6 @@ xcrun swiftc "${swift_flags[@]}" \
   Heka/Services/SSHShell.swift Heka/Services/SSHFailure.swift Heka/Services/SSHTransport.swift Heka/Services/SSHProbe.swift Heka/Services/SSHLaunch.swift Heka/Services/SSHHostKeys.swift Heka/Services/SSHTargets.swift Heka/Services/SSHConnections.swift \
   Heka/Services/CommandRunner.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
   Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
-  Tests/SSHTests.swift -o "$ssh_binary"
+  Tests/FakeSSHRunner.swift Tests/SSHTests.swift -o "$ssh_binary"
 "$ssh_binary" || { rm -f "$ssh_binary"; exit 1; }
 rm -f "$ssh_binary"

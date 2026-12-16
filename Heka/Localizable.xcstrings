@@ -12957,6 +12957,17 @@
         }
       }
     },
+    "SSH hosts don’t support projects yet. Open a terminal on the host, or switch to This Mac or a container to add projects." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les hôtes SSH ne gèrent pas encore les projets. Ouvrez un terminal sur l’hôte, ou passez à This Mac ou à un conteneur pour ajouter des projets."
+          }
+        }
+      }
+    },
     "Stage changes to commit them." : {
       "extractionState" : "manual",
       "localizations" : {

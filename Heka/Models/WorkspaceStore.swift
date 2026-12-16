@@ -99,6 +99,7 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored var agentsObserved: @MainActor () -> Void = {}
     @ObservationIgnored var showWorkspace: (@MainActor (UUID) -> Void)?
     @ObservationIgnored private var pendingReveal: PendingReveal?
+    @ObservationIgnored var isSSHEnvironment: @MainActor (UUID) -> Bool = { _ in false }
     private var canSave = true
 
     init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"),

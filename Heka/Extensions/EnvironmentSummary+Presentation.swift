@@ -13,12 +13,23 @@ extension EnvironmentState {
     }
 }
 
+extension EnvironmentState {
+    var remoteTitle: String {
+        switch self {
+        case .running: String(localized: "Connected")
+        case .stopped, .stopping, .missing: String(localized: "Disconnected")
+        case .starting: String(localized: "Connecting…")
+        case .unavailable: String(localized: "Unavailable")
+        }
+    }
+}
+
 extension EnvironmentSummary {
     var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : isSSH ? .server : isLocal ? .briefcase : .laptop) }
 
     var switcherTitle: String {
         var parts = [name]
-        if isContainer || isSSH { parts.append(state.switcherTitle) }
+        if isSSH { parts.append(state.remoteTitle) } else if isContainer { parts.append(state.switcherTitle) }
         if activeAgents > 0 { parts.append(String(localized: "\(activeAgents) active")) }
         return parts.joined(separator: " · ")
     }
