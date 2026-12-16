@@ -19,7 +19,7 @@ struct DiffPreviewSheet: View {
     private var showsRendered: Bool { preview.rendering.isSupported && content == .rendered }
     private var noteWorktree: InspectedWorktree? {
         #if os(macOS)
-        notes != nil && source.canWriteRepository && !showsRendered ? worktree : nil
+        notes != nil && source.canWriteRepository && !showsRendered && preview.review == nil ? worktree : nil
         #else
         nil
         #endif

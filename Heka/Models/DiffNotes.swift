@@ -15,6 +15,7 @@ import Observation
     private(set) var draft: Draft?
     var draftBody = ""
     var fix: ReviewFixDraft?
+    var fixWorktree: InspectedWorktree?
 
     var count: Int { sets.values.reduce(hasPendingDraft ? 1 : 0) { $0 + $1.count } }
     var isEmpty: Bool { count == 0 }

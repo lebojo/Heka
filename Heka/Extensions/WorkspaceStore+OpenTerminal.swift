@@ -37,8 +37,16 @@ extension WorkspaceStore {
     func startAgent(prompt: String, name: String, projectID: UUID, worktreeID: UUID, launch: AgentLaunch) async throws {
         let runtime = nativeRuntime(for: launch.agent, projectID: projectID)
         let context = try addTerminal(projectID: projectID, worktreeID: worktreeID, name: name, command: runtime == nil ? launch.command(prompt: prompt) : [])
-        guard let runtime, let session = sessions.session(context.terminal.id) else { return }
-        try await session.startNative(runtime, agent: launch.agent, prompt: prompt, skippingPermissions: launch.skipsPermissions)
+        guard let runtime else { return }
+        guard let session = sessions.session(context.terminal.id) else {
+            closeTerminal(context.terminal.id)
+            throw WorkspaceError(message: String(localized: "The terminal couldn’t be started, so nothing was sent."))
+        }
+        do { try await session.startNative(runtime, agent: launch.agent, prompt: prompt, skippingPermissions: launch.skipsPermissions) }
+        catch {
+            closeTerminal(context.terminal.id)
+            throw error
+        }
     }
 
     func nativeRuntime(for launch: AgentLaunch, on trigger: AgentLaunch.Trigger, projectID: UUID) -> (any AgentRuntime)? {

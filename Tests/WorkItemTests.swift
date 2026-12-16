@@ -91,7 +91,7 @@ enum WorkItemTests {
         try require(found?.worktreeID == worktree.id && WorkItemBranch.existingWorktree(for: item("ENG-2", "y"), in: [project]) == nil,
                     "Find the worktree of a task by branch, ignoring the main folder")
         let prompt = WorkItemPrompt.make(template: " Do it. ", item: WorkItem(source: .github, identifier: "#1", title: "T", state: "", url: URL(string: "https://a.test/1")!, details: "Body"))
-        try require(prompt == "Do it.\n\nTask: #1 T\nURL: https://a.test/1\n\nBody", "Build the prompt from the template and the task")
+        try require(prompt.hasPrefix("Do it.\n\nTask: #1 T\nURL: https://a.test/1\n\n") && prompt.hasSuffix("```\nBody\n```"), "Build the prompt from the template and the task")
         print("PASS work item branches")
     }
 
@@ -114,6 +114,10 @@ enum WorkItemTests {
         try require(WorkItemError.forge("API rate limit exceeded for user", source: .github) == .rateLimited(retryAfter: nil), "gh rate limit")
         try require(WorkItemError.forge("dial tcp: lookup gitlab.com: no such host", source: .gitlab) == .offline, "glab offline")
         try require(WorkItemError.forge("something else", source: .gitlab) == nil, "Unknown CLI failure stays as is")
+        let longFence = WorkItemPrompt.make(template: "Do it.", item: WorkItem(source: .jira, identifier: "A-1", title: "T", state: "Open", url: URL(string: "https://a.test/A-1")!, details: "x ```` y"))
+        try require(longFence.contains("`````\nx ```` y\n`````"), "Fence the task description")
+        let jira = try? JiraClient.checked(Data(#"{"errorMessages":["The JQL is wrong."]}"#.utf8), response(400))
+        try require(jira == nil, "Reject a Jira 400")
         print("PASS work item error mapping")
     }
 

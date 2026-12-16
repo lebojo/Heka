@@ -186,6 +186,8 @@ enum ReviewFeedbackTests {
         try require(text.contains("## 1. Build (failed)") && text.contains("- Workflow: CI") && text.contains("- Commit: abc")
                     && text.contains("- URL: https://github.com/o/r/actions/runs/123/job/456") && text.contains("Failing log:\n```\nx\nfailed here\n```")
                     && text.contains("The failing log isn’t included: No log."), "The checks prompt has the name, workflow, commit, URL and log, or why not")
+        try CoreTests.require(CheckLog.strippingControlSequences("section_start:1700:step\r\u{1B}[0K\u{1B}[36;1mRun\u{1B}[0;m\u{1B}(B ok\nsection_end:1701:step\r\u{1B}[0Kdone") == "Run ok\ndone",
+                              "Strip GitLab section markers and charset escapes")
         print("PASS failing checks")
     }
 

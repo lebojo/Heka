@@ -160,8 +160,17 @@ enum JiraClient {
         return request
     }
 
+    private struct Failure: Decodable {
+        let errorMessages: [String]?
+    }
+
     static func checked(_ data: Data, _ response: HTTPURLResponse) throws -> Data {
-        if let error = WorkItemError.http(status: response.statusCode, headers: WorkItemHTTP.headers(of: response), source: .jira) { throw error }
+        if let error = WorkItemError.http(status: response.statusCode, headers: WorkItemHTTP.headers(of: response), source: .jira) {
+            if case .server = error, let message = (try? JSONDecoder().decode(Failure.self, from: data))?.errorMessages?.first {
+                throw WorkItemError.failed(message)
+            }
+            throw error
+        }
         return data
     }
 

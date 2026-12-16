@@ -30,7 +30,7 @@ struct DiffNotesToolbar: View {
                 notes.reanchor(in: worktree, path: preview.diff.path, sections: preview.diff.sections, covering: preview.covered)
             }
             .onDisappear { notes.commitDraft() }
-            .sheet(isPresented: Binding(get: { notes.fix != nil }, set: { if !$0 { notes.fix = nil } })) {
+            .sheet(isPresented: Binding(get: { notes.fix != nil && notes.fixWorktree == worktree }, set: { if !$0 { notes.fix = nil } })) {
                 if let draft = Binding($notes.fix) {
                     ReviewFixSheet(draft: draft, source: source, stopPreparing: {}, onSent: sent, onClose: { notes.fix = nil })
                 }
@@ -42,6 +42,7 @@ struct DiffNotesToolbar: View {
         let pending = notes[worktree].ordered
         guard !pending.isEmpty else { return }
         let running = source.runningAgent(in: worktree)
+        notes.fixWorktree = worktree
         notes.fix = ReviewFixDraft(notes: pending, template: settings.prompts.diffNotes, agent: running?.agent ?? settings.agentLaunch.agent,
                                    destination: running == nil ? .newTerminal : .runningAgent)
     }

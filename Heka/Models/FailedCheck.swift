@@ -111,12 +111,17 @@ enum CheckLog {
             case 0x0D, 0xFEFF: continue
             case 0x1B:
                 guard let next = scalars.next() else { continue }
-                guard next == "[" else { continue }
-                while let parameter = scalars.next(), !(0x40...0x7E).contains(parameter.value) {}
+                switch next {
+                case "[": while let parameter = scalars.next(), !(0x40...0x7E).contains(parameter.value) {}
+                case "]": while let payload = scalars.next(), payload.value != 0x07, payload.value != 0x1B {}
+                case "(", ")": _ = scalars.next()
+                default: continue
+                }
             default: result.append(scalar)
             }
         }
-        return String(result)
+        return String(result).split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.hasPrefix("section_start:") && !$0.hasPrefix("section_end:") }.joined(separator: "\n")
     }
 
     static func failure(_ detail: String, hosting: GitHosting) -> String {
