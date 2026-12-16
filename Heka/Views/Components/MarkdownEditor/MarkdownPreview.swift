@@ -14,6 +14,7 @@ struct MarkdownPreview: View {
     var body: some View {
         ScrollView {
             SessionMarkdown(text: renderedText ?? text, style: .body, images: MarkdownImageLoader(scope: images, loadsRemote: loadsRemote))
+                .id(loadsRemote)
                 .frame(maxWidth: Dimension.Chat.readableWidth, alignment: .leading)
                 .padding(Spacing.xl)
                 .frame(maxWidth: .infinity)
