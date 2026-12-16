@@ -8074,6 +8074,17 @@
         }
       }
     },
+    "The approval was withdrawn before you answered." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’autorisation a été retirée avant votre réponse."
+          }
+        }
+      }
+    },
     "The browser belongs to this Mac: agents in a container environment cannot use it." : {
       "extractionState" : "manual",
       "localizations" : {
