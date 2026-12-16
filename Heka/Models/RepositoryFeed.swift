@@ -38,6 +38,7 @@ import Foundation
     }
 
     private func broadcast(_ path: String) {
+        watches[path]?.snapshot = nil
         watches[path]?.subscribers.values.forEach { $0.yield() }
     }
 
