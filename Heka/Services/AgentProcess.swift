@@ -15,6 +15,7 @@ struct AgentProcess: Equatable, Sendable {
     var claudeStatus: String? = nil
     var skipsPermissions = false
     var launchOptions = AgentOptionsReport()
+    var accountDirectory: String? = nil
     var pid: Int32 = 0
 
     var isRunning: Bool { isRunning(in: HostProcessTable()) }
@@ -32,7 +33,7 @@ struct AgentProcess: Equatable, Sendable {
 
     var resume: AgentResume? {
         guard let sessionID, AgentConversation.isValidSessionID(sessionID) else { return nil }
-        return AgentResume(agent: agent, sessionID: sessionID, skipsPermissions: skipsPermissions)
+        return AgentResume(agent: agent, sessionID: sessionID, skipsPermissions: skipsPermissions, accountDirectory: accountDirectory)
     }
 
     var configDirectory: URL? {
@@ -58,7 +59,7 @@ struct AgentProcess: Equatable, Sendable {
               sessionID == nil || sessionID == previous.sessionID else { return self }
         return AgentProcess(agent: agent, startedAt: startedAt, directory: directory, sessionID: previous.sessionID,
                             transcriptPath: previous.transcriptPath, claudeStatus: claudeStatus ?? previous.claudeStatus,
-                            skipsPermissions: skipsPermissions, launchOptions: launchOptions, pid: pid)
+                            skipsPermissions: skipsPermissions, launchOptions: launchOptions, accountDirectory: accountDirectory, pid: pid)
     }
 
     static func find(under shellPID: Int32, fallbackDirectory: String, previous: AgentProcess? = nil,
@@ -91,7 +92,7 @@ struct AgentProcess: Equatable, Sendable {
                                                 sessionID: session.id, transcriptPath: session.path, claudeStatus: session.status,
                                                 skipsPermissions: agent.skipsPermissions(in: arguments),
                                                 launchOptions: agent == .claude ? AgentOptionsReport(launchArguments: arguments) : AgentOptionsReport(),
-                                                pid: pid))
+                                                accountDirectory: accountDirectory(of: agent, pid: pid, homes: homes, table: table), pid: pid))
             }
             if let definition = matcher.agent(named: launchers, arguments: arguments, executablePath: table.executablePath(of: pid)) { return .generic(definition) }
             pending += table.children(of: pid)
@@ -273,6 +274,12 @@ struct AgentProcess: Equatable, Sendable {
 
     static func arguments(of pid: Int32) -> [String] {
         HostProcessTable().arguments(of: pid)
+    }
+
+    private static func accountDirectory(of agent: ConversationAgent, pid: Int32, homes: AgentHomes, table: any ProcessTable) -> String? {
+        guard homes.isMain, let variable = agent.accountVariable, let value = table.hostEnvironmentPath(variable, of: pid) else { return nil }
+        let standard = (agent == .claude ? homes.claudeConfig : homes.codexHome).standardizedFileURL.path
+        return URL(fileURLWithPath: value).standardizedFileURL.path == standard ? nil : value
     }
 
     private static func processClaudeConfig(of pid: Int32, in table: any ProcessTable) -> URL? {

@@ -20,6 +20,17 @@ struct AgentHomes: Equatable, Sendable {
         [claudeProjects, codexSessions, copilotSessions, openCodeData].map(\.path)
     }
 
+    func replacing(with account: AgentAccount) -> AgentHomes {
+        let directory = URL(fileURLWithPath: account.directory, isDirectory: true)
+        return AgentHomes(home: home, claudeConfig: account.agent == .claude ? directory : claudeConfig,
+                          codexHome: account.agent == .codex ? directory : codexHome, copilotHome: copilotHome,
+                          openCodeData: openCodeData, openCodeState: openCodeState, pathMap: pathMap)
+    }
+
+    func watchedDirectory(of account: AgentAccount) -> String {
+        replacing(with: account).watchedDirectories[account.agent == .claude ? 0 : 1]
+    }
+
     func lookupPath(forHost path: String) -> String {
         pathMap.containerPath(forHost: path) ?? path
     }

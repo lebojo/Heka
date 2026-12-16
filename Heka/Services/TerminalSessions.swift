@@ -296,7 +296,8 @@ import Observation
             try await startNative(runtime, agent: agent, skippingPermissions: skippingPermissions)
             return
         }
-        try await type(agent.launchCommand(skippingPermissions: skippingPermissions).joined(separator: " "), from: origin)
+        let command = agent.command(agent.launchCommand(skippingPermissions: skippingPermissions), inAccount: try owner?.activeAccount(agent, environmentID))
+        try await type(command.map(TerminalAttachScript.shellQuoted).joined(separator: " "), from: origin)
     }
 
     func launch(_ definition: AgentDefinition, resuming: Bool, from origin: InputOrigin) async throws {
@@ -594,7 +595,7 @@ extension TerminalSession {
         guard agentStatus?.acceptsCommands ?? true else {
             throw WorkspaceError(message: String(localized: "\(resume.agent.title) is working or waiting for your answer. Wait for the turn to end or interrupt it, then relaunch it with the SDK."))
         }
-        guard let runtime = owner?.nativeRuntime(for: resume.agent, in: environmentID) else {
+        guard let runtime = owner?.nativeRuntime(for: resume.agent, in: environmentID, accountDirectory: resume.accountDirectory) else {
             if !AgentRuntimes.supports(resume.agent, in: environmentID) {
                 throw WorkspaceError(message: String(localized: "\(resume.agent.title) can’t run with the SDK inside an environment yet."))
             }
@@ -624,7 +625,7 @@ extension TerminalSession {
         await endNative()
         guard let resume, let command = resume.command, isShellInForeground else { return }
         self.resume = resume
-        try await send(Data(("\u{15}" + command.joined(separator: " ") + "\r").utf8), from: .local)
+        try await send(Data(("\u{15}" + command.map(TerminalAttachScript.shellQuoted).joined(separator: " ") + "\r").utf8), from: .local)
         try await waitForForegroundCommand()
     }
 
@@ -842,7 +843,8 @@ struct AgentScan: Sendable {
     @ObservationIgnored private var agentPolling: Task<Void, Never>?
     @ObservationIgnored private let subagentCatalog = ClaudeSubagents()
     @ObservationIgnored private var remoteGrids: [UUID: RemoteGridRequests] = [:]
-    @ObservationIgnored var makeNativeRuntime: @MainActor (ConversationAgent, UUID) -> (any AgentRuntime)? = { _, _ in nil }
+    @ObservationIgnored var makeNativeRuntime: @MainActor (ConversationAgent, UUID, String?) -> (any AgentRuntime)? = { _, _, _ in nil }
+    @ObservationIgnored var activeAccount: @MainActor (ConversationAgent, UUID) -> String? = { _, _ in nil }
 
     @ObservationIgnored var customAgents: @MainActor () -> [AgentDefinition] = { [] }
     @ObservationIgnored private var agentMatcher = AgentMatcher.catalog
@@ -850,7 +852,20 @@ struct AgentScan: Sendable {
     @ObservationIgnored var skipsNativePermissions: @MainActor () -> Bool = { false }
 
     func nativeRuntime(for agent: ConversationAgent, in environmentID: UUID) -> (any AgentRuntime)? {
-        makeNativeRuntime(agent, environmentID)
+        makeNativeRuntime(agent, environmentID, activeAccount(agent, environmentID))
+    }
+
+    func nativeRuntime(for agent: ConversationAgent, in environmentID: UUID, accountDirectory: String?) -> (any AgentRuntime)? {
+        makeNativeRuntime(agent, environmentID, accountDirectory)
+    }
+
+    func accountCommand(_ command: [String], in environmentID: UUID) -> [String] {
+        guard let agent = ConversationAgent.launched(by: command) else { return command }
+        return agent.command(command, inAccount: activeAccount(agent, environmentID))
+    }
+
+    func isUsing(accountDirectory: String) -> Bool {
+        entries.values.contains { !$0.hasExited && ($0.native?.accountDirectory ?? $0.agent?.accountDirectory) == accountDirectory }
     }
 
     func branch(for terminalID: UUID, initialPath: String) -> GitBranch? {
@@ -1076,9 +1091,9 @@ struct AgentScan: Sendable {
     @discardableResult func start(_ context: TerminalContext, command: [String] = []) -> TerminalSession {
         if let session = entries[context.terminal.id] { return session }
         let saved = command.isEmpty ? context.terminal.resume : nil
-        let runtime = saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent, in: context.environmentID) : nil }
+        let runtime = saved.flatMap { $0.isNative ? nativeRuntime(for: $0.agent, in: context.environmentID, accountDirectory: $0.accountDirectory) : nil }
         let resume = runtime == nil ? saved.map(\.inTerminal).flatMap { $0.command == nil ? nil : $0 } : saved
-        let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? command : [],
+        let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? accountCommand(command, in: context.environmentID) : [],
                                       keepsShell: runtime == nil && resume != nil, environment: environment)
         session.resume = resume
         session.owner = self

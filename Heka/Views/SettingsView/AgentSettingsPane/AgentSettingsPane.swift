@@ -44,6 +44,7 @@ struct AgentSettingsPane: View {
                     Text(settings.agentLaunch.previewCommand).font(.code).textSelection(.enabled)
                 }
             }
+            AccountsSection()
             OtherAgentsSection()
             NativeRuntimeSection()
             AgentCommandSection()

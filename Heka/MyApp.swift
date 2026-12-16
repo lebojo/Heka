@@ -167,6 +167,7 @@ struct HekaApplication: App {
     @State private var slide = WorkspaceSlide()
     @State private var environments: EnvironmentController
     @State private var usage = UsageStore(providers: [])
+    @State private var accounts: AgentAccountStore
     @State private var settings: SettingsStore
     @State private var host = LocalHost()
     @State private var installedAgents: InstalledAgents
@@ -187,6 +188,7 @@ struct HekaApplication: App {
         _environments = State(initialValue: EnvironmentController(store: environmentStore))
         let settings = SettingsStore()
         let installedAgents = InstalledAgents()
+        _accounts = State(initialValue: AgentAccountStore())
         _settings = State(initialValue: settings)
         _installedAgents = State(initialValue: installedAgents)
         let launcher = WorkspaceAutomationLauncher(store: store, settings: settings, environments: environmentStore, installedAgents: installedAgents)
@@ -200,6 +202,7 @@ struct HekaApplication: App {
                 .environment(store)
                 .environment(floating)
                 .environment(usage)
+                .environment(accounts)
                 .environment(settings)
                 .environment(installedAgents)
                 .environment(chatDrafts)
@@ -260,6 +263,8 @@ struct HekaApplication: App {
                 .environment(updates)
                 .environment(store)
                 .environment(floating)
+                .environment(usage)
+                .environment(accounts)
                 .environment(environmentStore)
                 .environment(environments)
                 .environment(slide)
@@ -278,9 +283,19 @@ struct HekaApplication: App {
         delegate.automations = automations
         host.configure(store: store, settings: settings, installedAgents: installedAgents, environments: environmentStore,
                        gitActionQueues: gitActionQueues)
-        store.sessions.makeNativeRuntime = { [settings] agent, environmentID in
-            settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent, in: environmentID) : nil
+        store.sessions.makeNativeRuntime = { [settings] agent, environmentID, account in
+            settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent, in: environmentID, accountDirectory: account) : nil
         }
+        store.sessions.activeAccount = { [accounts] agent, environmentID in
+            environmentID == HekaEnvironment.mainID ? accounts.activeDirectory(for: agent) : nil
+        }
+        accounts.isInUse = { [store] in store.sessions.isUsing(accountDirectory: $0.directory) }
+        usage.accounts = accounts
+        accounts.changed = { [usage] agent in
+            Task { await usage.activeAccountChanged(UsageProvider(agent)) }
+        }
+        accounts.accountsChanged = { list in Task { await ConversationIndex.shared.setAccounts(list) } }
+        Task { await ConversationIndex.shared.setAccounts(accounts.accounts) }
         store.sessions.customAgents = { [settings] in settings.customAgents }
         store.sessions.skipsNativePermissions = { [settings] in settings.agentLaunch.skipsPermissions }
         if delegate.closeCommand == nil { delegate.closeCommand = CloseTerminalCommand(store: store, floating: floating) }

@@ -264,6 +264,17 @@
         }
       }
     },
+    "%@ already has an account named “%@”. Choose another name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a déjà un compte nommé « %@ ». Choisissez un autre nom."
+          }
+        }
+      }
+    },
     "%@ asked to use the camera or microphone. Heka’s browser pane always denies it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -643,6 +654,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a renvoyé une vue interactive"
+          }
+        }
+      }
+    },
+    "%@ Sign-In · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion %@ · %@"
+          }
+        }
+      }
+    },
+    "%@ supports a single account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne gère qu’un seul compte."
           }
         }
       }
@@ -1357,6 +1390,61 @@
         }
       }
     },
+    "Account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte"
+          }
+        }
+      }
+    },
+    "Account names are limited to %lld characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les noms de compte sont limités à %lld caractères."
+          }
+        }
+      }
+    },
+    "Account used the next time Heka launches %@. Running sessions keep their account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte utilisé au prochain lancement de %@ par Heka. Les sessions en cours gardent leur compte."
+          }
+        }
+      }
+    },
+    "Accounts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes"
+          }
+        }
+      }
+    },
+    "Accounts are for This Mac. Switch to This Mac, then sign in." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les comptes concernent ce Mac. Passez sur Ce Mac, puis connectez-vous."
+          }
+        }
+      }
+    },
     "Actual Size" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1368,6 +1456,17 @@
         }
       }
     },
+    "Add %@ Account…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un compte %@…"
+          }
+        }
+      }
+    },
     "Add <date> to the template, so each run gets its own branch." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1375,6 +1474,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajoutez <date> au modèle pour que chaque exécution ait sa propre branche."
+          }
+        }
+      }
+    },
+    "Add a %@ Account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un compte %@"
           }
         }
       }
@@ -1470,6 +1580,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alpine Linux 3.20"
+          }
+        }
+      }
+    },
+    "An account name fits on one line." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nom de compte tient sur une seule ligne."
           }
         }
       }
@@ -1684,6 +1805,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jeton d’API"
+          }
+        }
+      }
+    },
+    "Applies to agents launched by Heka: new terminals, inspector actions, the native runtime, resuming and “heka agent create”. Running sessions keep their account, and an agent typed by hand in a shell uses whatever that shell has. Accounts are for This Mac: agents in containers use their own home." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’applique aux agents lancés par Heka : nouveaux terminaux, actions de l’inspecteur, runtime natif, reprise et « heka agent create ». Les sessions en cours gardent leur compte, et un agent tapé à la main dans un shell utilise ce que ce shell définit. Les comptes concernent Ce Mac : les agents dans un conteneur utilisent leur propre dossier personnel."
           }
         }
       }
@@ -2627,6 +2759,17 @@
         }
       }
     },
+    "Copilot keeps its sign-in in the macOS Keychain, outside its configuration folder, so a folder cannot hold a second account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copilot conserve sa connexion dans le Trousseau macOS, hors de son dossier de configuration : un dossier ne peut donc pas contenir un second compte."
+          }
+        }
+      }
+    },
     "Copy Branch Name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2753,6 +2896,17 @@
         }
       }
     },
+    "Couldn’t create the account folder in %@: %@ Check the free space and the folder’s permissions, then try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le dossier du compte dans %@ : %@ Vérifiez l’espace libre et les permissions du dossier, puis réessayez."
+          }
+        }
+      }
+    },
     "Couldn’t create the worktree or the terminal: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2770,6 +2924,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d’installer la commande heka dans l’environnement : %@"
+          }
+        }
+      }
+    },
+    "Couldn’t move the folder of “%@” to the Trash: %@ The account is still listed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de déplacer le dossier de « %@ » vers la Corbeille : %@ Le compte reste listé."
           }
         }
       }
@@ -2867,6 +3032,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d’enregistrer « %@ » : %@ Vos modifications sont toujours là : réessayez, ou copiez-les avant de fermer."
+          }
+        }
+      }
+    },
+    "Couldn’t save the accounts: %@ Check the free space and the permissions of %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer les comptes : %@ Vérifiez l’espace libre et les permissions de %@."
           }
         }
       }
@@ -2974,6 +3150,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créez un jeton d’API dans votre compte Atlassian sous Security › API tokens. Heka le conserve dans votre trousseau et affiche les tickets qui vous sont assignés et qui ne sont pas terminés."
+          }
+        }
+      }
+    },
+    "Create and Sign In…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer et se connecter…"
           }
         }
       }
@@ -3946,6 +4133,17 @@
         }
       }
     },
+    "Give the account a name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnez un nom au compte."
+          }
+        }
+      }
+    },
     "Give the agent a name." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4142,6 +4340,28 @@
         }
       }
     },
+    "Heka couldn’t read the list of accounts (%@). It keeps the file as %@ and uses the default accounts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas pu lire la liste des comptes (%@). Il conserve le fichier sous le nom %@ et utilise les comptes par défaut."
+          }
+        }
+      }
+    },
+    "Heka creates a private folder for this account and opens a terminal where you sign in. Your default account is not touched." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka crée un dossier privé pour ce compte et ouvre un terminal où vous vous connectez. Votre compte par défaut n’est pas touché."
+          }
+        }
+      }
+    },
     "Heka does not support %@ for interactive views." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4185,6 +4405,17 @@
         }
       }
     },
+    "Heka ignored %lld account(s) whose folder is outside %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka a ignoré %lld compte(s) dont le dossier est hors de %@."
+          }
+        }
+      }
+    },
     "Heka isn’t allowed to write “%@” (it is read-only or protected). Change its permissions in the Finder, then save again. Your edits are still here." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4192,6 +4423,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas le droit d’écrire « %@ » (il est en lecture seule ou protégé). Modifiez ses permissions dans le Finder, puis enregistrez à nouveau. Vos modifications sont toujours là."
+          }
+        }
+      }
+    },
+    "Heka moves the folder it created for this account to the Trash: %@. It holds the %@ sign-in and the conversations of this account. Your other accounts are not touched. Heka refuses while a terminal uses it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka met à la Corbeille le dossier qu’il a créé pour ce compte : %@. Il contient la connexion %@ et les conversations de ce compte. Vos autres comptes ne sont pas touchés. Heka refuse tant qu’un terminal l’utilise."
           }
         }
       }
@@ -7375,6 +7617,17 @@
         }
       }
     },
+    "Move Folder to Trash" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre le dossier à la Corbeille"
+          }
+        }
+      }
+    },
     "Move Left" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7680,6 +7933,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non"
+          }
+        }
+      }
+    },
+    "No %@ sign-in appeared in the folder of “%@” after %lld minutes. Sign in again from the terminal. If you already did, this version of %@ may ignore %@: remove the account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune connexion %@ n’est apparue dans le dossier de « %@ » après %lld minutes. Reconnectez-vous depuis le terminal. Si c’est déjà fait, cette version de %@ ignore peut-être %@ : supprimez le compte."
           }
         }
       }
@@ -8226,6 +8490,28 @@
         }
       }
     },
+    "Not signed in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non connecté"
+          }
+        }
+      }
+    },
+    "Not signed in. Choose Sign In… in Settings → Agents → Accounts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non connecté. Choisissez Se connecter… dans Réglages → Agents → Comptes."
+          }
+        }
+      }
+    },
     "Note for the agent" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8386,6 +8672,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur GitHub, elle s’exécute quand l’étiquette est ajoutée à un ticket (lue dans les événements de tickets du dépôt). Sur GitLab, seuls les nouveaux tickets qui portent déjà l’étiquette sont repérés."
+          }
+        }
+      }
+    },
+    "One account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un seul compte"
           }
         }
       }
@@ -8832,6 +9129,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Go"
+          }
+        }
+      }
+    },
+    "OpenCode has no setting for its sign-in folder; moving it would move every tool OpenCode starts too." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode n’a aucun réglage pour son dossier de connexion ; le déplacer déplacerait aussi tous les outils qu’OpenCode lance."
           }
         }
       }
@@ -9589,6 +9897,17 @@
         }
       }
     },
+    "Remove “%@”?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer « %@ » ?"
+          }
+        }
+      }
+    },
     "Remove Pasted Text" : {
       "localizations" : {
         "fr" : {
@@ -9605,6 +9924,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer la variable"
+          }
+        }
+      }
+    },
+    "Remove…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer…"
           }
         }
       }
@@ -11623,6 +11953,17 @@
         }
       }
     },
+    "Switching takes effect for the next launch. Running sessions keep their account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le changement s’applique au prochain lancement. Les sessions en cours gardent leur compte."
+          }
+        }
+      }
+    },
     "Tabs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11640,6 +11981,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modèle"
+          }
+        }
+      }
+    },
+    "Terminals still run %@ with “%@”. Close them, then remove the account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des terminaux exécutent encore %@ avec « %@ ». Fermez-les, puis supprimez le compte."
           }
         }
       }
@@ -11695,6 +12047,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur de langage %@ s’est arrêté. %@"
+          }
+        }
+      }
+    },
+    "The account used the next time Heka launches %@. Running sessions keep their account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte utilisé au prochain lancement de %@ par Heka. Les sessions en cours gardent leur compte."
           }
         }
       }
@@ -12330,6 +12693,17 @@
         }
       }
     },
+    "The folder of “%@” is outside Heka’s account folder, so Heka won’t touch it. Remove it by hand." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier de « %@ » est hors du dossier des comptes de Heka, donc Heka n’y touchera pas. Supprimez-le à la main."
+          }
+        }
+      }
+    },
     "The forge’s reply wasn’t in the expected format. Update gh or glab, then try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12480,6 +12854,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur de langage s’est arrêté : %@ Il redémarrera à votre prochaine demande."
+          }
+        }
+      }
+    },
+    "The limit is reached on this account. %@ still has room." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La limite est atteinte sur ce compte. %@ a encore de la marge."
           }
         }
       }

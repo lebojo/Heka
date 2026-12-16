@@ -72,7 +72,7 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
 
     private func imageReference(_ image: URL) -> String { filePrefix + image.path }
 
-    func resumeCommand(sessionID: String, skippingPermissions: Bool = false) -> [String]? {
+    func resumeCommand(sessionID: String, skippingPermissions: Bool = false, accountDirectory: String? = nil) -> [String]? {
         guard AgentConversation.isValidSessionID(sessionID) else { return nil }
         let command = switch self {
         case .claude: ["claude", "--resume", sessionID]
@@ -80,12 +80,43 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
         case .copilot: ["copilot", "--resume", sessionID]
         case .openCode: ["opencode", "--session", sessionID]
         }
-        return command + (skippingPermissions ? [permissionBypassFlag] : [])
+        return self.command(command + (skippingPermissions ? [permissionBypassFlag] : []), inAccount: accountDirectory)
+    }
+
+    var accountVariable: String? {
+        switch self {
+        case .claude: "CLAUDE_CONFIG_DIR"
+        case .codex: "CODEX_HOME"
+        case .copilot, .openCode: nil
+        }
+    }
+
+    var accountsUnavailableReason: String? {
+        switch self {
+        case .claude, .codex: nil
+        case .copilot: String(localized: "Copilot keeps its sign-in in the macOS Keychain, outside its configuration folder, so a folder cannot hold a second account.")
+        case .openCode: String(localized: "OpenCode has no setting for its sign-in folder; moving it would move every tool OpenCode starts too.")
+        }
+    }
+
+    func accountEnvironment(_ directory: String?) -> [String: String] {
+        guard let directory, let accountVariable else { return [:] }
+        return [accountVariable: directory]
+    }
+
+    func command(_ command: [String], inAccount directory: String?) -> [String] {
+        guard let directory, let accountVariable, !command.isEmpty else { return command }
+        return ["/usr/bin/env", "\(accountVariable)=\(directory)"] + command
+    }
+
+    static func launched(by command: [String]) -> ConversationAgent? {
+        guard let executable = command.first else { return nil }
+        return ConversationAgent(rawValue: URL(fileURLWithPath: executable).lastPathComponent)
     }
 }
 
 struct AgentResume: Codable, Equatable, Sendable {
-    private enum CodingKeys: String, CodingKey { case agent, sessionID, skipsPermissions, isNative, model, effort, mode, directory }
+    private enum CodingKeys: String, CodingKey { case agent, sessionID, skipsPermissions, isNative, model, effort, mode, directory, accountDirectory }
 
     let agent: ConversationAgent
     let sessionID: String
@@ -95,8 +126,11 @@ struct AgentResume: Codable, Equatable, Sendable {
     var effort: String?
     var mode: String?
     var directory: String?
+    var accountDirectory: String?
 
-    var command: [String]? { agent.resumeCommand(sessionID: sessionID, skippingPermissions: skipsPermissions) }
+    var command: [String]? {
+        agent.resumeCommand(sessionID: sessionID, skippingPermissions: skipsPermissions, accountDirectory: accountDirectory)
+    }
 
     var inTerminal: AgentResume {
         var resume = self
@@ -120,6 +154,7 @@ extension AgentResume {
         effort = try container.decodeIfPresent(String.self, forKey: .effort)
         mode = try container.decodeIfPresent(String.self, forKey: .mode)
         directory = try container.decodeIfPresent(String.self, forKey: .directory)
+        accountDirectory = try container.decodeIfPresent(String.self, forKey: .accountDirectory)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -132,6 +167,7 @@ extension AgentResume {
         try container.encodeIfPresent(effort, forKey: .effort)
         try container.encodeIfPresent(mode, forKey: .mode)
         try container.encodeIfPresent(directory, forKey: .directory)
+        try container.encodeIfPresent(accountDirectory, forKey: .accountDirectory)
     }
 }
 
@@ -141,6 +177,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Sendable {
     let title: String
     let updatedAt: Date
     var isRunning = false
+    var accountDirectory: String? = nil
 
     var id: String { agent.rawValue + ":" + sessionID }
     var shortTitle: String { title.count > 40 ? String(title.prefix(39)) + "…" : title }
@@ -153,5 +190,5 @@ struct AgentConversation: Codable, Identifiable, Equatable, Sendable {
 
     var canResume: Bool { Self.isValidSessionID(sessionID) }
 
-    var resumeCommand: [String]? { agent.resumeCommand(sessionID: sessionID) }
+    var resumeCommand: [String]? { agent.resumeCommand(sessionID: sessionID, accountDirectory: accountDirectory) }
 }

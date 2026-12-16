@@ -8,6 +8,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     private let executableName: String
     private let initializeTimeout: Duration
     private let launcher: any RuntimeLauncher
+    nonisolated let accountDirectory: String?
     private var process: RuntimeProcess?
     private var mapper = ClaudeRuntimeMapper()
     private var decoder = RuntimeFrameDecoder(framing: .lines)
@@ -51,7 +52,9 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     static let resourceTimeout: Duration = .seconds(20)
     static let callTimeout: Duration = .seconds(120)
 
-    init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60), launcher: any RuntimeLauncher = HostRuntimeLauncher()) {
+    init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60), launcher: any RuntimeLauncher = HostRuntimeLauncher(),
+         accountDirectory: String? = nil) {
+        self.accountDirectory = accountDirectory
         self.executableName = executableName
         self.initializeTimeout = initializeTimeout
         self.launcher = launcher
@@ -81,14 +84,16 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
         try ensureNotStopped()
         let sessionID = request.resume ?? UUID().uuidString.lowercased()
         directory = request.directory
-        configDirectory = launcher.configDirectory("CLAUDE_CONFIG_DIR", default: ".claude", executable: executable)
+        configDirectory = accountDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? launcher.configDirectory("CLAUDE_CONFIG_DIR", default: ".claude", executable: executable)
         let history = request.resume.map {
             ClaudeRuntimeHistory.events(sessionID: $0, directory: launcher.agentPath(forHost: request.directory) ?? request.directory,
                                         configDirectory: configDirectory,
                                         read: { launcher.fileContents(atHostPath: $0.path, limit: ClaudeRuntimeHistory.guestLimit) })
         } ?? []
         let process = try await launcher.process(executable, arguments: Self.arguments(for: request, sessionID: sessionID),
-                                                 directory: request.directory, environment: Self.environment)
+                                                 directory: request.directory,
+                                                 environment: Self.environment.merging(accountDirectory.map { ["CLAUDE_CONFIG_DIR": $0] } ?? [:]) { $1 })
         guard !stopped else {
             await launcher.stop(process)
             throw AgentRuntimeError.exited(nil)

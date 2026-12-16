@@ -90,6 +90,7 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Automations**: run a prompt on an agent on a schedule or when a pull request opens, a check fails or an issue gets a label.
 - **Notifications**: a system notification (and optional Dock badge) when an agent waits for you or finishes, opening its terminal on click.
 - **Agent usage**: remaining Claude and Codex plan limits, with reset countdowns, below the project list.
+- **Agent accounts**: several Claude Code or Codex accounts, switchable without logging out, with their own usage.
 - **Persistence**: your organization is restored on relaunch.
 
 ## Requirements

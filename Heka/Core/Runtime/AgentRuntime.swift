@@ -82,6 +82,7 @@ protocol AgentRuntime: AnyObject, Sendable {
     var provider: SessionChatSource { get }
     var capabilities: AgentRuntimeCapabilities { get }
     var events: AsyncStream<AgentRuntimeEvent> { get }
+    var accountDirectory: String? { get }
 
     func start(_ request: AgentRuntimeStart) async throws -> String
     func send(_ text: String) async throws
@@ -96,6 +97,8 @@ protocol AgentRuntime: AnyObject, Sendable {
 }
 
 extension AgentRuntime {
+    var accountDirectory: String? { nil }
+
     func setMode(_ id: String) async throws {
         throw AgentRuntimeError.protocolError(String(localized: "This agent has no modes."))
     }

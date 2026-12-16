@@ -9,17 +9,17 @@ enum UsageService {
         return configuration
     }())
 
-    @concurrent static func fetch(_ provider: UsageProvider) async throws -> ProviderUsage? {
+    @concurrent static func fetch(_ provider: UsageProvider, accountDirectory: String? = nil) async throws -> ProviderUsage? {
         switch provider {
-        case .claude: try await fetchClaude()
-        case .codex: try await fetchCodex()
+        case .claude: try await fetchClaude(directory: accountDirectory)
+        case .codex: try await fetchCodex(directory: accountDirectory)
         case .copilot: try await fetchCopilot()
         case .openCode: try await fetchOpenCode()
         }
     }
 
-    private static func fetchClaude() async throws -> ProviderUsage? {
-        guard let token = await claudeToken() else { return nil }
+    private static func fetchClaude(directory: String?) async throws -> ProviderUsage? {
+        guard let token = await claudeToken(directory: directory) else { return nil }
         var request = URLRequest(url: URL(string: "https://api.anthropic.com/api/oauth/usage")!)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
@@ -27,14 +27,16 @@ enum UsageService {
         return try ProviderUsage.claude(from: try await load(request, provider: .claude))
     }
 
-    private static func fetchCodex() async throws -> ProviderUsage? {
-        guard let auth = codexAuth() else { return nil }
+    private static func fetchCodex(directory: String?) async throws -> ProviderUsage? {
+        guard let auth = codexAuth(directory: directory) else { return nil }
         var request = URLRequest(url: URL(string: "https://chatgpt.com/backend-api/wham/usage")!)
         request.setValue("Bearer \(auth.accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("codex-cli", forHTTPHeaderField: "User-Agent")
         request.setValue("codex-1", forHTTPHeaderField: "OpenAI-Beta")
         if let account = auth.accountID { request.setValue(account, forHTTPHeaderField: "ChatGPT-Account-Id") }
-        return try ProviderUsage.codex(from: try await load(request, provider: .codex))
+        var usage = try ProviderUsage.codex(from: try await load(request, provider: .codex))
+        usage.accountLabel = auth.email
+        return usage
     }
 
     private static func fetchCopilot() async throws -> ProviderUsage? {
@@ -75,7 +77,8 @@ enum UsageService {
         }
     }
 
-    private static func claudeToken() async -> String? {
+    private static func claudeToken(directory accountDirectory: String?) async -> String? {
+        if let accountDirectory { return await AgentAccountCredentials.claudeToken(directory: accountDirectory) }
         let security = URL(fileURLWithPath: "/usr/bin/security")
         let home = FileManager.default.homeDirectoryForCurrentUser
         if let data = try? await ReadCommand.run(security, ["find-generic-password", "-s", ClaudeCredentials.keychainService(), "-w"],
@@ -110,13 +113,10 @@ enum UsageService {
         }
     }
 
-    private static func codexAuth() -> CodexAuth? {
-        let directory = ProcessInfo.processInfo.environment["CODEX_HOME"].map(URL.init(fileURLWithPath:))
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
-        guard let data = try? Data(contentsOf: directory.appendingPathComponent("auth.json")),
-              let file = try? JSONDecoder().decode(CodexAuthFile.self, from: data),
-              let token = file.tokens?.accessToken, !token.isEmpty else { return nil }
-        return CodexAuth(accessToken: token, accountID: file.tokens?.accountID)
+    private static func codexAuth(directory: String?) -> CodexAuth? {
+        let directory = directory ?? ProcessInfo.processInfo.environment["CODEX_HOME"]
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex").path
+        return AgentAccountCredentials.codexAuth(directory: directory)
     }
 }
 
@@ -145,21 +145,4 @@ enum ClaudeCredentials {
         struct OAuth: Decodable { let accessToken: String? }
         let claudeAiOauth: OAuth?
     }
-}
-
-private struct CodexAuth {
-    let accessToken: String
-    let accountID: String?
-}
-
-private struct CodexAuthFile: Decodable {
-    struct Tokens: Decodable {
-        let accessToken: String?
-        let accountID: String?
-        enum CodingKeys: String, CodingKey {
-            case accessToken = "access_token"
-            case accountID = "account_id"
-        }
-    }
-    let tokens: Tokens?
 }

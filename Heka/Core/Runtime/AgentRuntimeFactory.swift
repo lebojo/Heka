@@ -3,17 +3,17 @@ import Foundation
 enum AgentRuntimes {
     static let environmentAgents: Set<ConversationAgent> = [.claude, .copilot]
 
-    static func make(for agent: ConversationAgent) -> (any AgentRuntime)? {
+    static func make(for agent: ConversationAgent, accountDirectory: String? = nil) -> (any AgentRuntime)? {
         switch agent {
-        case .claude: ClaudeRuntime()
-        case .codex: CodexRuntime()
-        case .copilot: CopilotRuntime()
-        case .openCode: OpenCodeRuntime()
+        case .claude: ClaudeRuntime(accountDirectory: accountDirectory)
+        case .codex: accountDirectory == nil ? CodexRuntime() : nil
+        case .copilot: accountDirectory == nil ? CopilotRuntime() : nil
+        case .openCode: accountDirectory == nil ? OpenCodeRuntime() : nil
         }
     }
 
-    static func make(for agent: ConversationAgent, in environmentID: UUID) -> (any AgentRuntime)? {
-        guard environmentID != HekaEnvironment.mainID else { return make(for: agent) }
+    static func make(for agent: ConversationAgent, in environmentID: UUID, accountDirectory: String? = nil) -> (any AgentRuntime)? {
+        guard environmentID != HekaEnvironment.mainID else { return make(for: agent, accountDirectory: accountDirectory) }
         switch agent {
         case .claude: return ClaudeRuntime(launcher: ContainerRuntimeLauncher(environmentID: environmentID))
         case .copilot: return CopilotRuntime(server: CopilotRuntimeServers.server(for: environmentID))

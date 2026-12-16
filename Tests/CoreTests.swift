@@ -689,6 +689,7 @@ import Foundation
         try await RegressionTests.run(root: root)
         try await RefreshTests.run(root: root)
         try await UsageTests.run()
+        try await AccountTests.run()
         try SettingsTests.run()
         try ContainerCLITests.run()
         try ShortcutTests.run()

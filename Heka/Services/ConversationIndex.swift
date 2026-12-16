@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 actor ConversationIndex {
     static let shared = ConversationIndex()
@@ -44,6 +45,10 @@ actor ConversationIndex {
     }
 
     nonisolated let homes: AgentHomes
+    private let agents: Set<ConversationAgent>
+    private let accountDirectory: String?
+    private nonisolated let accountList = Mutex<[AgentAccount]>([])
+    private var accountIndexes: [String: ConversationIndex] = [:]
     private var claudeCache: [String: Cached<ClaudeTranscript>] = [:]
     private var codexCache: [String: Cached<CodexRollout?>] = [:]
     private var codexListings: [String: DirectoryListing] = [:]
@@ -63,19 +68,34 @@ actor ConversationIndex {
         self.init(homes: .main(home: home, environment: environment), runningTimes: runningTimes, listRunningSessions: listRunningSessions)
     }
 
-    init(homes: AgentHomes, runningTimes: RunningTimes = RunningTimes(),
-         listRunningSessions: @escaping @Sendable (String) async -> Set<String>?) {
+    init(homes: AgentHomes, runningTimes: RunningTimes = RunningTimes(), agents: Set<ConversationAgent> = Set(ConversationAgent.allCases),
+         accountDirectory: String? = nil, listRunningSessions: @escaping @Sendable (String) async -> Set<String>?) {
         self.homes = homes
+        self.agents = agents
+        self.accountDirectory = accountDirectory
         self.runningTimes = runningTimes
         self.listRunningSessions = listRunningSessions
     }
 
-    nonisolated var watchedDirectories: [String] { homes.watchedDirectories }
+    nonisolated var watchedDirectories: [String] {
+        homes.watchedDirectories + accountList.withLock { $0 }.map(homes.watchedDirectory(of:))
+    }
+
+    func setAccounts(_ accounts: [AgentAccount]) {
+        guard homes.isMain else { return }
+        accountList.withLock { $0 = accounts }
+        let wanted = Dictionary(accounts.map { ($0.directory, $0) }, uniquingKeysWith: { first, _ in first })
+        accountIndexes = accountIndexes.filter { wanted[$0.key] != nil }
+        for (directory, account) in wanted where accountIndexes[directory] == nil {
+            accountIndexes[directory] = ConversationIndex(homes: homes.replacing(with: account), agents: [account.agent], accountDirectory: directory,
+                                                          listRunningSessions: { _ in [] })
+        }
+    }
 
     private var claudeConfig: URL { homes.claudeConfig }
 
     func load(at path: String, fresh: Bool) async -> [AgentConversation] {
-        let conversations = conversations(at: path)
+        let conversations = await conversations(at: path)
         let journals = Dictionary(conversations.filter { $0.agent == .claude }.map { ($0.sessionID, $0.updatedAt) }, uniquingKeysWith: max)
         let active = await runningSessions(at: path, journals: journals, fresh: fresh)
         return conversations.map { conversation in
@@ -85,10 +105,22 @@ actor ConversationIndex {
         }
     }
 
-    func conversations(at path: String) -> [AgentConversation] {
+    func conversations(at path: String) async -> [AgentConversation] {
+        var found = ownConversations(at: path)
+        for index in accountIndexes.values { found += await index.ownConversations(at: path) }
+        return found.sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    private func ownConversations(at path: String) -> [AgentConversation] {
         let recorded = homes.lookupPath(forHost: path)
-        return (claudeConversations(at: recorded) + codexConversations(at: recorded) + copilotConversations(at: recorded)
-            + openCodeConversations(at: recorded)).sorted { $0.updatedAt > $1.updatedAt }
+        let found = (agents.contains(.claude) ? claudeConversations(at: recorded) : []) + (agents.contains(.codex) ? codexConversations(at: recorded) : [])
+            + (agents.contains(.copilot) ? copilotConversations(at: recorded) : []) + (agents.contains(.openCode) ? openCodeConversations(at: recorded) : [])
+        guard let accountDirectory else { return found }
+        return found.map { conversation in
+            var conversation = conversation
+            conversation.accountDirectory = accountDirectory
+            return conversation
+        }
     }
 
     static func samePath(_ recorded: String?, _ path: String) -> Bool {
