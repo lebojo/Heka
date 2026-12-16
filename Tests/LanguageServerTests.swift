@@ -90,6 +90,8 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try await client()
         try await crashes()
         try await timeoutsAndIdle()
+        try await sharedDocuments()
+        try await processes()
     }
 
     static func positions() throws {
@@ -287,5 +289,55 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try require(idleLauncher.servers.count == 2 && idleLauncher.servers[1].methods.contains("textDocument/didOpen"), "A new request restarts it with the open documents")
         await idle.shutdown()
         print("PASS language server timeouts and idle shutdown")
+    }
+
+    @MainActor static func sharedDocuments() async throws {
+        let file = URL(fileURLWithPath: "/tmp/project/A.swift")
+        let (client, launcher) = make { $0.answer("textDocument/definition", with: [location]) }
+        client.attach(file, languageID: "swift") { "window" }
+        client.attach(file, languageID: "swift") { "pane" }
+        _ = try await client.definition(of: file, at: LSPPosition(line: 0, character: 0))
+        try require(launcher.servers.count == 1 && launcher.servers[0].sent[2].params["textDocument"]?["text"]?.string == "pane", "Two editors of one file share one server and one document")
+        await client.detach(file)
+        try require(!client.isIdle && launcher.servers[0].stopped == 0 && client.lifecycle.state == .ready, "Closing one of two editors keeps the server")
+        await client.detach(file)
+        try await eventually("the last editor stops the server") { client.isIdle && launcher.servers[0].stopped == 1 && client.lifecycle.state == .idle }
+        print("PASS language server documents shared by several editors")
+    }
+
+    static func processes() async throws {
+        let suite = "heka-language-server-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let shell = RuntimeExecutable(path: "/bin/sh", searchPath: nil)
+        let stubborn = try RuntimeProcess(executable: shell, arguments: ["-c", "trap '' TERM INT HUP; while true; do sleep 1; done"], directory: "/tmp")
+        let pid = stubborn.processIdentifier
+        LanguageServerRegistry.register(pid, defaults: defaults)
+        try require(LanguageServerRegistry.entries(defaults).map(\.pid) == [pid], "A started server is registered")
+        stubborn.closeInput()
+        try await Task.sleep(for: .milliseconds(300))
+        try require(stubborn.isRunning, "Closing stdin does not stop every server")
+        LanguageServerRegistry.killAll(grace: .milliseconds(200), defaults: defaults)
+        try await Task.sleep(for: .milliseconds(300))
+        try require(!stubborn.isRunning && LanguageServerRegistry.entries(defaults).isEmpty, "Quitting terminates a server that ignores SIGTERM and SIGHUP")
+
+        let launcher = try RuntimeProcess(executable: shell, arguments: ["-c", "trap '' TERM; sleep 300 & echo $!"], directory: "/tmp")
+        var output = Data()
+        for await chunk in launcher.output { output.append(chunk); if output.contains(10) { break } }
+        let orphan = Int32(String(decoding: output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+        try require(orphan > 0, "The fake server printed its pid")
+        LanguageServerRegistry.register(orphan, defaults: defaults)
+        launcher.closeInput()
+        await launcher.stop(grace: .milliseconds(200))
+        try await Task.sleep(for: .milliseconds(300))
+        try require(LanguageServerRegistry.startTime(of: orphan) != nil, "The orphan outlives its parent")
+        LanguageServerRegistry.reapOrphans(grace: .milliseconds(300), defaults: defaults)
+        try require(LanguageServerRegistry.startTime(of: orphan) == nil && LanguageServerRegistry.entries(defaults).isEmpty, "The next session reaps a server left by a crash")
+        let alive = try RuntimeProcess(executable: shell, arguments: ["-c", "sleep 300"], directory: "/tmp")
+        LanguageServerRegistry.register(alive.processIdentifier, defaults: defaults)
+        LanguageServerRegistry.reapOrphans(grace: .milliseconds(100), defaults: defaults)
+        try require(alive.isRunning, "A server that still has its parent is left alone")
+        await alive.stop(grace: .milliseconds(100))
+        print("PASS language server processes are terminated on quit and after a crash")
     }
 }

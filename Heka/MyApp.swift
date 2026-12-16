@@ -142,6 +142,7 @@ import UserNotifications
     func applicationWillTerminate(_ notification: Notification) {
         automations?.stop()
         CommandRunner.terminateAll()
+        LanguageServers.shared.terminateAll()
         attention?.stop()
         floating?.persist()
         store?.sessions.stopAll()

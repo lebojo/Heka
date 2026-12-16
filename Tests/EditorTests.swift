@@ -10,6 +10,7 @@ import Foundation
         try fileFormat()
         try edits()
         try lineIndex()
+        try incrementalLineIndex()
         try highlighting()
         try performance()
     }
@@ -68,6 +69,41 @@ import Foundation
         try require(index.offset(ofLine: 4) == 7 && index.offset(ofLine: 6) == nil && index.offset(ofLine: 0) == nil, "Line numbers map to offsets")
         try require(LineIndex("" as NSString).count == 1 && LineIndex("a\n" as NSString).count == 2, "A trailing newline starts an empty last line")
         print("PASS line index")
+    }
+
+    static func incrementalLineIndex() throws {
+        var generator = SystemRandomNumberGenerator()
+        let alphabet = ["a", "b\n", "\n", "😀", "cd\n\n", "é"]
+        var text = NSMutableString(string: "one\ntwo\n\nthree 😀\nfour")
+        var index = LineIndex(text)
+        for step in 0..<2_000 {
+            let location = Int.random(in: 0...text.length, using: &generator)
+            let length = Int.random(in: 0...min(6, text.length - location), using: &generator)
+            let replacement = (0..<Int.random(in: 0...3, using: &generator)).map { _ in alphabet.randomElement(using: &generator)! }.joined() as NSString
+            let range = NSRange(location: location, length: length)
+            index.replace(range, with: replacement)
+            text.replaceCharacters(in: range, with: replacement as String)
+            let rebuilt = LineIndex(text)
+            try require(index.starts == rebuilt.starts && index.length == rebuilt.length, "An incremental update equals a rebuild (step \(step))")
+        }
+        text = NSMutableString(string: String(repeating: "    let value = compute(\"text\", 42) // trailing comment\n", count: 20_000))
+        index = LineIndex(text)
+        let clock = ContinuousClock()
+        var samples: [Double] = []
+        for step in 0..<400 {
+            let range = NSRange(location: (step * 2_731) % text.length, length: 0)
+            let time = clock.measure {
+                index.replace(range, with: "x")
+            }
+            text.replaceCharacters(in: range, with: "x")
+            samples.append(Double(time.components.attoseconds) / 1e15)
+        }
+        samples.sort()
+        let rebuild = clock.measure { _ = LineIndex(text) }
+        let rebuildMilliseconds = Double(rebuild.components.attoseconds) / 1e15
+        print("BENCH typing in a 20,000-line file: incremental line index median \(samples[200]) ms, p95 \(samples[380]) ms, full rebuild \(rebuildMilliseconds) ms")
+        try require(samples[380] < 1.0 && samples[200] < samples[380] + 0.001, "Updating the line index per keystroke stays under 1 ms (p95)")
+        print("PASS incremental line index")
     }
 
     static func highlighting() throws {

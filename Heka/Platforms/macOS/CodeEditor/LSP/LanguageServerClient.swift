@@ -11,15 +11,16 @@ import os
         var errorDescription: String? {
             switch self {
             case .unavailable(let message): message
-            case .timedOut: String(localized: "The language server didn’t answer in time.")
+            case .timedOut: String(localized: "The language server didn’t answer in time. It may still be indexing: try again in a moment.")
             }
         }
     }
 
     private struct Document {
         let languageID: String
-        let text: @MainActor () -> String
+        var text: @MainActor () -> String
         var version = 1
+        var references = 1
         var isOpen = false
     }
 
@@ -50,13 +51,23 @@ import os
     var isIdle: Bool { documents.isEmpty }
 
     func attach(_ url: URL, languageID: String, text: @escaping @MainActor () -> String) {
-        guard documents[url] == nil else { return }
+        if documents[url] != nil {
+            documents[url]?.references += 1
+            documents[url]?.text = text
+            return
+        }
         documents[url] = Document(languageID: languageID, text: text)
         if let connection { Task { await open(url, on: connection) } }
     }
 
     func detach(_ url: URL) async {
-        guard let document = documents.removeValue(forKey: url) else { return }
+        guard var document = documents[url] else { return }
+        document.references -= 1
+        guard document.references <= 0 else {
+            documents[url] = document
+            return
+        }
+        documents[url] = nil
         if document.isOpen, let connection { try? await connection.rpc.notify("textDocument/didClose", LSPMessages.didClose(url)) }
         if documents.isEmpty { await stop(.editorsClosed) }
     }

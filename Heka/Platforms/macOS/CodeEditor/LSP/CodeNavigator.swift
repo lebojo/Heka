@@ -41,7 +41,7 @@ import Observation
             switch client.lifecycle.state {
             case .starting: return String(localized: "Starting the \(client.spec.name) language server…")
             case .indexing(let title): return title ?? String(localized: "The language server is indexing…")
-            case .timedOut: return String(localized: "The language server didn’t answer in time.")
+            case .timedOut: return String(localized: "The language server didn’t answer in time. It may still be indexing: try again in a moment.")
             case .crashed(let reason): return String(localized: "The language server stopped: \(reason) It restarts on your next request.")
             case .unavailable(let message), .failed(let message): return message
             case .idle, .ready: break

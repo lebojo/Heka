@@ -16,6 +16,11 @@ import Foundation
         return client
     }
 
+    func terminateAll() {
+        clients.removeAll()
+        LanguageServerRegistry.killAll()
+    }
+
     func release(_ client: LanguageServerClient) async {
         guard client.isIdle else { return }
         clients = clients.filter { $0.value !== client }

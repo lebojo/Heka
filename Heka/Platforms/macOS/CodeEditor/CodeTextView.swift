@@ -9,6 +9,7 @@ final class CodeTextView: NSTextView {
     }
     var onVimEvent: (@MainActor (VimEvent) -> Void)?
     var navigate: (@MainActor (NavigationRequest.Kind, Int) -> Void)?
+    private var shownLineRect: NSRect?
     var currentLineColor = NSColor.unemphasizedSelectedContentBackgroundColor.withAlphaComponent(0.35)
 
     static func make() -> CodeTextView {
@@ -153,7 +154,19 @@ final class CodeTextView: NSTextView {
 
     override func drawBackground(in rect: NSRect) {
         super.drawBackground(in: rect)
-        guard let layoutManager, let storage = textStorage else { return }
+        guard let line = currentLineRect() else { return }
+        currentLineColor.setFill()
+        line.intersection(rect).fill()
+    }
+
+    func refreshCurrentLine() {
+        let line = currentLineRect()
+        for rect in [shownLineRect, line].compactMap({ $0 }) { setNeedsDisplay(rect) }
+        shownLineRect = line
+    }
+
+    private func currentLineRect() -> NSRect? {
+        guard let layoutManager, let storage = textStorage else { return nil }
         let location = selectedRange().location
         var line: NSRect
         if location >= storage.length, layoutManager.extraLineFragmentRect != .zero {
@@ -162,13 +175,12 @@ final class CodeTextView: NSTextView {
             let glyph = layoutManager.glyphIndexForCharacter(at: min(location, storage.length - 1))
             line = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
         } else {
-            return
+            return nil
         }
         line.origin.x = 0
         line.size.width = bounds.width
         line.origin.y += textContainerOrigin.y
-        currentLineColor.setFill()
-        line.intersection(rect).fill()
+        return line
     }
 
     private var storageText: NSString { (textStorage?.mutableString ?? NSMutableString()) as NSString }

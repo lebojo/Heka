@@ -65,7 +65,7 @@ struct LanguageServerLifecycle: Equatable, Sendable {
             restarts += 1
             let reason = diagnostic.isEmpty ? String(localized: "It stopped without a message.") : diagnostic
             state = restarts > Self.maximumRestarts
-                ? .failed(String(localized: "The language server stopped \(restarts) times. \(reason)"))
+                ? .failed(String(localized: "The language server stopped \(restarts) times. \(reason) Close this editor and open the file again to start a new one."))
                 : .crashed(reason)
         case (.startFailed(let message), .starting):
             state = .failed(message)

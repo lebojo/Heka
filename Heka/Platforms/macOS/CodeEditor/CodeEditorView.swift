@@ -76,6 +76,9 @@ struct CodeEditorView: NSViewRepresentable {
         private var popover: NSPopover?
         private var shownHover: UUID?
         private var highlighted: NSRange?
+        private var editedRange: NSRange?
+        private var lineCount = 1
+        private var highlightTask: Task<Void, Never>?
 
         init(buffer: EditorBuffer, language: EditorLanguage?) {
             self.buffer = buffer
@@ -95,11 +98,14 @@ struct CodeEditorView: NSViewRepresentable {
         func detach() {
             if let scrollObserver { NotificationCenter.default.removeObserver(scrollObserver) }
             scrollObserver = nil
-            buffer.textView = nil
+            highlightTask?.cancel()
+            buffer.captureText()
         }
 
         func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
-            buffer.willEdit(affectedCharRange, replacement: replacementString ?? "")
+            let replacement = replacementString ?? ""
+            buffer.willEdit(affectedCharRange, replacement: replacement)
+            editedRange = NSRange(location: affectedCharRange.location, length: (replacement as NSString).length)
             return true
         }
 
@@ -131,14 +137,39 @@ struct CodeEditorView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             buffer.didEdit()
-            highlighted = nil
-            highlight()
-            scrollView?.verticalRulerView?.needsDisplay = true
+            highlightEditedLines()
+            scheduleHighlight()
+            if buffer.lineCount != lineCount {
+                lineCount = buffer.lineCount
+                scrollView?.verticalRulerView?.needsDisplay = true
+            }
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
             buffer.didMoveSelection()
-            textView?.needsDisplay = true
+            textView?.refreshCurrentLine()
+        }
+
+        private func highlightEditedLines() {
+            guard let language, let editedRange, let layoutManager = textView?.layoutManager, let storage = textView?.textStorage else { return }
+            self.editedRange = nil
+            let text = storage.mutableString as NSString
+            let edited = NSIntersectionRange(editedRange, NSRange(location: 0, length: text.length))
+            let lines = text.lineRange(for: edited)
+            layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: lines)
+            for token in SyntaxHighlighter.tokens(in: text, visible: lines, language: language) {
+                layoutManager.addTemporaryAttribute(.foregroundColor, value: token.kind.nsColor, forCharacterRange: token.range)
+            }
+        }
+
+        private func scheduleHighlight() {
+            highlightTask?.cancel()
+            highlightTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                self?.highlighted = nil
+                self?.highlight()
+            }
         }
 
         func highlight() {

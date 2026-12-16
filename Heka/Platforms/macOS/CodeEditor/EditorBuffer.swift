@@ -21,6 +21,8 @@ import Observation
     private var savedText: String { didSet { savedLength = savedText.utf16.count } }
     private var savedLength: Int
     private var cachedIndex: LineIndex?
+    private var announcedEdits = 0
+    private var capturedText: String?
 
     var navigationRequest: NavigationRequest?
     var hover: HoverInfo?
@@ -43,17 +45,24 @@ import Observation
         initialText = normalized
     }
 
-    var text: String { textView?.string ?? savedText }
+    var text: String { textView?.string ?? capturedText ?? savedText }
+
+    func captureText() {
+        capturedText = textView?.string
+        textView = nil
+    }
 
     func lineIndex() -> LineIndex {
-        if let cachedIndex { return cachedIndex }
+        let length = textView?.textStorage?.length ?? savedLength
+        if let cachedIndex, cachedIndex.length == length { return cachedIndex }
         let index = LineIndex((textView?.textStorage?.mutableString ?? NSMutableString(string: savedText)) as NSString)
         cachedIndex = index
         return index
     }
 
     func didEdit() {
-        cachedIndex = nil
+        if announcedEdits == 0 { cachedIndex = nil }
+        announcedEdits = 0
         refreshDirty()
         refreshPosition()
     }
@@ -73,6 +82,8 @@ import Observation
 
     func willEdit(_ range: NSRange, replacement: String) {
         navigator?.willChange(range, replacement: replacement)
+        announcedEdits += 1
+        cachedIndex?.replace(range, with: replacement as NSString)
     }
 
     func placeInitialLocation() {
@@ -117,6 +128,7 @@ import Observation
         textView?.replaceAll(with: savedText)
         navigator?.replaced(with: savedText)
         cachedIndex = nil
+        announcedEdits = 0
         isDirty = false
         refreshPosition()
     }
@@ -127,7 +139,7 @@ import Observation
 
     private func refreshDirty() {
         guard let storage = textView?.textStorage else { isDirty = false; return }
-        isDirty = storage.length != savedLength || storage.string != savedText
+        isDirty = storage.length != savedLength || !storage.mutableString.isEqual(to: savedText)
     }
 
     private func refreshPosition() {

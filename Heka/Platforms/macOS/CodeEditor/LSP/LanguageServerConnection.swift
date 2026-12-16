@@ -21,10 +21,17 @@ struct ProcessLanguageServerLauncher: LanguageServerLaunching {
         for candidate in spec.candidates {
             guard let executable = await resolve(candidate) else { continue }
             let arguments = candidate.viaXcrun ? [candidate.executable] + candidate.arguments : candidate.arguments
+            LanguageServerRegistry.reapOrphansOnce()
             let process = try RuntimeProcess(executable: executable, arguments: arguments, directory: root.path)
+            let pid = process.processIdentifier
+            LanguageServerRegistry.register(pid)
             let rpc = RuntimeRPC(process: process, framing: .contentLength, versionField: true)
             return LanguageServerConnection(rpc: rpc, processIdentifier: process.processIdentifier,
-                                            diagnostic: { process.termination?.diagnostic ?? "" }, stop: { await process.stop() })
+                                            diagnostic: { process.termination?.diagnostic ?? "" },
+                                            stop: {
+                                                await process.stop()
+                                                LanguageServerRegistry.unregister(pid)
+                                            })
         }
         throw LanguageServerLaunchError.missing
     }
