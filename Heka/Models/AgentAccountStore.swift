@@ -107,13 +107,6 @@ import Observation
             throw AgentAccountError(message: String(localized: "The folder of “\(account.name)” is outside Heka’s account folder, so Heka won’t touch it. Remove it by hand."))
         }
         let url = URL(fileURLWithPath: account.directory, isDirectory: true)
-        if FileManager.default.fileExists(atPath: url.path) {
-            do { try trash(url) } catch {
-                throw AgentAccountError(message: String(localized: "Couldn’t move the folder of “\(account.name)” to the Trash: \(error.localizedDescription) The account is still listed."))
-            }
-        }
-        watchers.removeValue(forKey: account.id)?.cancel()
-        signIns[account.id] = nil
         let previous = (accounts, activeIDs)
         accounts.removeAll { $0.id == account.id }
         let wasActive = activeIDs[account.agent.rawValue] == account.id
@@ -122,6 +115,15 @@ import Observation
             (accounts, activeIDs) = previous
             throw error
         }
+        if FileManager.default.fileExists(atPath: url.path) {
+            do { try trash(url) } catch {
+                (accounts, activeIDs) = previous
+                try? save()
+                throw AgentAccountError(message: String(localized: "Couldn’t move the folder of “\(account.name)” to the Trash: \(error.localizedDescription) The account is still listed."))
+            }
+        }
+        watchers.removeValue(forKey: account.id)?.cancel()
+        signIns[account.id] = nil
         accountsChanged(accounts)
         if wasActive { changed(account.agent) }
     }

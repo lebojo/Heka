@@ -49,6 +49,8 @@ import Foundation
             let inboxRefusal = try await refusal(["message", "inbox", "--terminal", target.uuidString], from: caller, in: scope)
             try StoreTests.require(inboxRefusal.contains("among the terminals this one can reach"), "An inbox of \(label) can’t be read")
         }
+        let sibling = try await refusal(["task", "create", "--title", "x", "--assign", boss.uuidString], from: worker, in: host)
+        try StoreTests.require(sibling.contains("only be assigned to a terminal this one started"), "A task is only assigned to a terminal that sees the board")
         let outside = try await refusal(["message", "inbox"], from: nil, in: host)
         try StoreTests.require(outside.contains("Run this command from a Heka terminal"), "Outside a Heka terminal the commands are refused with the next step")
         let foreign = try await refusal(["message", "inbox"], from: personal, in: host)

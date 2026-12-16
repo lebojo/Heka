@@ -113,6 +113,10 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
         return ["/usr/bin/env", "\(accountVariable)=\(directory)"] + command
     }
 
+    static func resumes(_ command: [String]) -> Bool {
+        command.count > 2 && ["--resume", "resume", "--session"].contains(command[1])
+    }
+
     static func launched(by command: [String]) -> ConversationAgent? {
         guard let executable = command.first else { return nil }
         return ConversationAgent(rawValue: URL(fileURLWithPath: executable).lastPathComponent)

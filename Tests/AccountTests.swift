@@ -32,6 +32,8 @@ enum AccountTests {
                     "Only a bare agent command receives the active account")
         let quoted = ["/usr/bin/env", "CLAUDE_CONFIG_DIR=\(directory)", "claude"].map(TerminalAttachScript.shellQuoted).joined(separator: " ")
         try require(quoted == "/usr/bin/env 'CLAUDE_CONFIG_DIR=\(directory)' claude", "A folder with spaces is quoted when typed in a shell")
+        try require(ConversationAgent.resumes(["claude", "--resume", "s"]) && ConversationAgent.resumes(["codex", "resume", "s"]) && !ConversationAgent.resumes(["claude", "-x"]),
+                    "A resumed session keeps the account it lives in, not the active one")
         print("PASS account variable injection")
 
         let resume = AgentResume(agent: .claude, sessionID: "abc", skipsPermissions: true, accountDirectory: directory)

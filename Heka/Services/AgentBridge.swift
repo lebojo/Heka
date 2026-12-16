@@ -206,11 +206,13 @@ import AppKit
             guard let worktreeID = request.worktreeID ?? project.worktrees.first?.id, project.worktrees.contains(where: { $0.id == worktreeID }) else {
                 throw WorkspaceError(message: String(localized: "Worktree not found. Get its UUID with heka list."))
             }
+            try store.sessions.requireUsableAccount(forCommand: request.command, in: project.environment)
             context = try store.addTerminal(projectID: projectID, worktreeID: worktreeID, command: request.command, select: false)
             if let name = request.name { store.rename(context.terminal.id, to: name) }
         case "worktree.create":
             guard let branch = request.branch else { throw WorkspaceError(message: String(localized: "A branch name is required: --branch feature/my-task.")) }
             if let reference = request.group { _ = try targetGroup(reference, in: project, scope: scope) }
+            try store.sessions.requireUsableAccount(forCommand: request.command, in: project.environment)
             context = try await store.createWorktree(projectID: projectID, branch: branch, command: request.command, select: false)
             if let name = request.name { store.rename(context.terminal.id, to: name) }
         default:

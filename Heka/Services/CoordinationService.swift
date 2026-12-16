@@ -192,6 +192,9 @@ import Foundation
 
     private func createTask(_ request: BridgeRequest, _ options: CoordinationRequest, by caller: UUID, scope: BridgeScope) throws -> BridgeResponse {
         let assignee = try options.assignee.map { try existingTerminal($0, scope: scope) }
+        if let assignee, !coordination.state.descendants(of: caller).contains(assignee) {
+            throw WorkspaceError(message: String(localized: "A task can only be assigned to a terminal this one started: only those terminals see its board. Start the worker with heka terminal create or heka agent create first."))
+        }
         let task = try coordination.mutate {
             try $0.createTask(board: caller, title: options.title ?? "", dependsOn: options.dependsOn ?? [], assignee: assignee, isGate: options.gate == true)
         }

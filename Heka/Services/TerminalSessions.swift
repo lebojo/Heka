@@ -860,6 +860,11 @@ struct AgentScan: Sendable {
         return directory
     }
 
+    func requireUsableAccount(forCommand command: [String], in environmentID: UUID) throws {
+        guard let agent = ConversationAgent.launched(by: command), !ConversationAgent.resumes(command) else { return }
+        _ = try launchAccount(for: agent, in: environmentID)
+    }
+
     func requireUsableAccount(_ directory: String?, for agent: ConversationAgent) throws {
         if let problem = accountProblem(agent, directory) { throw WorkspaceError(message: problem) }
     }
@@ -882,7 +887,7 @@ struct AgentScan: Sendable {
     }
 
     func accountCommand(_ command: [String], in environmentID: UUID) -> [String] {
-        guard let agent = ConversationAgent.launched(by: command) else { return command }
+        guard let agent = ConversationAgent.launched(by: command), !ConversationAgent.resumes(command) else { return command }
         do { return agent.command(command, inAccount: try launchAccount(for: agent, in: environmentID)) }
         catch {
             reportProblem(error.localizedDescription)

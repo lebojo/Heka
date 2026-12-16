@@ -1445,6 +1445,17 @@
         }
       }
     },
+    "A task can only be assigned to a terminal this one started: only those terminals see its board. Start the worker with heka terminal create or heka agent create first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une tâche ne peut être assignée qu’à un terminal lancé par celui-ci : seuls ces terminaux voient son tableau. Lancez d’abord le worker avec heka terminal create ou heka agent create."
+          }
+        }
+      }
+    },
     "A task title is required: --title TEXT." : {
       "extractionState" : "manual",
       "localizations" : {

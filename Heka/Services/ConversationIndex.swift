@@ -88,8 +88,14 @@ actor ConversationIndex {
         accountIndexes = accountIndexes.filter { wanted[$0.key] != nil }
         for (directory, account) in wanted where accountIndexes[directory] == nil {
             accountIndexes[directory] = ConversationIndex(homes: homes.replacing(with: account), agents: [account.agent], accountDirectory: directory,
-                                                          listRunningSessions: { _ in [] })
+                                                          listRunningSessions: Self.runningCheck(of: account))
         }
+    }
+
+    private static func runningCheck(of account: AgentAccount) -> @Sendable (String) async -> Set<String>? {
+        let directory = account.directory
+        guard account.agent == .claude else { return { _ in [] } }
+        return { await ConversationIndex.runningClaudeSessions(at: $0, configDirectory: directory) }
     }
 
     private var claudeConfig: URL { homes.claudeConfig }
@@ -97,7 +103,12 @@ actor ConversationIndex {
     func load(at path: String, fresh: Bool) async -> [AgentConversation] {
         let conversations = await conversations(at: path)
         let journals = Dictionary(conversations.filter { $0.agent == .claude }.map { ($0.sessionID, $0.updatedAt) }, uniquingKeysWith: max)
-        let active = await runningSessions(at: path, journals: journals, fresh: fresh)
+        var active = await runningSessions(at: path, journals: journals, fresh: fresh)
+        for index in accountIndexes.values where index.agents.contains(.claude) {
+            let own = await index.ownConversations(at: path)
+            let ownJournals = Dictionary(own.map { ($0.sessionID, $0.updatedAt) }, uniquingKeysWith: max)
+            active.formUnion(await index.runningSessions(at: path, journals: ownJournals, fresh: fresh))
+        }
         return conversations.map { conversation in
             var conversation = conversation
             conversation.isRunning = conversation.agent == .claude && active.contains(conversation.sessionID)
@@ -311,11 +322,18 @@ actor ConversationIndex {
     }
 
     static func runningClaudeSessions(at path: String) async -> Set<String>? {
+        await runningClaudeSessions(at: path, configDirectory: nil)
+    }
+
+    static func runningClaudeSessions(at path: String, configDirectory: String?) async -> Set<String>? {
         struct Session: Decodable {
             let sessionId: String
         }
         guard let claude = ReadCommand.executable("claude") else { return [] }
-        guard let data = try? await ReadCommand.run(claude, ["agents", "--json", "--cwd", path], at: path, timeout: 5),
+        let arguments = ["agents", "--json", "--cwd", path]
+        let data = configDirectory == nil ? try? await ReadCommand.run(claude, arguments, at: path, timeout: 5)
+            : try? await ReadCommand.run(URL(fileURLWithPath: "/usr/bin/env"), ["CLAUDE_CONFIG_DIR=\(configDirectory ?? "")", claude.path] + arguments, at: path, timeout: 5)
+        guard let data,
               let sessions = try? JSONDecoder().decode([Session].self, from: data) else { return nil }
         return Set(sessions.map(\.sessionId))
     }
