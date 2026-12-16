@@ -35,6 +35,7 @@ struct CodeEditorView: NSViewRepresentable {
         scrollView.rulersVisible = true
         context.coordinator.attach(textView: textView, scrollView: scrollView)
         apply(to: textView, scrollView: scrollView)
+        textView.applyTabStops()
         buffer.didEdit()
         DispatchQueue.main.async { buffer.placeInitialLocation() }
         return scrollView
@@ -56,11 +57,14 @@ struct CodeEditorView: NSViewRepresentable {
         textView.isEditable = isEditable
         textView.vim = isEditable ? buffer.vim : nil
         textView.isSelectable = true
-        textView.textColor = NSColor(Color.textPrimary)
-        textView.insertionPointColor = NSColor(Color.accentColor)
-        scrollView.backgroundColor = NSColor(Color.surface)
-        textView.backgroundColor = NSColor(Color.surface)
-        textView.typingAttributes = [.font: font, .foregroundColor: NSColor(Color.textPrimary)]
+        let foreground = NSColor(Color.textPrimary)
+        if textView.textColor != foreground {
+            textView.textColor = foreground
+            textView.insertionPointColor = NSColor(Color.accentColor)
+            scrollView.backgroundColor = NSColor(Color.surface)
+            textView.backgroundColor = NSColor(Color.surface)
+            textView.typingAttributes = [.font: font, .foregroundColor: foreground]
+        }
     }
 
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate, NSPopoverDelegate {
@@ -71,6 +75,7 @@ struct CodeEditorView: NSViewRepresentable {
         private var scrollObserver: (any NSObjectProtocol)?
         private var popover: NSPopover?
         private var shownHover: UUID?
+        private var highlighted: NSRange?
 
         init(buffer: EditorBuffer, language: EditorLanguage?) {
             self.buffer = buffer
@@ -126,6 +131,7 @@ struct CodeEditorView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             buffer.didEdit()
+            highlighted = nil
             highlight()
             scrollView?.verticalRulerView?.needsDisplay = true
         }
@@ -142,8 +148,11 @@ struct CodeEditorView: NSViewRepresentable {
             let visibleRect = scrollView.contentView.bounds
             let glyphs = layoutManager.glyphRange(forBoundingRect: visibleRect, in: container)
             let visible = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
-            let lines = text.lineRange(for: NSIntersectionRange(visible, NSRange(location: 0, length: text.length)))
+            let shown = NSIntersectionRange(visible, NSRange(location: 0, length: text.length))
+            if let highlighted, NSEqualRanges(NSIntersectionRange(highlighted, shown), shown) { return }
+            let lines = SyntaxHighlighter.margin(in: text, around: shown)
             guard lines.length > 0 else { return }
+            highlighted = lines
             layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: lines)
             guard let language else { return }
             for token in SyntaxHighlighter.tokens(in: text, visible: lines, language: language) {

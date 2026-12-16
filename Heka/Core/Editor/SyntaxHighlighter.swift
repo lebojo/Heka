@@ -3,6 +3,7 @@ import Foundation
 enum SyntaxHighlighter {
     static let lookbehindLines = 100
     static let maximumRegion = 60_000
+    static let marginLines = 40
 
     static func tokens(in text: NSString, visible: NSRange, language: EditorLanguage) -> [SessionCodeTokens.Token] {
         guard SessionCodeTokens.family(of: language.tokenizer) != nil else { return [] }
@@ -14,6 +15,16 @@ enum SyntaxHighlighter {
             guard NSIntersectionRange(shifted, visible).length > 0 else { return nil }
             return SessionCodeTokens.Token(range: shifted, kind: token.kind)
         }
+    }
+
+    static func margin(in text: NSString, around visible: NSRange) -> NSRange {
+        var start = visible.location
+        var end = visible.upperBound
+        for _ in 0..<marginLines {
+            if start > 0 { start = text.lineRange(for: NSRange(location: start - 1, length: 0)).location }
+            if end < text.length { end = text.lineRange(for: NSRange(location: end, length: 0)).upperBound }
+        }
+        return text.lineRange(for: NSRange(location: start, length: max(min(end, text.length) - start, 0)))
     }
 
     static func region(in text: NSString, visible: NSRange) -> NSRange {

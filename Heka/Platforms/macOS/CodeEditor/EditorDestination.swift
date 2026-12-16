@@ -21,7 +21,7 @@ struct ReferenceRow: Identifiable, Sendable {
     static let locationLimit = 200
     static let fileLimit = 40
 
-    static func rows(for locations: [LSPLocation], root: URL, source: any InspectorSource) async -> (rows: [ReferenceRow], omitted: Int) {
+    @concurrent static func rows(for locations: [LSPLocation], root: URL, source: any InspectorSource) async -> (rows: [ReferenceRow], omitted: Int) {
         let shown = Array(locations.prefix(locationLimit))
         var files: [URL: [Substring]] = [:]
         for url in Set(shown.map(\.url)).sorted(by: { $0.path < $1.path }).prefix(fileLimit) {

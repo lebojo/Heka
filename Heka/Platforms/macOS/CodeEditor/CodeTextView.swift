@@ -40,11 +40,22 @@ final class CodeTextView: NSTextView {
         return view
     }
 
+    func applyTabStops() {
+        guard let width = font?.maximumAdvancement.width, let storage = textStorage else { return }
+        let style = NSMutableParagraphStyle()
+        style.tabStops = []
+        style.defaultTabInterval = width * CGFloat(indentation.width)
+        defaultParagraphStyle = style
+        typingAttributes[.paragraphStyle] = style
+        storage.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: storage.length))
+    }
+
     func replaceAll(with text: String) {
         let selection = selectedRange()
         string = text
-        let length = (string as NSString).length
-        setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
+        applyTabStops()
+        setSelectedRange(NSRange(location: min(selection.location, textStorage?.length ?? 0), length: 0))
+        didChangeText()
         undoManager?.removeAllActions()
     }
 

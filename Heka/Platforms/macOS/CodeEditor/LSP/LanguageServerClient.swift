@@ -102,6 +102,8 @@ import os
             throw RequestError.timedOut
         } catch let error as RuntimeRPCError {
             throw RequestError.unavailable(error.message)
+        } catch AgentRuntimeError.exited(let diagnostic) {
+            throw RequestError.unavailable(String(localized: "The \(spec.name) language server stopped. \(diagnostic ?? "")"))
         }
     }
 
@@ -138,6 +140,10 @@ import os
             let message = String(localized: "The \(spec.name) language server didn’t start. \(diagnostic.isEmpty ? error.localizedDescription : diagnostic)")
             apply(.startFailed(message))
             throw RequestError.unavailable(message)
+        }
+        guard !Task.isCancelled else {
+            await connection.stop()
+            throw CancellationError()
         }
         self.connection = connection
         apply(.started)

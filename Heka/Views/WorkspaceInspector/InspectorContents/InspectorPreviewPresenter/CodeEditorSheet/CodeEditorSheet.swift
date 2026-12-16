@@ -185,7 +185,7 @@ struct CodeEditorSheet: View {
 
     private func watchFile() async {
         guard let url = preview.url else { return }
-        for await _ in await source.fileChanges(url) {
+        for await _ in await source.fileChanges(url).dropFirst() {
             do {
                 let content = try await source.editableTextContent(url)
                 diskProblem = nil
