@@ -123,7 +123,13 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
         let hostile = try SSHProbe.parse("HEKA-LOGIN 3\nHEKA-HOME=/h\nHEKA-GIT=1\nHEKA-TMUX=relative/tmux\nnoise\n", host: "box")
         try require(hostile.tmuxPath == nil, "A tmux path that isn’t absolute is ignored")
         try require(SSHProbe.command.hasPrefix("echo \"HEKA-LOGIN $((1+2))\"; sh -c "), "The probe starts with an arithmetic check of the login shell")
+        let local = try parseLocally()
+        try require(local.system == "Darwin" && local.home == SSHRemotePath.normalized(NSHomeDirectory()) && local.hasGit, "The probe script really runs in a POSIX shell: \(local)")
         print("PASS ssh probe")
+    }
+
+    static func parseLocally() throws -> SSHHostFacts {
+        try SSHProbe.parse(try shell(SSHProbe.command, environment: ["HOME": NSHomeDirectory()]), host: "local")
     }
 
     static func tmuxNaming() throws {
