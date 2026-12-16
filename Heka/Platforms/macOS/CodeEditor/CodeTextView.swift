@@ -149,6 +149,10 @@ final class CodeTextView: NSTextView {
         guard window?.firstResponder === self, event.type == .keyDown else { return super.performKeyEquivalent(with: event) }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
         let key = event.charactersIgnoringModifiers ?? ""
+        if let vim, flags.isEmpty, event.keyCode == 53, vim.mode != .normal || vim.commandLine != nil || !vim.pending.isEmpty {
+            keyDown(with: event)
+            return true
+        }
         if flags == .command, key == "/" {
             guard let commentPrefix else { NSSound.beep(); return true }
             apply(.toggleComment(storageText, selection: selectedRange(), prefix: commentPrefix))

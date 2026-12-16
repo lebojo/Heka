@@ -43,6 +43,6 @@ struct LanguageServerSpec: Equatable, Sendable {
         candidates: [Candidate(executable: "pyright-langserver", arguments: ["--stdio"]), Candidate(executable: "pylsp", arguments: [])],
         installHint: "pyright (npm install -g pyright) or pylsp (pip install python-lsp-server)")
     private static let clangd = LanguageServerSpec(
-        id: "clangd", name: "C, C++ and Objective-C", candidates: [Candidate(executable: "clangd", arguments: [], viaXcrun: false)],
+        id: "clangd", name: "C, C++ and Objective-C", candidates: [Candidate(executable: "clangd", arguments: []), Candidate(executable: "clangd", arguments: [], viaXcrun: true)],
         installHint: "clangd (brew install llvm, or the Xcode command line tools)")
 }

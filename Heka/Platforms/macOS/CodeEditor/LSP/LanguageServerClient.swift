@@ -122,6 +122,7 @@ import os
         let connection = try await connect()
         idleTask?.cancel()
         defer { armIdleTimer() }
+        for url in Array(documents.keys) { await open(url, on: connection) }
         do {
             let result = try await Self.race(requestTimeout) { try await connection.rpc.request(method, params, timeout: nil) }
             apply(.responded)
@@ -161,7 +162,7 @@ import os
         }
         monitor = Task { await watch(connection) }
         do {
-            let result = try await Self.race(.seconds(60)) { try await connection.rpc.request("initialize", LSPMessages.initialize(root: self.root, processID: connection.processIdentifier), timeout: nil) }
+            let result = try await Self.race(.seconds(60)) { try await connection.rpc.request("initialize", LSPMessages.initialize(root: self.root, processID: ProcessInfo.processInfo.processIdentifier), timeout: nil) }
             sendsFullText = LSPMessages.syncKind(from: result) == 1
             try await connection.rpc.notify("initialized", [:])
         } catch {
@@ -212,6 +213,7 @@ import os
         idleTask?.cancel()
         for url in documents.keys { documents[url]?.isOpen = false }
         apply(.exited(connection.diagnostic()))
+        Task { await connection.stop() }
     }
 
     private func answer(_ id: RuntimeJSON, method: String, params: RuntimeJSON, on connection: LanguageServerConnection) async throws {
