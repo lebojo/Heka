@@ -9793,6 +9793,17 @@
         }
       }
     },
+    "Step %lld: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étape %lld : %@"
+          }
+        }
+      }
+    },
     "Steps" : {
       "localizations" : {
         "fr" : {

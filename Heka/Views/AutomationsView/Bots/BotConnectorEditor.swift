@@ -50,7 +50,7 @@ struct BotConnectorEditor: View {
             if settings.isEnabled {
                 DisclosureGroup("Setup") {
                     ForEach(Array(BotSetup.steps(kind).enumerated()), id: \.offset) { index, step in
-                        Text("\(index + 1). \(step)").frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Step \(index + 1): \(step)").frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if kind == .slack {
                         Text(BotSetup.slackManifest).font(.code).textSelection(.enabled)
