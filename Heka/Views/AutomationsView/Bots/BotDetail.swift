@@ -15,6 +15,8 @@ struct BotDetail: View {
 
     private var runs: [AutomationRun] { engine.store.history(of: bot.id).reversed() }
 
+    private var ignoredMentions: [BotEngine.Ignored] { engine.ignored.filter { $0.botID == bot.id } }
+
     private var project: String {
         workspace.projects.first { $0.id == bot.projectID }?.name ?? String(localized: "Removed project")
     }
@@ -33,6 +35,17 @@ struct BotDetail: View {
                     Text("No connector is on. Edit the bot to connect Telegram, Slack, GitHub or Linear.").foregroundStyle(Color.textSecondary)
                 }
                 ForEach(bot.enabledConnectors, id: \.self) { kind in BotStatusRow(bot: bot, kind: kind) }
+            }
+            if !ignoredMentions.isEmpty {
+                Section("Ignored mentions") {
+                    ForEach(ignoredMentions) { entry in
+                        LabeledContent {
+                            Button("Allow") { engine.allow(entry) }.disabled(engine.store.isReadOnly)
+                        } label: {
+                            Text("\(entry.senderName) on \(entry.kind.title) is not in the allowed list. Nothing was posted in reply.")
+                        }
+                    }
+                }
             }
             Section("Soul and Memory") {
                 Button("Open SOUL.md", systemImage: "doc.text") { open(BotDisk.soulURL(of: bot.id)) }

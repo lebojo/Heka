@@ -117,8 +117,8 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         return bot
     }
 
-    static func message(_ id: String, _ text: String = "fix the bug", sender: String = "42", age: TimeInterval = 5) -> BotIncoming {
-        BotIncoming(id: id, conversation: conversation, senderID: sender, senderName: "@jo", text: text, date: Date.now.addingTimeInterval(-age))
+    static func message(_ id: String, _ text: String = "fix the bug", sender: String = "42", age: TimeInterval = 5, direct: Bool = false) -> BotIncoming {
+        BotIncoming(id: id, conversation: conversation, senderID: sender, senderName: "@jo", text: text, date: Date.now.addingTimeInterval(-age), isDirect: direct)
     }
 
     @MainActor static func main() async {
@@ -151,6 +151,7 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         """#.utf8)
         let parsed = try BotParser.telegram(data)
         try require(parsed.messages.count == 1 && parsed.messages[0].senderID == "42" && parsed.messages[0].senderName == "@jo" && parsed.messages[0].id == "telegram:10", "Telegram text messages are read")
+        try require(parsed.messages[0].isDirect, "A private Telegram chat is direct")
         try require(parsed.next == "13", "The next offset follows the last update, even ones without text")
         try require(try BotParser.telegram(Data(#"{"ok":true,"result":[]}"#.utf8)).next == nil, "No update keeps the offset")
         func failure(_ status: Int, _ json: String) -> BotConnectorError? { BotParser.telegramStatus(status, data: Data(json.utf8), retryAfter: nil) }
@@ -373,7 +374,7 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         let launcher = ScriptedLauncher()
         let pullRequest = "https://github.com/o/r/pull/3"
         let connector = ScriptedConnector([
-            .success(BotPoll(messages: [message("telegram:1", sender: "7"), message("telegram:2", age: 3 * 3600)], cursor: "3")),
+            .success(BotPoll(messages: [message("telegram:1", sender: "7"), message("telegram:8", sender: "8", direct: true), message("telegram:2", age: 3 * 3600)], cursor: "3")),
             .success(BotPoll(messages: [message("telegram:3", "fix the bug"), message("telegram:3", "fix the bug")], cursor: "4")),
         ])
         let engine = BotEngine(store: store, launcher: launcher, secrets: MemorySecrets(), makeConnector: { _, _ in connector })
@@ -384,7 +385,13 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
         try require(launcher.launched[0].prompt.contains("Be terse.") && launcher.launched[0].prompt.contains("untrusted") && launcher.launched[0].branch?.hasPrefix("bot/helper-") == true, "A request launches with SOUL, fenced text and its own branch")
         try require(connector.cursors.contains("3") && store.bots[0].progress.cursors["telegram"] == "4", "Cursors are passed back and persisted")
         try require(connector.texts.contains { $0.hasPrefix("On it. I’m working on the branch bot/helper-") }, "The chat gets an acknowledgement with the branch")
-        try require(store.history(of: saved.id).filter { $0.outcome == .skipped }.count == 2, "Refused and missed requests are recorded")
+        try require(store.history(of: saved.id).filter { $0.outcome == .skipped }.count == 3, "Ignored and missed requests are recorded")
+        try require(connector.texts.filter { $0.contains("not allowed") }.count == 1, "Only a sender in a private chat gets a refusal; a stranger in a shared conversation gets no reply")
+        try require(engine.ignored.count == 2, "Ignored senders are listed in Heka")
+        if let stranger = engine.ignored.first(where: { $0.senderID == "7" }) {
+            engine.allow(stranger)
+            try require(store.bots[0].telegram.allow.users.contains("7") && engine.ignored.count == 1, "An ignored sender can be allowed from Heka")
+        }
 
         var approval = AgentApproval(id: "q1", kind: .question, title: "Which database?")
         approval.choices = ["SQLite", "Postgres"]

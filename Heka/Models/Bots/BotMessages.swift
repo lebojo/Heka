@@ -16,6 +16,7 @@ struct BotIncoming: Equatable, Sendable {
     var text: String
     var date: Date
     var url: String?
+    var isDirect = false
 }
 
 struct BotPoll: Sendable {

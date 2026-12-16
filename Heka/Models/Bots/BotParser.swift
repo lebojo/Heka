@@ -14,7 +14,7 @@ enum BotParser {
         struct Update: Decodable {
             struct Message: Decodable {
                 struct Sender: Decodable { var id: Int64; var first_name: String?; var username: String? }
-                struct Chat: Decodable { var id: Int64 }
+                struct Chat: Decodable { var id: Int64; var type: String? }
                 var message_id: Int64
                 var from: Sender?
                 var chat: Chat
@@ -41,7 +41,8 @@ enum BotParser {
             guard let message = update.message, let text = message.text, let sender = message.from else { return nil }
             return BotIncoming(id: "telegram:\(update.update_id)", conversation: BotConversation(kind: .telegram, channel: String(message.chat.id)),
                                senderID: String(sender.id), senderName: sender.username.map { "@" + $0 } ?? sender.first_name ?? String(sender.id),
-                               text: text, date: Date(timeIntervalSince1970: message.date))
+                               text: text, date: Date(timeIntervalSince1970: message.date),
+                               isDirect: message.chat.type == "private")
         }
         return (messages, updates.map(\.update_id).max().map { String($0 + 1) })
     }
@@ -96,7 +97,8 @@ enum BotParser {
             .trimmingCharacters(in: .whitespaces)
         let thread = (event["thread_ts"] as? String) ?? (type == "app_mention" ? stamp : nil)
         return BotIncoming(id: "slack:" + (id ?? "\(channel)-\(stamp)"), conversation: BotConversation(kind: .slack, channel: channel, thread: thread),
-                           senderID: user, senderName: user, text: text, date: Date(timeIntervalSince1970: Double(stamp) ?? 0))
+                           senderID: user, senderName: user, text: text, date: Date(timeIntervalSince1970: Double(stamp) ?? 0),
+                           isDirect: type == "message")
     }
 
     static func slackAPI(_ data: Data) throws -> [String: Any] {

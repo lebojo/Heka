@@ -25,6 +25,16 @@ import Observation
         var since: Date
     }
 
+    struct Ignored: Identifiable, Equatable {
+        var botID: UUID
+        var kind: BotConnectorKind
+        var senderID: String
+        var senderName: String
+        var date: Date
+
+        var id: String { "\(botID)|\(kind.rawValue)|\(senderID.lowercased())" }
+    }
+
     struct Clock {
         var now: @MainActor () -> Date = { .now }
         var sleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
@@ -53,12 +63,14 @@ import Observation
 
     static let refusalWindow: TimeInterval = 600
     static let chatLimit = 100
+    static let ignoredLimit = 20
 
     let store: AutomationStore
     let secrets: any BotSecretStore
     private(set) var statuses: [Key: Status] = [:]
     private(set) var postProblems: [Key: String] = [:]
     private(set) var needsYou: [NeedsYou] = []
+    private(set) var ignored: [Ignored] = []
     var failure: String?
     @ObservationIgnored var notify: @MainActor (_ title: String, _ body: String) -> Void = { _, _ in }
     @ObservationIgnored var knowledge: @MainActor (Bot) -> BotKnowledge = { _ in BotKnowledge() }
@@ -147,10 +159,16 @@ import Observation
         do { try store.setBotEnabled(id, isEnabled) } catch { failure = error.localizedDescription }
     }
 
+    func allow(_ entry: Ignored) {
+        do { try store.allowSender(entry.senderID, on: entry.kind, in: entry.botID) } catch { failure = error.localizedDescription; return }
+        ignored.removeAll { $0.id == entry.id }
+    }
+
     func remove(_ id: UUID) {
         do { try store.removeBot(id) } catch { failure = error.localizedDescription; return }
         for key in connections.keys where key.bot == id { cancel(key) }
         needsYou.removeAll { $0.botID == id }
+        ignored.removeAll { $0.botID == id }
         chats = chats.filter { $0.value.key.bot != id }
     }
 
@@ -172,7 +190,9 @@ import Observation
         var result: [Key: Signature] = [:]
         for bot in store.bots where bot.isEnabled {
             for kind in bot.enabledConnectors {
-                result[Key(bot: bot.id, kind: kind)] = Signature(settings: bot[kind], projectID: bot.projectID)
+                var settings = bot[kind]
+                settings.allow = BotAllowList()
+                result[Key(bot: bot.id, kind: kind)] = Signature(settings: settings, projectID: bot.projectID)
             }
         }
         return result
@@ -250,9 +270,13 @@ import Observation
         }
         let sender = "\(bot.id)|\(key.kind.rawValue)|\(message.senderID.lowercased())"
         if case .refused(let reason) = bot[key.kind].allow.decide(message) {
+            let entry = Ignored(botID: bot.id, kind: key.kind, senderID: message.senderID, senderName: message.senderName, date: now)
+            ignored.removeAll { $0.id == entry.id }
+            ignored.insert(entry, at: 0)
+            if ignored.count > Self.ignoredLimit { ignored.removeLast() }
             guard refusals.allow(sender, at: now) else { return }
-            recordSkipped(bot, String(localized: "Refused: \(key.kind.title) request from \(message.senderName)"), reason, now)
-            await post(reason, to: message.conversation, key)
+            recordSkipped(bot, String(localized: "Ignored a mention from \(message.senderName) on \(key.kind.title): not in the allowed list"), reason, now)
+            if message.isDirect { await post(reason, to: message.conversation, key) }
             return
         }
         guard bot.isRecent(message, now: now) else {

@@ -454,6 +454,17 @@
         }
       }
     },
+    "%@ on %@ is not in the allowed list. Nothing was posted in reply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sur %@ n’est pas dans la liste des personnes autorisées. Rien n’a été publié en réponse."
+          }
+        }
+      }
+    },
     "%@ refused the credentials (HTTP %lld). Paste a new one in the bot and save." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3677,6 +3688,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignorer les demandes plus anciennes que %lld minutes"
+          }
+        }
+      }
+    },
+    "Ignored a mention from %@ on %@: not in the allowed list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mention de %@ sur %@ ignorée : absent de la liste des personnes autorisées"
+          }
+        }
+      }
+    },
+    "Ignored mentions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentions ignorées"
           }
         }
       }

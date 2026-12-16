@@ -46,6 +46,14 @@ extension AutomationStore {
         return removed
     }
 
+    func allowSender(_ sender: String, on kind: BotConnectorKind, in id: UUID) throws {
+        try requireWritable()
+        guard let index = bots.firstIndex(where: { $0.id == id }) else { throw Self.botNotFound }
+        guard !bots[index][kind].allow.users.contains(where: { $0.caseInsensitiveCompare(sender) == .orderedSame }) else { return }
+        bots[index][kind].allow.users.append(sender)
+        save()
+    }
+
     func updateProgress(ofBot id: UUID, _ change: (inout BotProgress) -> Void) {
         guard canSave, let index = bots.firstIndex(where: { $0.id == id }) else { return }
         var progress = bots[index].progress
