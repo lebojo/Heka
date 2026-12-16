@@ -161,7 +161,8 @@ enum RemoteRequest: Codable, Sendable {
         case .createWorktree, .fetchRemotes, .remove: .seconds(150)
         case .gitAction(_, _, let action): .seconds(action.timeout + 30)
         case .draftReply: .seconds(330)
-        case .replyToReview, .agentAction, .fixOptions: .seconds(60)
+        case .replyToReview, .fixOptions: .seconds(60)
+        case .agentAction: .seconds(120)
         default: .seconds(15)
         }
     }

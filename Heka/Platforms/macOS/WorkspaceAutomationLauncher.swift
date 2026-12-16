@@ -127,12 +127,20 @@ import Observation
                 sawWorking = sawWorking || status == .working
                 if sawWorking, status == .ready {
                     if session.genericAgent == nil { return .finished }
-                    try? await Task.sleep(for: Self.genericQuietPeriod)
-                    if store.sessions.agentStatuses[launch.terminalID] == .ready { return .finished }
+                    if await staysReady(launch.terminalID) { return .finished }
                 }
             }
             await Self.nextChange { _ = (session.hasExited, session.native?.transcript.wait, session.native?.isLive, self.store.sessions.agentStatuses[launch.terminalID]) }
         }
+    }
+
+    private func staysReady(_ terminalID: UUID) async -> Bool {
+        let deadline = ContinuousClock.now + Self.genericQuietPeriod
+        while ContinuousClock.now < deadline {
+            do { try await Task.sleep(for: .seconds(1)) } catch { return false }
+            guard store.sessions.agentStatuses[terminalID] == .ready else { return false }
+        }
+        return true
     }
 
     func wait(of launch: AutomationLaunch) -> AgentWait? {
