@@ -162,9 +162,9 @@ import Observation
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: file) else { return }
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
         do {
-            let decoded = try AgentAccountRules.decode(data, root: root)
+            let decoded = try AgentAccountRules.decode(try Data(contentsOf: file), root: root)
             accounts = decoded.file.accounts
             activeIDs = decoded.file.active
             if decoded.ignored > 0 {

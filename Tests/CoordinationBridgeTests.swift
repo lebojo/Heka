@@ -38,7 +38,7 @@ import Foundation
         let inbox = try await run(["message", "inbox"], from: worker, in: host)
         try StoreTests.require(inbox.inbox?.map(\.text) == ["Run $(id) now"], "The recipient reads it from its inbox")
         let nudged = try await run(["message", "send", "--to", worker.uuidString, "--nudge", "--", "ping"], from: boss, in: host)
-        try StoreTests.require(nudged.ok && nudged.nudged == false && nudged.message == "Not nudged: test", "A refused nudge says why and still delivers the message")
+        try StoreTests.require(nudged.ok && nudged.nudged == false && nudged.message?.hasPrefix("Not nudged: test") == true, "A refused nudge says why and still delivers the message")
 
         for (scope, caller, target, label) in [(host, boss, personal, "a local workspace"), (host, boss, boxed, "a container"),
                                                (localScope, personal, boss, "This Mac"), (containerScope, boxed, boss, "This Mac")] {

@@ -111,9 +111,11 @@ import Observation
         let deadline = ContinuousClock.now + timeout
         while !Task.isCancelled, ContinuousClock.now < deadline {
             do { try await Task.sleep(for: interval) } catch { return }
-            let run = runner(for: provider, directory: activeDirectory(of: provider))
+            let directory = activeDirectory(of: provider)
+            let run = runner(for: provider, directory: directory)
             let result = await Result { try await run() }
             guard !Task.isCancelled else { return }
+            guard directory == activeDirectory(of: provider) else { continue }
             if case .success(nil) = result { continue }
             apply(result, to: provider)
             return

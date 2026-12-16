@@ -123,6 +123,10 @@ enum CoordinationCommand {
             guard index + 1 < arguments.count else { throw WorkspaceError(message: String(localized: "Missing value for \(option).")) }
             try apply(option, value: arguments[index + 1], action: action, to: &request, coordination: &coordination)
             index += 2
+            while action == "task.create", option == "--depends-on", index < arguments.count, let id = UUID(uuidString: arguments[index]) {
+                coordination.dependsOn = (coordination.dependsOn ?? []) + [id]
+                index += 1
+            }
         }
         try finish(&request, coordination: coordination, readsInput: readsInput)
         return request

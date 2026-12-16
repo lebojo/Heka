@@ -8941,6 +8941,17 @@
         }
       }
     },
+    "Note: no agent is running in the recipient terminal, so nobody may read this message. Use --to user to ask the person in Heka." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remarque : aucun agent ne tourne dans le terminal destinataire, donc personne ne lira peut-être ce message. Utilisez --to user pour interroger la personne dans Heka."
+          }
+        }
+      }
+    },
     "Nothing is listening on %@" : {
       "extractionState" : "manual",
       "localizations" : {

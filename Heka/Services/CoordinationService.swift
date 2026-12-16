@@ -89,7 +89,13 @@ import Foundation
         var response = BridgeResponse(ok: true, terminalID: recipient.terminalID)
         response.sent = CoordinationMessageReport(sent)
         if options.nudge == true { await nudge(recipient.terminalID, from: caller, in: &response) }
+        if let note = idleRecipientNote(recipient.terminalID) { response.message = [response.message, note].compactMap { $0 }.joined(separator: " ") }
         return response
+    }
+
+    private func idleRecipientNote(_ recipient: UUID?) -> String? {
+        guard let recipient, store.sessions.runningAgents[recipient] == nil else { return nil }
+        return String(localized: "Note: no agent is running in the recipient terminal, so nobody may read this message. Use --to user to ask the person in Heka.")
     }
 
     private func reply(_ request: BridgeRequest, _ options: CoordinationRequest, from caller: UUID, scope: BridgeScope) async throws -> BridgeResponse {
@@ -170,7 +176,8 @@ import Foundation
             response.reason = "terminal-closed"
         case nil:
             response.ok = false
-            response.message = String(localized: "No answer within \(Int(timeout)) seconds. The question stays pending: its answer will appear in heka message inbox.")
+            response.message = [String(localized: "No answer within \(Int(timeout)) seconds. The question stays pending: its answer will appear in heka message inbox."), idleRecipientNote(recipient.terminalID)]
+                .compactMap { $0 }.joined(separator: " ")
             response.reason = "timeout"
         }
         return response
