@@ -227,6 +227,7 @@ import Observation
                     guard run.outcome == .running else { return run }
                     var run = run
                     run.outcome = .interrupted
+                    run.waitingSince = nil
                     run.endedAt = now
                     run.error = String(localized: "Heka quit before this run ended. Open its terminal to see where the agent stopped. A request received by a bot is not answered again: send it again.")
                     interrupted.append(run)
