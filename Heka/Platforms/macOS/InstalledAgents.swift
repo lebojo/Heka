@@ -17,6 +17,7 @@ import Observation
     private(set) var lookupFailure: String?
     private var results: [UUID: Detected] = [:]
     @ObservationIgnored private var custom: [AgentDefinition] = []
+    @ObservationIgnored private var containers: [UUID: String] = [:]
     @ObservationIgnored private var detectedAt: [UUID: ContinuousClock.Instant] = [:]
     @ObservationIgnored private var attemptedAt: [UUID: ContinuousClock.Instant] = [:]
 
@@ -27,9 +28,10 @@ import Observation
 
     func detected(in id: UUID) -> Detected? { results[id] }
 
-    func use(environment id: UUID) {
-        guard id != environmentID else { return }
-        environmentID = id
+    func use(environment: HekaEnvironment) {
+        containers[environment.id] = environment.isContainer ? environment.name : nil
+        guard environment.id != environmentID else { return }
+        environmentID = environment.id
         stoppedEnvironment = nil
         lookupFailure = nil
     }
@@ -49,7 +51,7 @@ import Observation
         attemptedAt[id] = .now
         let lookedUp = custom
         do {
-            let lookup = try await Self.detect(custom: lookedUp, in: EnvironmentRouting.shared.target(for: id))
+            let lookup = try await Self.detect(custom: lookedUp, in: EnvironmentRouting.shared.target(for: id), container: containers[id])
             guard lookedUp == custom else {
                 attemptedAt[id] = nil
                 if id == environmentID { await reload(of: id) }
@@ -96,12 +98,13 @@ import Observation
         instant.map { $0.duration(to: .now) >= interval } ?? true
     }
 
-    @concurrent private static func detect(custom: [AgentDefinition], in target: EnvironmentTarget?) async throws -> Lookup {
+    @concurrent private static func detect(custom: [AgentDefinition], in target: EnvironmentTarget?, container: String?) async throws -> Lookup {
         let definitions = AgentCatalog.agents.filter { catalogued in !custom.contains { $0.launcher == catalogued.launcher } } + custom
         let home = target == nil ? NSHomeDirectory() : EnvironmentPathMap.containerHome
         let names = ConversationAgent.allCases.map(\.rawValue) + definitions.map { AgentLookup.name(of: $0.launcher, home: home) }
         let script = AgentLookup.script(for: names)
         let output: Data
+        if target == nil, let container { return .environmentStopped(container) }
         if let target {
             guard let container = try await target.engine.inspect(target.containerName), container.isRunning else {
                 return .environmentStopped(target.environment.name)

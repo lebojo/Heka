@@ -43,7 +43,7 @@ struct DiffNotesToolbar: View {
         guard !pending.isEmpty else { return }
         let running = source.runningAgent(in: worktree)
         notes.fixWorktree = worktree
-        notes.fix = ReviewFixDraft(notes: pending, template: settings.prompts.diffNotes, launch: settings.agentLaunch.running(running?.agent),
+        notes.fix = ReviewFixDraft(notes: pending, template: settings.prompts.diffNotes, launch: settings.agentLaunch.running(running?.agent, custom: settings.customAgents),
                                    destination: running == nil ? .newTerminal : .runningAgent)
     }
 

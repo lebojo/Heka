@@ -50,14 +50,14 @@ struct AgentLaunch: Codable, Hashable, Sendable {
         return installed[0]
     }
 
-    func running(_ running: TerminalAgent?) -> AgentLaunch {
+    func running(_ running: TerminalAgent?, custom: [AgentDefinition] = []) -> AgentLaunch {
         var launch = self
         switch running {
         case .integrated(let agent):
             launch.agent = agent
             launch.generic = nil
         case .generic(let agent):
-            if let definition = AgentCatalog.definition(id: agent.id), definition.acceptsPrompt { launch.generic = definition }
+            if let definition = AgentCatalog.definition(id: agent.id) ?? custom.first(where: { $0.id == agent.id }), definition.acceptsPrompt { launch.generic = definition }
         case nil: break
         }
         return launch

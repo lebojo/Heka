@@ -3,7 +3,7 @@ import Foundation
 extension AutomationEngine {
     func info(of automation: Automation) -> AutomationInfo {
         AutomationInfo(id: automation.id, name: automation.name, enabled: automation.isEnabled, projectID: automation.projectID,
-                       agent: automation.agent.rawValue, trigger: automation.trigger.summary,
+                       agent: automation.choiceID, trigger: automation.trigger.summary,
                        nextRun: nextRuns[automation.id]?.formatted(.iso8601), lastRun: store.history(of: automation.id).last.map(AutomationRunInfo.init),
                        problem: automation.progress.problem, paused: blockers[automation.id]?.reason)
     }
@@ -25,7 +25,10 @@ extension AutomationEngine {
         if base == nil { automation.createdBy = createdBy }
         if let name = command.name { automation.name = name }
         if let prompt { automation.prompt = prompt }
-        if let agent = command.agent { automation.agent = agent }
+        if let agent = command.agent {
+            automation.agent = agent
+            automation.genericAgent = nil
+        }
         if let model = command.model { automation.model = model }
         if let effort = command.effort { automation.effort = effort }
         if let mode = command.mode { automation.mode = mode }

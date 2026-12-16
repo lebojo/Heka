@@ -19,6 +19,7 @@ struct WorkspaceWindow: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(UsageStore.self) private var usage
     @Environment(EnvironmentController.self) private var environments
+    @Environment(EnvironmentStore.self) private var environmentStore
 
     @State private var holder = WindowHolder()
     @State private var apps = McpAppHost()
@@ -46,7 +47,7 @@ struct WorkspaceWindow: View {
             .background(WindowAccessor(window: window, store: store))
             .task(id: monitorsInstalledAgents ? store.activeEnvironmentID : nil) {
                 guard monitorsInstalledAgents else { return }
-                installedAgents.use(environment: store.activeEnvironmentID)
+                installedAgents.use(environment: environmentStore.environment(store.activeEnvironmentID) ?? .main)
                 await installedAgents.refresh()
             }
             .task(id: monitorsInstalledAgents) { if monitorsInstalledAgents { await environments.monitorStates() } }

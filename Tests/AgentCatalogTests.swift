@@ -121,6 +121,8 @@ enum AgentCatalogTests {
         running = running.running(.generic(AgentCatalog.definition(id: "amp")!.reference))
         try require(running.generic == nil && running.running(.generic(AgentCatalog.definition(id: "gemini")!.reference)).generic?.id == "gemini",
                     "A running agent that takes no prompt is not offered as the target of a new terminal")
+        let mine = AgentDefinition(id: "custom.4", name: "Mine", executables: ["mine"], command: ["mine"], promptCommand: ["mine", "{prompt}"])
+        try require(AgentLaunch().running(.generic(mine.reference), custom: [mine]).generic == mine, "A running custom agent is the target of a new terminal too")
         var geminiDefault = AgentLaunch()
         geminiDefault.choose("gemini", among: [AgentCatalog.definition(id: "gemini")!])
         try require(geminiDefault.draftingAgent(among: [.codex]) == .codex && geminiDefault.draftingAgent(among: [.claude]) == .claude
