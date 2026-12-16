@@ -1675,6 +1675,17 @@
         }
       }
     },
+    "Agent Coordination" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordination des agents"
+          }
+        }
+      }
+    },
     "Agents started in this environment follow this choice instead of Settings › Agents." : {
       "localizations" : {
         "fr" : {

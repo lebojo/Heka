@@ -11,7 +11,7 @@ struct CoordinationSheet: View {
     var body: some View {
         let overview = overview
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            SheetHeader(title: "Coordination", systemImage: "point.3.connected.trianglepath.dotted", tint: Color.accentColor)
+            SheetHeader(title: "Agent Coordination", systemImage: "point.3.connected.trianglepath.dotted", tint: Color.accentColor)
             if let context = store.context(for: terminal) {
                 Text("Messages and tasks exchanged between “\(context.terminal.name)”, the terminals it started and you. Agents use the heka message, heka ask and heka task commands.")
                     .font(Font.callout).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
