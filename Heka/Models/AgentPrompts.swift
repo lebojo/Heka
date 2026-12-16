@@ -16,10 +16,16 @@ struct AgentPrompts: Codable, Hashable, Sendable {
     Read each comment with its file and line, check whether it still applies, make the change in the style of the \
     surrounding code, then run the relevant tests. Commit the fixes, but do not push and do not reply to the comments.
     """
+    static let defaultStartWork = """
+    Please work on the task below in this worktree. Read it carefully and explore the relevant code first, then implement it \
+    in the style of the surrounding code and run the relevant tests. Create small, coherent commits, but do not push. \
+    If the task is unclear or you are blocked, stop and ask.
+    """
 
     var commit = Self.defaultCommit
     var changeRequest = Self.defaultChangeRequest
     var reviewFix = Self.defaultReviewFix
+    var startWork = Self.defaultStartWork
 
     init() {}
 
@@ -28,5 +34,6 @@ struct AgentPrompts: Codable, Hashable, Sendable {
         commit = try container.decodeIfPresent(String.self, forKey: .commit) ?? Self.defaultCommit
         changeRequest = try container.decodeIfPresent(String.self, forKey: .changeRequest) ?? Self.defaultChangeRequest
         reviewFix = try container.decodeIfPresent(String.self, forKey: .reviewFix) ?? Self.defaultReviewFix
+        startWork = try container.decodeIfPresent(String.self, forKey: .startWork) ?? Self.defaultStartWork
     }
 }

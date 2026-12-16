@@ -46,7 +46,7 @@ extension WorkspaceStore {
         }
     }
 
-    private func nativeRuntime(for agent: ConversationAgent, projectID: UUID) -> (any AgentRuntime)? {
+    func nativeRuntime(for agent: ConversationAgent, projectID: UUID) -> (any AgentRuntime)? {
         sessions.nativeRuntime(for: agent, in: projects.first(where: { $0.id == projectID })?.environment ?? HekaEnvironment.mainID)
     }
 }

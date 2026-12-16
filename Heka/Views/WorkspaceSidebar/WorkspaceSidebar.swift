@@ -8,6 +8,7 @@ struct WorkspaceSidebar: View {
 
     @State private var search = ""
     @State private var filtered = SidebarFilterResult()
+    @State private var workItems = WorkItemStore()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,6 +26,7 @@ struct WorkspaceSidebar: View {
                     .padding(.horizontal, Spacing.l).padding(.top, Spacing.m).padding(.bottom, Spacing.l)
 
                 SidebarPageContent(page: page, result: filtered, query: search)
+                    .environment(workItems)
                     .safeAreaInset(edge: .bottom, spacing: 0) { UsageBar() }
             }
             .modifier(WorkspacePager(title: page.title))

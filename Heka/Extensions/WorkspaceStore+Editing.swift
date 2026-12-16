@@ -20,6 +20,25 @@ extension WorkspaceStore: WorkspaceEditing {
         startNative(runtime, launch: launch, in: context)
     }
 
+    func startWork(projectID: UUID, branch: String, remote: String?, launch: AgentLaunch, prompt: String) async throws {
+        let runtime = nativeRuntime(for: launch.agent, projectID: projectID)
+        let context = try await createWorktree(projectID: projectID, branch: branch, remote: remote,
+                                               command: runtime == nil ? launch.command(prompt: prompt) : [])
+        startNative(runtime, launch: launch, prompt: prompt, in: context)
+    }
+
+    func openWorktree(_ worktreeID: UUID, of projectID: UUID) {
+        guard let worktree = projects.first(where: { $0.id == projectID })?.worktrees.first(where: { $0.id == worktreeID }) else {
+            errorMessage = String(localized: "The worktree no longer exists.")
+            return
+        }
+        do {
+            if let terminal = worktree.terminals.first { selection = terminal.id }
+            else { try addTerminal(projectID: projectID, worktreeID: worktreeID) }
+            revealSelectedTerminal()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
     func report(_ error: Error) {
         errorMessage = error.localizedDescription
     }

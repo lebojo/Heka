@@ -24,6 +24,12 @@ struct PromptSettingsPane: View {
                 footer: "Sent with the selected review comments by “Fix with…” in the Checks inspector. The sheet lets you edit it and choose another agent before sending.",
                 defaultPrompt: AgentPrompts.defaultReviewFix
             )
+            PromptEditorSection(
+                prompt: $settings.prompts.startWork,
+                title: "Start Work on a Task",
+                footer: "Sent with the task’s title, link and description by “Start Work…” on the Tasks page. The sheet lets you edit it and choose another agent before sending.",
+                defaultPrompt: AgentPrompts.defaultStartWork
+            )
         }
         .formStyle(.grouped)
     }

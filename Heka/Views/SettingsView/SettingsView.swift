@@ -25,6 +25,7 @@ struct SettingsView: View {
                 case .agents: AgentSettingsPane()
                 case .environments: EnvironmentSettingsPane()
                 case .prompts: PromptSettingsPane()
+                case .tasks: TaskSettingsPane()
                 case .shortcuts: ShortcutSettingsPane()
                 case .mobileControl: HostSettingsPane()
                 }

@@ -83,6 +83,7 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Multiple windows**: give a project, a worktree or a terminal its own window (right-click, **Open in New Window**, or **File → New Window**), each with its own selection; a terminal is shown in one window at a time.
 - **Jump Anywhere**: ⌘K opens a fuzzy palette to reach any project, worktree or terminal across every environment.
 - **Worktree groups**: gather a project's worktrees under a named group in the sidebar.
+- **Tasks** (Mac): your GitHub, GitLab, Linear and Jira work items in one page, with **Start Work…** creating a worktree and launching an agent on it.
 - **Inspector**: files, agents, Git changes, diffs, pull/merge request and GitHub Actions or GitLab pipeline checks.
 - **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal.
 - **Automations**: run a prompt on an agent on a schedule or when a pull request opens, a check fails or an issue gets a label.

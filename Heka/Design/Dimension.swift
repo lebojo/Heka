@@ -77,6 +77,13 @@ enum Dimension {
         static let promptHeight: CGFloat = 260
     }
 
+    enum TaskSheet {
+        static let width: CGFloat = 560
+        static let promptHeight: CGFloat = 200
+        static let popoverWidth: CGFloat = 420
+        static let popoverHeight: CGFloat = 320
+    }
+
     enum ImportSheet {
         static let width: CGFloat = 480
         static let listHeight: CGFloat = 300

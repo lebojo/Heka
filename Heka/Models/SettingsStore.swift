@@ -9,6 +9,7 @@ import Observation
         static let prompts = "settings.prompts"
         static let keepAwake = "settings.keepAwake"
         static let notifications = "settings.notifications"
+        static let tasks = "settings.tasks"
     }
 
     var terminal: TerminalAppearance {
@@ -28,6 +29,9 @@ import Observation
     }
     var notifications: AgentNotificationSettings {
         didSet { if oldValue != notifications { save(notifications, forKey: Key.notifications) } }
+    }
+    var tasks: TaskSettings {
+        didSet { if oldValue != tasks { save(tasks, forKey: Key.tasks) } }
     }
     var worktreesDirectory: URL {
         didSet { if oldValue != worktreesDirectory { saveWorktreesDirectory() } }
@@ -52,6 +56,7 @@ import Observation
         prompts = Self.load(AgentPrompts.self, forKey: Key.prompts, from: defaults) ?? AgentPrompts()
         keepAwake = Self.load(KeepAwakePolicy.self, forKey: Key.keepAwake, from: defaults) ?? .standard
         notifications = Self.load(AgentNotificationSettings.self, forKey: Key.notifications, from: defaults) ?? AgentNotificationSettings()
+        tasks = Self.load(TaskSettings.self, forKey: Key.tasks, from: defaults) ?? TaskSettings()
         WorkspaceDisk.scanLegacyWorktreesDirectories(in: defaults)
         worktreesDirectory = WorkspaceDisk.storedWorktreesDirectory(in: defaults)
         scannedWorktreesDirectories = WorkspaceDisk.storedScannedWorktreesDirectories(in: defaults)

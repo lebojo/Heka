@@ -21,6 +21,8 @@ struct SidebarPageContent: View {
                 } isTargeted: { isDropTargeted = $0 && store.canImport }
         case .workInProgress:
             SidebarWorkInProgressList(query: query)
+        case .tasks:
+            SidebarTasksList(query: query)
         }
     }
 }

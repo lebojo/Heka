@@ -338,6 +338,17 @@
         }
       }
     },
+    "%@ isn’t connected. Add your credentials in Settings › Tasks." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas connecté. Ajoutez vos identifiants dans Réglages › Tâches."
+          }
+        }
+      }
+    },
     "%@ isn’t installed in the environment “%@”, or isn’t in its PATH." : {
       "localizations" : {
         "fr" : {
@@ -417,6 +428,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ sur %2$@ utilisés (%3$@)"
+          }
+        }
+      }
+    },
+    "%@ refused the credentials. Check them in Settings › Tasks." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a refusé les identifiants. Vérifiez-les dans Réglages › Tâches."
           }
         }
       }
@@ -1146,6 +1168,39 @@
         }
       }
     },
+    "API Key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d’API"
+          }
+        }
+      }
+    },
+    "API token" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeton d’API"
+          }
+        }
+      }
+    },
+    "API Token" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeton d’API"
+          }
+        }
+      }
+    },
     "Ask for Permission" : {
       "localizations" : {
         "fr" : {
@@ -1731,6 +1786,28 @@
         }
       }
     },
+    "Connected as %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté en tant que %@."
+          }
+        }
+      }
+    },
+    "Connected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté."
+          }
+        }
+      }
+    },
     "Container Environments" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1864,6 +1941,28 @@
         }
       }
     },
+    "Copy Branch Name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le nom de la branche"
+          }
+        }
+      }
+    },
+    "Copy Link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le lien"
+          }
+        }
+      }
+    },
     "Copy of This Mac’s configuration" : {
       "localizations" : {
         "fr" : {
@@ -1978,6 +2077,17 @@
         }
       }
     },
+    "Couldn’t read the credentials from the keychain (error %d). Unlock the keychain, then try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire les identifiants dans le trousseau (erreur %d). Déverrouillez le trousseau, puis réessayez."
+          }
+        }
+      }
+    },
     "Couldn’t read the environments. The original file was preserved: %@\n%@" : {
       "localizations" : {
         "fr" : {
@@ -1994,6 +2104,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de lire la sortie de « container %1$@ » : %2$@"
+          }
+        }
+      }
+    },
+    "Couldn’t remove the credentials from the keychain (error %d)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de supprimer les identifiants du trousseau (erreur %d)."
+          }
+        }
+      }
+    },
+    "Couldn’t save the credentials to the keychain (error %d). Unlock the keychain, then try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer les identifiants dans le trousseau (erreur %d). Déverrouillez le trousseau, puis réessayez."
           }
         }
       }
@@ -2068,6 +2200,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer un nouveau worktree à chaque exécution"
+          }
+        }
+      }
+    },
+    "Create a personal API key in Linear under Settings › Account › Security & access. Heka keeps it in your Keychain and shows the issues assigned to you that are started or not started." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez une clé d’API personnelle dans Linear sous Settings › Account › Security & access. Heka la conserve dans votre trousseau et affiche les tickets qui vous sont assignés, commencés ou non."
+          }
+        }
+      }
+    },
+    "Create an API token in your Atlassian account under Security › API tokens. Heka keeps it in your Keychain and shows the issues assigned to you that aren’t done." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez un jeton d’API dans votre compte Atlassian sous Security › API tokens. Heka le conserve dans votre trousseau et affiche les tickets qui vous sont assignés et qui ne sont pas terminés."
           }
         }
       }
@@ -2377,6 +2531,17 @@
         }
       }
     },
+    "Email" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail"
+          }
+        }
+      }
+    },
     "Enable Native Runtime and Switch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2461,6 +2626,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisissez le prompt à envoyer à l’agent."
+          }
+        }
+      }
+    },
+    "Enter the site address (for example your-team.atlassian.net), your email and an API token." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez l’adresse du site (par exemple votre-equipe.atlassian.net), votre e-mail et un jeton d’API."
           }
         }
       }
@@ -2637,6 +2813,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Explore et propose un plan, sans rien modifier."
+          }
+        }
+      }
+    },
+    "Filter tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrer les tâches"
           }
         }
       }
@@ -3375,6 +3562,17 @@
         }
       }
     },
+    "Jira Cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jira Cloud"
+          }
+        }
+      }
+    },
     "Jump Anywhere…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3426,6 +3624,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laisser les agents exécuter du JavaScript dans les panneaux navigateur"
+          }
+        }
+      }
+    },
+    "Linear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear"
+          }
+        }
+      }
+    },
+    "Linear reported an error without a message." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear a signalé une erreur sans message."
+          }
+        }
+      }
+    },
+    "Linear’s answer has no issue list." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse de Linear ne contient pas de liste de tickets."
+          }
+        }
+      }
+    },
+    "Linear’s answer has no viewer." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse de Linear ne contient pas d’utilisateur."
+          }
+        }
+      }
+    },
+    "Loading tasks…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement des tâches…"
           }
         }
       }
@@ -6133,6 +6386,17 @@
         }
       }
     },
+    "No description." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune description."
+          }
+        }
+      }
+    },
     "No experimental features are available." : {
       "localizations" : {
         "fr" : {
@@ -6179,6 +6443,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun hook n’est installé."
+          }
+        }
+      }
+    },
+    "No Internet connection. Check your network, then refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de connexion Internet. Vérifiez votre réseau, puis actualisez."
           }
         }
       }
@@ -6439,12 +6714,34 @@
         }
       }
     },
+    "Not loaded. Refresh to try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non chargé. Actualisez pour réessayer."
+          }
+        }
+      }
+    },
     "Not mounted: this folder can no longer be shared." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non monté : ce dossier ne peut plus être partagé."
+          }
+        }
+      }
+    },
+    "Nothing is assigned to you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ne vous est assigné."
           }
         }
       }
@@ -6850,6 +7147,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir ce lien dans votre navigateur ?"
+          }
+        }
+      }
+    },
+    "Open Worktree" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le worktree"
           }
         }
       }
@@ -7462,6 +7770,17 @@
         }
       }
     },
+    "Refresh Tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiser les tâches"
+          }
+        }
+      }
+    },
     "Relaunch with SDK (experimental)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8041,6 +8360,17 @@
         }
       }
     },
+    "Saved in the Keychain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrée dans le trousseau"
+          }
+        }
+      }
+    },
     "Saved in this project’s local settings (.claude/settings.local.json)." : {
       "localizations" : {
         "fr" : {
@@ -8174,6 +8504,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyé avec les commentaires de revue sélectionnés par « Corriger avec… » dans l’inspecteur Checks. La fenêtre permet de le modifier et de choisir un autre agent avant l’envoi."
+          }
+        }
+      }
+    },
+    "Sent with the task’s title, link and description by “Start Work…” on the Tasks page. The sheet lets you edit it and choose another agent before sending." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé avec le titre, le lien et la description de la tâche par « Démarrer le travail… » dans la page Tâches. La feuille permet de le modifier et de choisir un autre agent avant l’envoi."
           }
         }
       }
@@ -8758,6 +9099,28 @@
         }
       }
     },
+    "Showing the first %lld tasks. Open the source to see the others." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichage des %lld premières tâches. Ouvrez la source pour voir les autres."
+          }
+        }
+      }
+    },
+    "Showing the tasks of the first %lld projects. %lld more aren’t included." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tâches des %lld premiers projets. %lld autres ne sont pas incluses."
+          }
+        }
+      }
+    },
     "Shown" : {
       "localizations" : {
         "fr" : {
@@ -8866,6 +9229,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "connecté"
+          }
+        }
+      }
+    },
+    "Site" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site"
           }
         }
       }
@@ -9046,6 +9420,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Démarrer l’environnement s’il est arrêté"
+          }
+        }
+      }
+    },
+    "Start with %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer avec %@"
+          }
+        }
+      }
+    },
+    "Start Work" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer le travail"
+          }
+        }
+      }
+    },
+    "Start Work on a Task" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer le travail sur une tâche"
+          }
+        }
+      }
+    },
+    "Start Work…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer le travail…"
           }
         }
       }
@@ -9325,6 +9743,28 @@
         }
       }
     },
+    "Test Connection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester la connexion"
+          }
+        }
+      }
+    },
+    "Testing the connection…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test de la connexion…"
+          }
+        }
+      }
+    },
     "The agent calls subagents on its own; mention one with @ in a message." : {
       "localizations" : {
         "fr" : {
@@ -9438,6 +9878,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’agent s’est arrêté avant d’avoir fini. Ouvrez son terminal pour voir où il s’est arrêté."
+          }
+        }
+      }
+    },
+    "The answer couldn’t be read: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse n’a pas pu être lue : %@"
           }
         }
       }
@@ -9878,6 +10329,17 @@
         }
       }
     },
+    "The Jira site address isn’t valid. Check it in Settings › Tasks." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse du site Jira n’est pas valide. Vérifiez-la dans Réglages › Tâches."
+          }
+        }
+      }
+    },
     "The Mac is offline." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10161,6 +10623,17 @@
         }
       }
     },
+    "The server answered with an error (HTTP %lld). Refresh to try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur a répondu par une erreur (HTTP %lld). Actualisez pour réessayer plus tard."
+          }
+        }
+      }
+    },
     "The server did not answer in time. Retry, or check that it is running." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10168,6 +10641,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’a pas répondu à temps. Réessaie, ou vérifie qu’il fonctionne."
+          }
+        }
+      }
+    },
+    "The server didn’t answer in time. Refresh to try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n’a pas répondu à temps. Actualisez pour réessayer."
+          }
+        }
+      }
+    },
+    "the server didn’t answer over HTTP." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le serveur n’a pas répondu en HTTP."
           }
         }
       }
@@ -10434,6 +10929,17 @@
         }
       }
     },
+    "The worktree no longer exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le worktree n’existe plus."
+          }
+        }
+      }
+    },
     "These automations were saved by a newer version of Heka." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10517,6 +11023,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette automatisation s’exécute sans demander d’autorisation : un agent ne peut donc pas la modifier. Seul l’utilisateur le peut, dans l’éditeur de l’automatisation dans Heka. La désactiver reste possible."
+          }
+        }
+      }
+    },
+    "This branch already exists: the worktree will open it as it is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette branche existe déjà : le worktree l’ouvrira telle quelle."
           }
         }
       }
@@ -10732,6 +11249,17 @@
         }
       }
     },
+    "This isn’t a valid Git branch name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce nom n’est pas un nom de branche Git valide."
+          }
+        }
+      }
+    },
     "This item belongs to another environment." : {
       "localizations" : {
         "fr" : {
@@ -10841,6 +11369,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce projet n’a aucun dossier où ouvrir un terminal."
+          }
+        }
+      }
+    },
+    "This project has no GitHub or GitLab remote." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce projet n’a pas de dépôt distant GitHub ou GitLab."
           }
         }
       }
@@ -11037,6 +11576,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tokens utilisés"
+          }
+        }
+      }
+    },
+    "Too many requests. Try again in %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de requêtes. Réessayez dans %@."
+          }
+        }
+      }
+    },
+    "Too many requests. Try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de requêtes. Réessayez plus tard."
           }
         }
       }

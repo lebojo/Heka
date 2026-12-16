@@ -3,6 +3,9 @@ import SwiftUI
 enum SidebarPage: String, CaseIterable, Identifiable, Sendable {
     case projects
     case workInProgress
+    #if os(macOS)
+    case tasks
+    #endif
 
     var id: Self { self }
 
@@ -10,6 +13,9 @@ enum SidebarPage: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .projects: "Projects"
         case .workInProgress: "Work in Progress"
+        #if os(macOS)
+        case .tasks: "Tasks"
+        #endif
         }
     }
 
@@ -17,6 +23,9 @@ enum SidebarPage: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .projects: "folder"
         case .workInProgress: "bolt.horizontal"
+        #if os(macOS)
+        case .tasks: "checklist"
+        #endif
         }
     }
 
@@ -24,6 +33,9 @@ enum SidebarPage: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .projects: "Filter projects and terminals"
         case .workInProgress: "Filter terminals"
+        #if os(macOS)
+        case .tasks: "Filter tasks"
+        #endif
         }
     }
 }
