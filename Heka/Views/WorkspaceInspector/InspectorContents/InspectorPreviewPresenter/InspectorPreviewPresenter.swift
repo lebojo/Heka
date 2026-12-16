@@ -10,6 +10,12 @@ struct InspectorPreviewPresenter: ViewModifier {
             .task(id: previews.request) {
                 await previews.load(readFile: { try await source.textContent($0) }, readDiff: { try await source.diff($0, in: $1, at: $2) })
             }
+            .task(id: previews.diffRoot) {
+                guard let root = previews.diffRoot else { return }
+                for await _ in RepositoryFeed.shared.changes(at: root, source: source) {
+                    await previews.refreshDiff(readDiff: { try await source.diff($0, in: $1, at: $2) })
+                }
+            }
             .sheet(item: $previews.current) { preview in
                 switch preview {
                 case .file(let file): TextPreviewSheet(preview: file, source: source)

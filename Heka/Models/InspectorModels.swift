@@ -707,13 +707,19 @@ enum DiffRendering: Sendable {
     }
 }
 
+struct DiffOrigin: Equatable, Sendable {
+    let change: GitChange
+    let scope: GitChangeScope
+    let root: String
+}
+
 struct DiffPreview: Identifiable {
     let diff: GitDiff
     let rendering: DiffRendering
     var review: ReviewThread?
     var covered: Set<GitDiffSection.Kind> = []
-
-    var id: UUID { diff.id }
+    var origin: DiffOrigin?
+    var id = UUID()
 }
 
 struct TextPreview: Identifiable {

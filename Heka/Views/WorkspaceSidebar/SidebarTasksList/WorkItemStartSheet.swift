@@ -20,7 +20,7 @@ struct WorkItemStartSheet: View {
     let start: WorkItemStart
 
     private var item: WorkItem { start.item }
-    private var projects: [Project] { store.projects.filter { $0.environment == store.activeEnvironmentID } }
+    private var projects: [Project] { store.visibleProjects }
     private var trimmedBranch: String { branch.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var existingNames: Set<String> { Set(branches.map(\.name)) }
 
@@ -86,7 +86,7 @@ struct WorkItemStartSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                Button("Start with \(agent.title)") { submit() }
+                Button("Create Worktree and Start \(agent.title)") { submit() }
                     .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
                     .disabled(!canStart)
             }

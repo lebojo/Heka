@@ -65,10 +65,7 @@ struct DesignSelectionPopover: View {
                 let current = drafts[terminal: target.terminal.id].text
                 drafts[terminal: target.terminal.id].text = current.isEmpty ? block : current + "\n\n" + block
             } else {
-                guard !session.isShellInForeground, session.acceptsBracketedPaste else {
-                    failure = String(localized: "This terminal is a plain shell: the page’s text could run as commands. Use Copy, or start an agent in the terminal.")
-                    return
-                }
+                try session.ensureAgentCanReceiveText()
                 try await session.type(block, submitting: false, from: .local)
             }
             page.notice = String(localized: "Added the element to “\(target.terminal.name)”. Review it, then press Return to send.")

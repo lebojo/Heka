@@ -71,7 +71,14 @@ import AppKit
         guard let session = store.sessions.session(agent.terminalID), session.hostsLiveAgent else {
             throw WorkspaceError(message: String(localized: "\(agent.title) is no longer running in “\(agent.terminalName)”. Send to a new terminal instead."))
         }
-        try await session.sendMessage(prompt)
+        try session.ensureAgentCanReceiveText()
+        if session.native != nil {
+            try await session.sendMessage(prompt)
+        } else {
+            try await session.type(prompt, submitting: false, from: .local)
+            try session.ensureAgentCanReceiveText()
+            try await session.press([.enter], from: .local)
+        }
     }
     func startAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) async throws {
         try await store.startAgent(prompt: request.prompt(from: settings.prompts), name: name, projectID: worktree.projectID,

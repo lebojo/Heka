@@ -39,7 +39,8 @@ struct JumpPalette: View {
         }
         let inspector = JumpCommand(target: .toggleInspector, title: inspectorVisible ? String(localized: "Hide Inspector") : String(localized: "Show Inspector"),
                                     symbol: "sidebar.right")
-        return actions + panes + [inspector]
+        let tasks = JumpCommand(target: .showTasks, title: String(localized: "Open Tasks"), symbol: SidebarPage.tasks.systemImage)
+        return actions + panes + [inspector, tasks]
     }
 
     var body: some View {
@@ -170,6 +171,10 @@ struct JumpPalette: View {
         case .toggleInspector:
             close()
             inspectorVisible.toggle()
+            return
+        case .showTasks:
+            close()
+            store.activeWindow.selection.pageRequest = .tasks
             return
         default:
             break

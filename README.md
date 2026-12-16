@@ -84,6 +84,7 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Jump Anywhere**: ⌘K opens a fuzzy palette to reach any project, worktree or terminal across every environment.
 - **Worktree groups**: gather a project's worktrees under a named group in the sidebar.
 - **Tasks** (Mac): your GitHub, GitLab, Linear and Jira work items in one page, with **Start Work…** creating a worktree and launching an agent on it.
+- **Review feedback**: leave notes on exact diff lines and send them, or a failing check with the end of its log, to an agent.
 - **Inspector**: files, agents, Git changes, diffs, pull/merge request and GitHub Actions or GitLab pipeline checks.
 - **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal.
 - **Automations**: run a prompt on an agent on a schedule or when a pull request opens, a check fails or an issue gets a label.

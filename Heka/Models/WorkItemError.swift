@@ -3,6 +3,8 @@ import Foundation
 enum WorkItemError: Error, Equatable, Sendable {
     case notConfigured(WorkItemSource)
     case invalidCredentials(WorkItemSource)
+    case signedOut(WorkItemSource)
+    case notFound(WorkItemSource)
     case rateLimited(retryAfter: TimeInterval?)
     case offline
     case timedOut
@@ -31,6 +33,14 @@ enum WorkItemError: Error, Equatable, Sendable {
             String(localized: "\(source.title) isn’t connected. Add your credentials in Settings › Tasks.")
         case .invalidCredentials(let source):
             String(localized: "\(source.title) refused the credentials. Check them in Settings › Tasks.")
+        case .signedOut(let source):
+            String(localized: "You’re not signed in to \(source.title). Run \(source == .github ? "gh" : "glab") auth login in a terminal, then refresh.")
+        case .notFound(let source):
+            switch source {
+            case .jira: String(localized: "Jira doesn’t know this site address. Check it in Settings › Tasks.")
+            case .linear: String(localized: "Linear couldn’t find what was asked for. Refresh to try again.")
+            case .github, .gitlab: String(localized: "\(source.title) can’t find this repository, or your account can’t see it. Check the project’s remote and your access.")
+            }
         case .rateLimited(let retryAfter?):
             String(localized: "Too many requests. Try again in \(Self.delay(retryAfter)).")
         case .rateLimited(nil):
@@ -63,6 +73,7 @@ enum WorkItemError: Error, Equatable, Sendable {
         if status == 429 || code == "RATELIMITED" { return .rateLimited(retryAfter: retryDelay(headers, now: now)) }
         if status == 401 || status == 403 || code == "AUTHENTICATION_ERROR"
             || headers["x-seraph-loginreason"]?.contains("AUTHENTICATED_FAILED") == true { return .invalidCredentials(source) }
+        if status == 404 { return .notFound(source) }
         return (200..<300).contains(status) ? nil : .server(status: status)
     }
 
@@ -72,6 +83,19 @@ enum WorkItemError: Error, Equatable, Sendable {
             return max(0, milliseconds / 1000 - now.timeIntervalSince1970)
         }
         if let date = ForgeDate.parse(headers["x-ratelimit-reset"]) { return max(0, date.timeIntervalSince(now)) }
+        return nil
+    }
+
+    static func forge(_ failure: String, source: WorkItemSource) -> WorkItemError? {
+        let text = failure.lowercased()
+        if ["auth login", "not logged in", "authentication required", "bad credentials", "http 401", "401 unauthorized"].contains(where: text.contains) {
+            return .signedOut(source)
+        }
+        if ["rate limit", "http 429", "too many requests"].contains(where: text.contains) { return .rateLimited(retryAfter: nil) }
+        if ["could not resolve to a repository", "http 404", "404 not found", "project not found"].contains(where: text.contains) { return .notFound(source) }
+        if ["could not resolve host", "no such host", "network is unreachable", "error connecting", "internet connection appears to be offline"].contains(where: text.contains) {
+            return .offline
+        }
         return nil
     }
 

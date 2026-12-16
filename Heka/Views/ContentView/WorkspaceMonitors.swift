@@ -4,6 +4,7 @@ struct WorkspaceMonitors: ViewModifier {
     @Environment(SettingsStore.self) private var settings
     @Environment(UsageStore.self) private var usage
     @Environment(EnvironmentStore.self) private var environments
+    @Environment(DiffNotes.self) private var diffNotes: DiffNotes?
 
     let store: WorkspaceStore
     let gitActionQueues: GitActionQueues
@@ -55,6 +56,7 @@ struct WorkspaceMonitors: ViewModifier {
 
     private func watchRepositories(_ watch: RepositoryWatch) async {
         gitActionQueues.prune(keepingRootsOf: watch.worktreePaths)
+        diffNotes?.prune(keeping: Set(store.projects.flatMap { $0.worktrees.map(\.id) }))
         await GitRootCache.shared.prune(keepingPathsIn: watch.worktreePaths)
         await GitFilterGuard.shared.prune(keepingRootsOf: watch.worktreePaths)
         await BranchMergeCache.shared.prune(keepingRootsOf: watch.worktreePaths)

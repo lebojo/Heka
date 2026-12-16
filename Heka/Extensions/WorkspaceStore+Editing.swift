@@ -28,15 +28,8 @@ extension WorkspaceStore: WorkspaceEditing {
     }
 
     func openWorktree(_ worktreeID: UUID, of projectID: UUID) {
-        guard let worktree = projects.first(where: { $0.id == projectID })?.worktrees.first(where: { $0.id == worktreeID }) else {
-            errorMessage = String(localized: "The worktree no longer exists.")
-            return
-        }
-        do {
-            if let terminal = worktree.terminals.first { selection = terminal.id }
-            else { try addTerminal(projectID: projectID, worktreeID: worktreeID) }
-            revealSelectedTerminal()
-        } catch { errorMessage = error.localizedDescription }
+        do { try reveal(.worktree(projectID: projectID, worktreeID: worktreeID)) }
+        catch { errorMessage = error.localizedDescription }
     }
 
     func report(_ error: Error) {

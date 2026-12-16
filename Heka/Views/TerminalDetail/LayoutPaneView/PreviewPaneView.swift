@@ -20,7 +20,7 @@ struct PreviewPaneView: View {
             switch preview {
             case .file(let file): TextPreviewSheet(preview: file, source: source)
             case .markdown(let file): MarkdownPreviewSheet(preview: file, source: source, edits: PaneEdits(buffers: edits, paneID: paneID, focus: focus)).id(file.id)
-            case .diff(let diff): DiffPreviewSheet(preview: diff)
+            case .diff(let diff): DiffPreviewSheet(preview: diff, source: source)
             case nil: PaneUnavailableView(phase: phase, content: content) { reload() }
             }
         }

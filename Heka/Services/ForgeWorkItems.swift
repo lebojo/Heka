@@ -26,9 +26,15 @@ enum ForgeWorkItems {
     @concurrent static func page(at path: String) async throws -> WorkItemPage {
         let configuration = try await GitFilterGuard.shared.configuration(at: path)
         guard let address = configuration.remotes.primaryURL.flatMap(RemoteWebAddress.init(remoteURL:)) else { throw WorkItemError.noRemote }
-        switch address.hosting ?? .github {
-        case .github: return try await github(at: path, address: address)
-        case .gitlab: return try await gitlab(at: path, repository: address.path)
+        let hosting = address.hosting ?? .github
+        do {
+            switch hosting {
+            case .github: return try await github(at: path, address: address)
+            case .gitlab: return try await gitlab(at: path, repository: address.path)
+            }
+        } catch let error as ReadCommandError {
+            if let mapped = WorkItemError.forge(error.message, source: hosting == .github ? .github : .gitlab) { throw mapped }
+            throw error
         }
     }
 

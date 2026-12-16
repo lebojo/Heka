@@ -37,6 +37,7 @@ struct WorkspaceSplitView<Sidebar: View, Detail: View, Inspector: View>: View {
         .onChange(of: window.revealRequest?.id) {
             if window.revealRequest != nil { columnVisibility = .all }
         }
+        .onChange(of: window.pageRequest) { columnVisibility = .all }
         #endif
         .inspector(isPresented: $inspectorVisible) {
             inspector

@@ -32,7 +32,9 @@ import Observation
             case .file(let url): current = try await filePreview(url, readFile: readFile)
             case .diff(let change, let scope, let root):
                 let diff = try await readDiff(change, scope, root)
-                current = .diff(DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), covered: scope.sectionKinds))
+                var preview = DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), covered: scope.sectionKinds)
+                preview.origin = DiffOrigin(change: change, scope: scope, root: root)
+                current = .diff(preview)
             case .review(let thread, let bases, let root):
                 let diff = try await reviewDiff(of: thread, against: bases, at: root, readDiff: readDiff)
                 current = .diff(DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), review: thread,
@@ -45,6 +47,21 @@ import Observation
             self.error = error.localizedDescription
         }
         self.request = nil
+    }
+
+    var diffRoot: String? {
+        guard case .diff(let shown)? = current else { return nil }
+        return shown.origin?.root
+    }
+
+    func refreshDiff(readDiff: @Sendable (GitChange, GitChangeScope, String) async throws -> GitDiff) async {
+        guard case .diff(let shown)? = current, let origin = shown.origin,
+              let diff = try? await readDiff(origin.change, origin.scope, origin.root), !Task.isCancelled,
+              case .diff(let still)? = current, still.id == shown.id else { return }
+        var refreshed = DiffPreview(diff: diff, rendering: shown.rendering, covered: shown.covered)
+        refreshed.origin = shown.origin
+        refreshed.id = shown.id
+        current = .diff(refreshed)
     }
 
     private func filePreview(_ url: URL, readFile: @Sendable (URL) async throws -> TextContent) async throws -> InspectorPreview {

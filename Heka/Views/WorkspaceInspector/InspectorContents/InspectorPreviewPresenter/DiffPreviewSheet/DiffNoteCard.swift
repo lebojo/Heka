@@ -8,7 +8,7 @@ struct DiffNoteCard: View {
     let isListed: Bool
 
     private var location: String {
-        let side = note.anchor.side == .old ? String(localized: "old") : String(localized: "new")
+        let side = note.anchor.side == .old ? String(localized: "old side") : String(localized: "new side")
         return "\(note.location) (\(side))"
     }
 

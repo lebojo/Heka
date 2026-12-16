@@ -949,7 +949,7 @@ struct ForgottenWorktree: Sendable {
     private func workspace(of target: JumpTarget) throws -> UUID? {
         switch target {
         case .environment(let id): return id
-        case .command, .settings, .toggleInspector: return nil
+        case .command, .settings, .toggleInspector, .showTasks: return nil
         case .folder(let id): return try found(folders.first { $0.id == id }?.workspace)
         case .project(let id): return try found(projects.first { $0.id == id }?.workspace)
         case .worktreeGroup(let projectID, _), .worktree(let projectID, _): return try found(projects.first { $0.id == projectID }?.workspace)
@@ -965,7 +965,7 @@ struct ForgottenWorktree: Sendable {
 
     private func place(_ target: JumpTarget, revealingOnly: Bool) throws {
         switch target {
-        case .environment, .command, .settings, .toggleInspector:
+        case .environment, .command, .settings, .toggleInspector, .showTasks:
             return
         case .folder(let id):
             guard folders.contains(where: { $0.id == id }) else { throw Self.jumpTargetMissing }

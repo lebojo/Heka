@@ -301,6 +301,12 @@ import Observation
 
     var acceptsBracketedPaste: Bool { view.usesBracketedPaste }
 
+    func ensureAgentCanReceiveText() throws {
+        guard native != nil || (!isShellInForeground && acceptsBracketedPaste) else {
+            throw WorkspaceError(message: String(localized: "This terminal is a plain shell, not an agent: text from a diff or a page could run as commands. Start an agent in it first, or send to a new terminal."))
+        }
+    }
+
     var isShellInForeground: Bool {
         if isInContainer {
             guard let guest, guest.isRootInForeground else { return false }

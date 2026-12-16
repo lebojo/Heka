@@ -11,7 +11,7 @@ struct SidebarTasksList: View {
     let query: String
 
     private var inputs: WorkItemStore.Inputs {
-        WorkItemStore.Inputs(projects: store.projects.filter { $0.environment == store.activeEnvironmentID }, settings: settings.tasks)
+        WorkItemStore.Inputs(projects: store.visibleProjects, settings: settings.tasks)
     }
 
     var body: some View {

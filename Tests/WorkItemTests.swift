@@ -108,6 +108,12 @@ enum WorkItemTests {
         try require(WorkItemError.http(status: 503, headers: [:], source: .jira) == .server(status: 503) && WorkItemError.server(status: 503).message.contains("503"), "Show the server status")
         try require(WorkItemError.network(URLError(.notConnectedToInternet)) == .offline && WorkItemError.network(URLError(.timedOut)) == .timedOut, "Map network failures")
         try require(WorkItemError.notConfigured(.linear).needsSettings && !WorkItemError.offline.needsSettings, "Offer Settings only for credentials")
+        try require(WorkItemError.http(status: 404, headers: [:], source: .jira) == .notFound(.jira), "Map 404 to not found")
+        try require(WorkItemError.forge("To get started with GitHub CLI, please run:  gh auth login", source: .github) == .signedOut(.github), "gh signed out")
+        try require(WorkItemError.forge("GraphQL: Could not resolve to a Repository with the name 'a/b'.", source: .github) == .notFound(.github), "gh missing repository")
+        try require(WorkItemError.forge("API rate limit exceeded for user", source: .github) == .rateLimited(retryAfter: nil), "gh rate limit")
+        try require(WorkItemError.forge("dial tcp: lookup gitlab.com: no such host", source: .gitlab) == .offline, "glab offline")
+        try require(WorkItemError.forge("something else", source: .gitlab) == nil, "Unknown CLI failure stays as is")
         print("PASS work item error mapping")
     }
 

@@ -45,6 +45,11 @@ struct WorkspaceSidebar: View {
         .onChange(of: SidebarFilterInput(folders: store.folders, projects: store.projects, query: page == .projects ? search : "", environmentID: store.activeEnvironmentID), initial: true) { _, input in
             filtered = input.filtered()
         }
+        .onChange(of: window.pageRequest, initial: true) {
+            guard let request = window.pageRequest else { return }
+            page = request
+            window.pageRequest = nil
+        }
         .onChange(of: window.revealRequest?.id, initial: true) {
             guard window.revealRequest != nil else { return }
             page = .projects

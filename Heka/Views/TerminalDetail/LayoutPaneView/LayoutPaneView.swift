@@ -11,6 +11,11 @@ struct LayoutPaneView: View {
     let isFocused: Bool
     let source: any InspectorSource
 
+    private var inspectedWorktree: InspectedWorktree? {
+        store.projects.first { $0.worktrees.contains { $0.id == worktree.id } }
+            .map { InspectedWorktree(projectID: $0.id, worktreeID: worktree.id) }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             LayoutPaneHeader(content: pane.content, isFocused: isFocused) { store.requestClosePane(pane.id) }
@@ -27,6 +32,7 @@ struct LayoutPaneView: View {
             }
         }
         .environment(\.isPaneEmbedded, true)
+        .environment(\.inspectedWorktree, inspectedWorktree)
         .environment(\.isPaneFocused, isFocused)
         .simultaneousGesture(TapGesture().onEnded { window.focusPane(pane.id) })
         .terminalDropZone(pane.id)

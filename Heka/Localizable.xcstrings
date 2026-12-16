@@ -242,6 +242,17 @@
         }
       }
     },
+    "%@ can’t find this repository, or your account can’t see it. Check the project’s remote and your access." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne trouve pas ce dépôt, ou votre compte ne peut pas le voir. Vérifiez le remote du projet et vos accès."
+          }
+        }
+      }
+    },
     "%@ can’t run with the SDK inside an environment yet." : {
       "localizations" : {
         "fr" : {
@@ -2453,6 +2464,17 @@
         }
       }
     },
+    "Create Worktree and Start %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer le worktree et lancer %@"
+          }
+        }
+      }
+    },
     "Created by" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3868,6 +3890,17 @@
         }
       }
     },
+    "Jira doesn’t know this site address. Check it in Settings › Tasks." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jira ne connaît pas cette adresse de site. Vérifiez-la dans Réglages › Tâches."
+          }
+        }
+      }
+    },
     "Jump Anywhere…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3930,6 +3963,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Linear"
+          }
+        }
+      }
+    },
+    "Linear couldn’t find what was asked for. Refresh to try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear n’a pas trouvé ce qui était demandé. Actualisez pour réessayer."
           }
         }
       }
@@ -6471,18 +6515,6 @@
         }
       }
     },
-    "new" : {
-      "comment" : "Side of a diff line, in a note's location.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nouvelle"
-          }
-        }
-      }
-    },
     "New" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6562,6 +6594,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau volume partagé…"
+          }
+        }
+      }
+    },
+    "new side" : {
+      "comment" : "Side of a diff line, in a note's location.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nouveau côté"
           }
         }
       }
@@ -7205,14 +7249,14 @@
         }
       }
     },
-    "old" : {
+    "old side" : {
       "comment" : "Side of a diff line, in a note's location.",
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ancienne"
+            "value" : "ancien côté"
           }
         }
       }
@@ -7419,6 +7463,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir la page des versions"
+          }
+        }
+      }
+    },
+    "Open Tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les tâches"
           }
         }
       }
@@ -9877,17 +9932,6 @@
         }
       }
     },
-    "Start with %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Démarrer avec %@"
-          }
-        }
-      }
-    },
     "Start Work on a Task" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11979,13 +12023,13 @@
         }
       }
     },
-    "This terminal is a plain shell: the page’s text could run as commands. Use Copy, or start an agent in the terminal." : {
+    "This terminal is a plain shell, not an agent: text from a diff or a page could run as commands. Start an agent in it first, or send to a new terminal." : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce terminal est un shell simple : le texte de la page pourrait s’exécuter comme des commandes. Utilisez Copier, ou lancez un agent dans le terminal."
+            "value" : "Ce terminal est un simple shell, pas un agent : le texte d’un diff ou d’une page pourrait s’exécuter comme des commandes. Lancez d’abord un agent dedans, ou envoyez vers un nouveau terminal."
           }
         }
       }
@@ -13120,6 +13164,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu seras déconnecté des sites ouverts dans les panneaux navigateur. Les pages ouvertes gardent ce qu’elles ont déjà chargé jusqu’à leur rechargement."
+          }
+        }
+      }
+    },
+    "You’re not signed in to %@. Run %@ auth login in a terminal, then refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous n’êtes pas connecté à %@. Lancez %@ auth login dans un terminal, puis actualisez."
           }
         }
       }
