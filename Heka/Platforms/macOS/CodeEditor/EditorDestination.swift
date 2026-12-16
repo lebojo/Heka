@@ -1,12 +1,18 @@
 #if os(macOS)
 import Foundation
 
-struct EditorDestination: Identifiable {
+struct EditorDestination: Identifiable, Equatable {
     let id = UUID()
     let url: URL
     let line: Int
     let column: Int
     let isReadOnly: Bool
+}
+
+struct EditorNavigation {
+    let canGoBack: Bool
+    let open: (EditorDestination, EditorDestination) -> Void
+    let back: () -> Void
 }
 
 struct ReferenceRow: Identifiable, Sendable {

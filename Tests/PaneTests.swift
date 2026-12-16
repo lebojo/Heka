@@ -169,6 +169,20 @@ enum PaneTests {
         store.confirmDiscard()
         try require(store.layout(for: t1).pane(p1) == nil && !store.paneEdits.isDirty(p1) && store.discardRequest == nil, "Discarding closes the pane and drops its buffer")
 
+        let p4 = try openDirtyPane("four.swift", beside: t1)
+        store.requestOpenFile("Sources/Other.swift", inPane: p4)
+        try require(store.discardRequest?.action == .openFile(p4, "Sources/Other.swift") && store.layout(for: t1).pane(p4)?.content == .file(FilePane(path: "four.swift")),
+                    "Replacing the file of a pane with unsaved edits asks first")
+        store.discardRequest = nil
+        try require(store.paneEdits.isDirty(p4), "Cancelling keeps the edits")
+        store.requestOpenFile("Sources/Other.swift", inPane: p4)
+        store.confirmDiscard()
+        try require(store.layout(for: t1).pane(p4)?.content == .file(FilePane(path: "Sources/Other.swift")) && !store.paneEdits.isDirty(p4),
+                    "Discarding replaces the file in the same pane and drops its buffer")
+        store.requestOpenFile("Third.swift", inPane: p4)
+        try require(store.discardRequest == nil && store.layout(for: t1).pane(p4)?.content == .file(FilePane(path: "Third.swift")), "A clean pane switches without asking")
+        store.requestClosePane(p4)
+
         let p2 = try openDirtyPane("two.md", beside: t1)
         try store.addTerminal(projectID: editing.id, worktreeID: editWorktree, select: false)
         let t2 = terminals().first { $0 != t1 }!

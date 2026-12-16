@@ -5,22 +5,36 @@ struct PreviewPaneView: View {
 
     @State private var phase = PanePhase.loading
     @State private var reloadTask: Task<Void, Never>?
+    @State private var trail = EditorTrail<EditorDestination>()
+    @State private var location: EditorDestination?
 
     @Binding var preview: InspectorPreview?
 
     let paneID: UUID
+    let store: WorkspaceStore
     let edits: PaneEditBuffers
     let focus: () -> Void
     let content: PaneContent
     let worktreePath: String
     let source: any InspectorSource
 
+    private var paneEdits: PaneEdits { PaneEdits(buffers: edits, paneID: paneID, focus: focus) }
+    private var navigation: EditorNavigation {
+        EditorNavigation(canGoBack: trail.canGoBack, open: { open($0, from: $1) }, back: goBack)
+    }
+
     var body: some View {
         Group {
             switch preview {
-            case .file(let file): TextPreviewSheet(preview: file, source: source)
-            case .markdown(let file): MarkdownPreviewSheet(preview: file, root: worktreePath, source: source, edits: PaneEdits(buffers: edits, paneID: paneID, focus: focus)).id(file.id)
-            case .rich(let file): RichPreviewSheet(preview: file, source: source).id(file.id)
+            case .file(let file):
+                if source.canEditFiles {
+                    CodeEditorSheet(preview: file, root: worktreePath, source: source, location: location, edits: paneEdits, navigation: navigation,
+                                    isReadOnly: file.url.map { FilePane.path(of: $0, in: worktreePath).hasPrefix("/") } ?? true).id(file.id)
+                } else {
+                    TextPreviewSheet(preview: file, source: source)
+                }
+            case .markdown(let file): MarkdownPreviewSheet(preview: file, root: worktreePath, source: source, edits: paneEdits).id(file.id)
+            case .rich(let file): RichPreviewSheet(preview: file, root: worktreePath, source: source).id(file.id)
             case .diff(let diff): DiffPreviewSheet(preview: diff, source: source)
             case nil: PaneUnavailableView(phase: phase, content: content) { reload() }
             }
@@ -30,7 +44,25 @@ struct PreviewPaneView: View {
             defer { reloadTask?.cancel() }
             for await _ in RepositoryFeed.shared.changes(at: worktreePath, source: source) { reload() }
         }
+        .onChange(of: content) {
+            trail.didChange()
+            preview = nil
+            phase = .loading
+            reload()
+        }
         .onDisappear { reloadTask?.cancel() }
+    }
+
+    private func open(_ destination: EditorDestination, from origin: EditorDestination) {
+        trail.willOpen(from: origin)
+        location = destination
+        store.requestOpenFile(FilePane.path(of: destination.url, in: worktreePath), inPane: paneID)
+    }
+
+    private func goBack() {
+        guard let stop = trail.willReturn() else { return }
+        location = stop
+        store.requestOpenFile(FilePane.path(of: stop.url, in: worktreePath), inPane: paneID)
     }
 
     private func reload() {
@@ -58,6 +90,7 @@ struct PreviewPaneView: View {
             return
         }
         phase = .shown
+        if source.canEditFiles, case .file(let current) = preview, case .file(let new) = loaded, current.url == new.url { return }
         if case .markdown(let current) = preview, case .markdown(let new) = loaded,
            current.text == new.text || edits.isDirty(paneID) { return }
         preview = loaded

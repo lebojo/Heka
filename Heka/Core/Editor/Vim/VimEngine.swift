@@ -28,6 +28,8 @@ import Observation
     private(set) var pending = ""
     private(set) var message: String?
 
+    func notify(_ text: String) { message = text }
+
     private var count: Int?
     private var operatorCount: Int?
     private var pendingOperator: Character?

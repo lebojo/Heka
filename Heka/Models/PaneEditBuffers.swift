@@ -36,6 +36,7 @@ struct PaneEdits {
 struct DiscardRequest: Identifiable, Equatable {
     enum Action: Equatable {
         case closePane(UUID)
+        case openFile(UUID, String)
         case closeTerminal(UUID)
         case moveTerminal(UUID, UUID, DropEdge)
     }

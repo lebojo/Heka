@@ -1,41 +1,58 @@
 #if os(macOS)
 import SwiftUI
 
+private enum PendingNavigation {
+    case open(EditorDestination)
+    case back
+}
+
 struct CodeEditorSheet: View {
     @AppStorage("editorVimMode") private var isVimEnabled = false
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPaneEmbedded) private var isPaneEmbedded
+    @Environment(\.workspaceVisible) private var workspaceVisible
     @Environment(SettingsStore.self) private var settings
     @Environment(UnsavedEdits.self) private var unsavedEdits: UnsavedEdits?
 
     @State private var buffer: EditorBuffer
     @State private var isTruncated: Bool
-    @State private var changedOnDisk = false
+    @State private var changedOnDisk: Bool
     @State private var diskProblem: String?
     @State private var isConfirmingClose = false
+    @State private var pendingNavigation: PendingNavigation?
     @State private var isResolvingConflict = false
     @State private var closesAfterSave = false
     @State private var saveError: String?
     @State private var navigator: CodeNavigator?
     @State private var references: ReferenceResults?
-    @State private var destination: EditorDestination?
+    @State private var hasWatched = false
 
     let preview: TextPreview
+    let root: String?
     let source: any InspectorSource
+    let edits: PaneEdits?
+    let navigation: EditorNavigation
     let isReadOnly: Bool
 
     private var language: EditorLanguage? { preview.url.flatMap(EditorLanguage.of) }
     private var fileURL: URL { preview.url ?? URL(fileURLWithPath: "/") }
     private var isEditable: Bool { source.canEditFiles && !isTruncated && !isReadOnly }
+    private var isConfirmingNavigation: Binding<Bool> {
+        Binding(get: { pendingNavigation != nil }, set: { if !$0 { pendingNavigation = nil } })
+    }
+    private var origin: EditorDestination {
+        EditorDestination(url: fileURL, line: buffer.position.line, column: buffer.position.column, isReadOnly: isReadOnly)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            CodeEditorHeader(buffer: buffer, title: preview.title, isEditable: isEditable, url: fileURL, source: source,
-                             save: { Task { await save() } }, close: requestClose)
+            CodeEditorHeader(buffer: buffer, title: preview.title, isEditable: isEditable, canGoBack: navigation.canGoBack, url: fileURL, source: source,
+                             back: { request(.back) }, save: { Task { await save() } }, close: requestClose)
             Divider()
             CodeEditorNotices(isTruncated: isTruncated, changedOnDisk: changedOnDisk, diskProblem: diskProblem,
                               reload: { Task { await reload() } }, dismissChange: { changedOnDisk = false })
-            CodeEditorView(buffer: buffer, language: language, isEditable: isEditable, font: settings.terminal.nsFont)
+            CodeEditorView(buffer: buffer, language: language, isEditable: isEditable, font: settings.terminal.nsFont, focus: { edits?.focus() })
             if let references {
                 Divider()
                 ReferencesPanel(title: references.title, rows: references.rows, omitted: references.omitted,
@@ -46,26 +63,30 @@ struct CodeEditorSheet: View {
         }
         .previewSheetFrame(.text)
         .interactiveDismissDisabled(buffer.isDirty)
-        .task { await watchFile() }
+        .task(id: workspaceVisible) { if workspaceVisible { await watchFile() } }
         .onChange(of: isVimEnabled, initial: true) { buffer.setVim(isVimEnabled) }
         .onChange(of: buffer.vimCommand) { _, command in
             guard let command else { return }
             Task { await run(command.event) }
         }
-        .onChange(of: buffer.isDirty) { unsavedEdits?.mark(preview.id, isDirty: buffer.isDirty) }
+        .onChange(of: buffer.isDirty) { if edits == nil { unsavedEdits?.mark(preview.id, isDirty: buffer.isDirty) } }
         .onChange(of: buffer.navigationRequest) { _, request in
             guard let request else { return }
             Task { await navigate(request) }
         }
         .onDisappear {
-            unsavedEdits?.mark(preview.id, isDirty: false)
+            if edits == nil { unsavedEdits?.mark(preview.id, isDirty: false) }
             let navigator = navigator
             Task { await navigator?.close() }
         }
-        .sheet(item: $destination) { CodeEditorDestinationSheet(destination: $0, source: source) }
         .confirmationDialog("Save changes to “\(preview.title)”?", isPresented: $isConfirmingClose, titleVisibility: .visible) {
             Button("Save") { Task { await saveAndClose() } }
             Button("Discard Changes", role: .destructive) { dismiss() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Your changes will be lost if you don’t save them.") }
+        .confirmationDialog("Save changes to “\(preview.title)” before leaving it?", isPresented: isConfirmingNavigation, titleVisibility: .visible) {
+            Button("Save") { Task { await saveThenNavigate(pendingNavigation) } }
+            Button("Discard Changes", role: .destructive) { proceed() }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Your changes will be lost if you don’t save them.") }
         .confirmationDialog("“\(preview.title)” changed on disk", isPresented: $isResolvingConflict, titleVisibility: .visible) {
@@ -78,14 +99,21 @@ struct CodeEditorSheet: View {
         } message: { Text(saveError ?? "") }
     }
 
-    init(preview: TextPreview, source: any InspectorSource, location: (line: Int, column: Int)? = nil, isReadOnly: Bool = false) {
+    init(preview: TextPreview, root: String?, source: any InspectorSource, location: EditorDestination? = nil, edits: PaneEdits? = nil,
+         navigation: EditorNavigation, isReadOnly: Bool? = nil) {
         self.preview = preview
+        self.root = root
         self.source = source
-        self.isReadOnly = isReadOnly
-        let buffer = EditorBuffer(content: preview.content)
-        buffer.initialLocation = location
+        self.edits = edits
+        self.navigation = navigation
+        self.isReadOnly = isReadOnly ?? location?.isReadOnly ?? false
+        let restored = edits.flatMap { $0.buffers.entry(for: $0.paneID) }
+        let buffer = EditorBuffer(content: preview.content, restored: restored)
+        buffer.recorder = edits.map { PaneEditRecorder(edits: $0) }
+        buffer.initialLocation = location.map { ($0.line, $0.column) }
         _buffer = State(initialValue: buffer)
         _isTruncated = State(initialValue: preview.content.isTruncated)
+        _changedOnDisk = State(initialValue: buffer.startsOutOfDate)
     }
 
     private func codeNavigator() -> CodeNavigator {
@@ -125,16 +153,47 @@ struct CodeEditorSheet: View {
             buffer.initialLocation = (line, column)
             buffer.placeInitialLocation()
         } else {
-            destination = EditorDestination(url: url, line: line, column: column, isReadOnly: isReadOnly)
+            request(.open(EditorDestination(url: url, line: line, column: column, isReadOnly: isReadOnly)))
         }
+    }
+
+    private func request(_ navigation: PendingNavigation) {
+        if edits == nil, buffer.isDirty { pendingNavigation = navigation } else { perform(navigation) }
+    }
+
+    private func perform(_ pending: PendingNavigation) {
+        switch pending {
+        case .open(let destination): navigation.open(destination, origin)
+        case .back: navigation.back()
+        }
+    }
+
+    private func proceed() {
+        guard let pending = pendingNavigation else { return }
+        pendingNavigation = nil
+        perform(pending)
+    }
+
+    private func saveThenNavigate(_ pending: PendingNavigation?) async {
+        guard let pending, await save() else { return }
+        perform(pending)
     }
 
     private func run(_ event: VimEvent) async {
         switch event {
         case .write: await save()
-        case .quit(let force): if force { dismiss() } else { requestClose() }
-        case .writeAndQuit: await saveAndClose()
+        case .quit(let force): if isPaneEmbedded { announcePaneClose() } else if force { dismiss() } else { requestClose() }
+        case .writeAndQuit:
+            if isPaneEmbedded {
+                if await save() { announcePaneClose() }
+            } else {
+                await saveAndClose()
+            }
         }
+    }
+
+    private func announcePaneClose() {
+        buffer.vim?.notify(String(localized: "This editor is a pane: close it with the × in its header."))
     }
 
     private func requestClose() {
@@ -179,13 +238,14 @@ struct CodeEditorSheet: View {
             changedOnDisk = false
             diskProblem = nil
         } catch {
-            saveError = error.localizedDescription
+            saveError = TextFileSaveFailure.message(for: error, file: preview.title)
         }
     }
 
     private func watchFile() async {
-        guard let url = preview.url else { return }
-        for await _ in await source.fileChanges(url).dropFirst() {
+        guard let root, let url = preview.url, !FilePane.path(of: url, in: root).hasPrefix("/") else { return }
+        defer { hasWatched = true }
+        for await _ in RepositoryFeed.shared.changes(at: root, source: source).dropFirst(hasWatched ? 0 : 1) {
             do {
                 let content = try await source.editableTextContent(url)
                 diskProblem = nil
@@ -199,7 +259,9 @@ struct CodeEditorSheet: View {
             } catch is CancellationError {
                 return
             } catch {
-                diskProblem = error.localizedDescription
+                diskProblem = TextFileSaveFailure.category(of: error) == .missing
+                    ? String(localized: "This file was moved or deleted. Copy your text before closing if you want to keep it.")
+                    : String(localized: "Couldn’t check this file for changes: \(error.localizedDescription)")
             }
         }
     }

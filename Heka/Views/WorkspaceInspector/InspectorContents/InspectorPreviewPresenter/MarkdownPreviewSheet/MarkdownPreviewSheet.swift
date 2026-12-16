@@ -102,7 +102,7 @@ struct MarkdownPreviewSheet: View {
             return false
         } catch {
             closesAfterSave = false
-            saveError = error.localizedDescription
+            saveError = TextFileSaveFailure.message(for: error, file: preview.title)
             return false
         }
     }

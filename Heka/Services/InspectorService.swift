@@ -34,9 +34,19 @@ enum InspectorService {
         }
         let handle = try FileHandle(forUpdating: target)
         defer { try? handle.close() }
-        let keepsByteOrderMark = try handle.read(upToCount: Data.utf8ByteOrderMark.count)?.startsWithUTF8ByteOrderMark == true
-        try handle.truncate(atOffset: 0)
-        try handle.write(contentsOf: (keepsByteOrderMark ? Data.utf8ByteOrderMark : Data()) + Data(text.utf8))
+        let original = try handle.readToEnd() ?? Data()
+        let keepsByteOrderMark = original.startsWithUTF8ByteOrderMark
+        let output = (keepsByteOrderMark ? Data.utf8ByteOrderMark : Data()) + Data(text.utf8)
+        do {
+            try handle.seek(toOffset: 0)
+            try handle.write(contentsOf: output)
+            try handle.truncate(atOffset: UInt64(output.count))
+        } catch {
+            try? handle.seek(toOffset: 0)
+            try? handle.write(contentsOf: original)
+            try? handle.truncate(atOffset: UInt64(original.count))
+            throw error
+        }
     }
 
     @concurrent static func textContent(_ url: URL, limit: Int = previewLimit) async throws -> TextContent {

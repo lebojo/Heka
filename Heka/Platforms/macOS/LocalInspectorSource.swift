@@ -23,9 +23,6 @@ import AppKit
     func editableTextContent(_ url: URL) async throws -> TextContent {
         try await InspectorService.textContent(url, limit: InspectorService.editableLimit)
     }
-    func fileChanges(_ url: URL) async -> AsyncStream<Void> {
-        FileEvents.changes(in: [url.deletingLastPathComponent().path], latency: .seconds(1))
-    }
     func supportsCodeNavigation(at url: URL) -> Bool { store.environmentID(forPath: url.path) == HekaEnvironment.mainID }
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws {
         try await InspectorService.writeTextFile(text, to: url, replacing: expected)

@@ -17,7 +17,6 @@ import Foundation
     func textContent(_ url: URL) async throws -> TextContent
     func richPreview(_ url: URL) async throws -> RichFilePreview?
     func editableTextContent(_ url: URL) async throws -> TextContent
-    func fileChanges(_ url: URL) async -> AsyncStream<Void>
     func supportsCodeNavigation(at url: URL) -> Bool
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws
     func localGit(at path: String) async throws -> LocalGitSnapshot
@@ -67,7 +66,6 @@ extension InspectorSource {
         RichPreviewService.kind(forPathExtension: url.pathExtension).flatMap { [.image, .pdf].contains($0) ? $0 : nil }.map { RichFilePreview(url: url, kind: $0, stamp: RichFilePreview.Stamp(byteCount: 0, modified: nil)) }
     }
     func editableTextContent(_ url: URL) async throws -> TextContent { try await textContent(url) }
-    func fileChanges(_ url: URL) async -> AsyncStream<Void> { AsyncStream { $0.finish() } }
     func supportsCodeNavigation(at url: URL) -> Bool { false }
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws { throw CocoaError(.featureUnsupported) }
     var gitActionQueues: GitActionQueues? { nil }

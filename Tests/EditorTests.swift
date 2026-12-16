@@ -11,6 +11,8 @@ import Foundation
         try edits()
         try lineIndex()
         try incrementalLineIndex()
+        try saveFailures()
+        try trail()
         try highlighting()
         try performance()
     }
@@ -104,6 +106,39 @@ import Foundation
         print("BENCH typing in a 20,000-line file: incremental line index median \(samples[200]) ms, p95 \(samples[380]) ms, full rebuild \(rebuildMilliseconds) ms")
         try require(samples[380] < 1.0 && samples[200] < samples[380] + 0.001, "Updating the line index per keystroke stays under 1 ms (p95)")
         print("PASS incremental line index")
+    }
+
+    static func saveFailures() throws {
+        let posix = { (code: Int32) in NSError(domain: NSPOSIXErrorDomain, code: Int(code)) }
+        try require(TextFileSaveFailure.category(of: posix(ENOSPC)) == .diskFull && TextFileSaveFailure.category(of: CocoaError(.fileWriteOutOfSpace)) == .diskFull, "Disk full")
+        try require(TextFileSaveFailure.category(of: posix(EACCES)) == .permission && TextFileSaveFailure.category(of: CocoaError(.fileWriteNoPermission)) == .permission
+                    && TextFileSaveFailure.category(of: posix(EROFS)) == .permission, "Permission")
+        try require(TextFileSaveFailure.category(of: CocoaError(.fileNoSuchFile)) == .missing && TextFileSaveFailure.category(of: CocoaError(.fileReadNoSuchFile)) == .missing
+                    && TextFileSaveFailure.category(of: posix(ENOENT)) == .missing, "Deleted underneath")
+        let wrapped = NSError(domain: NSCocoaErrorDomain, code: CocoaError.fileWriteUnknown.rawValue, userInfo: [NSUnderlyingErrorKey: posix(ENOSPC)])
+        try require(TextFileSaveFailure.category(of: wrapped) == .diskFull, "A POSIX error wrapped by Cocoa is found")
+        try require(TextFileSaveFailure.category(of: posix(EIO)) == .other, "Anything else")
+        let message = TextFileSaveFailure.message(for: posix(ENOSPC), file: "main.swift")
+        try require(message.contains("main.swift") && message.contains("Free some space") && message.contains("edits are still here"), "The message names the file and the next action")
+        print("PASS save failures")
+    }
+
+    static func trail() throws {
+        var trail = EditorTrail<String>()
+        try require(!trail.canGoBack && trail.willReturn() == nil, "A fresh trail has nowhere to go back to")
+        trail.willOpen(from: "A:1")
+        trail.didChange()
+        trail.willOpen(from: "B:7")
+        trail.didChange()
+        try require(trail.stops == ["A:1", "B:7"] && trail.canGoBack, "Each definition remembers where it was left")
+        try require(trail.willReturn() == "B:7", "Back returns to the last stop")
+        trail.didChange()
+        try require(trail.stops == ["A:1"], "The stop is consumed once the file changed")
+        trail.willOpen(from: "C:2")
+        trail.willOpen(from: "D:3")
+        trail.didChange()
+        try require(trail.stops == ["A:1", "D:3"], "A request that was cancelled leaves no stop behind")
+        print("PASS editor trail")
     }
 
     static func highlighting() throws {

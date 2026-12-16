@@ -21,12 +21,12 @@ struct InspectorPreviewPresenter: ViewModifier {
                 switch preview {
                 case .file(let file):
                     #if os(macOS)
-                    if source.canEditFiles { CodeEditorSheet(preview: file, source: source) } else { TextPreviewSheet(preview: file, source: source) }
+                    if source.canEditFiles { CodeEditorHost(preview: file, root: root, source: source) } else { TextPreviewSheet(preview: file, source: source) }
                     #else
                     TextPreviewSheet(preview: file, source: source)
                     #endif
                 case .markdown(let file): MarkdownPreviewSheet(preview: file, root: root, source: source)
-                case .rich(let file): RichPreviewSheet(preview: file, source: source)
+                case .rich(let file): RichPreviewSheet(preview: file, root: root, source: source)
                 case .diff(let diff): DiffPreviewSheet(preview: diff, source: source)
                 }
             }

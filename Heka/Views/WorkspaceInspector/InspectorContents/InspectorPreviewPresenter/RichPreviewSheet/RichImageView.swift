@@ -53,6 +53,14 @@ struct RichImageView: View {
                     RichImageContent(info: info, image: image, size: shownSize)
                         .frame(minWidth: container.width, minHeight: container.height)
                 }
+                .accessibilityLabel(Text(verbatim: "\(url.lastPathComponent), \(info.formattedDimensions)"))
+                .accessibilityHint(Text("Double-click to switch between fit and actual size."))
+                .overlay(alignment: .bottom) {
+                    if info.isLargerThanDecodeLimit, let decoding, decoding.dimension >= PreviewImageInfo.maximumDecodedDimension {
+                        Text("This image is \(info.formattedDimensions) pixels. Heka shows it downsampled to \(PreviewImageInfo.maximumDecodedDimension) pixels to stay light: Open it in its app to see every pixel.")
+                            .font(.caption).padding(Spacing.s).background(.regularMaterial, in: .rect(cornerRadius: Radius.m)).padding(Spacing.m)
+                    }
+                }
                 .onTapGesture(count: 2) { zoom = zoom == .fit ? .scaled(1) : .fit }
                 .gesture(pinch)
             } else {

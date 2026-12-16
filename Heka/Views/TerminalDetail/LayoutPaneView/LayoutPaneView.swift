@@ -24,7 +24,7 @@ struct LayoutPaneView: View {
             Divider()
             switch pane.content {
             case .diff, .file:
-                PreviewPaneView(preview: $preview, paneID: pane.id, edits: store.paneEdits, focus: { window.focusPane(pane.id) }, content: pane.content, worktreePath: worktree.path, source: source)
+                PreviewPaneView(preview: $preview, paneID: pane.id, store: store, edits: store.paneEdits, focus: { window.focusPane(pane.id) }, content: pane.content, worktreePath: worktree.path, source: source)
             case .browser(let browser):
                 BrowserPaneView(store: store, pane: pane, browser: browser, worktreeID: worktree.id)
             case .unsupported(let unsupported):

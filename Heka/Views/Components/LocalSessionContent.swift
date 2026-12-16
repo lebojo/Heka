@@ -48,7 +48,7 @@ struct LocalSessionContent: View {
                 NativeTerminalView(session: session, appearance: settings.terminal, isFocused: isFocused) { focus() }
                     .id(ObjectIdentifier(session))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .dropDestination(for: URL.self) { urls, _ in typePaths(of: urls) }
+                    .onDrop(of: [.fileURL], delegate: TerminalPathDrop { typePaths(of: $0) })
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
                     .task(id: session.native?.isLive) { await attachNativeTerminal() }
                 if let native = session.native, !session.attachesNativeTerminal, !session.hasExited {
@@ -70,17 +70,16 @@ struct LocalSessionContent: View {
         } message: { Text(launchError ?? "") }
     }
 
-    private func typePaths(of urls: [URL]) -> Bool {
+    private func typePaths(of urls: [URL]) {
         let files = urls.filter(\.isFileURL)
-        guard !files.isEmpty, !session.hasExited else { return false }
+        guard !files.isEmpty, !session.hasExited else { return }
         let dropped = DroppedPaths.shellArguments(for: files, pathMap: session.agentPathMap)
         launchError = dropped.notice
-        guard !dropped.text.isEmpty else { return true }
+        guard !dropped.text.isEmpty else { return }
         Task {
             do { try await session.type(dropped.text, submitting: false, from: .local) }
             catch { launchError = error.localizedDescription }
         }
-        return true
     }
 
     private func showNativeExit() {

@@ -37,6 +37,16 @@ enum RichPreviewKind: String, Codable, Sendable {
         }
     }
 
+    var accessibilityName: String {
+        switch self {
+        case .image: String(localized: "Image")
+        case .pdf: String(localized: "PDF document")
+        case .audio: String(localized: "Audio")
+        case .video: String(localized: "Video")
+        case .document: String(localized: "Document")
+        }
+    }
+
     var symbol: String {
         switch self {
         case .image: "photo"
@@ -97,6 +107,7 @@ struct PreviewImageInfo: Hashable, Sendable {
     let pixelHeight: Int
     let frameCount: Int
 
+    var isLargerThanDecodeLimit: Bool { max(pixelWidth, pixelHeight) > Self.maximumDecodedDimension }
     var isAnimated: Bool { frameCount > 1 && pixelWidth * pixelHeight <= Self.animationPixelLimit }
     var formattedDimensions: String { "\(pixelWidth) × \(pixelHeight)" }
 

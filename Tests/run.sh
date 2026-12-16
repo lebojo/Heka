@@ -182,7 +182,7 @@ rm -f "$automation_binary"
 
 editor_binary="$(mktemp -t heka-editor-tests)"
 xcrun swiftc -O "${swift_flags[@]}" \
-  Heka/Core/Editor/TextFileFormat.swift Heka/Core/Editor/TextEdit.swift Heka/Core/Editor/LineIndex.swift Heka/Core/Editor/EditorLanguage.swift Heka/Core/Editor/SyntaxHighlighter.swift \
+  Heka/Core/Editor/TextFileFormat.swift Heka/Core/Editor/TextEdit.swift Heka/Core/Editor/LineIndex.swift Heka/Core/Editor/EditorLanguage.swift Heka/Core/Editor/SyntaxHighlighter.swift Heka/Models/TextFileSaveFailure.swift Heka/Models/EditorTrail.swift \
   Heka/Core/Session/SessionCodeTokens.swift \
   Tests/EditorTests.swift -o "$editor_binary"
 "$editor_binary" || { rm -f "$editor_binary"; exit 1; }

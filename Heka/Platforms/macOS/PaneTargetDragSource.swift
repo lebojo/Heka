@@ -12,7 +12,9 @@ struct PaneTargetDragSource: ViewModifier {
             content.onDrag {
                 guard !store.isReadOnly, let worktree, let root = store.worktreePath(worktree.worktreeID) else { return NSItemProvider() }
                 let id = store.beginDragging(target.content(in: root), in: worktree.worktreeID)
-                return TerminalDragItem(terminalID: id).itemProvider
+                let provider = TerminalDragItem(terminalID: id).itemProvider
+                if case .file(let url) = target { provider.registerObject(url as NSURL, visibility: .all) }
+                return provider
             } preview: {
                 DragPreview(title: target.title, systemImage: target.systemImage, color: Color.textSecondary, colorScheme: colorScheme)
             }

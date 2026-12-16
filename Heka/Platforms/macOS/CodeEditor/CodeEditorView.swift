@@ -7,6 +7,7 @@ struct CodeEditorView: NSViewRepresentable {
     let language: EditorLanguage?
     let isEditable: Bool
     let font: NSFont
+    let focus: () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(buffer: buffer, language: language)
@@ -19,6 +20,7 @@ struct CodeEditorView: NSViewRepresentable {
         textView.indentation = buffer.format.indentation
         textView.commentPrefix = language?.commentPrefix
         buffer.textView = textView
+        textView.didBecomeFirstResponder = focus
         textView.onVimEvent = { [weak buffer] event in buffer?.vimCommand = VimCommand(event: event) }
         if language != nil {
             textView.navigate = { [weak buffer] kind, offset in buffer?.request(kind, at: offset) }

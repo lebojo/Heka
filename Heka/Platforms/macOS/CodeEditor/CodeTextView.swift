@@ -7,6 +7,7 @@ final class CodeTextView: NSTextView {
     var vim: VimEngine? {
         didSet { needsDisplay = true }
     }
+    var didBecomeFirstResponder: (() -> Void)?
     var onVimEvent: (@MainActor (VimEvent) -> Void)?
     var navigate: (@MainActor (NavigationRequest.Kind, Int) -> Void)?
     private var shownLineRect: NSRect?
@@ -71,6 +72,12 @@ final class CodeTextView: NSTextView {
         let target = NSRange(location: min(location, textStorage?.length ?? 0), length: 0)
         setSelectedRange(target)
         scrollRangeToVisible(target)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { didBecomeFirstResponder?() }
+        return accepted
     }
 
     override func keyDown(with event: NSEvent) {

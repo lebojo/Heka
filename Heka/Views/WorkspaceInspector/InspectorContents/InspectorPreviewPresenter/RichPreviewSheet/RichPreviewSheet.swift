@@ -9,6 +9,7 @@ struct RichPreviewSheet: View {
     @State private var dimensions: String?
 
     let preview: RichFilePreview
+    let root: String?
     let source: any InspectorSource
 
     private var summary: String {
@@ -25,16 +26,17 @@ struct RichPreviewSheet: View {
         .task(id: preview.id) { await watch() }
     }
 
-    init(preview: RichFilePreview, source: any InspectorSource) {
+    init(preview: RichFilePreview, root: String?, source: any InspectorSource) {
         self.preview = preview
+        self.root = root
         self.source = source
         _stamp = State(initialValue: preview.stamp)
     }
 
     private func watch() async {
         #if os(macOS)
-        guard source.canOpenLocalFiles else { return }
-        for await _ in FileEvents.changes(in: [preview.url.deletingLastPathComponent().path], latency: .seconds(1)) {
+        guard source.canOpenLocalFiles, let root, !FilePane.path(of: preview.url, in: root).hasPrefix("/") else { return }
+        for await _ in RepositoryFeed.shared.changes(at: root, source: source) {
             let latest = await RichPreviewService.stamp(of: preview.url)
             guard latest != stamp else { continue }
             stamp = latest

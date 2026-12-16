@@ -1,3 +1,4 @@
+import QuickLook
 import SwiftUI
 
 struct ExplorerRow: View {
@@ -5,6 +6,7 @@ struct ExplorerRow: View {
 
     @State private var expanded = false
     @State private var isHovering = false
+    @State private var quickLook: URL?
 
     @FocusState private var isSplitFocused: Bool
 
@@ -23,7 +25,6 @@ struct ExplorerRow: View {
                     Button { previews.open(entry.url) } label: {
                         Label(entry.name, systemImage: entry.isSymbolicLink ? "link" : "doc")
                             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                            .draggableFile(entry.url, isEnabled: source.canOpenLocalFiles)
                     }
                     .buttonStyle(.plain).paneDragSource(.file(entry.url))
                     OpenInSplitButton(target: .file(entry.url))
@@ -33,10 +34,17 @@ struct ExplorerRow: View {
             }
         }
         .font(.callout).help(entry.url.path)
+        .quickLookPreview($quickLook)
+        .onKeyPress(characters: ["y"], phases: .down) { press in
+            guard press.modifiers == .command, !entry.isDirectory, source.canOpenLocalFiles else { return .ignored }
+            quickLook = entry.url
+            return .handled
+        }
         .onHover { isHovering = $0 }
         .contextMenu {
             if !entry.isDirectory { OpenInSplitButton(target: .file(entry.url)) }
             if source.canOpenLocalFiles {
+                if !entry.isDirectory { Button("Quick Look") { quickLook = entry.url } }
                 Button("Open with Default App") { source.openLocalFile(entry.url) }
                 Button("Show in Finder") { source.revealLocalFile(entry.url) }
             }

@@ -2,15 +2,22 @@
 import SwiftUI
 
 struct CodeEditorHeader: View {
+    @Environment(\.isPaneEmbedded) private var isPaneEmbedded
+    @Environment(\.isPaneFocused) private var isPaneFocused
+
     @State private var isGoingToLine = false
 
     let buffer: EditorBuffer
     let title: String
     let isEditable: Bool
+    let canGoBack: Bool
     let url: URL
     let source: any InspectorSource
+    let back: () -> Void
     let save: () -> Void
     let close: () -> Void
+
+    private var ownsShortcuts: Bool { !isPaneEmbedded || isPaneFocused }
 
     var body: some View {
         HStack(spacing: Spacing.l) {
@@ -25,8 +32,14 @@ struct CodeEditorHeader: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if canGoBack {
+                Button("Back", systemImage: "chevron.backward", action: back)
+                    .keyboardShortcut(ownsShortcuts ? KeyboardShortcut("[") : nil)
+                    .labelStyle(.iconOnly)
+                    .help("Back to the previous file (⌘[)")
+            }
             Button("Go to Line", systemImage: "arrow.right.to.line") { isGoingToLine = true }
-                .keyboardShortcut("l")
+                .keyboardShortcut(ownsShortcuts ? KeyboardShortcut("l") : nil)
                 .labelStyle(.iconOnly)
                 .help("Go to Line (⌘L)")
                 .popover(isPresented: $isGoingToLine, arrowEdge: .bottom) { GoToLinePopover(buffer: buffer) }
@@ -34,9 +47,9 @@ struct CodeEditorHeader: View {
                 Button("Open") { source.openLocalFile(url) }
             }
             if isEditable {
-                Button("Save", action: save).keyboardShortcut("s").disabled(!buffer.isDirty)
+                Button("Save", action: save).keyboardShortcut(ownsShortcuts ? KeyboardShortcut("s") : nil).disabled(!buffer.isDirty)
             }
-            Button("Close", action: close).keyboardShortcut(.cancelAction)
+            if !isPaneEmbedded { Button("Close", action: close).keyboardShortcut(.cancelAction) }
         }.padding()
     }
 }

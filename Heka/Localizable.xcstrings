@@ -84,6 +84,17 @@
       "shouldTranslate" : false,
       "localizations" : {}
     },
+    "“%@” couldn’t be opened: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir « %@ » : %@"
+          }
+        }
+      }
+    },
     "“%@” is already in the workspace “%@”. Move it from its context menu with Move to Workspace." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -187,6 +198,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » lance de nombreux programmes : Heka ne pourrait pas savoir quel agent s’exécute. Utilisez l’exécutable propre à l’agent."
+          }
+        }
+      }
+    },
+    "“%@” was moved or deleted since you opened it. Copy your edits before closing, or recreate the file and save again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » a été déplacé ou supprimé depuis son ouverture. Copiez vos modifications avant de fermer, ou recréez le fichier puis enregistrez à nouveau."
           }
         }
       }
@@ -1699,6 +1721,17 @@
         }
       }
     },
+    "Audio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        }
+      }
+    },
     "Automation" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1773,6 +1806,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disponible dans une session native sur le Mac."
+          }
+        }
+      }
+    },
+    "Back to the previous file (⌘[)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour au fichier précédent (⌘[)"
           }
         }
       }
@@ -2741,6 +2785,17 @@
         }
       }
     },
+    "Couldn’t Open the File" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir le fichier"
+          }
+        }
+      }
+    },
     "Couldn’t Prepare the Fix" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2801,6 +2856,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de supprimer les identifiants du trousseau (erreur %d)."
+          }
+        }
+      }
+    },
+    "Couldn’t save “%@”: %@ Your edits are still here: try again, or copy them before closing." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer « %@ » : %@ Vos modifications sont toujours là : réessayez, ou copiez-les avant de fermer."
           }
         }
       }
@@ -3179,6 +3245,17 @@
         }
       }
     },
+    "Document" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Document"
+          }
+        }
+      }
+    },
     "Documents" : {
       "localizations" : {
         "fr" : {
@@ -3195,6 +3272,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ne pas demander"
+          }
+        }
+      }
+    },
+    "Double-click to switch between fit and actual size." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-cliquez pour passer de l’ajustement à la taille réelle."
           }
         }
       }
@@ -4082,6 +4170,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka n’a pas encore vérifié l’outil container."
+          }
+        }
+      }
+    },
+    "Heka isn’t allowed to write “%@” (it is read-only or protected). Change its permissions in the Finder, then save again. Your edits are still here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas le droit d’écrire « %@ » (il est en lecture seule ou protégé). Modifiez ses permissions dans le Finder, puis enregistrez à nouveau. Vos modifications sont toujours là."
           }
         }
       }
@@ -9034,6 +9133,17 @@
         }
       }
     },
+    "PDF document" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Document PDF"
+          }
+        }
+      }
+    },
     "Peak Daily Tokens" : {
       "localizations" : {
         "fr" : {
@@ -9257,6 +9367,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pull request"
+          }
+        }
+      }
+    },
+    "Quick Look" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coup d’œil"
           }
         }
       }
@@ -9971,6 +10092,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Des exécutions ont été interrompues à la dernière fermeture de Heka"
+          }
+        }
+      }
+    },
+    "Save changes to “%@” before leaving it?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer les modifications de « %@ » avant de le quitter ?"
           }
         }
       }
@@ -12264,6 +12396,17 @@
         }
       }
     },
+    "The language server didn’t answer in time. It may still be indexing: try again in a moment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage n’a pas répondu à temps. Il est peut-être encore en train d’indexer : réessayez dans un instant."
+          }
+        }
+      }
+    },
     "The language server is indexing…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12293,6 +12436,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur de langage s’est arrêté %lld fois. %@"
+          }
+        }
+      }
+    },
+    "The language server stopped %lld times. %@ Close this editor and open the file again to start a new one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur de langage s’est arrêté %lld fois. %@ Fermez cet éditeur et rouvrez le fichier pour en démarrer un nouveau."
           }
         }
       }
@@ -13018,6 +13172,17 @@
         }
       }
     },
+    "There is no space left on the disk, so “%@” wasn’t changed. Free some space, then save again. Your edits are still here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a plus de place sur le disque, donc « %@ » n’a pas été modifié. Libérez de l’espace, puis enregistrez à nouveau. Vos modifications sont toujours là."
+          }
+        }
+      }
+    },
     "These automations were saved by a newer version of Heka." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13235,6 +13400,17 @@
         }
       }
     },
+    "This editor is a pane: close it with the × in its header." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet éditeur est un volet : fermez-le avec le × de son en-tête."
+          }
+        }
+      }
+    },
     "this environment" : {
       "localizations" : {
         "fr" : {
@@ -13305,6 +13481,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce fichier a été déplacé ou supprimé."
+          }
+        }
+      }
+    },
+    "This file was moved or deleted. Copy your text before closing if you want to keep it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier a été déplacé ou supprimé. Copiez votre texte avant de fermer si vous voulez le garder."
           }
         }
       }
@@ -13436,6 +13623,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce dossier chevauche le volume partagé « %@ ». Choisissez-en un autre."
+          }
+        }
+      }
+    },
+    "This image is %@ pixels. Heka shows it downsampled to %lld pixels to stay light: Open it in its app to see every pixel." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette image fait %@ pixels. Heka l’affiche réduite à %lld pixels pour rester léger : ouvrez-la dans son app pour voir chaque pixel."
           }
         }
       }
@@ -14428,6 +14626,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéo"
           }
         }
       }

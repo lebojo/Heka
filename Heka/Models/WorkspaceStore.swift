@@ -819,6 +819,21 @@ struct ForgottenWorktree: Sendable {
         apply(worktree.layouts.map { $0.replacingPane(id, with: .browser(browser)) }, to: worktree)
     }
 
+    func requestOpenFile(_ path: String, inPane id: UUID) {
+        guard !isReadOnly, let title = pane(id)?.content.title else { return }
+        if paneEdits.isDirty(id) {
+            discardRequest = DiscardRequest(windowID: activeWindow.id, titles: [title], action: .openFile(id, path))
+        } else {
+            openFile(path, inPane: id)
+        }
+    }
+
+    func openFile(_ path: String, inPane id: UUID) {
+        guard !isReadOnly, let worktree = worktree(holding: id), case .file? = worktree.layout(containing: id)?.pane(id)?.content else { return }
+        paneEdits.clear(id)
+        apply(worktree.layouts.map { $0.replacingPane(id, with: .file(FilePane(path: path))) }, to: worktree)
+    }
+
     func closePane(_ id: UUID) {
         guard !isReadOnly, let worktree = worktree(holding: id), worktree.layout(containing: id)?.pane(id) != nil else { return }
         if focusedPane == id { focusedPane = nil }
@@ -849,6 +864,7 @@ struct ForgottenWorktree: Sendable {
         discardRequest = nil
         switch request.action {
         case .closePane(let id): closePane(id)
+        case .openFile(let id, let path): openFile(path, inPane: id)
         case .closeTerminal(let id): closeTerminal(id)
         case .moveTerminal(let id, let target, let edge): moveTerminal(id, beside: target, edge: edge, discardingEdits: true)
         }

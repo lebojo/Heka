@@ -31,25 +31,32 @@ import Observation
 
     @ObservationIgnored weak var textView: CodeTextView?
     @ObservationIgnored weak var navigator: CodeNavigator?
+    @ObservationIgnored var recorder: PaneEditRecorder?
     @ObservationIgnored var initialLocation: (line: Int, column: Int)?
 
     let initialText: String
+    let startsOutOfDate: Bool
 
-    init(content: TextContent) {
+    init(content: TextContent, restored: PaneEditBuffers.Entry? = nil) {
         let format = TextFileFormat(content.text)
         self.format = format
         let normalized = format.normalized(content.text)
-        diskText = content.text
-        savedText = normalized
-        savedLength = normalized.utf16.count
-        initialText = normalized
+        let saved = restored?.saved ?? normalized
+        diskText = restored.map { format.restored($0.saved) } ?? content.text
+        savedText = saved
+        savedLength = saved.utf16.count
+        initialText = restored?.text ?? normalized
+        startsOutOfDate = restored != nil && saved != normalized
     }
 
     var text: String { textView?.string ?? capturedText ?? savedText }
 
+    var savedContent: String { savedText }
+
     func captureText() {
         capturedText = textView?.string
         textView = nil
+        recorder?.flush(self)
     }
 
     func lineIndex() -> LineIndex {
@@ -112,7 +119,7 @@ import Observation
         } catch TextFileWriteError.changedOnDisk {
             return .conflict
         } catch {
-            return .failed(error.localizedDescription)
+            return .failed(TextFileSaveFailure.message(for: error, file: url.lastPathComponent))
         }
         diskText = output
         savedText = normalized
@@ -130,6 +137,7 @@ import Observation
         cachedIndex = nil
         announcedEdits = 0
         isDirty = false
+        recorder?.textChanged(of: self)
         refreshPosition()
     }
 
@@ -140,6 +148,7 @@ import Observation
     private func refreshDirty() {
         guard let storage = textView?.textStorage else { isDirty = false; return }
         isDirty = storage.length != savedLength || !storage.mutableString.isEqual(to: savedText)
+        recorder?.textChanged(of: self)
     }
 
     private func refreshPosition() {

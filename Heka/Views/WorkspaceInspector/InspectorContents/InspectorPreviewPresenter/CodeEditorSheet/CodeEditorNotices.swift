@@ -28,7 +28,7 @@ struct CodeEditorNotices: View {
         if let diskProblem {
             HStack(spacing: Spacing.m) {
                 Image(systemName: "exclamationmark.triangle")
-                Text("Couldn’t check this file for changes: \(diskProblem)")
+                Text(verbatim: diskProblem)
             }
             .noticeBar()
         }
