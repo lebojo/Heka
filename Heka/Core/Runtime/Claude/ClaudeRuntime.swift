@@ -32,6 +32,8 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     private var appIndexFetch: Task<McpAppToolIndex?, Never>?
     private var appIndexRetryAfter: ContinuousClock.Instant?
     private var absentTools: Set<String> = []
+    private var absentCheckedAt = ContinuousClock.now
+    private var expiredControls: Set<String> = []
     private var unannotatedTools: [String: AgentRuntimeTool] = [:]
     private var viewApprovals: [String: CheckedContinuation<AgentApprovalResponse, Never>] = [:]
     private var nextRequest = 1
@@ -44,6 +46,9 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     static let indexRetryDelay: Duration = .seconds(30)
     static let indexTimeout: Duration = .seconds(5)
     static let maximumAbsentTools = 256
+    static let absentLifetime: Duration = .seconds(60)
+    static let resourceTimeout: Duration = .seconds(20)
+    static let callTimeout: Duration = .seconds(120)
 
     init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60), launcher: any RuntimeLauncher = HostRuntimeLauncher()) {
         self.executableName = executableName
@@ -334,7 +339,10 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     }
 
     private func expireControl(_ requestID: String) {
-        controls.removeValue(forKey: requestID)?.resume(throwing: AgentRuntimeError.protocolError(String(localized: "Claude Code did not answer in time.")))
+        guard let waiter = controls.removeValue(forKey: requestID) else { return }
+        if expiredControls.count >= Self.maximumAbsentTools { expiredControls = [] }
+        expiredControls.insert(requestID)
+        waiter.resume(throwing: AgentRuntimeError.protocolError(String(localized: "Claude Code did not answer in time.")))
     }
 
     private func failInitialization(_ error: Error) {
@@ -387,7 +395,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
         case .controlResponse(let requestID, let error, let response):
             if let waiter = controls.removeValue(forKey: requestID) {
                 if let error { waiter.resume(throwing: AgentRuntimeError.protocolError(error)) } else { waiter.resume(returning: response) }
-            } else if let error {
+            } else if let error, expiredControls.remove(requestID) == nil {
                 emit([.notice(error)])
             }
         case .backgroundTasks(let tasks):
@@ -438,7 +446,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
         guard McpAppToolIndex.validURI(app.resourceURI) != nil else { throw McpAppError.noContent }
         let resource: RuntimeJSON?
         do {
-            resource = try await query(ClaudeRuntimeMessage.mcpReadResource(server: app.server, uri: app.resourceURI), on: process)
+            resource = try await query(ClaudeRuntimeMessage.mcpReadResource(server: app.server, uri: app.resourceURI), on: process, timeout: Self.resourceTimeout)
         } catch AgentRuntimeError.protocolError(let message) {
             throw McpAppError.failed(message)
         }
@@ -469,7 +477,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
         defer { mapper.endExternalCall() }
         let response: RuntimeJSON?
         do {
-            response = try await query(ClaudeRuntimeMessage.mcpCall(tool: name, arguments: arguments), on: process)
+            response = try await query(ClaudeRuntimeMessage.mcpCall(tool: name, arguments: arguments), on: process, timeout: Self.callTimeout)
         } catch AgentRuntimeError.protocolError(let message) {
             throw McpAppError.failed(message)
         }
@@ -533,6 +541,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     }
 
     private func toolIndex(on process: RuntimeProcess, containing name: String) async -> McpAppToolIndex? {
+        if ContinuousClock.now - absentCheckedAt > Self.absentLifetime { absentTools = [] }
         if let appIndex, appIndex.tools[name] != nil || absentTools.contains(name) { return appIndex }
         if let appIndexFetch { return await appIndexFetch.value }
         if let retryAfter = appIndexRetryAfter, ContinuousClock.now < retryAfter { return appIndex }
@@ -552,6 +561,7 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
         if absentTools.count >= Self.maximumAbsentTools { absentTools = [] }
         absentTools.subtract(index.tools.keys)
         if index.tools[name] == nil { absentTools.insert(name) }
+        absentCheckedAt = .now
         return index
     }
 

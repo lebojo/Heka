@@ -4,7 +4,7 @@ struct McpAppLiveView: View {
     let page: McpAppPage
 
     private var isAskingForLink: Binding<Bool> {
-        Binding { page.link != nil } set: { _ in }
+        Binding { page.link != nil } set: { if !$0 { page.declineLink() } }
     }
 
     var body: some View {

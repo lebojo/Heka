@@ -91,17 +91,16 @@ extension AgentBridge {
         guard let callerID = request.worktreeID, let caller = projects(in: scope).flatMap(\.worktrees).first(where: { $0.id == callerID }) else {
             throw WorkspaceError(message: String(localized: "Run heka browser screenshot from a Heka terminal or from the folder of a worktree: the image is written inside that worktree."))
         }
-        let destination = try screenshotDestination(request.path ?? "", in: caller, scope: scope)
+        let destination = try screenshotDestination(request.path ?? "", in: caller)
         let data = try await shownPage(found.pane).screenshot()
         do { try data.write(to: destination, options: .atomic) }
         catch { throw WorkspaceError(message: String(localized: "Couldn’t write the screenshot: \(error.localizedDescription)")) }
         return BridgeResponse(ok: true, worktreeID: caller.id, path: destination.path, browser: browserState(found))
     }
 
-    private func screenshotDestination(_ path: String, in worktree: Worktree, scope: BridgeScope) throws -> URL {
+    private func screenshotDestination(_ path: String, in worktree: Worktree) throws -> URL {
         let outside = WorkspaceError(message: String(localized: "The screenshot must be a .png file inside the current worktree."))
-        guard let hostPath = scope.isHost ? path : scope.pathMap.hostPath(forContainer: path) else { throw outside }
-        let destination = URL(fileURLWithPath: hostPath).standardizedFileURL
+        let destination = URL(fileURLWithPath: path).standardizedFileURL
         let root = WorkspacePath.canonical(URL(fileURLWithPath: worktree.path))
         let folder = WorkspacePath.canonical(destination.deletingLastPathComponent())
         guard destination.pathExtension.lowercased() == "png", folder == root || folder.hasPrefix(root + "/") else { throw outside }

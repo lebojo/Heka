@@ -19,6 +19,7 @@ struct McpAppCallRecord: Equatable, Sendable {
 
 struct ClaudeRuntimeMapper: Sendable {
     static let maximumAppCalls = 8
+    static let maximumRecordedBytes = 1_048_576
     static let mcpToolPrefix = "mcp__"
 
     private enum BlockKind: Sendable {
@@ -268,9 +269,10 @@ struct ClaudeRuntimeMapper: Sendable {
             tool.output = ClaudeRuntimeTool.text(block["content"])
             tool.state = block["is_error"]?.bool == true ? .failed : .completed
             if tool.name.hasPrefix(Self.mcpToolPrefix) {
-                let result = single ? structured : nil
+                let oversized = (tool.output?.utf8.count ?? 0) > Self.maximumRecordedBytes
+                let result = single && !oversized ? structured : nil
                 record(id) {
-                    $0.content = result?["content"]?.array != nil ? result?["content"] : Self.textContent(tool.output ?? "")
+                    $0.content = oversized ? nil : result?["content"]?.array != nil ? result?["content"] : Self.textContent(tool.output ?? "")
                     $0.structured = result?["structuredContent"]
                     $0.isError = tool.state == .failed
                 }

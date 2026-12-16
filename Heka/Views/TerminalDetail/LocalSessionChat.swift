@@ -8,7 +8,9 @@ struct LocalSessionChat: View {
     let session: TerminalSession
 
     private var apps: McpAppAccess {
-        McpAppAccess(host: host, owner: ObjectIdentifier(session)) { [weak session] in session?.native?.runtime as? any McpAppRuntime }
+        McpAppAccess(host: host, owner: ObjectIdentifier(session)) { [weak session] in
+            session?.isInContainer == false ? session?.native?.runtime as? any McpAppRuntime : nil
+        }
     }
 
     private var commandScope: String {
