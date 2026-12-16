@@ -21,8 +21,8 @@ struct OnboardingPresenter: ViewModifier {
             .sheet(item: $presentedStep, onDismiss: dismissed) { step in
                 OnboardingView(step: step)
             }
-            .onAppear(perform: presentOnLaunch)
-            .task(presentUpdates)
+            .onChange(of: isEnabled, initial: true) { presentOnLaunch() }
+            .task(id: isEnabled) { await presentUpdates() }
             .onChange(of: isReplayRequested, initial: true) { presentReplay() }
     }
 
@@ -52,6 +52,7 @@ struct OnboardingPresenter: ViewModifier {
         guard isEnabled, isReplayRequested else { return }
         isReplayRequested = false
         presentedStep = .welcome
+        window.focusWindow?()
     }
 
     private func dismissed() {
