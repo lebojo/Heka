@@ -147,7 +147,6 @@ struct HekaApplication: App {
     @State private var environments: EnvironmentController
     @State private var usage = UsageStore(providers: [])
     @State private var settings = SettingsStore()
-    @State private var visibility = AppVisibility()
     @State private var host = LocalHost()
     @State private var installedAgents = InstalledAgents()
     @State private var gitActionQueues = GitActionQueues()
@@ -172,7 +171,6 @@ struct HekaApplication: App {
                 .environment(floating)
                 .environment(usage)
                 .environment(settings)
-                .environment(visibility)
                 .environment(installedAgents)
                 .environment(chatDrafts)
                 .environment(unsavedEdits)

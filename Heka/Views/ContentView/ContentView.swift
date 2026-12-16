@@ -28,6 +28,10 @@ struct ContentView: View {
         Binding(get: { store.errorMessage != nil && isActive }, set: { if !$0 { store.errorMessage = nil } })
     }
 
+    private var discardPresented: Binding<Bool> {
+        Binding(get: { store.discardRequest?.windowID == window.id }, set: { if !$0 { store.discardRequest = nil } })
+    }
+
     private var inspectorSource: LocalInspectorSource {
         LocalInspectorSource(store: store, settings: settings, gitActionQueues: gitActionQueues)
     }
@@ -89,7 +93,7 @@ struct ContentView: View {
         .alert("Couldn’t Complete the Operation", isPresented: errorPresented) {
             Button("OK") { store.errorMessage = nil }
         } message: { Text(store.errorMessage ?? "") }
-        .confirmationDialog("Discard unsaved changes?", isPresented: $store.discardRequest.isPresent, titleVisibility: .visible) {
+        .confirmationDialog("Discard unsaved changes?", isPresented: discardPresented, titleVisibility: .visible) {
             Button("Discard Changes", role: .destructive) { store.confirmDiscard() }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Your changes to \((store.discardRequest?.titles ?? []).formatted()) will be lost.") }

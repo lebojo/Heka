@@ -118,7 +118,7 @@ enum WindowTests {
         try require(store.displayOwnership.displays(third.id) && store.displayOwnership.shownElsewhere(b.id) == third.id,
                     "Open in New Window moves the terminal to the new window")
         store.closeTerminal(second)
-        try require(a.selection.id == first && store.windows.allSatisfy { $0.selectedContext?.terminal.id != second },
+        try require(a.selection.id == first && store.windows.allSatisfy { $0.selectedContext?.terminal.id != second && $0.persistedSelection != second },
                     "Closing a terminal empties the windows that showed it and leaves the others alone")
 
         a.isVisible = false; b.isVisible = false; third.isVisible = false
@@ -126,7 +126,17 @@ enum WindowTests {
         b.isVisible = true
         try require(store.hasVisibleWindow, "One visible window is enough to refresh")
 
+        store.activate(a)
+        let worktreeID = projects[0].worktrees[0].id
+        try require(store.openPane(.file(FilePane(path: "notes.md")), in: worktreeID), "A pane opens beside the terminal of the key window")
+        let editedPane = store.layout(for: first).panes[0].id
+        store.paneEdits.record(text: "edited", saved: "", for: editedPane)
+        store.requestClosePane(editedPane)
+        try require(store.discardRequest?.windowID == a.id, "The discard confirmation belongs to the window that asked")
         store.unregister(a)
+        try require(store.discardRequest == nil && store.paneEdits.isDirty(editedPane) && store.layout(for: first).pane(editedPane) != nil,
+                    "Closing the asking window cancels its question and keeps the pane and its unsaved edits")
+        store.activate(third)
         try require(b.isLeader && store.windows.count == 2 && store.activeWindow === third, "Closing the leader passes the lead on")
         store.unregister(b)
         store.unregister(third)

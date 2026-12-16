@@ -41,6 +41,7 @@ struct DiscardRequest: Identifiable, Equatable {
     }
 
     let id = UUID()
+    let windowID: UUID
     let titles: [String]
     let action: Action
 }

@@ -735,7 +735,7 @@ struct ForgottenWorktree: Sendable {
     func requestClosePane(_ id: UUID) {
         guard !isReadOnly else { return }
         if paneEdits.isDirty(id), let title = pane(id)?.content.title {
-            discardRequest = DiscardRequest(titles: [title], action: .closePane(id))
+            discardRequest = DiscardRequest(windowID: activeWindow.id, titles: [title], action: .closePane(id))
         } else {
             closePane(id)
         }
@@ -764,7 +764,7 @@ struct ForgottenWorktree: Sendable {
     private func requestDiscard(of old: [TerminalLayout], replacedBy new: [TerminalLayout], action: DiscardRequest.Action) -> Bool {
         let titles = dirtyTitles(of: old, replacedBy: new)
         guard !titles.isEmpty else { return false }
-        discardRequest = DiscardRequest(titles: titles, action: action)
+        discardRequest = DiscardRequest(windowID: activeWindow.id, titles: titles, action: action)
         return true
     }
 
@@ -853,6 +853,7 @@ struct ForgottenWorktree: Sendable {
                 worktree.layouts = worktree.layouts(removing: id)
             }
         }
+        for window in windows where window !== activeWindow && window.persistedSelection == id { window.selection.id = nil }
         if selection == id || selectedSubagent?.terminalID == id {
             let project = projects.first { $0.id == previous?.project.id }
             selection = neighbour
@@ -1235,7 +1236,7 @@ struct ForgottenWorktree: Sendable {
 
     func repairSelection() {
         let first = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
-        for window in everyWindow where window.selectedContext?.environmentID != activeEnvironmentID {
+        for window in everyWindow where window.selectedContext?.environmentID != activeEnvironmentID && (window.selection.id != nil || window === activeWindow) {
             window.selection.id = first
         }
     }

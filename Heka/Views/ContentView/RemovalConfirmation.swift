@@ -3,11 +3,16 @@ import SwiftUI
 struct RemovalConfirmation: View {
     @Environment(WorkspaceStore.self) private var store
     @Environment(WorkspacePresentation.self) private var presentation
+    @Environment(WindowState.self) private var window
 
     @State private var prompt: RemovalPrompt?
     @State private var skipsConfirmation = false
 
     private var removal: Removal? { presentation.removal }
+
+    private var unmergedPresented: Binding<Bool> {
+        Binding(get: { store.unmergedRemoval != nil && store.activeWindow === window }, set: { if !$0 { store.unmergedRemoval = nil } })
+    }
 
     var body: some View {
         ZStack {
@@ -15,7 +20,7 @@ struct RemovalConfirmation: View {
                 .dialogSuppressionToggle("Don’t ask again", isSuppressed: $skipsConfirmation)
             RemovalConfirmationDialog(prompt: prompt(allowingSkip: false), skipsConfirmation: false)
         }
-        .alert(Text(store.unmergedRemoval?.error.reason ?? ""), isPresented: Bindable(store).unmergedRemoval.isPresent, presenting: store.unmergedRemoval) { unmerged in
+        .alert(Text(store.unmergedRemoval?.error.reason ?? ""), isPresented: unmergedPresented, presenting: store.unmergedRemoval) { unmerged in
             Button("Delete Worktree Only", role: .destructive) { store.remove(unmerged.removal) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in

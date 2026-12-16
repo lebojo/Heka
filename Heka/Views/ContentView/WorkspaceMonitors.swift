@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct WorkspaceMonitors: ViewModifier {
-    @Environment(AppVisibility.self) private var visibility
     @Environment(SettingsStore.self) private var settings
     @Environment(UsageStore.self) private var usage
     @Environment(EnvironmentStore.self) private var environments
@@ -10,7 +9,7 @@ struct WorkspaceMonitors: ViewModifier {
     let gitActionQueues: GitActionQueues
     let isLeader: Bool
 
-    private var isRunning: Bool { visibility.isVisible && isLeader }
+    private var isRunning: Bool { store.hasVisibleWindow && isLeader }
 
     private var repositoryWatch: RepositoryWatch {
         RepositoryWatch(worktreePaths: store.projects.flatMap(\.worktrees).map(\.path), isVisible: isRunning)

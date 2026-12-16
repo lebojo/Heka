@@ -12,7 +12,9 @@ struct OnboardingPresenter: ViewModifier {
     @State private var pendingUpdates = ""
     @State private var wasDismissed = false
 
-    let isEnabled: Bool
+    let window: WindowState
+
+    private var isEnabled: Bool { window.isLeader }
 
     func body(content: Content) -> some View {
         content
