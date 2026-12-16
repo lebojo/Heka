@@ -184,6 +184,7 @@ struct HekaApplication: App {
     @State private var automations: AutomationEngine
     @State private var gitActionQueues = GitActionQueues()
     @State private var chatDrafts = ChatDrafts()
+    @State private var dictation = DictationController(keys: DictationKeyMonitor(), recognizer: DictationRecognizers.make)
     @State private var unsavedEdits = UnsavedEdits()
     @State private var diffNotes = DiffNotes()
     @State private var cloner = RepositoryCloner()
@@ -216,6 +217,7 @@ struct HekaApplication: App {
                 .environment(settings)
                 .environment(installedAgents)
                 .environment(chatDrafts)
+                .environment(dictation)
                 .environment(unsavedEdits)
                 .environment(diffNotes)
                 .environment(cloner)
@@ -239,6 +241,7 @@ struct HekaApplication: App {
             NewVirtualFolderCommand(isDisabled: !store.canImport)
             FloatingTerminalCommands(floating: floating)
             EnvironmentCommands(environments: environmentStore, slide: slide)
+            DictationCommands(dictation: dictation)
             RevealInSidebarCommand(store: store)
             OpenBrowserCommand(store: store)
             AutomationsCommand()
@@ -272,6 +275,7 @@ struct HekaApplication: App {
             SettingsView()
                 .environment(settings)
                 .environment(host)
+                .environment(dictation)
                 .environment(updates)
                 .environment(store)
                 .environment(floating)
@@ -292,6 +296,7 @@ struct HekaApplication: App {
         delegate.diffNotes = diffNotes
         delegate.cloner = cloner
         delegate.environments = environments
+        dictation.terminals = store.sessions
         delegate.automations = automations
         host.configure(store: store, settings: settings, installedAgents: installedAgents, environments: environmentStore,
                        gitActionQueues: gitActionQueues)

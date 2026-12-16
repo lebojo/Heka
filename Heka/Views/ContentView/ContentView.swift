@@ -59,6 +59,7 @@ struct ContentView: View {
                 .disabled(store.isReadOnly)
         )
         .environment(\.workspaceVisible, window.isVisible)
+        .overlay { DictationIndicator() }
         .safeAreaInset(edge: .top, spacing: 0) {
             if store.isReadOnly {
                 HStack {

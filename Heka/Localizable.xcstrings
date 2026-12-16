@@ -2028,6 +2028,17 @@
         }
       }
     },
+    "Asked the first time you dictate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandé à la première dictée"
+          }
+        }
+      }
+    },
     "Asks before editing files or running commands." : {
       "comment" : "Description of the Ask mode",
       "extractionState" : "manual",
@@ -2069,6 +2080,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio"
+          }
+        }
+      }
+    },
+    "Audio is transcribed on this Mac and never sent to a server. Nothing is loaded until you dictate for the first time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’audio est transcrit sur ce Mac et jamais envoyé à un serveur. Rien n’est chargé avant votre première dictée."
           }
         }
       }
@@ -2510,6 +2532,17 @@
         }
       }
     },
+    "Checking…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification…"
+          }
+        }
+      }
+    },
     "Choose an interval from %lld minutes to 7 days." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2614,6 +2647,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacement…"
+          }
+        }
+      }
+    },
+    "Click the chat message field or a terminal first, then start dictation again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez d’abord dans le champ de message du chat ou dans un terminal, puis relancez la dictée."
           }
         }
       }
@@ -3662,6 +3706,50 @@
         }
       }
     },
+    "Dictate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicter"
+          }
+        }
+      }
+    },
+    "Dictate (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicter (%@)"
+          }
+        }
+      }
+    },
+    "Dictation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictée"
+          }
+        }
+      }
+    },
+    "Dictation doesn’t support the language “%@”. Choose another language in Settings > Dictation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dictée ne prend pas en charge la langue « %@ ». Choisissez une autre langue dans Réglages > Dictée."
+          }
+        }
+      }
+    },
     "Diff Notes" : {
       "comment" : "Name of the terminal that receives diff notes.",
       "extractionState" : "manual",
@@ -3738,6 +3826,17 @@
         }
       }
     },
+    "Download" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger"
+          }
+        }
+      }
+    },
     "Downloaded “%@” to your Downloads folder." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3766,6 +3865,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Téléchargement de l’image…"
+          }
+        }
+      }
+    },
+    "Downloading the speech model for %@…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement du modèle vocal pour %@…"
+          }
+        }
+      }
+    },
+    "Downloading…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement…"
           }
         }
       }
@@ -4241,6 +4362,17 @@
         }
       }
     },
+    "Finishing…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalisation…"
+          }
+        }
+      }
+    },
     "Fit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4539,6 +4671,17 @@
         }
       }
     },
+    "Heka can’t use the microphone. Allow Heka under Privacy & Security > Microphone, then start dictation again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne peut pas utiliser le microphone. Autorisez Heka dans Confidentialité et sécurité > Microphone, puis relancez la dictée."
+          }
+        }
+      }
+    },
     "Heka could not send a message to the view: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4691,6 +4834,17 @@
         }
       }
     },
+    "Heka isn’t allowed to use speech recognition. Allow Heka under Privacy & Security > Speech Recognition, then start dictation again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’est pas autorisé à utiliser la reconnaissance vocale. Autorisez Heka dans Confidentialité et sécurité > Reconnaissance vocale, puis relancez la dictée."
+          }
+        }
+      }
+    },
     "Heka isn’t allowed to write “%@” (it is read-only or protected). Change its permissions in the Finder, then save again. Your edits are still here." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4807,6 +4961,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historique"
+          }
+        }
+      }
+    },
+    "Hold to talk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenir pour parler"
           }
         }
       }
@@ -5078,6 +5243,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image hors de ce dossier"
+          }
+        }
+      }
+    },
+    "Input level" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveau d’entrée"
           }
         }
       }
@@ -5426,6 +5602,28 @@
         }
       }
     },
+    "Language" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langue"
+          }
+        }
+      }
+    },
+    "Language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle de langue"
+          }
+        }
+      }
+    },
     "Last: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5543,6 +5741,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lister les notes laissées dans ce worktree"
+          }
+        }
+      }
+    },
+    "Listening… Esc cancels" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écoute… Échap annule"
           }
         }
       }
@@ -7863,6 +8072,17 @@
         }
       }
     },
+    "Microphone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microphone"
+          }
+        }
+      }
+    },
     "Minimal" : {
       "comment" : "Reasoning effort level, the lowest one that still reasons",
       "localizations" : {
@@ -8605,6 +8825,17 @@
         }
       }
     },
+    "No microphone found. Connect one or choose an input in System Settings > Sound, then start dictation again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun microphone trouvé. Branchez-en un ou choisissez une entrée dans Réglages Système > Son, puis relancez la dictée."
+          }
+        }
+      }
+    },
     "No output yet." : {
       "localizations" : {
         "fr" : {
@@ -8750,6 +8981,17 @@
         }
       }
     },
+    "No terminal is available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun terminal n’est disponible."
+          }
+        }
+      }
+    },
     "No threads on this merge request." : {
       "localizations" : {
         "fr" : {
@@ -8841,6 +9083,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore disponible dans les environnements"
+          }
+        }
+      }
+    },
+    "Not available on this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indisponible sur ce Mac"
           }
         }
       }
@@ -9182,6 +9435,17 @@
         }
       }
     },
+    "On-device recognition isn’t available for “%@”. Heka never sends audio to a server. Choose another language in Settings > Dictation, or install this language under System Settings > Keyboard > Dictation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reconnaissance sur l’appareil n’est pas disponible pour « %@ ». Heka n’envoie jamais l’audio à un serveur. Choisissez une autre langue dans Réglages > Dictée, ou installez cette langue dans Réglages Système > Clavier > Dictée."
+          }
+        }
+      }
+    },
     "One account" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9428,6 +9692,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir la page des versions"
+          }
+        }
+      }
+    },
+    "Open System Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Réglages Système"
           }
         }
       }
@@ -10082,12 +10357,45 @@
         }
       }
     },
+    "Preparing the microphone…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du microphone…"
+          }
+        }
+      }
+    },
     "Preparing the repository…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Préparation du dépôt…"
+          }
+        }
+      }
+    },
+    "Press %@ or the microphone in the chat to dictate. Text goes where the cursor is: the chat message field, or the focused terminal, and is never sent for you. Esc cancels. Change the shortcut in Shortcuts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyez sur %@ ou sur le microphone du chat pour dicter. Le texte va là où se trouve le curseur : le champ de message du chat ou le terminal actif, et n’est jamais envoyé à votre place. Échap annule. Changez le raccourci dans Raccourcis."
+          }
+        }
+      }
+    },
+    "Press to start, press to stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyer pour démarrer, appuyer pour arrêter"
           }
         }
       }
@@ -10646,6 +10954,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restaurer le contenu des terminaux après le relancement"
+          }
+        }
+      }
+    },
+    "Restricted by this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restreint par ce Mac"
           }
         }
       }
@@ -12220,6 +12539,39 @@
         }
       }
     },
+    "Speech Recognition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnaissance vocale"
+          }
+        }
+      }
+    },
+    "Speech recognition is restricted on this Mac (for example by a device management profile), so Heka can’t transcribe." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reconnaissance vocale est restreinte sur ce Mac (par exemple par un profil de gestion d’appareils) : Heka ne peut pas transcrire."
+          }
+        }
+      }
+    },
+    "Speech recognition stopped: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reconnaissance vocale s’est arrêtée : %@"
+          }
+        }
+      }
+    },
     "Stage changes to commit them." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12382,6 +12734,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Étapes"
+          }
+        }
+      }
+    },
+    "Stop Dictation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la dictée"
           }
         }
       }
@@ -12598,6 +12961,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le changement s’applique au prochain lancement. Les sessions en cours gardent leur compte."
+          }
+        }
+      }
+    },
+    "System Language" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langue du système"
           }
         }
       }
@@ -13251,6 +13625,17 @@
         }
       }
     },
+    "The dictated text couldn’t be typed into the terminal: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte dicté n’a pas pu être saisi dans le terminal : %@"
+          }
+        }
+      }
+    },
     "The download of “%@” failed: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13683,6 +14068,50 @@
         }
       }
     },
+    "The microphone is restricted on this Mac (for example by a device management profile), so Heka can’t listen." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le microphone est restreint sur ce Mac (par exemple par un profil de gestion d’appareils) : Heka ne peut pas écouter."
+          }
+        }
+      }
+    },
+    "The microphone was disconnected or changed before anything was recognized. Start dictation again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le microphone a été débranché ou changé avant que quoi que ce soit soit reconnu. Relancez la dictée."
+          }
+        }
+      }
+    },
+    "The microphone was disconnected or changed. What was recognized so far has been inserted. Start dictation again to continue." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le microphone a été débranché ou changé. Ce qui a été reconnu jusqu’ici a été inséré. Relancez la dictée pour continuer."
+          }
+        }
+      }
+    },
+    "The microphone’s audio format isn’t supported." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le format audio du microphone n’est pas pris en charge."
+          }
+        }
+      }
+    },
     "The native runtime is off for %@. Turn it on in Settings → Agents → Native Runtime, or use heka terminal create -- %@." : {
       "localizations" : {
         "fr" : {
@@ -13911,6 +14340,17 @@
         }
       }
     },
+    "The recognizer took too long to finish, so Heka stopped it. What was recognized so far has been inserted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le moteur de reconnaissance a mis trop de temps à terminer : Heka l’a arrêté. Ce qui a été reconnu jusqu’ici a été inséré."
+          }
+        }
+      }
+    },
     "The remote branch was deleted. Use Publish Again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14098,6 +14538,50 @@
         }
       }
     },
+    "The speech model couldn’t be downloaded: %@ Check your connection and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle vocal n’a pas pu être téléchargé : %@ Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
+    "The speech model for “%@” isn’t installed yet. Download it once to dictate in this language." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle vocal pour « %@ » n’est pas encore installé. Téléchargez-le une fois pour dicter dans cette langue."
+          }
+        }
+      }
+    },
+    "The speech model is installed. Start dictation again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle vocal est installé. Relancez la dictée."
+          }
+        }
+      }
+    },
+    "The speech recognizer isn’t available right now. Try again in a moment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le moteur de reconnaissance vocale n’est pas disponible pour le moment. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "The task title is too long: %lld characters at most." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14116,6 +14600,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le terminal s’est fermé avant le démarrage de l’agent."
+          }
+        }
+      }
+    },
+    "The terminal is closed or its process has ended." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le terminal est fermé ou son processus s’est terminé."
           }
         }
       }

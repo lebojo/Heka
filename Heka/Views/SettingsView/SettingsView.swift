@@ -27,6 +27,7 @@ struct SettingsView: View {
                 case .prompts: PromptSettingsPane()
                 case .tasks: TaskSettingsPane()
                 case .shortcuts: ShortcutSettingsPane()
+                case .dictation: DictationSettingsPane()
                 case .mobileControl: HostSettingsPane()
                 }
             }

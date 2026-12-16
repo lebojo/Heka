@@ -28,6 +28,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case newWindow
     case newVirtualFolder
     case floatingTerminal
+    case dictate
     case environment1
     case environment2
     case environment3
@@ -69,7 +70,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
 
     var area: ShortcutArea {
         switch self {
-        case .addProject, .importFolder, .newWindow, .newVirtualFolder, .floatingTerminal, .revealInSidebar, .jumpAnywhere,
+        case .addProject, .importFolder, .newWindow, .newVirtualFolder, .floatingTerminal, .dictate, .revealInSidebar, .jumpAnywhere,
              .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9: .app
         case .newTerminal, .splitRight, .splitDown, .openBrowser, .previousTab, .nextTab,
              .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9: .terminal
@@ -85,6 +86,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .newWindow: "New Window"
         case .newVirtualFolder: "New Virtual Folder…"
         case .floatingTerminal: "Floating Terminal"
+        case .dictate: "Dictate"
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
             "Switch to Environment \(environmentNumber)"
         case .revealInSidebar: "Reveal in Sidebar"
@@ -109,6 +111,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .newWindow: KeyCombination("n")
         case .newVirtualFolder: KeyCombination("n", modifiers: [.command, .shift])
         case .floatingTerminal: KeyCombination("t", modifiers: [.command, .shift])
+        case .dictate: KeyCombination("m", modifiers: [.command, .shift])
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
             KeyCombination(Character(String(environmentNumber)), modifiers: [.command, .control])
         case .revealInSidebar: KeyCombination("j")

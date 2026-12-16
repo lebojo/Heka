@@ -212,3 +212,12 @@ xcrun swiftc "${swift_flags[@]}" \
   Tests/ScrollbackTests.swift -o "$scrollback_binary"
 "$scrollback_binary" || { rm -f "$scrollback_binary"; exit 1; }
 rm -f "$scrollback_binary"
+
+dictation_binary="$(mktemp -t heka-dictation-tests)"
+xcrun swiftc "${swift_flags[@]}" \
+  Heka/Core/Dictation/DictationFailure.swift Heka/Core/Dictation/DictationState.swift Heka/Core/Dictation/DictationRecognizer.swift Heka/Core/Dictation/DictationSettings.swift \
+  Heka/Core/Dictation/DictationTranscript.swift Heka/Core/Dictation/DictationInsertion.swift Heka/Core/Dictation/DictationRelease.swift \
+  Heka/Models/DictationController.swift Heka/Models/KeyCombination.swift \
+  Tests/DictationTests.swift -o "$dictation_binary"
+"$dictation_binary" || { rm -f "$dictation_binary"; exit 1; }
+rm -f "$dictation_binary"

@@ -14,6 +14,7 @@ struct SessionComposer: View {
     @State private var commandSelection = 0
     @State private var isCommandNavigated = false
     @State private var dropNotice: String?
+    @State private var selection: TextSelection?
 
     @FocusState private var isFocused: Bool
 
@@ -64,13 +65,15 @@ struct SessionComposer: View {
             if !draft.visiblePastes.isEmpty {
                 SessionComposerPastes(pastes: draft.visiblePastes)
             }
-            TextField(prompt, text: Bindable(drafts)[terminal: chat.terminal].editedText, axis: .vertical)
+            TextField(prompt, text: Bindable(drafts)[terminal: chat.terminal].editedText, selection: $selection, axis: .vertical)
                 .font(Font.chatInput)
                 .autocorrectionDisabled()
                 .commandInputTraits()
                 .submitsChatMessage(perform: submit)
                 .lineLimit(3...8).textFieldStyle(.plain)
                 .focused($isFocused)
+                .acceptsDictation(terminal: chat.terminal, text: Bindable(drafts)[terminal: chat.terminal].text, selection: $selection,
+                                  isFocused: $isFocused)
                 .onKeyPress(keys: [.upArrow, .downArrow, .tab, .return, .escape], action: handleCommandKey)
                 .onChange(of: draft.text, initial: true, refreshCommandMatches)
                 .onChange(of: commands, refreshCommandMatches)
@@ -95,6 +98,7 @@ struct SessionComposer: View {
                     .font(Font.xs).foregroundStyle(Color.textTertiary)
                     .lineLimit(1)
                     .layoutPriority(-1)
+                SessionDictationButton()
                 #endif
                 SessionSendButton(isSending: chat.isSending, action: submit)
                     .keyboardShortcut(sendShortcut)

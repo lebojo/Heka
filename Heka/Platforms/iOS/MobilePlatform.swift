@@ -26,6 +26,9 @@ extension View {
 
     func paneDragSource(_ target: PaneTarget?) -> some View { self }
 
+    func acceptsDictation(terminal: UUID, text: Binding<String>, selection: Binding<TextSelection?>,
+                          isFocused: FocusState<Bool>.Binding) -> some View { self }
+
     func previewSheetFrame(_ kind: PreviewSheetKind) -> some View {
         frame(idealWidth: kind.defaultSize.width, idealHeight: kind.defaultSize.height)
     }

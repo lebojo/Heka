@@ -21,6 +21,11 @@ enum Dimension {
         #endif
     }
 
+    enum Dictation {
+        static let width: CGFloat = 520
+        static let progressWidth: CGFloat = 120
+    }
+
     enum PanelInput {
         static let minWidth: CGFloat = 380
         static let editorMinHeight: CGFloat = 160

@@ -134,6 +134,7 @@ The active account decides the variable Heka sets when it launches that agent: n
 | ⌘D | Split the selected terminal to the right |
 | ⇧⌘D | Split the selected terminal below |
 | ⇧⌘B | Open a browser pane beside the selected terminal (**View → Open Browser**, or the globe button of the header) |
+| ⇧⌘M | Dictate (see [Dictation](#dictation)) |
 | ⌘J | Reveal the selected terminal in the sidebar (**View → Reveal in Sidebar**) |
 | ⌘W | In the key window only: close the selected terminal and stop its process; with no terminal selected, or when the window shows a terminal that is open in another window, close the window |
 | ⌘K | Jump Anywhere palette (**View → Jump Anywhere…**) |
@@ -186,6 +187,17 @@ States: loading, ready, failed (the server's error, such as a missing resource o
 - **Closing a window** never stops a terminal or an agent: they stay in the sidebar of the other windows. Closing the last window keeps Heka and its processes running, and clicking the Dock icon opens a window on the last selection. ⌘W applies to the key window only. Quitting asks once, as before.
 - **Which window acts**: menu commands, shortcuts and actions that select something (opening a terminal from the sidebar, **Reveal in Sidebar**, a new terminal) apply to the key window. `heka` commands still never change the terminal selected on screen. Alerts, the floating terminal sheet, the repository import review and the “unmerged branch” question appear in the key window; the “Discard unsaved changes?” question appears in the window that asked, and is dropped if that window closes; the “Retry Saving” and unreadable-organization banners appear in every window. The iPhone and iPad companion addresses terminals, not windows.
 - **Cost**: the repository watchers, usage refresh, agent detection and conversation titles run once, whatever the number of windows, and only while at least one window is visible. A window that is hidden or covered pauses its own refreshes (inspector, panes, animations).
+
+## Dictation
+
+Press ⇧⌘M (**Edit → Dictate**) or the microphone next to the chat's send button, talk, and Heka types what you say. Recognition is always on this Mac: macOS 26 and later use the `SpeechAnalyzer` model, earlier systems (15 and 16 to 25) the on-device `SFSpeechRecognizer`. Audio is never sent to a server: when a language has no on-device recognition, Heka says so instead of falling back to the network.
+
+- **Where the text goes**: into the chat message field at the insertion point (replacing the selection), or, when a terminal has the keyboard focus, typed into that terminal like any other input. Heka never presses Return for you: you review the text and send it yourself. Terminal text is a single line without control characters, so it can never run a command by itself.
+- **While you talk**: a card at the top of the window shows the input level and the live transcript. The live text is provisional; only the final text is inserted, once, when you stop. **Stop** (or the shortcut again) inserts it, **Esc** or **Cancel** discards everything.
+- **Settings → Dictation**: toggle (press to start, press to stop) or hold to talk (release the shortcut to stop), the language (system language by default, listing the languages the recognizer supports on this Mac), and the state of the microphone permission, the speech recognition permission (only used before macOS 26) and the language model, with a **Download** button and progress. The shortcut is changed in Settings → Shortcuts.
+- **Errors**: each case has its own message and action: microphone or speech recognition denied (button to the System Settings pane), restricted by a profile, no microphone, microphone disconnected or changed while listening (what was recognized is kept and inserted), unsupported language, missing language model (download offered, with progress and cancel), recognizer failure, a recognizer that does not finish within five seconds, and a terminal that has ended.
+- **Limits**: macOS only (on iPhone and iPad, use the keyboard's own dictation); dictation goes to This Mac's chat composer and terminals, not to remote companions; languages written without spaces get a space between consecutive dictated phrases; hold to talk needs the shortcut's key release to reach Heka, and **Stop** is always available.
+- **Cost**: nothing is loaded at launch or while idle. The first dictation creates the recognizer, the audio engine and the analyzer; the microphone and the analyzer are released as soon as dictation ends, so the orange microphone indicator disappears right away.
 
 ## Markdown files
 
