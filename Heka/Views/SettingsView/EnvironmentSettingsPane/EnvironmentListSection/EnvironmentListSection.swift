@@ -5,11 +5,6 @@ struct EnvironmentListSection: View {
 
     var body: some View {
         Section {
-            if let loadError = store.loadError {
-                ErrorMessage(text: loadError)
-                Button("Try Again") { store.retryLoading() }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
             if !store.environments.contains(where: \.isContainer) {
                 Text("A container environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins.")
                     .foregroundStyle(Color.textSecondary)

@@ -50,12 +50,18 @@ struct WorkspacePager: ViewModifier {
             } else {
                 await pager.finish()
             }
-            if let target { commit(target) } else { pager.rest() }
+            if let target {
+                guard slide.request?.source == source else { return pager.rest() }
+                commit(target)
+            } else {
+                pager.rest()
+            }
         }
     }
 
     private func follow(_ request: WorkspaceSlide.Request) async {
         await pager.slide(to: request.target, order: order, active: environments.activeEnvironmentID, reduceMotion: reduceMotion)
+        guard slide.request == request else { return pager.rest() }
         commit(request.target)
     }
 

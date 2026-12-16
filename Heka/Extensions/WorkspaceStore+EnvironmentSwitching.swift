@@ -9,7 +9,10 @@ extension WorkspaceStore {
     var visibleOrphanWorktrees: [DiscoveredWorktree] { inActiveEnvironment(orphanWorktrees) }
 
     func inActiveEnvironment(_ orphans: [DiscoveredWorktree]) -> [DiscoveredWorktree] {
-        orphans.filter { (orphanOwners[$0.path] ?? environmentID(forPath: $0.path)) == activeExecutionID }
+        orphans.filter { orphan in
+            guard (orphanOwners[orphan.path] ?? environmentID(forPath: orphan.path)) == activeExecutionID else { return false }
+            return projects.first { $0.path == orphan.repositoryPath }.map { $0.workspace == activeEnvironmentID } ?? true
+        }
     }
 
     func executionID(of workspaceID: UUID) -> UUID { executionEnvironment(workspaceID) }
@@ -18,7 +21,7 @@ extension WorkspaceStore {
 
     var stampedEnvironmentID: UUID? { activeExecutionID == HekaEnvironment.mainID ? nil : activeExecutionID }
 
-    var stampedWorkspaceID: UUID? { activeEnvironmentID }
+    var stampedWorkspaceID: UUID? { activeEnvironmentID == activeExecutionID ? nil : activeEnvironmentID }
 
     var activeEnvironmentHome: URL? {
         guard activeExecutionID != HekaEnvironment.mainID else { return nil }

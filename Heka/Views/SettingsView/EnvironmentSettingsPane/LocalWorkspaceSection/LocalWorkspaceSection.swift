@@ -8,6 +8,11 @@ struct LocalWorkspaceSection: View {
 
     var body: some View {
         Section {
+            if let loadError = store.loadError {
+                ErrorMessage(text: loadError)
+                Button("Try Again") { store.retryLoading() }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
             if store.localWorkspaces.isEmpty {
                 Text("A workspace is a separate set of projects, folders and terminals on This Mac, such as Work or Personal. Slide between workspaces from the sidebar.")
                     .foregroundStyle(Color.textSecondary)

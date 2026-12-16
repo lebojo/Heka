@@ -439,9 +439,9 @@ struct ForgottenWorktree: Sendable {
     private func placeRepository(_ path: String, in folderID: UUID, added: inout [UUID]) {
         guard environmentID(forPath: path) == activeExecutionID else { return }
         if let index = projects.firstIndex(where: { $0.path == path }) {
-            projects[index].folderID = folderID
+            if projects[index].workspace == activeEnvironmentID { projects[index].folderID = folderID }
         } else {
-            let project = Project(url: URL(fileURLWithPath: path), folderID: folderID, environmentID: stampedEnvironmentID, workspaceID: activeEnvironmentID)
+            let project = Project(url: URL(fileURLWithPath: path), folderID: folderID, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
             projects.append(project)
             added.append(project.id)
         }
