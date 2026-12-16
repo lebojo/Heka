@@ -54,7 +54,12 @@ struct LocalWorkspaceRow: View {
     }
 
     private func move(by offset: Int) {
-        do { try store.move(environment.id, by: offset) }
+        let all = store.environments
+        let locals = store.localWorkspaces
+        guard let from = all.firstIndex(where: { $0.id == environment.id }),
+              let position = locals.firstIndex(where: { $0.id == environment.id }), locals.indices.contains(position + offset),
+              let to = all.firstIndex(where: { $0.id == locals[position + offset].id }) else { return }
+        do { try store.move(environment.id, by: to - from) }
         catch { failure = error.localizedDescription }
     }
 }

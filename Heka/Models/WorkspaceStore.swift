@@ -589,6 +589,7 @@ struct ForgottenWorktree: Sendable {
         project.folderID = nil
         projects = projects.removingAndAppending(at: index, project)
         repairSelection()
+        updateWorkInProgress()
         save()
     }
 
@@ -599,6 +600,7 @@ struct ForgottenWorktree: Sendable {
         }
         for index in folders.indices where folders[index].workspaceID == id { folders[index].workspaceID = nil }
         environmentViews[id] = nil
+        updateWorkInProgress()
         save()
     }
 
@@ -614,7 +616,10 @@ struct ForgottenWorktree: Sendable {
             folders[index].workspaceID = nil
             changed = true
         }
-        if changed { save() }
+        if changed {
+            updateWorkInProgress()
+            save()
+        }
     }
 
     func deletableBranch(for removal: Removal) async -> String? {

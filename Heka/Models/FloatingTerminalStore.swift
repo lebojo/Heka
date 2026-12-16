@@ -132,7 +132,7 @@ import Observation
 
     func persist() {
         guard let data = try? JSONEncoder().encode(state) else { return }
-        defaults.set(data, forKey: Self.stateKey(for: environmentID))
+        defaults.set(data, forKey: Self.stateKey(for: workspaceID))
     }
 
     private static let hostHomePath = FileManager.default.homeDirectoryForCurrentUser.path

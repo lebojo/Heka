@@ -42,6 +42,7 @@ struct WorkspacePager: ViewModifier {
     }
 
     private func endSwipe(_ velocity: CGFloat) {
+        guard pager.phase == .dragging else { return }
         Task {
             let target = pager.release(velocity: velocity)
             if let target { slide.go(to: target, from: source, in: environments) }
