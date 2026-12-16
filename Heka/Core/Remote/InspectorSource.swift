@@ -43,9 +43,13 @@ import Foundation
 
 extension InspectorSource {
     func load(_ previews: InspectorPreviews) async {
-        await previews.load(richPreview: { try await richPreview($0) }, readFile: { try await textContent($0) },
-                            readEditable: canEditFiles ? { try await editableTextContent($0) } : nil,
-                            readDiff: { try await diff($0, in: $1, at: $2) })
+        if canEditFiles {
+            await previews.load(richPreview: { try await richPreview($0) }, readFile: { try await textContent($0) },
+                                readEditable: { try await editableTextContent($0) }, readDiff: { try await diff($0, in: $1, at: $2) })
+        } else {
+            await previews.load(richPreview: { try await richPreview($0) }, readFile: { try await textContent($0) },
+                                readDiff: { try await diff($0, in: $1, at: $2) })
+        }
     }
 
     var feedScope: String { "local" }
