@@ -1,7 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {},
+    "" : {
+      "localizations" : {}
+    },
     "\nheka browser open --url URL [--worktree UUID]\nheka browser list [--worktree UUID]\nheka browser navigate|reload|read|close --pane UUID [--url URL]\nheka browser screenshot --pane UUID --output FILE.png\nheka browser eval --pane UUID -- JAVASCRIPT\nBrowser panes are Mac-only. heka browser commands address a pane by its UUID, whichever window shows it.\nbrowser open shows a page in a browser pane beside the terminals of the worktree (the pane is added to that worktree’s layout without changing which terminal or pane is selected or focused in any window; if no window shows that layout, it simply exists there until shown) and replies with its paneID. A bare localhost:3000 or example.com gets http or https; only http and https are opened, and localhost is the Mac’s own. The page loads only while the pane is shown: read, screenshot, eval and reload refuse a pane that isn’t, and navigate then keeps the address for when it is. read replies with the address, title, loading state and the visible text (20,000 characters at most). screenshot writes a PNG, which must be a .png file inside the current worktree. eval runs JavaScript as the body of an async function (use return to give a value, 30 seconds at most) and works only if the user turned on “Let agents run JavaScript in browser panes” in Settings. The browser belongs to this Mac: agents in a container environment cannot use heka browser, which refuses them." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9,6 +11,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "\nheka browser open --url URL [--worktree UUID]\nheka browser list [--worktree UUID]\nheka browser navigate|reload|read|close --pane UUID [--url URL]\nheka browser screenshot --pane UUID --output FILE.png\nheka browser eval --pane UUID -- JAVASCRIPT\nLes panneaux navigateur n’existent que sur le Mac. Les commandes heka browser désignent un panneau par son UUID, quelle que soit la fenêtre qui l’affiche.\nbrowser open affiche une page dans un panneau navigateur à côté des terminaux du worktree (le panneau est ajouté à la disposition de ce worktree sans changer le terminal ou le panneau sélectionné ou actif dans aucune fenêtre ; si aucune fenêtre n’affiche cette disposition, il existe simplement jusqu’à son affichage) et répond avec son paneID. Un simple localhost:3000 ou example.com reçoit http ou https ; seuls http et https sont ouverts, et localhost désigne le Mac. La page ne se charge que tant que le panneau est affiché : read, screenshot, eval et reload refusent un panneau qui ne l’est pas, et navigate garde alors l’adresse pour son affichage. read répond avec l’adresse, le titre, l’état de chargement et le texte visible (20 000 caractères au plus). screenshot écrit un PNG, qui doit être un fichier .png dans le worktree courant. eval exécute du JavaScript comme corps d’une fonction asynchrone (utilisez return pour donner une valeur, 30 secondes au plus) et ne fonctionne que si l’utilisateur a activé « Let agents run JavaScript in browser panes » dans les réglages. Le navigateur appartient à ce Mac : les agents d’un environnement container ne peuvent pas utiliser heka browser, qui les refuse."
+          }
+        }
+      }
+    },
+    "--every takes a number of minutes, or a number followed by m, h or d (30m, 6h, 1d), from 5 minutes to 7 days." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--every attend un nombre de minutes, ou un nombre suivi de m, h ou d (30m, 6h, 1d), de 5 minutes à 7 jours."
+          }
+        }
+      }
+    },
+    "--limit must be a whole number from 1 to %lld." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--limit doit être un nombre entier de 1 à %lld."
+          }
+        }
+      }
+    },
+    "--weekly takes days and a time, such as mon,fri@08:15 (days: sun, mon, tue, wed, thu, fri, sat)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--weekly attend des jours et une heure, par exemple mon,fri@08:15 (jours : sun, mon, tue, wed, thu, fri, sat)."
           }
         }
       }
@@ -24,7 +59,8 @@
       }
     },
     " M " : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "“%@” is already in the workspace “%@”. Move it from its context menu with Move to Workspace." : {
       "extractionState" : "manual",
@@ -54,6 +90,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » est ouvert dans une autre fenêtre de Heka. Un terminal ne peut être affiché que dans une seule fenêtre à la fois. Son processus continue de tourner."
+          }
+        }
+      }
+    },
+    "“%@” is paused. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » est en pause. %2$@"
           }
         }
       }
@@ -115,6 +162,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« container %@ » a échoué."
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -182,6 +240,17 @@
         }
       }
     },
+    "%@ didn’t start: %@ Open its terminal to see the details." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ n’a pas démarré : %2$@ Ouvrez son terminal pour voir les détails."
+          }
+        }
+      }
+    },
     "%@ does not let Heka open interactive views from its tools yet." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -242,6 +311,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ n’est pas installé dans l’environnement « %2$@ », ou n’est pas dans son PATH."
+          }
+        }
+      }
+    },
+    "%@ isn’t installed on this Mac. Install it, or edit the automation to use another agent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas installé sur ce Mac. Installez-le, ou modifiez l’automatisation pour utiliser un autre agent."
           }
         }
       }
@@ -590,6 +670,17 @@
         }
       }
     },
+    "<name> becomes the automation’s name and <date> the date and time of the run." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<name> devient le nom de l’automatisation et <date> la date et l’heure de l’exécution."
+          }
+        }
+      }
+    },
     "A container environment is like another computer: a Linux container with its own projects, tools, agents and sign-ins." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -632,12 +723,34 @@
         }
       }
     },
+    "A name can’t be a UUID." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nom ne peut pas être un UUID."
+          }
+        }
+      }
+    },
     "A name can’t contain “/”, “,” or “:”." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un nom ne peut pas contenir « / », « , » ni « : »."
+          }
+        }
+      }
+    },
+    "A name is required: --name NAME." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nom est requis : --name NOM."
           }
         }
       }
@@ -747,6 +860,17 @@
         }
       }
     },
+    "Add <date> to the template, so each run gets its own branch." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez <date> au modèle pour que chaque exécution ait sa propre branche."
+          }
+        }
+      }
+    },
     "Add Variable" : {
       "localizations" : {
         "fr" : {
@@ -805,6 +929,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alpine Linux 3.20"
+          }
+        }
+      }
+    },
+    "An automation named “%@” already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une automatisation nommée « %@ » existe déjà."
+          }
+        }
+      }
+    },
+    "An automation sends a prompt to an agent on a schedule, or when something happens in a repository." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une automatisation envoie un prompt à un agent selon un horaire, ou quand un événement survient dans un dépôt."
           }
         }
       }
@@ -956,6 +1102,72 @@
         }
       }
     },
+    "At" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À"
+          }
+        }
+      }
+    },
+    "Automation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisation"
+          }
+        }
+      }
+    },
+    "Automation not found. Get its name or UUID with heka automation list." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisation introuvable. Obtenez son nom ou son UUID avec heka automation list."
+          }
+        }
+      }
+    },
+    "Automation not found. It may have been deleted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisation introuvable. Elle a peut-être été supprimée."
+          }
+        }
+      }
+    },
+    "Automations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisations"
+          }
+        }
+      }
+    },
+    "Automations aren’t available yet. Try again in a moment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les automatisations ne sont pas encore disponibles. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "Autopilot" : {
       "comment" : "Copilot mode where the agent works on its own",
       "extractionState" : "manual",
@@ -1101,6 +1313,17 @@
         }
       }
     },
+    "Catch-up of the run missed on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rattrapage de l’exécution manquée le %@"
+          }
+        }
+      }
+    },
     "Changes to CPUs, memory and variables apply after a restart, which stops the environment’s terminals." : {
       "localizations" : {
         "fr" : {
@@ -1154,12 +1377,34 @@
         }
       }
     },
+    "Check before running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification avant l’exécution"
+          }
+        }
+      }
+    },
     "Check failed" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Échec de la vérification"
+          }
+        }
+      }
+    },
+    "Check failed on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification échouée sur %@"
           }
         }
       }
@@ -1216,12 +1461,45 @@
         }
       }
     },
+    "Choose an interval from %lld minutes to 7 days." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un intervalle de %lld minutes à 7 jours."
+          }
+        }
+      }
+    },
+    "Choose at least one day of the week." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez au moins un jour de la semaine."
+          }
+        }
+      }
+    },
     "Choose Folder…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir un dossier…"
+          }
+        }
+      }
+    },
+    "Choose when it runs: --every 30m, --daily 03:00, --weekly mon,fri@08:15 or --on pr-opened." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez quand elle s’exécute : --every 30m, --daily 03:00, --weekly mon,fri@08:15 ou --on pr-opened."
           }
         }
       }
@@ -1570,6 +1848,17 @@
         }
       }
     },
+    "Couldn’t check the repository for events: %@ Heka tries again in %lld minutes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier les événements du dépôt : %1$@ Heka réessaie dans %2$lld minutes."
+          }
+        }
+      }
+    },
     "Couldn’t copy: %@" : {
       "localizations" : {
         "fr" : {
@@ -1580,12 +1869,34 @@
         }
       }
     },
+    "Couldn’t create the worktree or the terminal: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le worktree ou le terminal : %@"
+          }
+        }
+      }
+    },
     "Couldn’t install the heka command in the environment: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d’installer la commande heka dans l’environnement : %@"
+          }
+        }
+      }
+    },
+    "Couldn’t read the automations, so none of them runs. The original file was preserved: %@\n%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire les automatisations : aucune ne s’exécute. Le fichier d’origine est conservé : %1$@\n%2$@"
           }
         }
       }
@@ -1631,6 +1942,17 @@
         }
       }
     },
+    "Couldn’t start the environment: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de démarrer l’environnement : %@"
+          }
+        }
+      }
+    },
     "Couldn’t write the screenshot: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1662,6 +1984,17 @@
         }
       }
     },
+    "Create a new worktree for each run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un nouveau worktree à chaque exécution"
+          }
+        }
+      }
+    },
     "Create in Heka’s folder" : {
       "localizations" : {
         "fr" : {
@@ -1689,6 +2022,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Création du conteneur…"
+          }
+        }
+      }
+    },
+    "Daily at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les jours à %@"
           }
         }
       }
@@ -1912,6 +2256,17 @@
         }
       }
     },
+    "Effort (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort (facultatif)"
+          }
+        }
+      }
+    },
     "Element selected in Heka’s browser pane" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1934,6 +2289,50 @@
         }
       }
     },
+    "Enabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activée"
+          }
+        }
+      }
+    },
+    "Enter a branch name template without spaces, for example %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un modèle de nom de branche sans espaces, par exemple %@."
+          }
+        }
+      }
+    },
+    "Enter a name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un nom."
+          }
+        }
+      }
+    },
+    "Enter a time from 00:00 to 23:59." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez une heure de 00:00 à 23:59."
+          }
+        }
+      }
+    },
     "Enter an Address" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1941,6 +2340,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisir une adresse"
+          }
+        }
+      }
+    },
+    "Enter the issue label to watch, without a comma." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le label d’issue à surveiller, sans virgule."
+          }
+        }
+      }
+    },
+    "Enter the prompt to send to the agent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le prompt à envoyer à l’agent."
           }
         }
       }
@@ -2076,6 +2497,39 @@
         }
       }
     },
+    "Every %lld h" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les %lld h"
+          }
+        }
+      }
+    },
+    "Every %lld min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les %lld min"
+          }
+        }
+      }
+    },
+    "Every %lld minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les %lld minutes"
+          }
+        }
+      }
+    },
     "Explores and proposes a plan, without editing anything." : {
       "comment" : "Description of the Plan mode",
       "extractionState" : "manual",
@@ -2084,6 +2538,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Explore et propose un plan, sans rien modifier."
+          }
+        }
+      }
+    },
+    "Finished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminée"
           }
         }
       }
@@ -2221,6 +2686,17 @@
         }
       }
     },
+    "Heka asks GitHub (gh) or GitLab (glab) for new events every few minutes while Heka is open, and runs once per event." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka interroge GitHub (gh) ou GitLab (glab) toutes les quelques minutes tant qu’il est ouvert, et exécute une fois par événement."
+          }
+        }
+      }
+    },
     "Heka could not send a message to the view: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2263,12 +2739,34 @@
         }
       }
     },
+    "Heka quit before this run ended. Open its terminal to see where the agent stopped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka a quitté avant la fin de cette exécution. Ouvrez son terminal pour voir où l’agent s’est arrêté."
+          }
+        }
+      }
+    },
     "Heka refused to run the container command: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka a refusé d’exécuter la commande container : %@"
+          }
+        }
+      }
+    },
+    "History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historique"
           }
         }
       }
@@ -2296,7 +2794,8 @@
       }
     },
     "https://github.com/owner/repository.git" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "%lld days" : {
       "localizations" : {
@@ -2542,6 +3041,17 @@
         }
       }
     },
+    "Interrupted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrompue"
+          }
+        }
+      }
+    },
     "Invalid container name: %@" : {
       "localizations" : {
         "fr" : {
@@ -2613,6 +3123,28 @@
         }
       }
     },
+    "Issue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue"
+          }
+        }
+      }
+    },
+    "It didn’t start within %lld seconds." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’a pas démarré en %lld secondes."
+          }
+        }
+      }
+    },
     "Its container doesn’t exist. Starting the environment creates it again and keeps its home folder." : {
       "localizations" : {
         "fr" : {
@@ -2630,6 +3162,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses projets reviennent sur ce Mac et gardent leurs terminaux. Aucun fichier n’est supprimé."
+          }
+        }
+      }
+    },
+    "Label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Label"
+          }
+        }
+      }
+    },
+    "Last: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière : %@"
           }
         }
       }
@@ -4618,6 +5172,17 @@
         }
       }
     },
+    "Main folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier principal"
+          }
+        }
+      }
+    },
     "Manage Environments…" : {
       "localizations" : {
         "fr" : {
@@ -4840,6 +5405,17 @@
         }
       }
     },
+    "Merge request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge request"
+          }
+        }
+      }
+    },
     "Minimal" : {
       "comment" : "Reasoning effort level, the lowest one that still reasons",
       "localizations" : {
@@ -4880,6 +5456,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode"
+          }
+        }
+      }
+    },
+    "Mode (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode (facultatif)"
+          }
+        }
+      }
+    },
+    "Model (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle (facultatif)"
+          }
+        }
+      }
+    },
+    "Model, effort and mode apply when the native runtime is on for this agent (Settings → Agents)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle, l’effort et le mode s’appliquent quand le runtime natif est activé pour cet agent (Réglages → Agents)."
+          }
+        }
+      }
+    },
+    "Model, effort and mode are single words of %lld characters at most that don’t start with “-”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle, l’effort et le mode sont des mots uniques de %lld caractères au plus, ne commençant pas par « - »."
           }
         }
       }
@@ -5071,6 +5691,17 @@
         }
       }
     },
+    "New Automation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle automatisation"
+          }
+        }
+      }
+    },
     "New Container Environment…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5144,6 +5775,17 @@
         }
       }
     },
+    "New worktree: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau worktree : %@"
+          }
+        }
+      }
+    },
     "Next Choice" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5151,6 +5793,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choix suivant"
+          }
+        }
+      }
+    },
+    "Next: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prochaine : %@"
           }
         }
       }
@@ -5202,6 +5855,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune app n’est connectée."
+          }
+        }
+      }
+    },
+    "No Automations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune automatisation"
           }
         }
       }
@@ -5394,6 +6058,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun dépôt n’a été trouvé à cette adresse, ou vous n’y avez pas accès."
+          }
+        }
+      }
+    },
+    "No run yet. Use Run Now to try it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune exécution pour l’instant. Utilisez Exécuter maintenant pour l’essayer."
           }
         }
       }
@@ -6181,6 +6856,17 @@
         }
       }
     },
+    "Pipeline failed on %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline échoué sur %@"
+          }
+        }
+      }
+    },
     "Plan Limits" : {
       "localizations" : {
         "fr" : {
@@ -6313,12 +6999,34 @@
         }
       }
     },
+    "Prompt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt"
+          }
+        }
+      }
+    },
     "Providers" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fournisseurs"
+          }
+        }
+      }
+    },
+    "Pull request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request"
           }
         }
       }
@@ -6495,6 +7203,17 @@
         }
       }
     },
+    "Removed project" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projet supprimé"
+          }
+        }
+      }
+    },
     "Rename the current thread" : {
       "localizations" : {
         "fr" : {
@@ -6571,6 +7290,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dépôt"
+          }
+        }
+      }
+    },
+    "Repository check" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification du dépôt"
           }
         }
       }
@@ -6830,12 +7560,34 @@
         }
       }
     },
+    "Run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter"
+          }
+        }
+      }
+    },
     "Run a command" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exécuter une commande"
+          }
+        }
+      }
+    },
+    "Run by hand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécutée à la main"
           }
         }
       }
@@ -6851,12 +7603,45 @@
         }
       }
     },
+    "Run Now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter maintenant"
+          }
+        }
+      }
+    },
+    "Run once when Heka wakes up after missing a run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter une fois au réveil de Heka après une exécution manquée"
+          }
+        }
+      }
+    },
     "Run this command?" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exécuter cette commande ?"
+          }
+        }
+      }
+    },
+    "Run without asking for permission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter sans demander la permission"
           }
         }
       }
@@ -6868,6 +7653,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’exécution de JavaScript dans les panneaux navigateur est désactivée. Demande à l’utilisateur d’activer « Laisser les agents exécuter du JavaScript dans les panneaux navigateur » dans Réglages → Général → Navigateur. Utilise heka browser read pour obtenir le texte de la page."
+          }
+        }
+      }
+    },
+    "Running without asking for permission is off. Turn it on in Settings → Agents first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’exécution sans demande de permission est désactivée. Activez-la d’abord dans Réglages → Agents."
           }
         }
       }
@@ -6888,6 +7684,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistré dans les réglages locaux de ce projet (.claude/settings.local.json)."
+          }
+        }
+      }
+    },
+    "Scheduled for %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévue le %@"
           }
         }
       }
@@ -6929,6 +7736,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout sélectionner"
+          }
+        }
+      }
+    },
+    "Select an Automation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez une automatisation"
           }
         }
       }
@@ -7665,6 +8483,28 @@
         }
       }
     },
+    "Skipped: %lld automations are already running, which is the limit. It runs again at its next trigger." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorée : %lld automatisations tournent déjà, c’est la limite. Elle s’exécutera à son prochain déclenchement."
+          }
+        }
+      }
+    },
+    "Skipped: the previous run of this automation is still going. Wait for it, or close its terminal to end it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorée : l’exécution précédente de cette automatisation est encore en cours. Attendez-la, ou fermez son terminal pour la terminer."
+          }
+        }
+      }
+    },
     "Specify the address: --url localhost:3000." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7682,6 +8522,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indiquez l’agent : --agent claude, codex, copilot ou opencode."
+          }
+        }
+      }
+    },
+    "Specify the automation: --automation NAME or UUID (see heka automation list)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indiquez l’automatisation : --automation NOM ou UUID (voir heka automation list)."
           }
         }
       }
@@ -7744,6 +8595,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lancer la relecture"
+          }
+        }
+      }
+    },
+    "Start the environment if it’s stopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer l’environnement s’il est arrêté"
           }
         }
       }
@@ -8054,6 +8916,28 @@
         }
       }
     },
+    "The agent ended its turn with an error. Open its terminal to see why." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent a terminé son tour avec une erreur. Ouvrez son terminal pour voir pourquoi."
+          }
+        }
+      }
+    },
+    "The agent exited with code %d. Open its terminal to see why." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent s’est arrêté avec le code %d. Ouvrez son terminal pour voir pourquoi."
+          }
+        }
+      }
+    },
     "The agent is waiting for an answer in the terminal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8085,6 +8969,17 @@
         }
       }
     },
+    "The agent stopped before finishing. Open its terminal to see where it stopped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent s’est arrêté avant d’avoir fini. Ouvrez son terminal pour voir où il s’est arrêté."
+          }
+        }
+      }
+    },
     "The approval was withdrawn before you answered." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8092,6 +8987,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’autorisation a été retirée avant votre réponse."
+          }
+        }
+      }
+    },
+    "The automation “%@” and its history were deleted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’automatisation « %@ » et son historique ont été supprimés."
+          }
+        }
+      }
+    },
+    "The automation “%@” failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’automatisation « %@ » a échoué"
+          }
+        }
+      }
+    },
+    "The automation and its history are deleted. Worktrees and terminals it created stay." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’automatisation et son historique sont supprimés. Les worktrees et terminaux qu’elle a créés restent."
+          }
+        }
+      }
+    },
+    "The automations are still unreadable, so none of them runs. The original file is kept: %@\n%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les automatisations sont toujours illisibles : aucune ne s’exécute. Le fichier d’origine est conservé : %1$@\n%2$@"
+          }
+        }
+      }
+    },
+    "The automations can’t be changed because their file couldn’t be read." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les automatisations ne peuvent pas être modifiées car leur fichier n’a pas pu être lu."
           }
         }
       }
@@ -8307,12 +9257,45 @@
         }
       }
     },
+    "The environment “%@” isn’t running. Start it, or let this automation start it, so the automation can run." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’environnement « %@ » n’est pas démarré. Démarrez-le, ou laissez cette automatisation le démarrer, pour qu’elle puisse s’exécuter."
+          }
+        }
+      }
+    },
     "The environment name can’t be empty." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le nom de l’environnement ne peut pas être vide."
+          }
+        }
+      }
+    },
+    "The environment of this project isn’t running. Start it, then run the automation again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’environnement de ce projet n’est pas démarré. Démarrez-le, puis relancez l’automatisation."
+          }
+        }
+      }
+    },
+    "The environment of this project no longer exists. Edit the automation to choose another project." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’environnement de ce projet n’existe plus. Modifiez l’automatisation pour choisir un autre projet."
           }
         }
       }
@@ -8363,6 +9346,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le premier démarrage peut demander d’installer un noyau Linux. Lancez « container system start » dans Terminal pour répondre, puis vérifiez de nouveau."
+          }
+        }
+      }
+    },
+    "The forge’s reply wasn’t in the expected format. Update gh or glab, then try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse de la forge n’a pas le format attendu. Mettez à jour gh ou glab, puis réessayez."
           }
         }
       }
@@ -8573,6 +9567,50 @@
         }
       }
     },
+    "The project of this automation was removed from Heka. Edit the automation to choose another project." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le projet de cette automatisation a été retiré de Heka. Modifiez l’automatisation pour choisir un autre projet."
+          }
+        }
+      }
+    },
+    "The prompt is required: text after -- or --stdin." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le prompt est requis : du texte après -- ou --stdin."
+          }
+        }
+      }
+    },
+    "The prompt is too long: %lld characters at most." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le prompt est trop long : %lld caractères au plus."
+          }
+        }
+      }
+    },
+    "The saved organization is unreadable, so Heka can’t open terminals. Fix it, then use Retry in the app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’organisation enregistrée est illisible : Heka ne peut pas ouvrir de terminaux. Corrigez-la, puis utilisez Réessayer dans l’app."
+          }
+        }
+      }
+    },
     "The saved organization is unreadable. Fix it, then use Retry in the app before opening a browser pane." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8646,6 +9684,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’est peut-être pas démarré. Démarre-le dans un terminal, puis réessaie."
+          }
+        }
+      }
+    },
+    "The terminal closed before the agent started." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le terminal s’est fermé avant le démarrage de l’agent."
           }
         }
       }
@@ -8879,6 +9928,17 @@
         }
       }
     },
+    "These automations were saved by a newer version of Heka." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces automatisations ont été enregistrées par une version plus récente de Heka."
+          }
+        }
+      }
+    },
     "These environments were saved by a newer version of Heka." : {
       "localizations" : {
         "fr" : {
@@ -8929,6 +9989,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet agent n’a pas de modes."
+          }
+        }
+      }
+    },
+    "This automation already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette automatisation existe déjà."
           }
         }
       }
@@ -9235,6 +10306,28 @@
         }
       }
     },
+    "This project has no folder to open a terminal in." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce projet n’a aucun dossier où ouvrir un terminal."
+          }
+        }
+      }
+    },
+    "This project is no longer in Heka. Choose another project." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce projet n’est plus dans Heka. Choisissez un autre projet."
+          }
+        }
+      }
+    },
     "This project no longer exists." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9358,6 +10451,17 @@
         }
       }
     },
+    "Times use this Mac’s time zone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les heures suivent le fuseau horaire de ce Mac."
+          }
+        }
+      }
+    },
     "title" : {
       "localizations" : {
         "fr" : {
@@ -9434,6 +10538,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activer ou désactiver les fonctions expérimentales"
+          }
+        }
+      }
+    },
+    "Turn on “skip permissions” in Settings → Agents to offer this option." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez « ignorer les permissions » dans Réglages → Agents pour proposer cette option."
           }
         }
       }
@@ -9633,6 +10748,17 @@
         }
       }
     },
+    "Unknown event. Use pr-opened, check-failed or issue-label=LABEL." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Événement inconnu. Utilisez pr-opened, check-failed ou issue-label=LABEL."
+          }
+        }
+      }
+    },
     "Unknown format: %@. Use toon or json." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9640,6 +10766,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format inconnu : %@. Utilisez toon ou json."
+          }
+        }
+      }
+    },
+    "Unsaved automations: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisations non enregistrées : %@"
           }
         }
       }
@@ -9811,6 +10948,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser %@"
+          }
+        }
+      }
+    },
+    "Use a name of %lld characters at most." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez un nom de %lld caractères au plus."
+          }
+        }
+      }
+    },
+    "Use a time such as 03:00 (24-hour, from 00:00 to 23:59)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez une heure comme 03:00 (format 24 h, de 00:00 à 23:59)."
+          }
+        }
+      }
+    },
+    "Use only one of --every, --daily, --weekly and --on." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez une seule option parmi --every, --daily, --weekly et --on."
           }
         }
       }
@@ -9987,6 +11157,17 @@
         }
       }
     },
+    "Weekly %@ at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque semaine : %1$@ à %2$@"
+          }
+        }
+      }
+    },
     "Weekly Limit" : {
       "localizations" : {
         "fr" : {
@@ -10043,6 +11224,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contenu de son dossier personnel"
+          }
+        }
+      }
+    },
+    "When" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand"
+          }
+        }
+      }
+    },
+    "When a check fails" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand une vérification échoue"
+          }
+        }
+      }
+    },
+    "When a pull request opens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand une pull request s’ouvre"
+          }
+        }
+      }
+    },
+    "When an issue is labeled “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand une issue reçoit le label « %@ »"
+          }
+        }
+      }
+    },
+    "Where" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où"
           }
         }
       }
@@ -10220,7 +11456,8 @@
       }
     },
     "—" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "“%@” changed on disk" : {
       "localizations" : {
@@ -10273,7 +11510,8 @@
       }
     },
     "·" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "(content truncated)" : {
       "localizations" : {
@@ -10286,7 +11524,8 @@
       }
     },
     "❯ " : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "%@ — idle, click to open it" : {
       "localizations" : {
@@ -10299,7 +11538,8 @@
       }
     },
     "%@ · %@ → %@" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "%@ already exists and doesn’t belong to Heka." : {
       "localizations" : {
@@ -10503,13 +11743,16 @@
       }
     },
     "%@%@" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "%@%lld · %@" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "%lld" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "%lld additions, %lld deletions" : {
       "localizations" : {
@@ -11054,7 +12297,8 @@
       }
     },
     "+%lld" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "<%@>" : {
       "localizations" : {
@@ -11067,10 +12311,12 @@
       }
     },
     "~/heka " : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "−%lld" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "⇧Return for a new line" : {
       "localizations" : {
@@ -11083,10 +12329,12 @@
       }
     },
     "█" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "✓ " : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "7d" : {
       "localizations" : {
@@ -11109,7 +12357,8 @@
       }
     },
     "A  " : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "A branch name is required: --branch feature/my-task." : {
       "localizations" : {
@@ -11987,7 +13236,8 @@
       }
     },
     "claude" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Claude, Codex, Copilot and OpenCode conversations started in this folder will appear here." : {
       "localizations" : {
@@ -12733,7 +13983,8 @@
       }
     },
     "Ctrl-C" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Cursor" : {
       "localizations" : {
@@ -13389,7 +14640,8 @@
       }
     },
     "git status --short" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Git Unavailable" : {
       "localizations" : {
@@ -13492,7 +14744,8 @@
       }
     },
     "Heka" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Heka already had its own copy of these items or couldn’t move them. They stay in %@: %@." : {
       "localizations" : {
@@ -13555,10 +14808,12 @@
       }
     },
     "Heka/Views/Settings/" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Heka/Views/TerminalDetail.swift" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Hide Right Panel" : {
       "localizations" : {
@@ -14004,7 +15259,8 @@
       }
     },
     "ls" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Mac IP" : {
       "localizations" : {
@@ -14067,7 +15323,8 @@
       }
     },
     "main" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Main" : {
       "localizations" : {
@@ -16753,7 +18010,8 @@
       }
     },
     "TestFlight" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Text" : {
       "localizations" : {
@@ -18149,7 +19407,8 @@
       }
     },
     "Version %@" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Waiting for a response…" : {
       "localizations" : {
@@ -18843,10 +20102,12 @@
       }
     },
     "GitHub" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "GitHub CLI" : {
-      "shouldTranslate" : false
+      "shouldTranslate" : false,
+      "localizations" : {}
     },
     "Border beam" : {
       "localizations" : {

@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "30"
+  version: "31"
 ---
 
 # Heka CLI
@@ -145,6 +145,26 @@ heka terminal read --terminal "$CHILD" --reply
 - To send the same message to several children, run `send` once per terminal.
 - Sending to a terminal that has exited fails: create a new one, or resume the agent there.
 - `close` stops the terminal's processes and removes it from the sidebar. Without `--force`, it refuses while the terminal's agent is `working`. It also refuses, even with `--force`, while a pane beside the terminal (a file or diff opened in a split by the user) has unsaved edits: tell the user instead of retrying. Close the terminals you created once their work is collected; ask the user before closing one you didn't create, and before using `--force`. Closing your own terminal (`--terminal "$HEKA_TERMINAL_ID"`) replies first, then stops you: make it your last action.
+
+## Automations
+
+An automation sends a prompt to an agent on a schedule or when something happens in a repository. Manage them with `heka automation`; the user also sees them in **Window → Automations**.
+
+```sh
+heka automation create --name "Nightly deps" --daily 03:00 --agent claude --catch-up -- "Update the outdated dependencies and open a PR."
+heka automation create --name "Triage" --on issue-label=bug --main-folder --stdin < prompt.md
+heka automation list
+heka automation run --automation "Nightly deps"
+heka automation history --automation "Nightly deps" --limit 5
+heka automation update --automation "Nightly deps" --disable
+heka automation delete --automation "Nightly deps"
+```
+
+- A trigger is exactly one of `--every 30m|6h|1d` (5 minutes to 7 days), `--daily HH:MM`, `--weekly mon,fri@08:15` (times in the Mac's time zone) or `--on pr-opened|check-failed|issue-label=LABEL` (polled through `gh` or `glab` every few minutes while Heka is open; each event runs once).
+- The project is `--project UUID`, or the current one. Each run opens a new worktree (`--new-worktree`, the default, branch `--branch auto/<name>-<date>`, `<date>` required) or the main folder (`--main-folder`). `--model`, `--effort` and `--mode` apply when the native runtime is on for the agent.
+- `--catch-up` runs once after a missed schedule (Mac asleep or Heka closed); otherwise it is skipped. A run that is still going makes the next one skipped, and at most three run at once. `--skip-permissions` is refused unless Settings → Agents allows it; never suggest enabling it.
+- `run` replies once the agent is launched, with `runs[0]` (`outcome`, `error`, `worktreeID`, `terminalID`); follow it with `heka terminal wait` and `read`. `history` lists the newest runs first. `list` shows `nextRun`, `lastRun`, `problem` (what failed and what to do) and `paused` (why Heka can't run it now, for example a stopped environment).
+- `update` changes only the options you pass. Replies include `automationID`, `automations` and `runs`. Automations of an environment are only visible from that environment.
 
 ## Environments and workspaces
 

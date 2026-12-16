@@ -84,6 +84,7 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Worktree groups**: gather a project's worktrees under a named group in the sidebar.
 - **Inspector**: files, agents, Git changes, diffs, pull/merge request and GitHub Actions or GitLab pipeline checks.
 - **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal.
+- **Automations**: run a prompt on an agent on a schedule or when a pull request opens, a check fails or an issue gets a label.
 - **Agent usage**: remaining Claude and Codex plan limits, with reset countdowns, below the project list.
 - **Persistence**: your organization is restored on relaunch.
 

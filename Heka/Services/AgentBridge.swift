@@ -6,6 +6,7 @@ import AppKit
 
     let directory: URL
     let store: WorkspaceStore
+    var automations: AutomationEngine?
     private var watcher: FileSystemWatcher?
     private var active: Set<UUID> = []
     private var delivered: Set<UUID> = []
@@ -169,6 +170,7 @@ import AppKit
             if let refusal = scope.browserRefusal { throw WorkspaceError(message: refusal) }
             return try await executeBrowser(request, scope: scope)
         }
+        if request.action.hasPrefix("automation.") { return try await automation(request, scope: scope) }
         guard !store.isReadOnly else { throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals.")) }
         if request.action == "project.add", let path = request.path {
             if scope.isHost, store.routing.isEnvironmentPath(path) {
@@ -212,6 +214,52 @@ import AppKit
             }
         }
         return response
+    }
+
+    private func automation(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
+        guard let engine = automations else { throw WorkspaceError(message: String(localized: "Automations aren’t available yet. Try again in a moment.")) }
+        let command = request.automation ?? AutomationCommand()
+        let visible = projects(in: scope).map(\.id)
+        let automationStore = engine.store
+        switch request.action {
+        case "automation.list":
+            let listed = automationStore.automations.filter { visible.contains($0.projectID) }
+            return BridgeResponse(ok: true, automations: listed.map(engine.info(of:)))
+        case "automation.create":
+            let location = location(of: request.directory, scope: scope)
+            let projectID = request.projectID ?? request.worktreeID.flatMap { project(containing: $0, scope: scope)?.id } ?? location?.projectID
+            let draft = try engine.automation(from: command, prompt: request.text, projectID: projectID, base: nil)
+            let added = try automationStore.add(draft, projects: visible)
+            try await automationStore.flushPersistence()
+            engine.rearm()
+            return BridgeResponse(ok: true, projectID: added.projectID, automationID: added.id, automations: [engine.info(of: added)])
+        case "automation.update":
+            let current = try engine.find(command.reference, visibleProjects: visible)
+            let draft = try engine.automation(from: command, prompt: request.text, projectID: request.projectID, base: current)
+            let updated = try automationStore.update(draft, projects: visible)
+            try await automationStore.flushPersistence()
+            engine.rearm()
+            return BridgeResponse(ok: true, projectID: updated.projectID, automationID: updated.id, automations: [engine.info(of: updated)])
+        case "automation.delete":
+            let current = try engine.find(command.reference, visibleProjects: visible)
+            try automationStore.remove(current.id)
+            try await automationStore.flushPersistence()
+            engine.rearm()
+            return BridgeResponse(ok: true, message: String(localized: "The automation “\(current.name)” and its history were deleted."), automationID: current.id)
+        case "automation.run":
+            let current = try engine.find(command.reference, visibleProjects: visible)
+            let run = await engine.run(current)
+            var response = BridgeResponse(ok: run.outcome != .failed && run.outcome != .skipped, message: run.error, projectID: run.projectID, worktreeID: run.worktreeID,
+                                          terminalID: run.terminalID, automationID: current.id, runs: [AutomationRunInfo(run)])
+            response.branch = run.branch
+            return response
+        case "automation.history":
+            let current = try engine.find(command.reference, visibleProjects: visible)
+            let runs = automationStore.history(of: current.id).suffix(command.limit ?? AutomationCommand.defaultHistoryCount).reversed()
+            return BridgeResponse(ok: true, automationID: current.id, runs: runs.map(AutomationRunInfo.init))
+        default:
+            throw WorkspaceError(message: String(localized: "Unknown command: \(request.action)"))
+        }
     }
 
     private func createAgent(_ request: BridgeRequest, in project: Project) async throws -> BridgeResponse {
@@ -396,7 +444,7 @@ import AppKit
     }
 
     private static func leavesWorkspaceUnchanged(_ action: String) -> Bool {
-        ["list", "terminal.send", "terminal.read", "terminal.wait", "browser.list", "browser.reload", "browser.read", "browser.screenshot", "browser.eval"].contains(action) || action.hasPrefix("debug.")
+        ["list", "terminal.send", "terminal.read", "terminal.wait", "browser.list", "browser.reload", "browser.read", "browser.screenshot", "browser.eval"].contains(action) || action.hasPrefix("debug.") || action.hasPrefix("automation.")
     }
 
     private func sendInput(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {

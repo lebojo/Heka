@@ -37,6 +37,7 @@ import UserNotifications
     var unsavedEdits: UnsavedEdits?
     var cloner: RepositoryCloner?
     var environments: EnvironmentController?
+    var automations: AutomationEngine?
 
     private var finishingTermination = false
 
@@ -58,7 +59,7 @@ import UserNotifications
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         }
-        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || isChangingWorktrees || isCloning || hasRunningEnvironments
+        guard store.sessions.runningCount > 0 || store.hasUnsavedChanges || automations?.store.hasUnsavedChanges == true || isChangingWorktrees || isCloning || hasRunningEnvironments
                 || hasUnsavedEnvironments else {
             return .terminateNow
         }
@@ -74,6 +75,7 @@ import UserNotifications
             do {
                 repeat { try await store.flushPersistence() } while store.hasUnsavedChanges
                 try await environments?.store.flushPersistence()
+                try await automations?.store.flushPersistence()
                 sender.reply(toApplicationShouldTerminate: true)
             } catch {
                 let quits = confirmsQuitWithoutSaving(error)
@@ -123,6 +125,7 @@ import UserNotifications
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        automations?.stop()
         CommandRunner.terminateAll()
         floating?.persist()
         store?.sessions.stopAll()
@@ -147,9 +150,10 @@ struct HekaApplication: App {
     @State private var slide = WorkspaceSlide()
     @State private var environments: EnvironmentController
     @State private var usage = UsageStore(providers: [])
-    @State private var settings = SettingsStore()
+    @State private var settings: SettingsStore
     @State private var host = LocalHost()
-    @State private var installedAgents = InstalledAgents()
+    @State private var installedAgents: InstalledAgents
+    @State private var automations: AutomationEngine
     @State private var gitActionQueues = GitActionQueues()
     @State private var chatDrafts = ChatDrafts()
     @State private var unsavedEdits = UnsavedEdits()
@@ -163,6 +167,12 @@ struct HekaApplication: App {
         let environmentStore = EnvironmentStore()
         _environmentStore = State(initialValue: environmentStore)
         _environments = State(initialValue: EnvironmentController(store: environmentStore))
+        let settings = SettingsStore()
+        let installedAgents = InstalledAgents()
+        _settings = State(initialValue: settings)
+        _installedAgents = State(initialValue: installedAgents)
+        let launcher = WorkspaceAutomationLauncher(store: store, settings: settings, environments: environmentStore, installedAgents: installedAgents)
+        _automations = State(initialValue: AutomationEngine(store: AutomationStore(), launcher: launcher, fetchEvents: AutomationEventSource.fetch))
     }
 
     var body: some Scene {
@@ -198,6 +208,7 @@ struct HekaApplication: App {
             EnvironmentCommands(environments: environmentStore, slide: slide)
             RevealInSidebarCommand(store: store)
             OpenBrowserCommand(store: store)
+            AutomationsCommand()
             CommandGroup(replacing: .help) {
                 OnboardingReplayButton(store: store)
                 Button("Agent Commands") {
@@ -208,6 +219,13 @@ struct HekaApplication: App {
                 }
             }
         }
+        Window("Automations", id: AutomationsView.windowID) {
+            AutomationsView()
+                .environment(store)
+                .environment(settings)
+                .environment(automations)
+        }
+        .defaultSize(width: 900, height: 560)
         DocumentGroup(newDocument: MarkdownDocument()) { file in
             MarkdownDocumentView(document: file.$document)
                 .modifier(WorkspaceReopening(delegate: delegate))
@@ -235,6 +253,7 @@ struct HekaApplication: App {
         delegate.unsavedEdits = unsavedEdits
         delegate.cloner = cloner
         delegate.environments = environments
+        delegate.automations = automations
         host.configure(store: store, settings: settings, installedAgents: installedAgents, environments: environmentStore)
         store.sessions.makeNativeRuntime = { [settings] agent, environmentID in
             settings.agentLaunch.usesNativeRuntime(for: agent) ? AgentRuntimes.make(for: agent, in: environmentID) : nil
@@ -245,6 +264,10 @@ struct HekaApplication: App {
             do { delegate.bridge = try AgentBridge(store: store) }
             catch { store.errorMessage = error.localizedDescription }
         }
+        delegate.bridge?.automations = automations
+        automations.allowsSkippingPermissions = { [settings] in settings.agentLaunch.skipsPermissions }
+        automations.notify = { AutomationNotifier.post(title: $0, body: $1) }
+        automations.start()
         environments.environmentDeleted = { [floating] id in
             floating.forgetEnvironment(id)
             Task { await CopilotRuntimeServers.discard(id) }

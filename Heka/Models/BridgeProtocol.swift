@@ -33,6 +33,7 @@ struct BridgeRequest: Codable, Sendable {
     var mode: String?
     var url: String?
     var paneID: UUID?
+    var automation: AutomationCommand?
 
     static let longestResponseTimeout = TerminalWait.maximumTimeout + 30
 
@@ -119,6 +120,9 @@ struct BridgeResponse: Codable, Sendable {
     var sessionID: String?
     var browser: BrowserState?
     var browsers: [BrowserState]?
+    var automationID: UUID?
+    var automations: [AutomationInfo]?
+    var runs: [AutomationRunInfo]?
 }
 
 struct BrowserState: Codable, Equatable, Sendable {

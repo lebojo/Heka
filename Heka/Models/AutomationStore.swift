@@ -1,0 +1,207 @@
+import Foundation
+import Observation
+
+@MainActor @Observable final class AutomationStore {
+    private(set) var automations: [Automation] = []
+    private(set) var runs: [UUID: [AutomationRun]] = [:]
+    private(set) var persistenceError: String?
+    private(set) var loadError: String?
+    private(set) var hasUnsavedChanges = false
+    @ObservationIgnored private var revision: UInt64 = 0
+    @ObservationIgnored private var persistedRevision: UInt64 = 0
+    @ObservationIgnored private var failedRevision: UInt64 = 0
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    private let writer: AutomationWriter
+    private var canSave = true
+    let fileURL: URL
+
+    init(fileURL: URL = AutomationDisk.fileURL, now: Date = .now) {
+        self.fileURL = fileURL
+        writer = AutomationWriter(fileURL: fileURL)
+        do { adopt(try AutomationDisk.load(from: fileURL), now: now) }
+        catch {
+            canSave = false
+            loadError = String(localized: "Couldn’t read the automations, so none of them runs. The original file was preserved: \(fileURL.path)\n\(error.localizedDescription)")
+        }
+    }
+
+    var isReadOnly: Bool { !canSave }
+
+    var activeRunCount: Int { runs.values.reduce(0) { $0 + $1.count { $0.outcome == .running } } }
+
+    private var file: AutomationFile {
+        AutomationFile(automations: automations, runs: automations.flatMap { runs[$0.id] ?? [] })
+    }
+
+    func retryLoading(now: Date = .now) {
+        guard isReadOnly else { return }
+        do {
+            adopt(try AutomationDisk.load(from: fileURL), now: now)
+            canSave = true
+            loadError = nil
+        } catch {
+            loadError = String(localized: "The automations are still unreadable, so none of them runs. The original file is kept: \(fileURL.path)\n\(error.localizedDescription)")
+        }
+    }
+
+    func automation(_ id: UUID) -> Automation? {
+        automations.first { $0.id == id }
+    }
+
+    func automation(matching reference: String) -> Automation? {
+        if let id = UUID(uuidString: reference) { return automation(id) }
+        return automations.first { $0.name.caseInsensitiveCompare(reference) == .orderedSame }
+    }
+
+    func history(of id: UUID) -> [AutomationRun] {
+        runs[id] ?? []
+    }
+
+    func activeRun(of id: UUID) -> AutomationRun? {
+        runs[id]?.last { $0.outcome == .running }
+    }
+
+    @discardableResult func add(_ automation: Automation, projects: [UUID], now: Date = .now) throws -> Automation {
+        try requireWritable()
+        guard self.automation(automation.id) == nil else { throw WorkspaceError(message: String(localized: "This automation already exists.")) }
+        var added = try automation.validated(among: automations, projects: projects)
+        added.createdAt = now
+        added.activeSince = now
+        added.progress = AutomationProgress()
+        automations.append(added)
+        save()
+        return added
+    }
+
+    @discardableResult func update(_ automation: Automation, projects: [UUID], now: Date = .now) throws -> Automation {
+        try requireWritable()
+        guard let index = automations.firstIndex(where: { $0.id == automation.id }) else { throw Self.notFound }
+        let current = automations[index]
+        var updated = try automation.validated(among: automations, projects: projects)
+        updated.createdAt = current.createdAt
+        updated.activeSince = current.activeSince
+        updated.progress = current.progress
+        if (updated.isEnabled && !current.isEnabled) || updated.trigger != current.trigger || updated.projectID != current.projectID {
+            updated.activeSince = now
+            updated.progress = AutomationProgress()
+        }
+        guard updated != current else { return current }
+        automations[index] = updated
+        save()
+        return updated
+    }
+
+    func setEnabled(_ id: UUID, _ isEnabled: Bool, now: Date = .now) throws {
+        try requireWritable()
+        guard let index = automations.firstIndex(where: { $0.id == id }) else { throw Self.notFound }
+        guard automations[index].isEnabled != isEnabled else { return }
+        automations[index].isEnabled = isEnabled
+        if isEnabled {
+            automations[index].activeSince = now
+            automations[index].progress = AutomationProgress()
+        }
+        save()
+    }
+
+    @discardableResult func remove(_ id: UUID) throws -> Automation {
+        try requireWritable()
+        guard let index = automations.firstIndex(where: { $0.id == id }) else { throw Self.notFound }
+        let removed = automations.remove(at: index)
+        runs[id] = nil
+        save()
+        return removed
+    }
+
+    func updateProgress(of id: UUID, _ change: (inout Automation) -> Void) {
+        guard canSave, let index = automations.firstIndex(where: { $0.id == id }) else { return }
+        var changed = automations[index]
+        change(&changed)
+        guard changed.progress != automations[index].progress else { return }
+        automations[index].progress = changed.progress
+        save()
+    }
+
+    func record(_ run: AutomationRun) {
+        guard canSave, automation(run.automationID) != nil else { return }
+        var history = runs[run.automationID] ?? []
+        if let index = history.firstIndex(where: { $0.id == run.id }) {
+            history[index] = run
+        } else {
+            history.append(run)
+        }
+        runs[run.automationID] = Self.bounded(history)
+        save()
+    }
+
+    func flushPersistence() async throws {
+        pendingSave?.cancel()
+        pendingSave = nil
+        try await persistSnapshot()
+    }
+
+    private static var notFound: WorkspaceError {
+        WorkspaceError(message: String(localized: "Automation not found. It may have been deleted."))
+    }
+
+    private static func bounded(_ history: [AutomationRun]) -> [AutomationRun] {
+        guard history.count > AutomationRun.historyLimit else { return history }
+        var excess = history.count - AutomationRun.historyLimit
+        return history.filter { run in
+            guard excess > 0, run.outcome != .running else { return true }
+            excess -= 1
+            return false
+        }
+    }
+
+    private func adopt(_ file: AutomationFile, now: Date) {
+        automations = file.automations
+        var interrupted = false
+        runs = Dictionary(grouping: file.runs.filter { run in file.automations.contains { $0.id == run.automationID } }, by: \.automationID)
+            .mapValues { history in
+                Self.bounded(history.map { run in
+                    guard run.outcome == .running else { return run }
+                    interrupted = true
+                    var run = run
+                    run.outcome = .interrupted
+                    run.endedAt = now
+                    run.error = String(localized: "Heka quit before this run ended. Open its terminal to see where the agent stopped.")
+                    return run
+                })
+            }
+        if interrupted { save() }
+    }
+
+    private func requireWritable() throws {
+        guard canSave else {
+            throw WorkspaceError(message: loadError ?? String(localized: "The automations can’t be changed because their file couldn’t be read."))
+        }
+    }
+
+    private func save() {
+        guard canSave else { return }
+        revision += 1
+        hasUnsavedChanges = true
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            try? await self?.persistSnapshot()
+        }
+    }
+
+    private func persistSnapshot() async throws {
+        guard canSave, hasUnsavedChanges else { return }
+        let requestedRevision = revision
+        let snapshot = file
+        do {
+            try await writer.write(snapshot, revision: requestedRevision)
+            persistedRevision = max(persistedRevision, requestedRevision)
+            hasUnsavedChanges = revision > persistedRevision
+            if requestedRevision >= failedRevision { persistenceError = nil }
+        } catch {
+            guard requestedRevision > persistedRevision else { return }
+            failedRevision = max(failedRevision, requestedRevision)
+            persistenceError = String(localized: "Unsaved automations: \(error.localizedDescription)")
+            throw error
+        }
+    }
+}
