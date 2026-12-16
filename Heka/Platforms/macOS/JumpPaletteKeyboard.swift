@@ -19,7 +19,7 @@ enum JumpPaletteKey {
 }
 
 @MainActor final class JumpPaletteKeyboard {
-    private static let focusAttempts = 5
+    private static let focusAttempts = 30
 
     private var monitor: Any?
     private weak var window: NSWindow?
@@ -37,13 +37,13 @@ enum JumpPaletteKey {
         }
     }
 
-    func stop(focusing terminal: NSView?) {
+    func stop(focusing terminal: @escaping @MainActor () -> NSView?) {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         Task { @MainActor [window, previousResponder] in
             guard let window else { return }
             for _ in 0..<Self.focusAttempts {
-                if let terminal, terminal.window === window {
+                if let terminal = terminal(), terminal.window === window {
                     window.makeFirstResponder(terminal)
                     return
                 }

@@ -155,6 +155,7 @@ import Observation
 
     func committing<Result>(_ change: () throws -> Result) async throws -> Result {
         let previous = (automations, runs)
+        let hadUnsavedChanges = hasUnsavedChanges
         let result = try change()
         let touchedRuns = Set(runs.keys).union(previous.1.keys).filter { runs[$0] != previous.1[$0] }
         let touchedAutomations = Set((previous.0 + automations).map(\.id)).filter { id in
@@ -165,7 +166,7 @@ import Observation
         } catch {
             for key in touchedRuns { runs[key] = previous.1[key] }
             for id in touchedAutomations { restore(id, from: previous.0) }
-            if automations == previous.0 && runs == previous.1 {
+            if automations == previous.0 && runs == previous.1 && !hadUnsavedChanges {
                 revision += 1
                 persistedRevision = revision
                 hasUnsavedChanges = false

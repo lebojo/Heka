@@ -920,6 +920,8 @@ struct ForgottenWorktree: Sendable {
         projects.lazy.flatMap(\.worktrees).first { $0.hasLeaf(leafID) }
     }
 
+    var isRevealPending: Bool { pendingReveal != nil }
+
     func reveal(_ target: JumpTarget, revealingOnly: Bool = false) throws {
         guard let workspace = try workspace(of: target) else { return }
         guard workspace != activeEnvironmentID else {

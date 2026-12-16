@@ -195,12 +195,12 @@ import Observation
 
     private func watchWaiting(of run: AutomationRun, launch: AutomationLaunch) {
         waitWatchers[run.id] = Task { [weak self, launcher] in
-            var isWaiting = false
+            var current: AgentWait?
             while !Task.isCancelled {
                 let wait = launcher.wait(of: launch)
                 guard let self else { return }
-                if (wait != nil) != isWaiting {
-                    isWaiting = wait != nil
+                if wait != current {
+                    current = wait
                     self.setWaiting(wait, run: run, launch: launch)
                 }
                 await launcher.waitChange(of: launch)
@@ -209,7 +209,8 @@ import Observation
     }
 
     private func setWaiting(_ wait: AgentWait?, run: AutomationRun, launch: AutomationLaunch) {
-        store.markWaiting(run.id, of: run.automationID, since: wait == nil ? nil : clock.now())
+        let since = wait == nil ? nil : store.activeRun(of: run.automationID)?.waitingSince ?? clock.now()
+        store.markWaiting(run.id, of: run.automationID, since: since)
         guard let wait, let automation = store.automation(run.automationID) else { return }
         announceWaiting(String(localized: "“\(automation.name)” is waiting for your approval"),
                         AgentNotificationContent.clipped(wait.request) ?? String(localized: "Open its terminal to approve or answer. The run stays paused until you do."),

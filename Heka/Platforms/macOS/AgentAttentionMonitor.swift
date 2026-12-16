@@ -42,6 +42,7 @@ import Observation
     private var isIdle: Bool { attention.isEmpty && badge == 0 && backgroundWatch == nil }
 
     private func observeSettings() {
+        guard !isStopped else { return }
         withObservationTracking { _ = (settings.notifications, store.selection, store.activeWindow.isVisible, automations.waitingTerminals) } onChange: { [weak self] in
             Task { @MainActor in
                 self?.evaluate()

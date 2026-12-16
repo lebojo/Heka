@@ -106,7 +106,9 @@ struct JumpPalette: View {
             isSearching = true
         }
         .onDisappear {
-            keyboard.stop(focusing: store.selectedContext.flatMap { store.sessions.session($0.terminal.id)?.view })
+            keyboard.stop {
+                store.isRevealPending ? nil : store.selectedContext.flatMap { store.sessions.session($0.terminal.id)?.view }
+            }
         }
         .task(id: Search(query: query, generation: generation)) { await search() }
     }

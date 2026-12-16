@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send messages or keys to another agent's terminal, read its reply or wait for it (`heka terminal send`, `read`, `wait`), close a terminal (`heka terminal close`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "32"
+  version: "33"
 ---
 
 # Heka CLI
@@ -164,7 +164,7 @@ heka automation delete --automation "Nightly deps"
 - The project is `--project UUID`, or the current one. Each run opens a new worktree (`--new-worktree`, the default, branch `--branch auto/<name>-<date>`, `<date>` required) or the main folder (`--main-folder`). `--model`, `--effort` and `--mode` apply when the native runtime is on for the agent.
 - `--catch-up` runs once after a missed schedule (Mac asleep or Heka closed); otherwise it is skipped. A run that is still going makes the next one skipped (recorded with the reason), and at most three run at once. A run in a terminal ends when its agent has finished its turn, exits, or its terminal closes. `--skip-permissions` is always refused to agents, and so are the `--mode` values that never ask (`bypassPermissions`, `fullAccess`, `autopilot`): only the user can turn them on, in the automation editor in Heka. An automation the user set to run without asking for permission, or in one of those modes, can't be updated by an agent (only `--disable` and `--no-skip-permissions`). Never suggest them. The automation shows who created it.
 - `run` replies once the agent is launched, with `runs[0]` (`outcome`, `error`, `worktreeID`, `terminalID`); follow it with `heka terminal wait` and `read`. `history` lists the newest runs first. `list` shows `nextRun`, `lastRun`, `problem` (what failed and what to do) and `paused` (why Heka can't run it now, for example a stopped environment).
-- `update` changes only the options you pass. Replies include `automationID`, `automations` and `runs`. Automations of an environment are only visible from that environment.
+- `update` changes only the options you pass. Replies include `automationID`, `automations` and `runs`. If Heka can't write its automations file, `create`, `update` and `delete` are rolled back and the error names the file ("Nothing was changed"): what the command reports is what is on disk, so tell the user rather than retrying in a loop. Automations of an environment are only visible from that environment.
 
 ## Environments and workspaces
 

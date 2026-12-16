@@ -14,7 +14,7 @@ private func require(_ condition: Bool, _ message: String) throws {
     var failure: AutomationLaunchError?
     var finishesImmediately = false
     var launches: [AutomationLaunch] = []
-    var waiting: Set<UUID> = []
+    var waiting: [UUID: String] = [:]
 
     func blocker(for automation: Automation) -> AutomationBlocker? { blockers[automation.id] }
     func repository(of automation: Automation) -> String? { "repository" }
@@ -28,7 +28,7 @@ private func require(_ condition: Bool, _ message: String) throws {
     }
 
     func wait(of launch: AutomationLaunch) -> AgentWait? {
-        waiting.contains(launch.terminalID) ? AgentWait(request: "Run rm -rf build?") : nil
+        waiting[launch.terminalID].map { AgentWait(request: $0) }
     }
 
     func waitChange(of launch: AutomationLaunch) async {
@@ -408,7 +408,7 @@ private actor Counter {
         let waiter = try store.add(automation("Waiter", project: project), projects: [project], now: clock.now)
         _ = await engine.run(waiter)
         let terminal = launcher.launches[0].terminalID
-        launcher.waiting = [terminal]
+        launcher.waiting = [terminal: "Run rm -rf build?"]
         try await Task.sleep(for: .milliseconds(150))
         try require(announced.count == 1 && announced[0].title.contains("Waiter") && announced[0].title.contains("waiting for your approval")
                         && announced[0].body.contains("rm -rf build") && announced[0].terminal == terminal,
@@ -422,11 +422,16 @@ private actor Counter {
         }
         try require(outcomes.filter { $0 == .running }.count == AutomationEngine.concurrentRunLimit && outcomes.last == .skipped,
                     "A waiting run leaves all the slots to the other automations: \(outcomes)")
+        let since = store.activeRun(of: waiter.id)?.waitingSince
+        launcher.waiting[terminal] = "Delete the branch?"
+        try await Task.sleep(for: .milliseconds(150))
+        try require(announced.count == 2 && announced[1].body.contains("Delete the branch") && store.activeRun(of: waiter.id)?.waitingSince == since,
+                    "A second request while waiting is announced again and keeps the waiting time")
         let again = await engine.run(store.automation(waiter.id)!)
         try require(again.outcome == .skipped && again.error?.contains("still going") == true, "The same automation still doesn't overlap itself while waiting")
-        launcher.waiting = []
+        launcher.waiting = [:]
         try await Task.sleep(for: .milliseconds(150))
-        try require(store.activeRun(of: waiter.id)?.waitingSince == nil && announced.count == 1, "A run that resumes is no longer waiting and is not announced again")
+        try require(store.activeRun(of: waiter.id)?.waitingSince == nil && announced.count == 2, "A run that resumes is no longer waiting and is not announced again")
         engine.stop()
     }
 
