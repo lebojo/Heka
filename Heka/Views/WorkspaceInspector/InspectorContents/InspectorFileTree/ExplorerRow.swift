@@ -6,6 +6,8 @@ struct ExplorerRow: View {
     @State private var expanded = false
     @State private var isHovering = false
 
+    @FocusState private var isSplitFocused: Bool
+
     let entry: ExplorerEntry
     let refresh: Int
     let source: any InspectorSource
@@ -24,7 +26,8 @@ struct ExplorerRow: View {
                     }
                     .buttonStyle(.plain).paneDragSource(.file(entry.url))
                     OpenInSplitButton(target: .file(entry.url))
-                        .labelStyle(.iconOnly).buttonStyle(.borderless).opacity(isHovering ? 1 : 0)
+                        .labelStyle(.iconOnly).buttonStyle(.borderless)
+                        .focused($isSplitFocused).opacity(isHovering || isSplitFocused ? 1 : 0).allowsHitTesting(isHovering)
                 }
             }
         }

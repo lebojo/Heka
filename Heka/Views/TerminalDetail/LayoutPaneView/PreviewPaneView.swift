@@ -23,9 +23,7 @@ struct PreviewPaneView: View {
         }
         .task(id: workspaceVisible) {
             guard workspaceVisible else { return }
-            let changes = await source.repositoryChanges(at: worktreePath)
-            await reload()
-            for await _ in changes { await reload() }
+            for await _ in RepositoryFeed.shared.changes(at: worktreePath, source: source) { await reload() }
         }
     }
 
@@ -56,7 +54,7 @@ struct PreviewPaneView: View {
         case .file(let file):
             loader.open(file.url(in: worktreePath))
         case .diff(let diff):
-            let snapshot = try await source.localGit(at: worktreePath)
+            let snapshot = try await RepositoryFeed.shared.snapshot(at: worktreePath, source: source)
             guard let change = GitChange.matching(diff.path, in: snapshot.changes), diff.isStaged ? change.isStaged : change.isUnstaged else { return nil }
             loader.diff(change, in: diff.isStaged ? .staged : .unstaged, at: snapshot.root)
         case .unsupported:
