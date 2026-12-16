@@ -51,6 +51,7 @@ struct WorkspaceWindow: View {
                 await installedAgents.refresh()
             }
             .task(id: monitorsInstalledAgents) { if monitorsInstalledAgents { await environments.monitorStates() } }
+            .task(id: window.isLeader) { if window.isLeader { await environments.ssh.monitorWake() } }
             .task(id: window.isLeader ? settings.customAgents : nil) { if window.isLeader { installedAgents.setCustom(settings.customAgents) } }
             .task(id: window.isLeader ? installedAgents.host.agents : nil) {
                 if window.isLeader { await usage.setInstalled(installedAgents.host.agents) }

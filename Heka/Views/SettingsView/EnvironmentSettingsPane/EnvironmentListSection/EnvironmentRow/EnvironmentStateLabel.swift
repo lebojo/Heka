@@ -2,10 +2,20 @@ import SwiftUI
 
 struct EnvironmentStateLabel: View {
     let state: EnvironmentState
+    var isRemote = false
 
     var body: some View {
         Group {
             switch state {
+            case .running where isRemote:
+                Label("Connected", systemImage: "bolt.horizontal.circle.fill")
+                    .foregroundStyle(Color.success)
+            case .stopped where isRemote:
+                Label("Disconnected", systemImage: "bolt.horizontal.circle")
+                    .foregroundStyle(Color.textSecondary)
+            case .starting where isRemote:
+                Label("Connecting…", systemImage: "arrow.up.circle")
+                    .foregroundStyle(Color.textSecondary)
             case .running:
                 Label("Running", systemImage: "play.circle.fill")
                     .foregroundStyle(Color.success)

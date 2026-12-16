@@ -206,6 +206,9 @@ import Observation
         guard !others.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
             throw WorkspaceError(message: String(localized: "An environment named “\(name)” already exists."))
         }
+        if let spec = environment.ssh, let problem = SSHDestination.problem(destination: spec.destination, port: spec.port) {
+            throw WorkspaceError(message: problem.message)
+        }
         guard let spec = environment.container else { return }
         guard ContainerArguments.isValidName(spec.containerName),
               !others.contains(where: { $0.container?.containerName == spec.containerName }) else {

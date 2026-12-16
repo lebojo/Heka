@@ -77,7 +77,7 @@ rm -f "$rich_preview_binary"
 environment_binary="$(mktemp -t heka-environment-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Models/SidebarAppearance.swift Heka/Services/EnvironmentPathMap.swift \
-  Heka/Services/EnvironmentDisk.swift Heka/Services/EnvironmentWriter.swift Heka/Services/EnvironmentSupport.swift Heka/Models/EnvironmentStore.swift \
+  Heka/Services/EnvironmentDisk.swift Heka/Services/EnvironmentWriter.swift Heka/Services/EnvironmentSupport.swift Heka/Models/EnvironmentStore.swift Heka/Services/SSHShell.swift \
   Heka/Services/ContainerEngine.swift Heka/Services/ContainerCLIEngine.swift Heka/Services/EnvironmentRouting.swift \
   Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
   Heka/Services/CommandRunner.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
@@ -91,7 +91,7 @@ xcrun swiftc "${swift_flags[@]}" \
   Heka/Services/EnvironmentDisk.swift Heka/Services/EnvironmentWriter.swift Heka/Services/EnvironmentSupport.swift Heka/Models/EnvironmentStore.swift \
   Heka/Services/ContainerEngine.swift Heka/Services/ContainerCLIEngine.swift Heka/Services/EnvironmentRouting.swift \
   Heka/Services/EnvironmentMounts.swift Heka/Services/EnvironmentBootstrap.swift Heka/Services/EnvironmentInventory.swift Heka/Services/EnvironmentController.swift \
-  Heka/Services/EnvironmentTemplate.swift Heka/Services/SharedVolumeFolders.swift Heka/Extensions/EnvironmentController+SharedVolumes.swift Heka/Extensions/SharedVolume+Summary.swift Heka/Models/UI/EnvironmentOperation.swift Heka/Models/UI/EnvironmentServiceStart.swift Heka/Models/UI/EnvironmentDeletionReport.swift \
+  Heka/Services/EnvironmentTemplate.swift Heka/Services/SharedVolumeFolders.swift Heka/Extensions/EnvironmentController+SharedVolumes.swift Heka/Extensions/EnvironmentController+SSH.swift Heka/Services/SSHShell.swift Heka/Services/SSHFailure.swift Heka/Services/SSHTransport.swift Heka/Services/SSHProbe.swift Heka/Services/SSHLaunch.swift Heka/Services/SSHHostKeys.swift Heka/Services/SSHTargets.swift Heka/Services/SSHConnections.swift Heka/Extensions/SharedVolume+Summary.swift Heka/Models/UI/EnvironmentOperation.swift Heka/Models/UI/EnvironmentServiceStart.swift Heka/Models/UI/EnvironmentDeletionReport.swift \
   Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
   Heka/Services/CommandRunner.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
   Tests/FakeContainerEngine.swift Tests/EnvironmentLifecycleTests.swift -o "$environment_lifecycle_binary"
@@ -221,3 +221,13 @@ xcrun swiftc "${swift_flags[@]}" \
   Tests/DictationTests.swift -o "$dictation_binary"
 "$dictation_binary" || { rm -f "$dictation_binary"; exit 1; }
 rm -f "$dictation_binary"
+
+ssh_binary="$(mktemp -t heka-ssh-tests)"
+xcrun swiftc "${swift_flags[@]}" \
+  Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Models/SidebarAppearance.swift Heka/Extensions/EnvironmentSummary+Presentation.swift \
+  Heka/Services/SSHShell.swift Heka/Services/SSHFailure.swift Heka/Services/SSHTransport.swift Heka/Services/SSHProbe.swift Heka/Services/SSHLaunch.swift Heka/Services/SSHHostKeys.swift Heka/Services/SSHTargets.swift Heka/Services/SSHConnections.swift \
+  Heka/Services/CommandRunner.swift Heka/Services/ReadCommand.swift Heka/Services/GitConfiguration.swift \
+  Heka/Models/Workspace.swift Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/AgentConversation.swift \
+  Tests/SSHTests.swift -o "$ssh_binary"
+"$ssh_binary" || { rm -f "$ssh_binary"; exit 1; }
+rm -f "$ssh_binary"

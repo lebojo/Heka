@@ -317,6 +317,11 @@ struct HekaApplication: App {
         accounts.accountsChanged = { list in Task { await ConversationIndex.shared.setAccounts(list) } }
         Task { await ConversationIndex.shared.setAccounts(accounts.accounts) }
         store.sessions.customAgents = { [settings] in settings.customAgents }
+        store.sessions.environmentNames = { [environmentStore] id in environmentStore.environment(id)?.name }
+        store.sessions.onSSHConnectionLost = { [environments] id in environments.ssh.connectionLost(id) }
+        store.sessions.onCloseRemoteSession = { [environments] terminalID, environmentID in
+            Task { await environments.ssh.closeSession(terminalID: terminalID, in: environmentID) }
+        }
         store.sessions.skipsNativePermissions = { [settings] in settings.agentLaunch.skipsPermissions }
         store.sessions.scrollbackSettings = { [settings, store] in store.isReadOnly ? .disabled : settings.scrollback }
         store.sessions.scrollbackOwners = { [store] in

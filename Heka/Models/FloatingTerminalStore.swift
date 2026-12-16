@@ -112,7 +112,7 @@ import Observation
     }
 
     func reopen(_ id: UUID) {
-        sessions.close(id)
+        sessions.close(id, keepingRemoteSession: true)
         startSession(id)
     }
 

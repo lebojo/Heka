@@ -13,6 +13,7 @@ enum AgentRuntimes {
     }
 
     static func make(for agent: ConversationAgent, in environmentID: UUID, accountDirectory: String? = nil) -> (any AgentRuntime)? {
+        guard !SSHTargets.shared.isSSH(environmentID) else { return nil }
         guard environmentID != HekaEnvironment.mainID else { return make(for: agent, accountDirectory: accountDirectory) }
         switch agent {
         case .claude: return ClaudeRuntime(launcher: ContainerRuntimeLauncher(environmentID: environmentID))
@@ -26,7 +27,7 @@ enum AgentRuntimes {
     }
 
     static func supports(_ agent: ConversationAgent, in environmentID: UUID) -> Bool {
-        supports(agent) && (environmentID == HekaEnvironment.mainID || environmentAgents.contains(agent))
+        supports(agent) && !SSHTargets.shared.isSSH(environmentID) && (environmentID == HekaEnvironment.mainID || environmentAgents.contains(agent))
     }
 
     static var supported: [ConversationAgent] {

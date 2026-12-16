@@ -6,13 +6,15 @@ struct SessionEndedBar<Accessory: View>: View {
     let reopen: () -> Void
 
     private var reopenTitle: LocalizedStringKey {
-        session.isEnvironmentUnavailable ? "Retry" : "Reopen Terminal"
+        session.disconnectedHost != nil ? "Reconnect" : session.isEnvironmentUnavailable ? "Retry" : "Reopen Terminal"
     }
 
     var body: some View {
         if session.hasExited {
             HStack {
-                if session.isEnvironmentUnavailable {
+                if let host = session.disconnectedHost {
+                    Label("Disconnected from \(host)", systemImage: "bolt.horizontal.slash")
+                } else if session.isEnvironmentUnavailable {
                     Label("Environment unavailable", systemImage: "exclamationmark.triangle")
                 } else {
                     SessionExitLabel(code: session.exitCode)

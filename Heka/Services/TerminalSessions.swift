@@ -38,9 +38,11 @@ import Observation
     @ObservationIgnored private var promptRefresh: Task<Void, Never>?
     @ObservationIgnored private var pendingWrite: Task<Void, Error>?
     @ObservationIgnored private var containerTerminal: ContainerLaunch.Terminal?
+    @ObservationIgnored private(set) var sshTerminal: SSHTerminalLaunch?
     @ObservationIgnored private var environmentStart: Task<Void, Never>?
     @ObservationIgnored private var isStopped = false
     private(set) var environmentLaunch: EnvironmentLaunch?
+    private(set) var disconnectedHost: String?
 
     private(set) var currentDirectory: String
     private(set) var branch: GitBranch?
@@ -442,6 +444,7 @@ import Observation
         journalMonitor.attach(nil)
         self.exitCode = exitCode
         owner?.agentStopped(in: terminalID)
+        if sshTerminal != nil, exitCode == SSHFailure.sshExitStatus { markSSHDisconnected() }
     }
     func updateRepository(directory: String, branch: GitBranch?, divergentBranch: GitBranch?) {
         if currentDirectory != directory { currentDirectory = directory }
@@ -764,8 +767,12 @@ extension TerminalSession {
     }
 
     fileprivate func startInEnvironment(_ terminal: ContainerLaunch.Terminal) {
-        containerTerminal = terminal
         let id = environmentID
+        guard !SSHTargets.shared.isSSH(id) else {
+            startSSH(terminal)
+            return
+        }
+        containerTerminal = terminal
         let name = EnvironmentRouting.shared.target(for: id)?.environment.name ?? String(localized: "the environment")
         environmentLaunch = .starting(name)
         view.feed(text: String(localized: "Starting \(name)…") + "\r\n")
@@ -787,10 +794,56 @@ extension TerminalSession {
         }
     }
 
-    private func startContainerProcess(_ invocation: LoginShell.Invocation) {
+    private func startSSH(_ terminal: ContainerLaunch.Terminal) {
+        let id = environmentID
+        let launch = SSHTerminalLaunch(directory: terminal.hostDirectory, command: terminal.command, keepsShell: terminal.keepsShell,
+                                       terminalID: terminal.terminalID, projectID: terminal.projectID, worktreeID: terminal.worktreeID)
+        sshTerminal = launch
+        disconnectedHost = nil
+        let name = owner?.environmentName(id) ?? String(localized: "the host")
+        environmentLaunch = .starting(name)
+        view.feed(text: String(localized: "Connecting to \(name)…") + "\r\n")
+        environmentStart = Task { [weak self] in
+            do {
+                try await EnvironmentRouting.shared.ensureRunning(id)
+                try Task.checkCancellation()
+                guard let target = SSHTargets.shared.target(for: id) else { throw SSHFailure.disconnected(host: name) }
+                let homes = [EnvironmentDisk.home(for: id).path, EnvironmentRouting.shared.canonicalHome(of: id)]
+                var resolved = launch
+                resolved.directory = target.remoteDirectory(forHost: launch.directory, placeholderHomes: homes)
+                let arguments = target.transport.arguments(running: resolved.remoteCommand(tmux: target.usesTmux), tty: true)
+                let notice = target.usesTmux || SSHTerminalNotices.shared.hasShown(id) ? nil : SSHTerminalNotices.shared.markShown(id)
+                self?.startContainerProcess(LoginShell.Invocation(executable: SSHTransport.executable.path, arguments: arguments), notice: notice)
+            } catch is CancellationError where Task.isCancelled {
+                return
+            } catch is CancellationError {
+                self?.environmentFailed(EnvironmentLifecycleError.cancelled)
+            } catch {
+                self?.environmentFailed(error)
+            }
+        }
+    }
+
+    private func markSSHDisconnected() {
+        let id = environmentID
+        let host = owner?.environmentName(id) ?? String(localized: "the host")
+        disconnectedHost = host
+        environmentLaunch = .unavailable(SSHFailure.disconnected(host: host).localizedDescription)
+        view.feed(text: "\r\n\u{1b}[1m" + String(localized: "Disconnected from \(host)") + "\u{1b}[0m\r\n"
+                  + String(localized: "Reconnect to continue. The session keeps running on the host when tmux is installed there.") + "\r\n")
+        owner?.sshConnectionLost(id)
+    }
+
+    func closeRemoteSession() {
+        guard sshTerminal != nil else { return }
+        owner?.closeRemoteSession(terminalID, in: environmentID)
+    }
+
+    private func startContainerProcess(_ invocation: LoginShell.Invocation, notice: String? = nil) {
         environmentStart = nil
         guard !isStopped, !hasExited else { return }
         view.feed(text: "\u{1b}[H\u{1b}[2J")
+        if let notice { view.feed(text: "\u{1b}[2m" + notice.replacingOccurrences(of: "\n", with: "\r\n") + "\u{1b}[0m\r\n") }
         let environment = ContainerLaunch.hostEnvironment().map { "\($0.key)=\($0.value)" }
         view.process.startProcess(executable: invocation.executable, args: invocation.arguments, environment: environment, currentDirectory: path)
         guard view.process.running else {
@@ -836,6 +889,9 @@ struct AgentScan: Sendable {
 
     private var entries: [UUID: TerminalSession] = [:]
     var environment: [String: String] = [:]
+    @ObservationIgnored var environmentNames: (UUID) -> String? = { _ in nil }
+    @ObservationIgnored var onSSHConnectionLost: (UUID) -> Void = { _ in }
+    @ObservationIgnored var onCloseRemoteSession: (UUID, UUID) -> Void = { _, _ in }
     @ObservationIgnored private var branchesByPath: [String: GitBranch] = [:]
     @ObservationIgnored private var branchStates: [String: BranchState] = [:]
     private(set) var runningAgents: [UUID: TerminalAgent] = [:]
@@ -1224,8 +1280,15 @@ struct AgentScan: Sendable {
         return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue ? path : nil
     }
 
-    func close(_ id: UUID) {
+    func environmentName(_ id: UUID) -> String? { environmentNames(id) }
+
+    func sshConnectionLost(_ id: UUID) { onSSHConnectionLost(id) }
+
+    func closeRemoteSession(_ terminalID: UUID, in environmentID: UUID) { onCloseRemoteSession(terminalID, environmentID) }
+
+    func close(_ id: UUID, keepingRemoteSession: Bool = false) {
         guard let session = entries.removeValue(forKey: id) else { return }
+        if !keepingRemoteSession { session.closeRemoteSession() }
         session.owner = nil
         session.stop()
         savedScrollbackRevisions[id] = nil
