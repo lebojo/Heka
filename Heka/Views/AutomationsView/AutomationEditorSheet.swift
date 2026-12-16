@@ -5,6 +5,7 @@ struct AutomationEditorSheet: View {
     @Environment(AutomationEngine.self) private var engine
     @Environment(WorkspaceStore.self) private var workspace
     @Environment(SettingsStore.self) private var settings
+    @Environment(InstalledAgents.self) private var installedAgents
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: Automation
@@ -36,7 +37,14 @@ struct AutomationEditorSheet: View {
         )
     }
 
-    private var usesNativeRuntime: Bool { settings.agentLaunch.usesNativeRuntime(for: draft.agent) }
+    private var usesNativeRuntime: Bool { draft.genericAgent == nil && settings.agentLaunch.usesNativeRuntime(for: draft.agent) }
+
+    private var agentChoices: [AgentChoice] {
+        var launch = AgentLaunch()
+        launch.agent = draft.agent
+        launch.generic = draft.genericAgent.flatMap { reference in installedAgents.generic.first { $0.id == reference.id } }
+        return launch.choices(among: ConversationAgent.allCases, generic: installedAgents.generic)
+    }
 
     private var projectUsesEnvironment: Bool {
         projects.first { $0.id == draft.projectID }.map { $0.environment != HekaEnvironment.mainID } ?? false
@@ -69,10 +77,13 @@ struct AutomationEditorSheet: View {
                 }
             }
             Section("Agent") {
-                Picker("Agent", selection: $draft.agent) {
-                    ForEach(ConversationAgent.allCases, id: \.self) { agent in Text(agent.title).tag(agent) }
+                Picker("Agent", selection: Binding(get: { draft.choiceID }, set: { draft.choose($0, among: installedAgents.generic) })) {
+                    ForEach(agentChoices) { choice in Text(choice.title).tag(choice.id) }
                 }
-                if usesNativeRuntime {
+                if draft.genericAgent != nil {
+                    Text("This agent receives the prompt as a command argument. Model, effort and mode are not available for it.")
+                        .font(.caption).foregroundStyle(Color.textSecondary)
+                } else if usesNativeRuntime {
                     TextField("Model (optional)", text: optional($draft.model))
                     TextField("Effort (optional)", text: optional($draft.effort))
                     TextField("Mode (optional)", text: optional($draft.mode))
@@ -82,7 +93,7 @@ struct AutomationEditorSheet: View {
                         .font(.caption).foregroundStyle(Color.textSecondary)
                 }
                 Toggle("Run without asking for permission", isOn: $draft.skipsPermissions)
-                    .disabled(!settings.agentLaunch.skipsPermissions)
+                    .disabled(!settings.agentLaunch.skipsPermissions || draft.genericAgent != nil)
                 if !settings.agentLaunch.skipsPermissions {
                     Text("Turn on “skip permissions” in Settings → Agents to offer this option.")
                         .font(.caption).foregroundStyle(Color.textSecondary)

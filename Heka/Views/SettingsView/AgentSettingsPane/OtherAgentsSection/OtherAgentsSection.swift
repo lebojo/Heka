@@ -12,9 +12,13 @@ struct OtherAgentsSection: View {
 
     var body: some View {
         Section {
-            LabeledContent("Installed on this Mac") {
+            LabeledContent("Installed in the current workspace") {
                 Text(installedNames.isEmpty ? String(localized: "None found") : installedNames.formatted(.list(type: .and)))
                     .foregroundStyle(Color.textSecondary).multilineTextAlignment(.trailing)
+            }
+            if let stopped = installedAgents.stoppedEnvironment {
+                Label("“\(stopped)” is stopped, so Heka can’t look for the agents installed in it. Start it, then choose Look Again.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color.textSecondary)
             }
             if let failure = installedAgents.lookupFailure {
                 Label(failure, systemImage: "exclamationmark.triangle").foregroundStyle(Color.textSecondary)

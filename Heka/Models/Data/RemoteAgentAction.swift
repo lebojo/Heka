@@ -1,10 +1,10 @@
 import Foundation
 
 enum RemoteAgentAction: Codable, Equatable, Sendable {
-    static let maximumThreads = 200
     static let maximumBranchBytes = 256
+    static let maximumAgentIDBytes = GenericAgent.maximumIDLength * 4
 
     case commit
     case changeRequest(baseBranch: String)
-    case reviewFix(threads: [String], agent: ConversationAgent?)
+    case reviewFix(prompt: String, agent: String?)
 }

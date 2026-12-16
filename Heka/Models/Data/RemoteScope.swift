@@ -32,6 +32,20 @@ enum RemoteScope {
 }
 
 extension RemoteRequest {
+    var changesTheMac: Bool {
+        switch self {
+        case .scoped(_, let request): request.changesTheMac
+        case .watch, .workspace, .children, .text, .git, .github, .diff, .branches, .comparison, .comparisonDiff, .conversations,
+             .projectBranches, .deletableBranch, .fixOptions:
+            false
+        case .streamInput, .resizeTerminal, .input, .newTerminal, .resume, .launchAgent, .sendMessage, .interrupt, .respondApproval, .setAgentOptions,
+             .setAgentMode, .performPanel, .closePanel, .addFolder, .rename, .moveProject, .addWorktreeGroup, .createWorktree,
+             .fetchRemotes, .refreshWorktrees, .moveFolder, .removeFolder, .moveWorktree, .removeWorktreeGroup, .useAutomaticName,
+             .gitAction, .cancelGitActions, .replyToReview, .draftReply, .agentAction, .remove:
+            true
+        }
+    }
+
     var hostPaths: [String] {
         switch self {
         case .scoped(_, let request): request.hostPaths
@@ -49,8 +63,8 @@ extension RemoteRequest {
              .comparisonDiff(let terminal, _, _), .conversations(let terminal, _), .resume(let terminal, _), .launchAgent(let terminal, _),
              .sendMessage(let terminal, _), .interrupt(let terminal), .respondApproval(let terminal, _, _), .setAgentOptions(let terminal, _, _), .setAgentMode(let terminal, _),
              .performPanel(let terminal, _), .closePanel(let terminal, _), .useAutomaticName(let terminal), .input(let terminal, _, _),
-             .gitAction(let terminal, _, _), .cancelGitActions(let terminal), .replyToReview(let terminal, _, _, _), .draftReply(let terminal, _),
-             .agentAction(let terminal, _, _):
+             .gitAction(let terminal, _, _), .cancelGitActions(let terminal, _), .replyToReview(let terminal, _, _, _), .draftReply(let terminal, _),
+             .agentAction(let terminal, _, _), .fixOptions(let terminal, _):
             [terminal]
         case .newTerminal(let project, let worktree, _): [project, worktree]
         case .addFolder(_, let parent, _): parent.map { [$0] } ?? []

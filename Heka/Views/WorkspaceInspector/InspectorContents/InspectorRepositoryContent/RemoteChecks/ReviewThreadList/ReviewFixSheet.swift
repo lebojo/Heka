@@ -1,8 +1,6 @@
-#if os(macOS)
 import SwiftUI
 
 struct ReviewFixSheet: View {
-    @Environment(InstalledAgents.self) private var installedAgents
     @Environment(\.inspectedWorktree) private var worktree
 
     @State private var error: String?
@@ -16,8 +14,8 @@ struct ReviewFixSheet: View {
     let onClose: () -> Void
 
     private var choices: [AgentChoice] {
-        let installed = installedAgents.agents.isEmpty ? ConversationAgent.allCases : installedAgents.agents
-        return draft.launch.choices(among: installed, generic: installedAgents.generic)
+        let known = source.agentChoices
+        return draft.launch.choices(among: known.integrated, generic: known.generic)
     }
 
     private var running: RunningAgent? {
@@ -81,7 +79,7 @@ struct ReviewFixSheet: View {
             }
             if !sendsToRunningAgent {
                 Picker("Agent", selection: Binding(get: { draft.launch.choiceID },
-                                                   set: { draft.launch.choose($0, among: installedAgents.generic) })) {
+                                                   set: { draft.launch.choose($0, among: source.agentChoices.generic) })) {
                     ForEach(choices) { choice in Text(choice.title).tag(choice.id) }
                 }
                 .fixedSize()
@@ -119,7 +117,9 @@ struct ReviewFixSheet: View {
             }
         }
         .padding(Spacing.xxl)
+        #if os(macOS)
         .frame(width: Dimension.ReviewFixSheet.width)
+        #endif
         .onChange(of: draft.prompt) { error = nil }
     }
 
@@ -143,4 +143,3 @@ struct ReviewFixSheet: View {
         }
     }
 }
-#endif

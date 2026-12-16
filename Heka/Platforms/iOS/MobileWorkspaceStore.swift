@@ -60,6 +60,7 @@ import Observation
     var error: String?
     var actionError: String?
     var isRunningAgentAction = false
+    var fixChoices = AgentChoices.integratedOnly
     @ObservationIgnored private let pairingStores: @Sendable (String) -> any PairingCodeStore
     @ObservationIgnored private var relayPassword: String?
     @ObservationIgnored private var isOnLocalNetwork = true
@@ -212,6 +213,7 @@ import Observation
         environments = []
         activeEnvironmentID = Self.savedEnvironment(for: selectedHostID)
         installedAgents = []
+        fixChoices = .integratedOnly
         agentLaunch = AgentLaunch()
         activity = SidebarActivity()
         selection = nil

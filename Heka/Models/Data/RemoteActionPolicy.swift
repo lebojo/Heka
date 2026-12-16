@@ -6,6 +6,7 @@ enum RemoteActionPolicy {
     static let maximumMessageBytes = 65_536
     static let maximumReplyBytes = 65_536
     static let maximumPromptBytes = 262_144
+    static let maximumThreads = 200
 
     static func validate(_ action: GitAction, against local: LocalGitSnapshot) throws {
         switch action {
@@ -46,11 +47,18 @@ enum RemoteActionPolicy {
                   !baseBranch.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else {
                 throw invalid(String(localized: "The base branch name is not valid."))
             }
-        case .reviewFix(let threads, _):
-            guard !threads.isEmpty, threads.count <= RemoteAgentAction.maximumThreads, Set(threads).count == threads.count,
-                  threads.allSatisfy({ !$0.isEmpty && $0.utf8.count <= 1_024 }) else {
-                throw invalid(String(localized: "Select between 1 and 200 review threads."))
+        case .reviewFix(let prompt, let agent):
+            guard !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, prompt.utf8.count <= maximumPromptBytes else {
+                throw invalid(String(localized: "The prompt is empty or too long."))
             }
+            guard (agent?.utf8.count ?? 0) <= RemoteAgentAction.maximumAgentIDBytes else { throw invalid(String(localized: "The agent is not valid.")) }
+        }
+    }
+
+    static func validateThreads(_ threads: [String]) throws {
+        guard !threads.isEmpty, threads.count <= maximumThreads, Set(threads).count == threads.count,
+              threads.allSatisfy({ !$0.isEmpty && $0.utf8.count <= 1_024 }) else {
+            throw invalid(String(localized: "Select between 1 and 200 review threads."))
         }
     }
 

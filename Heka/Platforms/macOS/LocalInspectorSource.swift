@@ -4,11 +4,15 @@ import AppKit
 @MainActor struct LocalInspectorSource: InspectorSource {
     let store: WorkspaceStore
     let settings: SettingsStore
+    let installedAgents: InstalledAgents
     let gitActionQueues: GitActionQueues?
 
     var canOpenLocalFiles: Bool { true }
     var canWriteRepository: Bool { true }
     var canEditFiles: Bool { true }
+    var agentChoices: AgentChoices {
+        AgentChoices(integrated: installedAgents.agents.isEmpty ? ConversationAgent.allCases : installedAgents.agents, generic: installedAgents.generic)
+    }
     func openLocalFile(_ url: URL) { NSWorkspace.shared.open(url) }
     func revealLocalFile(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
 
@@ -64,7 +68,7 @@ import AppKit
     func runningAgent(in worktree: InspectedWorktree) -> RunningAgent? {
         guard let id = store.persistedSelection, let context = store.context(for: id), context.worktree.id == worktree.worktreeID,
               let session = store.sessions.session(id), session.hostsLiveAgent else { return nil }
-        return RunningAgent(terminalID: id, terminalName: context.terminal.name, agent: session.native?.agent ?? session.agentKind,
+        return RunningAgent(terminalID: id, terminalName: context.terminal.name, agent: session.native.map { .integrated($0.agent) } ?? session.terminalAgent,
                             isNative: session.isNative, isBusy: !(session.agentStatus?.acceptsCommands ?? true))
     }
     func send(_ prompt: String, to agent: RunningAgent) async throws {
@@ -87,5 +91,5 @@ import AppKit
 }
 
 private extension TerminalSession {
-    var hostsLiveAgent: Bool { !hasExited && (agent != nil || native != nil) }
+    var hostsLiveAgent: Bool { !hasExited && (agent != nil || genericAgent != nil || native != nil) }
 }

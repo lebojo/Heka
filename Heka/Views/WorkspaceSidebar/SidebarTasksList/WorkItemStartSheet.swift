@@ -10,7 +10,7 @@ struct WorkItemStartSheet: View {
     @State private var projectID: UUID?
     @State private var branch = ""
     @State private var isBranchEdited = false
-    @State private var agent = ConversationAgent.claude
+    @State private var launch = AgentLaunch()
     @State private var prompt = ""
     @State private var branches: [BranchSuggestion] = []
     @State private var isSubmitting = false
@@ -24,8 +24,8 @@ struct WorkItemStartSheet: View {
     private var trimmedBranch: String { branch.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var existingNames: Set<String> { Set(branches.map(\.name)) }
 
-    private var agents: [ConversationAgent] {
-        installedAgents.agents.isEmpty ? ConversationAgent.allCases : installedAgents.agents
+    private var choices: [AgentChoice] {
+        launch.choices(among: installedAgents.agents.isEmpty ? ConversationAgent.allCases : installedAgents.agents, generic: installedAgents.generic)
     }
 
     private var branchNotice: String? {
@@ -61,8 +61,8 @@ struct WorkItemStartSheet: View {
                 .disabled(start.projectID != nil)
                 TextField("Branch", text: branchBinding)
                     .disabled(isSubmitting)
-                Picker("Agent", selection: $agent) {
-                    ForEach(agents) { agent in Text(agent.title).tag(agent) }
+                Picker("Agent", selection: Binding(get: { launch.choiceID }, set: { launch.choose($0, among: installedAgents.generic) })) {
+                    ForEach(choices) { choice in Text(choice.title).tag(choice.id) }
                 }
             }
             .formStyle(.columns)
@@ -89,7 +89,7 @@ struct WorkItemStartSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                Button("Create Worktree and Start \(agent.title)") { submit() }
+                Button("Create Worktree and Start \(launch.title)") { submit() }
                     .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
                     .disabled(!canStart)
             }
@@ -102,7 +102,7 @@ struct WorkItemStartSheet: View {
     }
 
     private func prepare() {
-        agent = settings.agentLaunch.agent
+        launch = settings.agentLaunch
         prompt = WorkItemPrompt.make(template: settings.prompts.startWork, item: item)
         let remembered = settings.tasks.lastProjects[item.projectMemoryKey]
         projectID = start.projectID ?? projects.first { $0.id == remembered }?.id ?? projects.first?.id
@@ -119,8 +119,7 @@ struct WorkItemStartSheet: View {
 
     private func submit() {
         guard let projectID, canStart else { return }
-        var launch = settings.agentLaunch
-        launch.agent = agent
+        let launch = launch
         let name = trimmedBranch
         let remote = branches.first { $0.name == name }?.remote
         let text = prompt

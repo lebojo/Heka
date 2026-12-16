@@ -24,7 +24,7 @@ struct AutomationDetail: View {
             Section {
                 LabeledContent("Project", value: project)
                 LabeledContent("When", value: automation.trigger.title)
-                LabeledContent("Agent", value: automation.agent.title)
+                LabeledContent("Agent", value: automation.agentTitle)
                 if let creator = automation.createdBy {
                     LabeledContent("Created by", value: creator)
                 }

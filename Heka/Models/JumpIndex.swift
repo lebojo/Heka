@@ -5,7 +5,7 @@ struct JumpItem: Identifiable, Equatable, Sendable {
     let title: String
     let subtitle: String
     let symbol: String
-    var agent: ConversationAgent? = nil
+    var agent: TerminalAgent? = nil
     var status: AgentStatus? = nil
     var shortcut: String? = nil
     let searchableTitle: FuzzyText
@@ -19,7 +19,7 @@ struct JumpItem: Identifiable, Equatable, Sendable {
     }
 
     init(target: JumpTarget, title: String, details: [String?], symbol: String,
-         agent: ConversationAgent? = nil, status: AgentStatus? = nil, shortcut: String? = nil) {
+         agent: TerminalAgent? = nil, status: AgentStatus? = nil, shortcut: String? = nil) {
         self.target = target
         self.title = title
         subtitle = details.compactMap { $0 }.joined(separator: " · ")

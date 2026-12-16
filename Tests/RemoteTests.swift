@@ -329,7 +329,7 @@ import Observation
         try require(!RemoteScope.permits(.remove(removal: unroutable, branch: .keep), in: HekaEnvironment.mainID, workspace: all, environmentOfHostPath: ownedByContainer)
                     && !RemoteScope.permits(.remove(removal: unroutable, branch: .keep), in: container, workspace: all, environmentOfHostPath: ownedByContainer),
                     "A path no environment owns is refused everywhere, including on This Mac")
-        let keyedActions: [RemoteRequest] = [.gitAction(terminal: hostTerminal.id, key: UUID(), action: .stageAll), .cancelGitActions(terminal: hostTerminal.id),
+        let keyedActions: [RemoteRequest] = [.gitAction(terminal: hostTerminal.id, key: UUID(), action: .stageAll), .cancelGitActions(terminal: hostTerminal.id, key: UUID()),
                                              .replyToReview(terminal: hostTerminal.id, key: UUID(), thread: "T", body: "ok"),
                                              .draftReply(terminal: hostTerminal.id, prompt: "p"), .agentAction(terminal: hostTerminal.id, key: UUID(), action: .commit)]
         try require(keyedActions.allSatisfy { onMac($0) && !inContainer($0) && $0.targets == [hostTerminal.id] },
@@ -349,7 +349,7 @@ import Observation
     }
 
     @MainActor static func testNativeRuntimeProtocol() throws {
-        try require(RemoteProtocol.version == 13, "Terminal summaries that carry any coding agent use protocol 13")
+        try require(RemoteProtocol.version == 12, "Generic agents travel in an optional field: the protocol stays at 12")
         let approval = AgentApproval(id: "a1", kind: .fileChange, title: "Edit main.swift", paths: ["main.swift"], diff: "+x",
                                      decisions: [.allowOnce, .allowForSession, .deny], toolCallID: "call-1")
         let turn = AgentTurn(state: .awaitingApproval, approvals: [approval], outcome: nil, error: nil)
@@ -579,6 +579,24 @@ import Observation
         let roundTrip = try JSONDecoder().decode(TerminalSummary.self, from: JSONEncoder().encode(request))
         try require(roundTrip == request,
                     "The request of a waiting agent reaches the phone")
+        struct OldSummary: Decodable {
+            var agent: ConversationAgent?
+            var status: AgentStatus?
+            var hasExited = false
+            var subagents: [Subagent] = []
+            var request: String?
+        }
+        let generic = TerminalSummary(agent: .generic(GenericAgent(id: "gemini", name: "Gemini CLI")), status: .working)
+        let genericData = try JSONEncoder().encode(generic)
+        let old = try JSONDecoder().decode(OldSummary.self, from: genericData)
+        try require(old.agent == nil && old.status == .working, "An older phone decodes a generic agent as a plain terminal that keeps its status")
+        let reread = try JSONDecoder().decode(TerminalSummary.self, from: genericData)
+        try require(reread == generic, "A phone of this version reads a generic agent")
+        let integratedData = try JSONEncoder().encode(TerminalSummary(agent: .claude, status: .working))
+        let oldIntegrated = try JSONDecoder().decode(OldSummary.self, from: integratedData)
+        try require(oldIntegrated.agent == .claude, "An integrated agent keeps its old shape")
+        let fromOldMac = try JSONDecoder().decode(TerminalSummary.self, from: Data(#"{"agent":"codex","status":{"working":{}},"hasExited":false,"subagents":[]}"#.utf8))
+        try require(fromOldMac.agent == .codex && fromOldMac.status == .working, "A phone reads the summary of an older Mac")
         let legacy = try JSONDecoder().decode(TerminalSummary.self, from: Data(#"{"hasExited":false,"subagents":[]}"#.utf8))
         try require(legacy.request == nil, "A summary from a Mac that sends no request still decodes")
         print("PASS phone sidebar activity values")
@@ -590,9 +608,10 @@ import Observation
                                          .gitAction(terminal: terminal, key: key, action: .stage(["a.swift"])),
                                          .gitAction(terminal: terminal, key: key, action: .pushUpstream(GitUpstream(remote: "origin", branch: "x"))),
                                          .gitAction(terminal: terminal, key: key, action: .republish(remote: "origin", branch: "x")),
-                                         .cancelGitActions(terminal: terminal), .replyToReview(terminal: terminal, key: key, thread: "T1", body: "Thanks"),
+                                         .cancelGitActions(terminal: terminal, key: key), .replyToReview(terminal: terminal, key: key, thread: "T1", body: "Thanks"),
                                          .draftReply(terminal: terminal, prompt: "Draft"),
-                                         .agentAction(terminal: terminal, key: key, action: .reviewFix(threads: ["T1", "T2"], agent: .claude)),
+                                         .agentAction(terminal: terminal, key: key, action: .reviewFix(prompt: "Fix these", agent: "gemini")),
+                                         .fixOptions(terminal: terminal, threads: ["T1", "T2"]),
                                          .agentAction(terminal: terminal, key: key, action: .changeRequest(baseBranch: "main"))]
         for request in requests {
             let decoded = try JSONDecoder().decode(RemoteRequest.self, from: JSONEncoder().encode(request.scoped(to: HekaEnvironment.mainID)))
@@ -673,14 +692,46 @@ import Observation
             catch let error as RemoteError { try require(!error.message.hasPrefix("FAIL:"), error.message) }
         }
         try RemoteActionPolicy.validate(.changeRequest(baseBranch: "origin/main"))
-        try RemoteActionPolicy.validate(.reviewFix(threads: ["T1"], agent: nil))
+        try RemoteActionPolicy.validate(.reviewFix(prompt: "Fix", agent: nil))
+        try RemoteActionPolicy.validateThreads(["T1"])
         for action in [RemoteAgentAction.changeRequest(baseBranch: ""), .changeRequest(baseBranch: "-x"), .changeRequest(baseBranch: "a\nb"),
-                       .changeRequest(baseBranch: String(repeating: "x", count: 257)), .reviewFix(threads: [], agent: nil),
-                       .reviewFix(threads: ["T1", "T1"], agent: nil), .reviewFix(threads: (0..<201).map(String.init), agent: nil)] {
+                       .changeRequest(baseBranch: String(repeating: "x", count: 257)), .reviewFix(prompt: " \n", agent: nil),
+                       .reviewFix(prompt: String(repeating: "x", count: RemoteActionPolicy.maximumPromptBytes + 1), agent: nil),
+                       .reviewFix(prompt: "Fix", agent: String(repeating: "x", count: RemoteAgentAction.maximumAgentIDBytes + 1))] {
             do { try RemoteActionPolicy.validate(action); throw RemoteError(message: "FAIL: accepted \(action)") }
             catch let error as RemoteError { try require(!error.message.hasPrefix("FAIL:"), error.message) }
         }
+        for threads in [[], ["T1", "T1"], (0..<201).map(String.init)] {
+            do { try RemoteActionPolicy.validateThreads(threads); throw RemoteError(message: "FAIL: accepted \(threads.count) threads") }
+            catch let error as RemoteError { try require(!error.message.hasPrefix("FAIL:"), error.message) }
+        }
         print("PASS review replies and agent actions are validated")
+
+        let options = RemoteFixOptions(prompt: "Fix", launch: AgentLaunch(), choices: AgentChoices(integrated: [.claude], generic: [AgentCatalog.definition(id: "gemini")!]))
+        let reoptions = try JSONDecoder().decode(RemoteFixOptions.self, from: JSONEncoder().encode(options))
+        try require(reoptions == options, "The fix options round-trip with their agent definitions")
+        let readsOnly: [RemoteRequest] = [.children(terminal: terminal, path: "/"), .text(terminal: terminal, path: "/a"), .git(terminal: terminal), .github(terminal: terminal),
+                                          .branches(terminal: terminal), .conversations(terminal: terminal, fresh: false), .projectBranches(project: terminal),
+                                          .fixOptions(terminal: terminal, threads: ["T1"]), .workspace(version: RemoteProtocol.version, environment: nil)]
+        let writes: [RemoteRequest] = [.gitAction(terminal: terminal, key: key, action: .stageAll), .gitAction(terminal: terminal, key: key, action: .push),
+                                       .cancelGitActions(terminal: terminal, key: key), .replyToReview(terminal: terminal, key: key, thread: "T", body: "x"),
+                                       .draftReply(terminal: terminal, prompt: "p"), .agentAction(terminal: terminal, key: key, action: .commit),
+                                       .agentAction(terminal: terminal, key: key, action: .reviewFix(prompt: "p", agent: nil)), .input(id: terminal, data: Data(), message: nil),
+                                       .sendMessage(terminal: terminal, text: "x"), .newTerminal(project: terminal, worktree: terminal, opensShell: nil),
+                                       .remove(removal: .terminal(terminal), branch: .keep)]
+        try require(readsOnly.allSatisfy { !$0.changesTheMac } && writes.allSatisfy(\.changesTheMac)
+                    && writes.allSatisfy { $0.scoped(to: HekaEnvironment.mainID).changesTheMac },
+                    "Every action that changes the Mac needs a writable Mac, also when scoped: a read-only Mac refuses it before running it")
+
+        let cancelLedger = RemoteActionLedger()
+        let cancelled = UUID(), neighbour = UUID()
+        async let stopped = cancelLedger.run(key: cancelled) { try await Task.sleep(for: .seconds(30)); return try .success(true) }
+        async let kept = cancelLedger.run(key: neighbour) { try await Task.sleep(for: .milliseconds(200)); return try .success(true) }
+        try await Task.sleep(for: .milliseconds(50))
+        try require(cancelLedger.cancel(key: cancelled) && !cancelLedger.cancel(key: UUID()), "A stop request reaches only the action with its key")
+        let stoppedReply = await stopped, keptReply = await kept
+        try require(stoppedReply.error != nil && keptReply.error == nil && !cancelLedger.cancel(key: cancelled), "Stopping one action leaves the others running")
+        print("PASS read-only requests and stopping one action")
 
         var now = ContinuousClock.now
         let ledger = RemoteActionLedger(now: { now })

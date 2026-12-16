@@ -93,7 +93,7 @@ struct AgentProcess: Equatable, Sendable {
                                                 launchOptions: agent == .claude ? AgentOptionsReport(launchArguments: arguments) : AgentOptionsReport(),
                                                 pid: pid))
             }
-            if let definition = matcher.agent(named: launchers, arguments: arguments) { return .generic(definition) }
+            if let definition = matcher.agent(named: launchers, arguments: arguments, executablePath: table.executablePath(of: pid)) { return .generic(definition) }
             pending += table.children(of: pid)
         }
         return nil

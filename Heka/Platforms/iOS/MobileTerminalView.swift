@@ -12,6 +12,7 @@ import Observation
     private(set) var terminalPrompt: TerminalPrompt?
     private(set) var isReadOnly = false
     private(set) var capabilities: RemoteCapabilities = []
+    private(set) var hasSnapshot = false
     private(set) var hasExited = false
     private(set) var exitCode: Int32?
     private(set) var canvasSize = CGSize.zero
@@ -43,6 +44,7 @@ import Observation
     }
 
     @discardableResult func apply(_ snapshot: RemoteTerminalSnapshot) -> Bool {
+        if !hasSnapshot { hasSnapshot = true }
         if hasExited != snapshot.hasExited { hasExited = snapshot.hasExited }
         if exitCode != snapshot.exitCode { exitCode = snapshot.exitCode }
         if chatSource != snapshot.chatSource { chatSource = snapshot.chatSource }

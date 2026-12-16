@@ -11,7 +11,7 @@ enum RemoteProtocol {
         #endif
         return 52741
     }
-    static let version = 13
+    static let version = 12
     static let maximumFrame = 4 * 1024 * 1024
     static let maximumPayload = maximumFrame / 4 * 3 - 4096
 
@@ -125,10 +125,11 @@ enum RemoteRequest: Codable, Sendable {
     case removeWorktreeGroup(group: UUID)
     case useAutomaticName(terminal: UUID)
     case gitAction(terminal: UUID, key: UUID, action: GitAction)
-    case cancelGitActions(terminal: UUID)
+    case cancelGitActions(terminal: UUID, key: UUID)
     case replyToReview(terminal: UUID, key: UUID, thread: String, body: String)
     case draftReply(terminal: UUID, prompt: String)
     case agentAction(terminal: UUID, key: UUID, action: RemoteAgentAction)
+    case fixOptions(terminal: UUID, threads: [String])
     case deletableBranch(removal: Removal)
     case remove(removal: Removal, branch: BranchRemoval)
     indirect case scoped(environment: UUID?, request: RemoteRequest)
@@ -147,7 +148,7 @@ enum RemoteRequest: Codable, Sendable {
         case .newTerminal, .launchAgent, .sendMessage, .interrupt, .respondApproval, .setAgentOptions, .setAgentMode, .performPanel, .closePanel, .resume, .input, .addFolder, .rename, .moveProject,
              .addWorktreeGroup, .createWorktree, .projectBranches, .fetchRemotes, .refreshWorktrees, .deletableBranch, .remove,
              .moveFolder, .removeFolder, .moveWorktree, .removeWorktreeGroup, .useAutomaticName,
-             .gitAction, .cancelGitActions, .replyToReview, .draftReply, .agentAction: false
+             .gitAction, .cancelGitActions, .replyToReview, .draftReply, .agentAction, .fixOptions: false
         default: true
         }
     }
@@ -160,7 +161,7 @@ enum RemoteRequest: Codable, Sendable {
         case .createWorktree, .fetchRemotes, .remove: .seconds(150)
         case .gitAction(_, _, let action): .seconds(action.timeout + 30)
         case .draftReply: .seconds(330)
-        case .replyToReview, .agentAction: .seconds(60)
+        case .replyToReview, .agentAction, .fixOptions: .seconds(60)
         default: .seconds(15)
         }
     }

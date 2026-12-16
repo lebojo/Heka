@@ -34,7 +34,7 @@ struct ContentView: View {
     }
 
     private var inspectorSource: LocalInspectorSource {
-        LocalInspectorSource(store: store, settings: settings, gitActionQueues: gitActionQueues)
+        LocalInspectorSource(store: store, settings: settings, installedAgents: installedAgents, gitActionQueues: gitActionQueues)
     }
 
     var body: some View {

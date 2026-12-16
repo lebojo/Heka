@@ -57,6 +57,18 @@ enum AgentCatalogTests {
         try require(matcher.agent(named: ["acli"], arguments: ["acli", "jira"]) == nil
                     && matcher.agent(named: ["acli"], arguments: ["acli", "rovodev", "run"])?.id == "rovo-dev",
                     "Rovo Dev is only recognized behind acli rovodev")
+        try require(["pi", "amp", "cn", "cmd"].allSatisfy { matcher.agent(named: [$0], arguments: [$0]) == nil && matcher.agent(named: [$0], arguments: [$0, "--help"]) == nil },
+                    "A short executable name alone does not label a process as an agent")
+        try require(matcher.agent(named: ["node", "pi"], arguments: ["node", "/usr/lib/node_modules/@mariozechner/pi-coding-agent/dist/cli.js"])?.id == "pi"
+                    && matcher.agent(named: ["amp"], arguments: ["amp"], executablePath: "/Users/me/.amp/bin/amp")?.id == "amp"
+                    && matcher.agent(named: ["cn"], arguments: ["cn"], executablePath: "/usr/lib/node_modules/@continuedev/cli/bin/cn")?.id == "continue"
+                    && matcher.agent(named: ["cmd"], arguments: ["cmd", "command-code"])?.id == "command-code"
+                    && matcher.agent(named: ["command-code"], arguments: ["command-code"])?.id == "command-code",
+                    "A package name or install location proves a short executable, and a long name needs no proof")
+        try require(matcher.agent(named: ["pi"], arguments: ["pi", "/home/me/pi-calculator/run"]) == nil
+                    && matcher.agent(named: ["cmd"], arguments: ["cmd", "/c", "dir"]) == nil
+                    && AgentMatcher(custom: [AgentDefinition(id: "custom.2", name: "Pi", executables: ["pi"], command: ["pi"])]).agent(named: ["pi"], arguments: ["pi"])?.id == "custom.2",
+                    "Look-alike processes stay plain, a custom agent chosen by the user is trusted")
         let mine = AgentDefinition(id: "custom.1", name: "Mine", executables: ["gemini"], command: ["gemini"])
         try require(AgentMatcher(custom: [mine]).agent(named: ["gemini"], arguments: [])?.id == "custom.1", "A custom agent wins over the catalog")
         try require(AgentProcess.launcherNames(processName: "node", arguments: ["node", "/x/bin/qwen"]) == ["node", "node", "qwen"]

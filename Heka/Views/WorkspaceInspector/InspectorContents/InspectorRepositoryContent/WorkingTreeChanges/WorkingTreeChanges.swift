@@ -20,6 +20,8 @@ struct WorkingTreeChanges: View {
             GitCommitBar(root: root, hasStagedChanges: hasStagedChanges, hasChanges: hasChanges,
                          push: push, republish: republish, upstreamIsGone: upstreamIsGone, source: source)
             #endif
+        } else if let notice = source.repositoryWriteNotice {
+            InspectorNotice(title: "Git Actions Unavailable", error: notice, symbol: "lock")
         }
         switch StagedChangesSection(listsChanges: !trees.staged.isEmpty, hasStagedChanges: hasStagedChanges) {
         case .listed: GitChangeList(root: root, scope: .staged, outline: trees.staged, omitted: 0, source: source)

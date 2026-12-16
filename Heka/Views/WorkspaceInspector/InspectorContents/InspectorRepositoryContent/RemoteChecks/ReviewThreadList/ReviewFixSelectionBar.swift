@@ -4,7 +4,8 @@ import SwiftUI
 struct ReviewFixSelectionBar: View {
     @Environment(ReviewSession.self) private var review
 
-    @State private var isConfirming = false
+    @State private var isPreparing = false
+    @State private var error: String?
 
     let threads: [ReviewThread]
     let source: any InspectorSource
@@ -25,24 +26,34 @@ struct ReviewFixSelectionBar: View {
         HStack(spacing: Spacing.s) {
             Button(isAllSelected ? "Deselect All" : "Select All") { review.toggleSelection(of: threads) }
                 .disabled(!hasUnresolvedThreads)
-            if source.isRunningAgent {
+            if isPreparing || source.isRunningAgent {
                 ProgressView().controlSize(.small)
             }
-            Button("Fix with Agent…", systemImage: "wand.and.sparkles") { isConfirming = true }
-                .disabled(selected.isEmpty || source.isRunningAgent)
+            Button("Fix with Agent…", systemImage: "wand.and.sparkles", action: prepare)
+                .disabled(selected.isEmpty || isPreparing || source.isRunningAgent)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .controlSize(.small)
-        .confirmationDialog("\(selected.count) comments selected", isPresented: $isConfirming, titleVisibility: .visible) {
-            Button("Send to the Agent on the Mac", action: send)
-        } message: {
-            Text("The Mac opens a new terminal with its default agent and the selected comments, then this device shows it.")
+        .sheet(isPresented: Binding(get: { review.fix != nil }, set: { if !$0 { review.fix = nil } })) {
+            if let draft = Binding(Bindable(review).fix) {
+                ReviewFixSheet(draft: draft, source: source, stopPreparing: {},
+                               onSent: { review.selection.removeAll(); review.fix = nil }, onClose: { review.fix = nil })
+            }
         }
+        .alert("Couldn’t Prepare the Fix", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button("OK") { error = nil }
+        } message: { Text(error ?? "") }
     }
 
-    private func send() {
-        source.fixReviews(selected)
-        review.selection.removeAll()
+    private func prepare() {
+        let chosen = selected
+        isPreparing = true
+        Task {
+            defer { isPreparing = false }
+            do { review.fix = try await source.prepareReviewFix(for: chosen) }
+            catch is CancellationError {}
+            catch { self.error = error.localizedDescription }
+        }
     }
 }
 #endif

@@ -21,7 +21,7 @@ extension WorkspaceStore: WorkspaceEditing {
     }
 
     func startWork(projectID: UUID, branch: String, remote: String?, launch: AgentLaunch, prompt: String) async throws {
-        let runtime = nativeRuntime(for: launch.agent, projectID: projectID)
+        let runtime = launch.integratedAgent.flatMap { nativeRuntime(for: $0, projectID: projectID) }
         let context = try await createWorktree(projectID: projectID, branch: branch, remote: remote,
                                                command: runtime == nil ? launch.command(prompt: prompt) : [])
         startNative(runtime, launch: launch, prompt: prompt, in: context)

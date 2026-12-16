@@ -36,7 +36,7 @@ extension WorkspaceStore {
 
     @discardableResult func startAgent(prompt: String, name: String, projectID: UUID, worktreeID: UUID, launch: AgentLaunch,
                                        select: Bool = true) async throws -> TerminalContext {
-        let runtime = nativeRuntime(for: launch.agent, projectID: projectID)
+        let runtime = launch.integratedAgent.flatMap { nativeRuntime(for: $0, projectID: projectID) }
         let context = try addTerminal(projectID: projectID, worktreeID: worktreeID, name: name,
                                       command: runtime == nil ? launch.command(prompt: prompt) : [], select: select)
         guard let runtime else { return context }

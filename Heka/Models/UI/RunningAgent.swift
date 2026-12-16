@@ -3,7 +3,7 @@ import Foundation
 struct RunningAgent: Hashable, Sendable {
     let terminalID: UUID
     let terminalName: String
-    let agent: ConversationAgent?
+    let agent: TerminalAgent?
     let isNative: Bool
     let isBusy: Bool
 

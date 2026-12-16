@@ -3,6 +3,7 @@ import Foundation
 @MainActor protocol InspectorSource: Sendable {
     var canOpenLocalFiles: Bool { get }
     var canWriteRepository: Bool { get }
+    var repositoryWriteNotice: String? { get }
     var canReplyToReviews: Bool { get }
     var canDraftReplies: Bool { get }
     var canRunAgents: Bool { get }
@@ -27,7 +28,8 @@ import Foundation
     func resume(_ conversation: AgentConversation, context: TerminalContext) async throws
     func perform(_ action: GitAction, at root: String) async throws
     func runAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree)
-    func fixReviews(_ threads: [ReviewThread])
+    var agentChoices: AgentChoices { get }
+    func prepareReviewFix(for threads: [ReviewThread]) async throws -> ReviewFixDraft
     func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at root: String) async throws
     func draftReply(_ prompt: String, at root: String) async throws -> String
     func failingLog(of check: FailedCheck, in remote: RemoteSnapshot, at root: String) async throws -> String
@@ -42,11 +44,13 @@ extension InspectorSource {
     func openLocalFile(_ url: URL) {}
     func revealLocalFile(_ url: URL) {}
     var canWriteRepository: Bool { false }
+    var repositoryWriteNotice: String? { nil }
     var canReplyToReviews: Bool { canWriteRepository }
     var canDraftReplies: Bool { canWriteRepository }
     var canRunAgents: Bool { canWriteRepository }
     var isRunningAgent: Bool { false }
-    func fixReviews(_ threads: [ReviewThread]) {}
+    var agentChoices: AgentChoices { .integratedOnly }
+    func prepareReviewFix(for threads: [ReviewThread]) async throws -> ReviewFixDraft { throw CocoaError(.featureUnsupported) }
     var canEditFiles: Bool { false }
     func textContent(_ url: URL) async throws -> TextContent { TextContent(text: try await textFile(url), isTruncated: false) }
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws { throw CocoaError(.featureUnsupported) }

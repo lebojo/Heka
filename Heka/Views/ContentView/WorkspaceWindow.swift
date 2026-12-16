@@ -44,7 +44,11 @@ struct WorkspaceWindow: View {
             .environment(apps)
             .onDisappear { apps.closeAll() }
             .background(WindowAccessor(window: window, store: store))
-            .task(id: monitorsInstalledAgents) { if monitorsInstalledAgents { await installedAgents.refresh() } }
+            .task(id: monitorsInstalledAgents ? store.activeEnvironmentID : nil) {
+                guard monitorsInstalledAgents else { return }
+                installedAgents.use(environment: store.activeEnvironmentID)
+                await installedAgents.refresh()
+            }
             .task(id: monitorsInstalledAgents) { if monitorsInstalledAgents { await environments.monitorStates() } }
             .task(id: window.isLeader ? settings.customAgents : nil) { if window.isLeader { installedAgents.setCustom(settings.customAgents) } }
             .task(id: window.isLeader ? installedAgents.agents : nil) {

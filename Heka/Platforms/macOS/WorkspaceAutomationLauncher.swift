@@ -34,8 +34,20 @@ import Observation
                 return .paused(String(localized: "The environment “\(name)” isn’t running. Start it, or let this automation start it, so the automation can run."))
             }
         }
+        if let reference = automation.genericAgent {
+            guard let definition = AgentCatalog.definition(id: reference.id) ?? settings.customAgents.first(where: { $0.id == reference.id }) else {
+                return .broken(String(localized: "\(reference.name) is no longer known to Heka. Edit the automation to choose another agent."))
+            }
+            guard definition.acceptsPrompt else {
+                return .broken(String(localized: "\(reference.name) can’t take a prompt as an argument. Edit the automation to choose another agent."))
+            }
+            if project.environment == installedAgents.environmentID, !installedAgents.generic.isEmpty, installedAgents.definition(id: reference.id) == nil {
+                return .broken(String(localized: "\(reference.name) isn’t installed in this workspace. Install it, or edit the automation to use another agent."))
+            }
+            return nil
+        }
         let installed = installedAgents.agents
-        if project.environment == HekaEnvironment.mainID, !installed.isEmpty, !installed.contains(automation.agent) {
+        if project.environment == installedAgents.environmentID, !installed.isEmpty, !installed.contains(automation.agent) {
             return .broken(String(localized: "\(automation.agent.title) isn’t installed on this Mac. Install it, or edit the automation to use another agent."))
         }
         return nil
@@ -58,8 +70,14 @@ import Observation
         }
         let agent = automation.agent
         let skipsPermissions = automation.skipsPermissions && settings.agentLaunch.skipsPermissions
-        let runtime = nativeRuntime(for: agent, in: project)
-        let command = runtime == nil ? agent.promptCommand(prompt, skippingPermissions: skipsPermissions) : []
+        let generic = automation.genericAgent.flatMap { reference in
+            AgentCatalog.definition(id: reference.id) ?? settings.customAgents.first { $0.id == reference.id }
+        }
+        if let reference = automation.genericAgent, generic?.acceptsPrompt != true {
+            throw AutomationLaunchError(message: String(localized: "\(reference.name) can’t take a prompt as an argument. Edit the automation to choose another agent."))
+        }
+        let runtime = generic == nil ? nativeRuntime(for: agent, in: project) : nil
+        let command = runtime == nil ? generic?.promptCommand(prompt) ?? agent.promptCommand(prompt, skippingPermissions: skipsPermissions) : []
         let context: TerminalContext
         do {
             if let branch {

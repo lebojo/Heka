@@ -31,6 +31,12 @@ struct ReviewFixDraft: Equatable, Sendable {
         count = threads.count
     }
 
+    init(prompt: String, launch: AgentLaunch, count: Int) {
+        self.prompt = prompt
+        self.launch = launch
+        self.count = count
+    }
+
     init(notes: [DiffNote], template: String, launch: AgentLaunch, destination: Destination) {
         prompt = ReviewPrompt.notes(notes, template: template)
         self.launch = launch

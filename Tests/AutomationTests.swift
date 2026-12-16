@@ -480,6 +480,16 @@ private actor Counter {
         var made = Automation(name: "A", projectID: UUID(), prompt: "p", trigger: .daily(hour: 1, minute: 0))
         made.createdBy = "The heka command line"
         try require(try JSONDecoder().decode(Automation.self, from: JSONEncoder().encode(made)).createdBy == "The heka command line", "Who created an automation is kept")
+        let gemini = AgentCatalog.definition(id: "gemini")!
+        made.choose("gemini", among: [gemini])
+        let generic = try JSONDecoder().decode(Automation.self, from: JSONEncoder().encode(made))
+        try require(generic.genericAgent == gemini.reference && generic.agentTitle == "Gemini CLI" && generic.choiceID == "gemini", "A catalog agent can be chosen for an automation")
+        made.choose("codex", among: [gemini])
+        try require(made.genericAgent == nil && made.agent == .codex && made.choiceID == "codex", "Choosing an integrated agent clears the catalog one")
+        var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(generic)) as? [String: Any] ?? [:]
+        saved["genericAgent"] = nil
+        let older = try JSONDecoder().decode(Automation.self, from: JSONSerialization.data(withJSONObject: saved))
+        try require(older.genericAgent == nil && older.name == generic.name, "An automation saved before catalog agents still loads")
         for bad in ["4m", "0", "8d", "abc", "-5m", "", "99999999999999999d"] {
             try require((try? AutomationCommand.interval(bad)) == nil, "Interval \(bad) is refused")
         }

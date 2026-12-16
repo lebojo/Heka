@@ -2,40 +2,71 @@ import Foundation
 import Observation
 
 @MainActor @Observable final class InstalledAgents {
-    private(set) var agents: [ConversationAgent] = []
-    private(set) var generic: [AgentDefinition] = []
+    struct Detected: Equatable, Sendable {
+        var agents: [ConversationAgent] = []
+        var generic: [AgentDefinition] = []
+    }
+
+    enum Lookup: Equatable, Sendable {
+        case found(Detected)
+        case environmentStopped(String)
+    }
+
+    private(set) var environmentID = HekaEnvironment.mainID
+    private(set) var stoppedEnvironment: String?
     private(set) var lookupFailure: String?
+    @ObservationIgnored private var results: [UUID: Detected] = [:]
     @ObservationIgnored private var custom: [AgentDefinition] = []
-    @ObservationIgnored private var detectedAt: ContinuousClock.Instant?
-    @ObservationIgnored private var attemptedAt: ContinuousClock.Instant?
+    @ObservationIgnored private var detectedAt: [UUID: ContinuousClock.Instant] = [:]
+    @ObservationIgnored private var attemptedAt: [UUID: ContinuousClock.Instant] = [:]
+
+    var agents: [ConversationAgent] { results[environmentID]?.agents ?? [] }
+    var generic: [AgentDefinition] { results[environmentID]?.generic ?? [] }
+
+    func use(environment id: UUID) {
+        guard id != environmentID else { return }
+        environmentID = id
+        stoppedEnvironment = nil
+        lookupFailure = nil
+    }
 
     func refresh() async {
-        guard Self.isOlder(detectedAt, than: .seconds(600)), Self.isOlder(attemptedAt, than: .seconds(60)) else { return }
+        guard Self.isOlder(detectedAt[environmentID], than: .seconds(600)), Self.isOlder(attemptedAt[environmentID], than: .seconds(60)) else { return }
         await reload()
     }
 
     func reload() async {
-        attemptedAt = .now
+        let id = environmentID
+        attemptedAt[id] = .now
         let lookedUp = custom
         do {
-            let detected = try await Self.detect(custom: lookedUp)
+            let lookup = try await Self.detect(custom: lookedUp, in: EnvironmentRouting.shared.target(for: id))
             guard lookedUp == custom else {
-                attemptedAt = nil
+                attemptedAt[id] = nil
                 return
             }
-            detectedAt = .now
+            guard id == environmentID else { return }
             lookupFailure = nil
-            if agents != detected.agents { agents = detected.agents }
-            if generic != detected.generic { generic = detected.generic }
+            switch lookup {
+            case .found(let detected):
+                stoppedEnvironment = nil
+                detectedAt[id] = .now
+                if results[id] != detected { results[id] = detected }
+            case .environmentStopped(let name):
+                stoppedEnvironment = name
+                attemptedAt[id] = nil
+            }
         } catch {
-            lookupFailure = String(localized: "Heka couldn’t look for the installed agents through your login shell: \(error.localizedDescription)")
+            guard id == environmentID else { return }
+            lookupFailure = String(localized: "Heka couldn’t look for the installed agents: \(error.localizedDescription)")
         }
     }
 
     func setCustom(_ definitions: [AgentDefinition]) {
         guard definitions != custom else { return }
         custom = definitions
-        guard detectedAt != nil else { return }
+        guard !detectedAt.isEmpty else { return }
+        detectedAt = [:]
         Task { await reload() }
     }
 
@@ -55,15 +86,25 @@ import Observation
         instant.map { $0.duration(to: .now) >= interval } ?? true
     }
 
-    @concurrent private static func detect(custom: [AgentDefinition]) async throws -> (agents: [ConversationAgent], generic: [AgentDefinition]) {
+    @concurrent private static func detect(custom: [AgentDefinition], in target: EnvironmentTarget?) async throws -> Lookup {
         let definitions = AgentCatalog.agents.filter { catalogued in !custom.contains { $0.launcher == catalogued.launcher } } + custom
         let names = ConversationAgent.allCases.map(\.rawValue) + definitions.map { AgentLookup.name(of: $0.launcher) }
         let script = AgentLookup.script(for: names)
-        let searchPath = await LoginShell.loadSearchPath()
-        let shell = LoginShell.running(script, searchPath: searchPath)
-        let output = try await CommandRunner.run(URL(fileURLWithPath: shell.executable), shell.arguments, at: NSHomeDirectory(),
+        let output: Data
+        if let target {
+            guard let container = try await target.engine.inspect(target.containerName), container.isRunning else {
+                return .environmentStopped(target.environment.name)
+            }
+            let shell = LoginShell.running(script, shell: LoginShell.isPOSIX(target.spec.shell) ? target.spec.shell : ContainerLaunch.scriptRunner)
+            output = try await target.engine.run(target.exec([shell.executable] + shell.arguments, workingDirectory: EnvironmentPathMap.containerHome), timeout: 15)
+        } else {
+            let searchPath = await LoginShell.loadSearchPath()
+            let shell = LoginShell.running(script, searchPath: searchPath)
+            output = try await CommandRunner.run(URL(fileURLWithPath: shell.executable), shell.arguments, at: NSHomeDirectory(),
                                                  timeout: 15, limit: 65_536, readOnly: true)
+        }
         let found = AgentLookup.installed(in: String(decoding: output, as: UTF8.self))
-        return (ConversationAgent.allCases.filter { found.contains($0.rawValue) }, definitions.filter { found.contains(AgentLookup.name(of: $0.launcher)) })
+        return .found(Detected(agents: ConversationAgent.allCases.filter { found.contains($0.rawValue) },
+                               generic: definitions.filter { found.contains(AgentLookup.name(of: $0.launcher)) }))
     }
 }

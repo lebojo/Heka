@@ -502,6 +502,7 @@ import SystemConfiguration
     private func handle(_ request: RemoteRequest, in environmentID: UUID) async throws -> RemoteReply {
         guard let store else { throw RemoteError(message: String(localized: "The Mac isn’t ready.")) }
         try requireVisible(request, in: environmentID)
+        if request.changesTheMac { try requireWritable() }
         switch request {
         case .watch, .streamInput, .resizeTerminal, .scoped: throw RemoteError(message: String(localized: "Invalid request."))
         case .workspace(let version, let environment):
@@ -667,10 +668,8 @@ import SystemConfiguration
                 try await actions.perform(action, terminal: id)
                 return try .success(true)
             }
-        case .cancelGitActions(let id):
-            try requireWritable()
-            try await requiredActions().cancel(terminal: id)
-            return try .success(true)
+        case .cancelGitActions(_, let key):
+            return try .success(actionLedger.cancel(key: key))
         case .replyToReview(let id, let key, let thread, let body):
             try requireWritable()
             let actions = try requiredActions()
@@ -685,6 +684,8 @@ import SystemConfiguration
             try requireWritable()
             let actions = try requiredActions()
             return await actionLedger.run(key: key) { try await .success(actions.run(action, terminal: id)) }
+        case .fixOptions(let id, let threads):
+            return try await .success(requiredActions().fixOptions(threads: threads, terminal: id))
         case .deletableBranch(let removal):
             return try .success(await store.deletableBranch(for: removal))
         case .remove(.orphanWorktree, _), .remove(_, .force):
@@ -767,7 +768,7 @@ import SystemConfiguration
     }
 
     private func requireWritable() throws {
-        guard isWritable else { throw RemoteError(message: String(localized: "The Mac’s organization is read-only.")) }
+        guard isWritable else { throw RemoteError(message: String(localized: "The Mac is read-only, so it refused this action. Nothing was changed.")) }
     }
 
     private func context(_ id: UUID) throws -> TerminalContext {

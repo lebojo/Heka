@@ -10,8 +10,19 @@ import Foundation
     var canWriteRepository: Bool { capabilities.contains(.gitActions) }
     var canReplyToReviews: Bool { capabilities.contains(.reviewReplies) }
     var canDraftReplies: Bool { capabilities.contains(.replyDrafts) }
-    var canRunAgents: Bool { capabilities.contains(.agentActions) }
+    var canRunAgents: Bool { capabilities.isSuperset(of: [.agentActions, .agentChoices]) }
     var isRunningAgent: Bool { store.isRunningAgentAction }
+
+    var repositoryWriteNotice: String? {
+        guard let session = store.session, session.hasSnapshot else { return nil }
+        if session.isReadOnly {
+            return String(localized: "The Mac is read-only, so it refuses staging, committing, pushing and replying from this device.")
+        }
+        if !session.capabilities.contains(.gitActions) {
+            return String(localized: "This Mac runs a version of Heka that can’t stage, commit, push or reply from this device. Update Heka on the Mac to use these actions.")
+        }
+        return nil
+    }
 
     private var capabilities: RemoteCapabilities {
         guard let session = store.session, !session.isReadOnly else { return [] }
@@ -33,9 +44,9 @@ import Foundation
                                            key: try await store.requiredPairingKey())
     }
 
-    private func keyedCall<Value: Decodable & Sendable>(_ request: (UUID, UUID) -> RemoteRequest) async throws -> Value {
+    private func keyedCall<Value: Decodable & Sendable>(key: UUID = UUID(), _ request: (UUID, UUID) -> RemoteRequest) async throws -> Value {
         let terminal = try terminal()
-        let call = request(terminal, UUID()).scoped(to: store.activeEnvironmentID)
+        let call = request(terminal, key).scoped(to: store.activeEnvironmentID)
         let route = try store.requiredRoute()
         let key = try await store.requiredPairingKey()
         do { return try await RemoteChannel.call(call, route: route, key: key) }
@@ -47,10 +58,11 @@ import Foundation
     }
 
     func perform(_ action: GitAction, at root: String) async throws {
+        let key = UUID()
         let _: Bool = try await withTaskCancellationHandler {
-            try await keyedCall { .gitAction(terminal: $0, key: $1, action: action) }
+            try await keyedCall(key: key) { .gitAction(terminal: $0, key: $1, action: action) }
         } onCancel: {
-            Task { @MainActor in let _: Bool? = try? await request { .cancelGitActions(terminal: $0) } }
+            Task { @MainActor in let _: Bool? = try? await request { .cancelGitActions(terminal: $0, key: key) } }
         }
     }
 
@@ -62,8 +74,18 @@ import Foundation
         }
     }
 
-    func fixReviews(_ threads: [ReviewThread]) {
-        launch(.reviewFix(threads: threads.map(\.id), agent: nil))
+    var agentChoices: AgentChoices { store.fixChoices }
+
+    func prepareReviewFix(for threads: [ReviewThread]) async throws -> ReviewFixDraft {
+        let options: RemoteFixOptions = try await request { .fixOptions(terminal: $0, threads: threads.map(\.id)) }
+        store.fixChoices = options.choices
+        return ReviewFixDraft(prompt: options.prompt, launch: options.launch, count: threads.count)
+    }
+
+    func startAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) async throws {
+        guard case .reviewFix(let prompt, let launch) = request else { throw CocoaError(.featureUnsupported) }
+        let terminal: UUID = try await keyedCall { .agentAction(terminal: $0, key: $1, action: .reviewFix(prompt: prompt, agent: launch.choiceID)) }
+        store.selection = terminal
     }
 
     func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at root: String) async throws {

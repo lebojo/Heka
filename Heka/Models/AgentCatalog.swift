@@ -74,10 +74,20 @@ struct AgentMatcher: Equatable, Sendable {
         byExecutable = lookup
     }
 
-    func agent(named names: [String], arguments: [String]) -> AgentDefinition? {
+    static let evidence: [String: [String]] = [
+        "amp": ["@sourcegraph/amp", "/.amp/"],
+        "command-code": ["command-code", "/.commandcode/"],
+        "continue": ["@continuedev/cli", "/.continue/"],
+        "pi": ["@mariozechner/pi-coding-agent", "/.pi/"],
+    ]
+    static let ambiguousExecutables: Set<String> = ["amp", "cmd", "cn", "pi"]
+
+    func agent(named names: [String], arguments: [String], executablePath: @autoclosure () -> String? = nil) -> AgentDefinition? {
         for name in names {
             guard let definition = byExecutable[name] else { continue }
             if let subcommand = definition.subcommand, !arguments.dropFirst().contains(subcommand) { continue }
+            if !definition.isCustom, Self.ambiguousExecutables.contains(name), let proofs = Self.evidence[definition.id],
+               !(arguments + [executablePath()].compactMap { $0 }).contains(where: { value in proofs.contains { value.contains($0) } }) { continue }
             return definition
         }
         return nil

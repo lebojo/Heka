@@ -30,6 +30,12 @@ import Foundation
         return reply
     }
 
+    func cancel(key: UUID) -> Bool {
+        guard let entry = entries[key], entry.finished == nil else { return false }
+        entry.task.cancel()
+        return true
+    }
+
     private func prune() {
         let current = now()
         entries = entries.filter { _, entry in entry.finished.map { $0.duration(to: current) < Self.lifetime } ?? true }

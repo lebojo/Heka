@@ -41,6 +41,7 @@ struct Automation: Codable, Identifiable, Equatable, Sendable {
     var projectID: UUID
     var workspace = AutomationWorkspace.newWorktree(branchTemplate: AutomationWorkspace.defaultBranchTemplate)
     var agent = ConversationAgent.claude
+    var genericAgent: GenericAgent?
     var model: String?
     var effort: String?
     var mode: String?
@@ -64,6 +65,7 @@ extension Automation {
         projectID = try container.decode(UUID.self, forKey: .projectID)
         workspace = try container.decodeIfPresent(AutomationWorkspace.self, forKey: .workspace) ?? .mainFolder
         agent = try container.decode(ConversationAgent.self, forKey: .agent)
+        genericAgent = try? container.decodeIfPresent(GenericAgent.self, forKey: .genericAgent)
         model = try container.decodeIfPresent(String.self, forKey: .model)
         effort = try container.decodeIfPresent(String.self, forKey: .effort)
         mode = try container.decodeIfPresent(String.self, forKey: .mode)
@@ -76,6 +78,22 @@ extension Automation {
         activeSince = try container.decodeIfPresent(Date.self, forKey: .activeSince) ?? createdAt
         createdBy = try container.decodeIfPresent(String.self, forKey: .createdBy)
         progress = try container.decodeIfPresent(AutomationProgress.self, forKey: .progress) ?? AutomationProgress()
+    }
+
+    var agentTitle: String { genericAgent?.name ?? agent.title }
+
+    var choiceID: String { genericAgent?.id ?? agent.rawValue }
+
+    mutating func choose(_ id: String, among definitions: [AgentDefinition]) {
+        if let integrated = ConversationAgent(rawValue: id) {
+            agent = integrated
+            genericAgent = nil
+        } else if let definition = definitions.first(where: { $0.id == id }) {
+            genericAgent = definition.reference
+            model = nil
+            effort = nil
+            mode = nil
+        }
     }
 
     func branch(at date: Date, calendar: Calendar) -> String? {

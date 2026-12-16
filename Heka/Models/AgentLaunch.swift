@@ -45,11 +45,16 @@ struct AgentLaunch: Codable, Hashable, Sendable {
         return choices
     }
 
-    func running(_ running: ConversationAgent?) -> AgentLaunch {
-        guard let running else { return self }
+    func running(_ running: TerminalAgent?) -> AgentLaunch {
         var launch = self
-        launch.agent = running
-        launch.generic = nil
+        switch running {
+        case .integrated(let agent):
+            launch.agent = agent
+            launch.generic = nil
+        case .generic(let agent):
+            if let definition = AgentCatalog.definition(id: agent.id) { launch.generic = definition }
+        case nil: break
+        }
         return launch
     }
 
