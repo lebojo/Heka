@@ -32,7 +32,10 @@ import Observation
     var activeRunCount: Int { runs.values.reduce(0) { $0 + $1.count { $0.outcome == .running && $0.waitingSince == nil } } }
 
     var runningTerminals: Set<UUID> {
-        Set(runs.values.joined().filter { $0.outcome == .running }.compactMap(\.terminalID))
+        let announced = Set(automations.map(\.id))
+        return Set(runs.flatMap { entry in
+            entry.value.filter { $0.outcome == .running && (announced.contains(entry.key) || $0.waitingSince != nil) }.compactMap(\.terminalID)
+        })
     }
 
     var waitingTerminals: Set<UUID> {
