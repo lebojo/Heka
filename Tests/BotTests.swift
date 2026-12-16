@@ -249,6 +249,7 @@ private final class FakeSocket: BotSocket, @unchecked Sendable {
 
     static func formatting() throws {
         try require(BotFormat.slack("# Title\n**bold** and [link](https://x.y/z)") == "*Title*\n*bold* and <https://x.y/z|link>", "Markdown becomes Slack mrkdwn")
+        try require(BotFormat.slack("List<String> a && b <!channel>") == "List&lt;String&gt; a &amp;&amp; b &lt;!channel&gt;", "Slack control characters are escaped")
         try require(BotFormat.plain("## Hi **you** [a](https://b.c)") == "Hi you a (https://b.c)", "Markdown becomes plain text for Telegram")
         let long = BotFormat.text(String(repeating: "x", count: 10_000), for: .telegram, footer: "Pull request: https://github.com/o/r/pull/3")
         try require(long.count <= BotFormat.limit(of: .telegram) && long.hasSuffix("pull/3") && long.contains("…"), "Long replies are truncated and keep the footer")

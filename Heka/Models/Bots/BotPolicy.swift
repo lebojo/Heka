@@ -182,7 +182,7 @@ enum BotFormat {
     }
 
     static func slack(_ markdown: String) -> String {
-        var text = markdown
+        var text = markdown.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
         text = replace(#"\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)"#, in: text, with: "<$2|$1>")
         text = replace(#"\*\*([^*\n]+)\*\*"#, in: text, with: "*$1*")
         text = replace(#"(?m)^#{1,6}\s+(.+)$"#, in: text, with: "*$1*")

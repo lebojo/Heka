@@ -284,6 +284,7 @@ import Observation
             switch results[automation.trigger] {
             case .success(let occurrences):
                 let fresh = automation.unseen(occurrences)
+                if !fresh.isEmpty, refusal(for: automation) != nil { continue }
                 store.updateProgress(of: automation.id) {
                     $0.progress.problem = nil
                     $0.markSeen(fresh)

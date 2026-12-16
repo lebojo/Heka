@@ -362,7 +362,7 @@ private actor Counter {
     static func commands() throws {
         try require(try AutomationCommand.interval("90m") == .interval(minutes: 90) && AutomationCommand.interval("6h") == .interval(minutes: 360)
                     && AutomationCommand.interval("1d") == .interval(minutes: 1440), "Intervals accept m, h and d")
-        for bad in ["4m", "0", "8d", "abc", "-5m", ""] {
+        for bad in ["4m", "0", "8d", "abc", "-5m", "", "99999999999999999d"] {
             try require((try? AutomationCommand.interval(bad)) == nil, "Interval \(bad) is refused")
         }
         try require(try AutomationCommand.weekly("Fri,mon@8:15") == .weekly(weekdays: [2, 6], hour: 8, minute: 15), "A weekly trigger parses days and time")

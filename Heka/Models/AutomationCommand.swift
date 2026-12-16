@@ -52,7 +52,7 @@ struct AutomationCommand: Codable, Equatable, Sendable {
     static func interval(_ text: String) throws -> AutomationTrigger {
         let unit = text.last.map { String($0) } ?? ""
         let digits = ["m", "h", "d"].contains(unit) ? String(text.dropLast()) : text
-        guard let amount = Int(digits), amount > 0 else { throw invalidInterval }
+        guard let amount = Int(digits), (1...AutomationTrigger.maximumInterval).contains(amount) else { throw invalidInterval }
         let minutes = amount * (unit == "h" ? 60 : unit == "d" ? 1440 : 1)
         guard (AutomationTrigger.minimumInterval...AutomationTrigger.maximumInterval).contains(minutes) else { throw invalidInterval }
         return .interval(minutes: minutes)
