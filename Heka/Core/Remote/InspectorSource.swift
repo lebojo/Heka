@@ -25,6 +25,10 @@ import Foundation
     func runAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree)
     func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at root: String) async throws
     func draftReply(_ prompt: String, at root: String) async throws -> String
+    func failingLog(of check: FailedCheck, in remote: RemoteSnapshot, at root: String) async throws -> String
+    func runningAgent(in worktree: InspectedWorktree) -> RunningAgent?
+    func send(_ prompt: String, to agent: RunningAgent) async throws
+    func startAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) async throws
 }
 
 extension InspectorSource {
@@ -41,4 +45,8 @@ extension InspectorSource {
     func runAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) {}
     func reply(_ body: String, to thread: ReviewThread, in remote: RemoteSnapshot, at root: String) async throws { throw CocoaError(.featureUnsupported) }
     func draftReply(_ prompt: String, at root: String) async throws -> String { throw CocoaError(.featureUnsupported) }
+    func failingLog(of check: FailedCheck, in remote: RemoteSnapshot, at root: String) async throws -> String { throw CocoaError(.featureUnsupported) }
+    func runningAgent(in worktree: InspectedWorktree) -> RunningAgent? { nil }
+    func send(_ prompt: String, to agent: RunningAgent) async throws { throw CocoaError(.featureUnsupported) }
+    func startAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) async throws { throw CocoaError(.featureUnsupported) }
 }

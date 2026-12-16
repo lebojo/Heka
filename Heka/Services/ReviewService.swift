@@ -3,6 +3,7 @@ import Foundation
 enum ReviewService {
     private static let gitlabPageSize = 100
     private static let pageLimit = 10
+    private static let failedJobLimit = 5
 
     @concurrent static func githubThreads(number: Int, repository: RemoteRepository, at path: String, executable gh: URL) async throws -> [ReviewThread] {
         let parts = repository.nameWithOwner.split(separator: "/", maxSplits: 1).map(String.init)
@@ -49,6 +50,47 @@ enum ReviewService {
              "-f", "body=" + body]
         }
         _ = try await GitInvoker.run(cli, arguments, at: path, timeout: 30, limit: 1_048_576, readOnly: false)
+    }
+
+    @concurrent static func failingLog(of check: FailedCheck, in repository: RemoteRepository, at path: String,
+                                       executable override: URL? = nil) async throws -> String {
+        if let reason = check.logUnavailableReason { throw ReadCommandError(message: reason) }
+        guard let cli = GitInvoker.executable(named: check.hosting.cli, at: path, override: override) else {
+            throw ReadCommandError(message: String(localized: check.hosting.missingCLIMessage))
+        }
+        func read(_ arguments: [String]) async throws -> String {
+            do {
+                let output = try await GitInvoker.readOutput(cli, arguments, at: path, timeout: 60, limit: CheckLog.fetchLimit, overflow: .tail)
+                return String(decoding: output.data, as: UTF8.self)
+            } catch is CancellationError { throw CancellationError() }
+            catch let error as ReadCommandError where error.status != nil {
+                throw ReadCommandError(message: CheckLog.failure(error.message, hosting: check.hosting), status: error.status)
+            }
+        }
+        let log: String
+        switch check.log {
+        case .githubRun(let id, let job):
+            log = try await read(["run", "view", id] + (job.map { ["--job", $0] } ?? []) + ["--log-failed", "--repo", repository.url])
+        case .gitlabJob(let project, let id):
+            log = try await read(["api", "projects/\(project.percentEncodedQueryValue)/jobs/\(id)/trace"])
+        case .gitlabPipeline(let project, let id):
+            let endpoint = "projects/\(project.percentEncodedQueryValue)/pipelines/\(id)/jobs?scope[]=failed&per_page=\(failedJobLimit)"
+            let decoder = JSONDecoder()
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
+            let jobs = try decoder.decode([GitLabJob].self, from: Data(try await read(["api", endpoint]).utf8))
+            var traces: [String] = []
+            for job in jobs.prefix(failedJobLimit) {
+                guard let id = job.id else { continue }
+                traces.append("=== \(job.name) ===\n" + (try await read(["api", "projects/\(project.percentEncodedQueryValue)/jobs/\(id)/trace"])))
+            }
+            log = traces.joined(separator: "\n\n")
+        case .external:
+            log = ""
+        }
+        guard !log.allSatisfy(\.isWhitespace) else {
+            throw ReadCommandError(message: String(localized: "\(check.hosting.title) returned an empty log for this check: no failed step produced output."))
+        }
+        return log
     }
 
     @concurrent static func draft(_ prompt: String, agent: ConversationAgent, at path: String) async throws -> String {

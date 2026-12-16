@@ -35,6 +35,7 @@ import UserNotifications
     var gitActionQueues: GitActionQueues?
     var openWorkspace: (() -> Void)?
     var unsavedEdits: UnsavedEdits?
+    var diffNotes: DiffNotes?
     var cloner: RepositoryCloner?
     var environments: EnvironmentController?
     var automations: AutomationEngine?
@@ -47,6 +48,8 @@ import UserNotifications
         guard !finishingTermination else { return .terminateLater }
         if unsavedEdits?.isEmpty == false || store?.paneEdits.isEmpty == false, !confirmsQuitWithUnsavedEdits() { return .terminateCancel }
         guard let store else { return .terminateNow }
+        diffNotes?.prune(keeping: Set(store.projects.flatMap { $0.worktrees.map(\.id) }))
+        if diffNotes?.isEmpty == false, !confirmsQuitWithUnsentNotes() { return .terminateCancel }
         let isRunningGitAction = gitActionQueues?.hasPendingAction == true
         let isChangingWorktrees = !store.busyProjects.isEmpty
         let isCloning = cloner?.isCloning == true
@@ -97,6 +100,16 @@ import UserNotifications
         alert.alertStyle = .warning
         alert.messageText = String(localized: "Quit without saving your changes?")
         alert.informativeText = String(localized: "A file you’re editing in the inspector has unsaved changes. They will be lost if you quit.")
+        alert.addButton(withTitle: String(localized: "Quit Anyway"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private func confirmsQuitWithUnsentNotes() -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(localized: "Quit without sending your diff notes?")
+        alert.informativeText = String(localized: "You left notes on a diff that no agent has received. They will be lost if you quit.")
         alert.addButton(withTitle: String(localized: "Quit Anyway"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
@@ -160,6 +173,7 @@ struct HekaApplication: App {
     @State private var gitActionQueues = GitActionQueues()
     @State private var chatDrafts = ChatDrafts()
     @State private var unsavedEdits = UnsavedEdits()
+    @State private var diffNotes = DiffNotes()
     @State private var cloner = RepositoryCloner()
     @State private var updates = AppUpdates(feed: AppUpdateGitHubFeed(), notifier: AppUpdateNotifier())
 
@@ -189,6 +203,7 @@ struct HekaApplication: App {
                 .environment(installedAgents)
                 .environment(chatDrafts)
                 .environment(unsavedEdits)
+                .environment(diffNotes)
                 .environment(cloner)
                 .environment(environmentStore)
                 .environment(environments)
@@ -256,6 +271,7 @@ struct HekaApplication: App {
         delegate.host = host
         delegate.gitActionQueues = gitActionQueues
         delegate.unsavedEdits = unsavedEdits
+        delegate.diffNotes = diffNotes
         delegate.cloner = cloner
         delegate.environments = environments
         delegate.automations = automations

@@ -34,6 +34,13 @@ extension WorkspaceStore {
         catch { errorMessage = error.localizedDescription }
     }
 
+    func startAgent(prompt: String, name: String, projectID: UUID, worktreeID: UUID, launch: AgentLaunch) async throws {
+        let runtime = nativeRuntime(for: launch.agent, projectID: projectID)
+        let context = try addTerminal(projectID: projectID, worktreeID: worktreeID, name: name, command: runtime == nil ? launch.command(prompt: prompt) : [])
+        guard let runtime, let session = sessions.session(context.terminal.id) else { return }
+        try await session.startNative(runtime, agent: launch.agent, prompt: prompt, skippingPermissions: launch.skipsPermissions)
+    }
+
     func nativeRuntime(for launch: AgentLaunch, on trigger: AgentLaunch.Trigger, projectID: UUID) -> (any AgentRuntime)? {
         launch.launches(on: trigger) ? nativeRuntime(for: launch.agent, projectID: projectID) : nil
     }

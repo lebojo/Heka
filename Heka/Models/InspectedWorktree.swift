@@ -1,6 +1,6 @@
 import Foundation
 
-struct InspectedWorktree: Equatable, Sendable {
+struct InspectedWorktree: Hashable, Sendable {
     let projectID: UUID
     let worktreeID: UUID
 }

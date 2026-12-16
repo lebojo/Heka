@@ -30,6 +30,18 @@ struct PromptSettingsPane: View {
                 footer: "Sent with the task’s title, link and description by “Start Work…” on the Tasks page. The sheet lets you edit it and choose another agent before sending.",
                 defaultPrompt: AgentPrompts.defaultStartWork
             )
+            PromptEditorSection(
+                prompt: $settings.prompts.diffNotes,
+                title: "Send Diff Notes",
+                footer: "Sent with your notes by “Send Notes to Agent…” in the diff of the Git inspector. The sheet lets you edit it and choose where to send it.",
+                defaultPrompt: AgentPrompts.defaultDiffNotes
+            )
+            PromptEditorSection(
+                prompt: $settings.prompts.checkFix,
+                title: "Fix Failing Checks",
+                footer: "Sent with the name, workflow, commit, URL and failing log of each check by “Fix with…” in the Checks inspector. The sheet lets you edit it and choose another agent before sending.",
+                defaultPrompt: AgentPrompts.defaultCheckFix
+            )
         }
         .formStyle(.grouped)
     }

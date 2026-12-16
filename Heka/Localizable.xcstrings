@@ -252,6 +252,18 @@
         }
       }
     },
+    "%@ couldn’t fetch the log." : {
+      "comment" : "The variable is the CLI name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas pu récupérer le journal."
+          }
+        }
+      }
+    },
     "%@ did not answer in time." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -328,6 +340,30 @@
         }
       }
     },
+    "%@ in “%@”" : {
+      "comment" : "Variables: agent name, terminal name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dans « %@ »"
+          }
+        }
+      }
+    },
+    "%@ is no longer running in “%@”. Send to a new terminal instead." : {
+      "comment" : "Variables: agent name, terminal name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne tourne plus dans « %@ ». Envoyez plutôt à un nouveau terminal."
+          }
+        }
+      }
+    },
     "%@ is starting. Try again once the terminal is ready." : {
       "localizations" : {
         "fr" : {
@@ -366,6 +402,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’est pas installé sur ce Mac. Installez-le, ou modifiez l’automatisation pour utiliser un autre agent."
+          }
+        }
+      }
+    },
+    "%@ isn’t signed in to %@. Run %@ auth login in a terminal, then open this sheet again." : {
+      "comment" : "Variables: CLI name, hosting service, CLI name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas connecté à %@. Lancez %@ auth login dans un terminal, puis rouvrez cette fenêtre."
           }
         }
       }
@@ -412,6 +460,18 @@
         }
       }
     },
+    "%@ no longer has this log: it expired, was deleted, or your account can’t read it." : {
+      "comment" : "The variable is the hosting service.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a plus ce journal : il a expiré, a été supprimé ou votre compte ne peut pas le lire."
+          }
+        }
+      }
+    },
     "%@ of %@ tokens" : {
       "localizations" : {
         "fr" : {
@@ -439,6 +499,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a refusé les identifiants. Vérifiez-les dans Réglages › Tâches."
+          }
+        }
+      }
+    },
+    "%@ returned an empty log for this check: no failed step produced output." : {
+      "comment" : "The variable is the hosting service.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a renvoyé un journal vide pour ce check : aucune étape échouée n’a produit de sortie."
           }
         }
       }
@@ -659,6 +731,28 @@
         }
       }
     },
+    "%lld diff notes that no agent has received will be lost." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@n@"
+          }
+        }
+      }
+    },
+    "%lld failing checks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@n@"
+          }
+        }
+      }
+    },
     "%lld minutes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -666,6 +760,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld minutes"
+          }
+        }
+      }
+    },
+    "%lld notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@n@"
+          }
+        }
+      }
+    },
+    "%lld Notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@n@"
           }
         }
       }
@@ -842,6 +958,17 @@
         }
       }
     },
+    "A new agent in a new terminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nouvel agent dans un nouveau terminal"
+          }
+        }
+      }
+    },
     "A shared volume is a folder that several environments can open, at %@/<name>. It is the only way for environments to exchange files." : {
       "localizations" : {
         "fr" : {
@@ -944,6 +1071,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajoutez <date> au modèle pour que chaque exécution ait sa propre branche."
+          }
+        }
+      }
+    },
+    "Add a note on this line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une note sur cette ligne"
           }
         }
       }
@@ -1078,6 +1216,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un environnement porte déjà ce nom."
+          }
+        }
+      }
+    },
+    "an external provider" : {
+      "comment" : "Fallback name of the service that reports a check.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un fournisseur externe"
           }
         }
       }
@@ -1526,6 +1676,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérification échouée sur %@"
+          }
+        }
+      }
+    },
+    "Check Fixes" : {
+      "comment" : "Name of the terminal that fixes failing checks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrections de checks"
           }
         }
       }
@@ -2319,6 +2481,17 @@
         }
       }
     },
+    "Delete Note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer la note"
+          }
+        }
+      }
+    },
     "Delete Volume" : {
       "localizations" : {
         "fr" : {
@@ -2378,6 +2551,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode Design : clique sur un élément pour le copier ou l’envoyer à ton agent"
+          }
+        }
+      }
+    },
+    "Details: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails : %@"
+          }
+        }
+      }
+    },
+    "Diff Notes" : {
+      "comment" : "Name of the terminal that receives diff notes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes de diff"
           }
         }
       }
@@ -2472,6 +2668,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier « %@ »"
+          }
+        }
+      }
+    },
+    "Edit Note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la note"
           }
         }
       }
@@ -2806,6 +3013,17 @@
         }
       }
     },
+    "Fetching the failing logs…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récupération des journaux en échec…"
+          }
+        }
+      }
+    },
     "Filter tasks" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2824,6 +3042,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminée"
+          }
+        }
+      }
+    },
+    "Fix Failing Checks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger les checks en échec"
           }
         }
       }
@@ -3048,6 +3277,17 @@
         }
       }
     },
+    "Heka fetches the logs of the first %lld checks only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne récupère que les journaux des %lld premiers checks."
+          }
+        }
+      }
+    },
     "Heka hasn’t checked the container tool yet." : {
       "localizations" : {
         "fr" : {
@@ -3108,6 +3348,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historique"
+          }
+        }
+      }
+    },
+    "Hover a line and click + to leave a note for an agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Survolez une ligne et cliquez sur + pour laisser une note à un agent"
           }
         }
       }
@@ -3657,6 +3908,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La réponse de Linear ne contient pas d’utilisateur."
+          }
+        }
+      }
+    },
+    "List the notes you left in this worktree" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lister les notes laissées dans ce worktree"
           }
         }
       }
@@ -6154,6 +6416,18 @@
         }
       }
     },
+    "new" : {
+      "comment" : "Side of a diff line, in a note's location.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nouvelle"
+          }
+        }
+      }
+    },
     "New" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6309,6 +6583,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun accès"
+          }
+        }
+      }
+    },
+    "No agent is running in the selected terminal of this worktree, so the notes go to a new terminal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun agent ne tourne dans le terminal sélectionné de ce worktree : les notes vont donc dans un nouveau terminal."
           }
         }
       }
@@ -6724,6 +7009,17 @@
         }
       }
     },
+    "Note for the agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note pour l’agent"
+          }
+        }
+      }
+    },
     "Nothing is assigned to you." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6809,6 +7105,18 @@
         }
       }
     },
+    "Nothing was sent. %@" : {
+      "comment" : "The variable is the reason.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été envoyé. %@"
+          }
+        }
+      }
+    },
     "Notifications" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6838,6 +7146,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les notifications n’arrivent que tant que Heka est ouvert sur cet appareil : iOS coupe la connexion au Mac dès que l’app passe en arrière-plan. Elles couvrent les sessions de l’environnement affiché ici, sauf celle à l’écran. Un tour de moins de 5 secondes n’est pas signalé."
+          }
+        }
+      }
+    },
+    "old" : {
+      "comment" : "Side of a diff line, in a note's location.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ancienne"
           }
         }
       }
@@ -7352,6 +7672,17 @@
         }
       }
     },
+    "Outdated: this line is no longer in the diff. The note is still sent." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsolète : cette ligne n’est plus dans le diff. La note sera quand même envoyée."
+          }
+        }
+      }
+    },
     "Output style" : {
       "localizations" : {
         "fr" : {
@@ -7675,6 +8006,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitter sans enregistrer vos modifications ?"
+          }
+        }
+      }
+    },
+    "Quit without sending your diff notes?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter sans envoyer vos notes de diff ?"
           }
         }
       }
@@ -8454,6 +8796,51 @@
         }
       }
     },
+    "Send Diff Notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer les notes de diff"
+          }
+        }
+      }
+    },
+    "Send Notes to Agent…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer les notes à un agent…"
+          }
+        }
+      }
+    },
+    "Send this failing check and the end of its log to an agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer ce check en échec et la fin de son journal à un agent"
+          }
+        }
+      }
+    },
+    "Send to" : {
+      "comment" : "Label of the picker that chooses where diff notes go.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer à"
+          }
+        }
+      }
+    },
     "Send to %@" : {
       "comment" : "Sends the review fix prompt; the variable is the agent's name.",
       "localizations" : {
@@ -8487,6 +8874,17 @@
         }
       }
     },
+    "Sent with the name, workflow, commit, URL and failing log of each check by “Fix with…” in the Checks inspector. The sheet lets you edit it and choose another agent before sending." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé avec le nom, le workflow, le commit, l’URL et le journal en échec de chaque check par « Corriger avec… » dans l’inspecteur Checks. La fenêtre permet de le modifier et de choisir un autre agent avant l’envoi."
+          }
+        }
+      }
+    },
     "Sent with the selected review comments by “Fix with…” in the Checks inspector. The sheet lets you edit it and choose another agent before sending." : {
       "localizations" : {
         "fr" : {
@@ -8504,6 +8902,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyé avec le titre, le lien et la description de la tâche par « Démarrer le travail… » dans la page Tâches. La feuille permet de le modifier et de choisir un autre agent avant l’envoi."
+          }
+        }
+      }
+    },
+    "Sent with your notes by “Send Notes to Agent…” in the diff of the Git inspector. The sheet lets you edit it and choose where to send it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé avec vos notes par « Envoyer les notes à un agent… » dans le diff de l’inspecteur Git. La fenêtre permet de le modifier et de choisir où l’envoyer."
           }
         }
       }
@@ -9743,6 +10152,18 @@
         }
       }
     },
+    "the agent" : {
+      "comment" : "Fallback name of an agent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’agent"
+          }
+        }
+      }
+    },
     "The agent calls subagents on its own; mention one with @ in a message." : {
       "localizations" : {
         "fr" : {
@@ -9807,6 +10228,17 @@
         }
       }
     },
+    "The agent is busy. It receives the notes in its conversation as soon as it accepts a message." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent est occupé. Il reçoit les notes dans sa conversation dès qu’il accepte un message."
+          }
+        }
+      }
+    },
     "The agent is waiting for an answer in the terminal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9825,6 +10257,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’agent attend votre approbation ou votre réponse."
+          }
+        }
+      }
+    },
+    "The agent receives each failing check with its name, workflow, commit, URL and the end of its log. Edit the prompt before sending it, or change its default text in Settings → Prompts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent reçoit chaque check en échec avec son nom, son workflow, son commit, son URL et la fin de son journal. Modifiez le prompt avant de l’envoyer, ou changez son texte par défaut dans Réglages → Prompts."
+          }
+        }
+      }
+    },
+    "The agent receives each note with its file, line and the diff lines it is about. Edit the prompt before sending it, or change its default text in Settings → Prompts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent reçoit chaque note avec son fichier, sa ligne et les lignes du diff concernées. Modifiez le prompt avant de l’envoyer, ou changez son texte par défaut dans Réglages → Prompts."
           }
         }
       }
@@ -10535,6 +10989,17 @@
         }
       }
     },
+    "The run hasn’t finished, so its log isn’t available yet. Try again once it has ended." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’exécution n’est pas terminée : son journal n’est pas encore disponible. Réessayez une fois qu’elle sera finie."
+          }
+        }
+      }
+    },
     "The saved organization is unreadable, so Heka can’t open terminals. Fix it, then use Retry in the app." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11023,6 +11488,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce panneau navigateur n’est pas affiché. Sélectionne son worktree pour charger la page, puis réessaie."
+          }
+        }
+      }
+    },
+    "This check is reported by %@, not by a GitLab job, so glab can’t read its log. Open its page to see why it failed." : {
+      "comment" : "The variable is the provider's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce check est signalé par %@ et non par un job GitLab : glab ne peut pas lire son journal. Ouvrez sa page pour voir pourquoi il a échoué."
+          }
+        }
+      }
+    },
+    "This check is reported by %@, not by GitHub Actions, so gh can’t read its log. Open its page to see why it failed." : {
+      "comment" : "The variable is the provider's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce check est signalé par %@ et non par GitHub Actions : gh ne peut pas lire son journal. Ouvrez sa page pour voir pourquoi il a échoué."
           }
         }
       }
@@ -12543,6 +13032,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktree introuvable. Utilise --worktree UUID, ou lance la commande depuis un terminal Heka ou depuis le dossier d’un worktree ouvert dans Heka."
+          }
+        }
+      }
+    },
+    "You left notes on a diff that no agent has received. They will be lost if you quit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez laissé des notes sur un diff qu’aucun agent n’a reçues. Elles seront perdues si vous quittez."
+          }
+        }
+      }
+    },
+    "You stopped the download of the logs." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez arrêté le téléchargement des journaux."
           }
         }
       }

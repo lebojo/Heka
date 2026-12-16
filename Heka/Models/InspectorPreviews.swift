@@ -32,10 +32,11 @@ import Observation
             case .file(let url): current = try await filePreview(url, readFile: readFile)
             case .diff(let change, let scope, let root):
                 let diff = try await readDiff(change, scope, root)
-                current = .diff(DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile)))
+                current = .diff(DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), covered: scope.sectionKinds))
             case .review(let thread, let bases, let root):
                 let diff = try await reviewDiff(of: thread, against: bases, at: root, readDiff: readDiff)
-                current = .diff(DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), review: thread))
+                current = .diff(DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), review: thread,
+                                                covered: [.committed]))
             }
         }
         catch is CancellationError { return }

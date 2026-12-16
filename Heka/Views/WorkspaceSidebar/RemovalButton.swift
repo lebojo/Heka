@@ -2,13 +2,14 @@ import SwiftUI
 
 struct RemovalButton: View {
     @Environment(\.removalConfirmations) private var confirmations
+    @Environment(DiffNotes.self) private var diffNotes: DiffNotes?
     @Environment(SidebarStore.self) private var store
     @Environment(WorkspacePresentation.self) private var presentation
 
     let removal: Removal
     let placement: Placement
 
-    private var requiresConfirmation: Bool { confirmations.requires(removal) }
+    private var requiresConfirmation: Bool { confirmations.requires(removal) || (diffNotes?.count(lostBy: removal) ?? 0) > 0 }
     private var title: String {
         switch placement {
         case .menu: requiresConfirmation ? removal.actionTitle + "…" : removal.actionTitle

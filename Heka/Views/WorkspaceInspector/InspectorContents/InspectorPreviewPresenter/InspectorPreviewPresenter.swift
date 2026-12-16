@@ -14,7 +14,7 @@ struct InspectorPreviewPresenter: ViewModifier {
                 switch preview {
                 case .file(let file): TextPreviewSheet(preview: file, source: source)
                 case .markdown(let file): MarkdownPreviewSheet(preview: file, source: source)
-                case .diff(let diff): DiffPreviewSheet(preview: diff)
+                case .diff(let diff): DiffPreviewSheet(preview: diff, source: source)
                 }
             }
             .alert("Preview Unavailable", isPresented: $previews.error.isPresent) {

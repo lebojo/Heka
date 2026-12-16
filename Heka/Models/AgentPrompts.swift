@@ -21,11 +21,23 @@ struct AgentPrompts: Codable, Hashable, Sendable {
     in the style of the surrounding code and run the relevant tests. Create small, coherent commits, but do not push. \
     If the task is unclear or you are blocked, stop and ask.
     """
+    static let defaultDiffNotes = """
+    Address the following notes I left while reviewing the local diff of this repository. Each note names its file \
+    and line, quotes the diff lines it is about and ends with my comment. Read the surrounding code, make the change \
+    in the style of the existing code, then run the relevant tests. Do not commit and do not push: I will review the result.
+    """
+    static let defaultCheckFix = """
+    Fix the following failing checks of this branch. Each one comes with its name, workflow, commit, URL and the end \
+    of its failing log when it could be fetched. Find the root cause in the code of this repository, reproduce the \
+    failure locally when you can, fix it and run the relevant tests. Commit the fix, but do not push.
+    """
 
     var commit = Self.defaultCommit
     var changeRequest = Self.defaultChangeRequest
     var reviewFix = Self.defaultReviewFix
     var startWork = Self.defaultStartWork
+    var diffNotes = Self.defaultDiffNotes
+    var checkFix = Self.defaultCheckFix
 
     init() {}
 
@@ -35,5 +47,7 @@ struct AgentPrompts: Codable, Hashable, Sendable {
         changeRequest = try container.decodeIfPresent(String.self, forKey: .changeRequest) ?? Self.defaultChangeRequest
         reviewFix = try container.decodeIfPresent(String.self, forKey: .reviewFix) ?? Self.defaultReviewFix
         startWork = try container.decodeIfPresent(String.self, forKey: .startWork) ?? Self.defaultStartWork
+        diffNotes = try container.decodeIfPresent(String.self, forKey: .diffNotes) ?? Self.defaultDiffNotes
+        checkFix = try container.decodeIfPresent(String.self, forKey: .checkFix) ?? Self.defaultCheckFix
     }
 }

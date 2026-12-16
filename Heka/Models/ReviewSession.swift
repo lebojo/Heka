@@ -4,6 +4,7 @@ import Observation
 @MainActor @Observable final class ReviewSession {
     typealias Compose = @MainActor () async throws -> String
     typealias Send = @MainActor (String) async throws -> Void
+    typealias FetchLog = @MainActor (FailedCheck) async throws -> String
 
     private struct Operation {
         let token: UUID
@@ -13,10 +14,12 @@ import Observation
     var selection: Set<String> = []
     var expanded: Set<String> = []
     var fix: ReviewFixDraft?
+    var checkFix: ReviewFixDraft?
     private(set) var drafts: [String: String] = [:]
     private(set) var phases: [String: ReviewReplyPhase] = [:]
     private(set) var errors: [String: String] = [:]
     @ObservationIgnored private var operations: [String: Operation] = [:]
+    @ObservationIgnored private var logFetch: Operation?
 
     subscript(draft id: String) -> String {
         get { drafts[id, default: ""] }
@@ -38,6 +41,46 @@ import Observation
         } else {
             selection.formUnion(threads.lazy.filter { !$0.isResolved }.map(\.id))
         }
+    }
+
+    func fixChecks(_ checks: [FailedCheck], template: String, agent: ConversationAgent, fetch: @escaping FetchLog) {
+        guard !checks.isEmpty else { return }
+        closeCheckFix()
+        checkFix = ReviewFixDraft(checks: checks, agent: agent)
+        let token = UUID()
+        let task = Task { [weak self] in
+            var logs: [String: String] = [:]
+            var failures: [String: String] = [:]
+            for (index, check) in checks.enumerated() {
+                if let reason = check.logUnavailableReason {
+                    failures[check.id] = reason
+                } else if index >= CheckLog.fetchedChecks {
+                    failures[check.id] = String(localized: "Heka fetches the logs of the first \(CheckLog.fetchedChecks) checks only.")
+                } else if Task.isCancelled {
+                    failures[check.id] = String(localized: "You stopped the download of the logs.")
+                } else {
+                    do { logs[check.id] = try await fetch(check) }
+                    catch is CancellationError { failures[check.id] = String(localized: "You stopped the download of the logs.") }
+                    catch { failures[check.id] = error.localizedDescription }
+                }
+            }
+            guard let self, self.logFetch?.token == token else { return }
+            self.logFetch = nil
+            self.checkFix?.prompt = ReviewPrompt.checks(checks, logs: logs, failures: failures, template: template)
+            self.checkFix?.notices = checks.compactMap { check in failures[check.id].map { check.name + ": " + $0 } }
+            self.checkFix?.isPreparing = false
+        }
+        logFetch = Operation(token: token, task: task)
+    }
+
+    func stopFetchingLogs() {
+        logFetch?.task.cancel()
+    }
+
+    func closeCheckFix() {
+        logFetch?.task.cancel()
+        logFetch = nil
+        checkFix = nil
     }
 
     func draftReply(to id: String, compose: @escaping Compose) {

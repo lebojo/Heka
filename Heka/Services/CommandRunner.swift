@@ -4,7 +4,7 @@ import os
 
 enum CommandRunner {
     enum OutputOverflow: Sendable {
-        case stop, discard, truncate
+        case stop, discard, truncate, tail
     }
 
     private static let registry = Registry()
@@ -97,7 +97,12 @@ enum CommandRunner {
         outPipe.closeWriteEnd(); errPipe.closeWriteEnd()
         let queue = DispatchQueue(label: "Heka.command", qos: .utility)
         let keepsTail = overflow == .discard
-        let output = OSAllocatedUnfairLock(initialState: Capture(capacity: keepsTail ? diagnosticSize : limit + 1, keepsTail: keepsTail))
+        let outputCapacity = switch overflow {
+        case .discard: diagnosticSize
+        case .tail: limit
+        case .stop, .truncate: limit + 1
+        }
+        let output = OSAllocatedUnfairLock(initialState: Capture(capacity: outputCapacity, keepsTail: keepsTail || overflow == .tail))
         let errors = OSAllocatedUnfairLock(initialState: Capture(capacity: diagnosticSize, keepsTail: keepsTail))
         let outSource = capture(outPipe.readEnd, into: output, on: queue)
         let errSource = capture(errPipe.readEnd, into: errors, on: queue, observer: errorObserver)
@@ -110,7 +115,7 @@ enum CommandRunner {
             let outOverflows = output.withLock { $0.total } > limit
             let errOverflows = readOnly && errors.withLock { $0.total } > diagnosticLimit
             switch overflow {
-            case .discard: break
+            case .discard, .tail: break
             case .truncate where outOverflows: return job.stop(.truncated)
             default: if outOverflows || errOverflows { return job.stop(.outputLimit) }
             }

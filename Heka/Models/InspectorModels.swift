@@ -533,7 +533,7 @@ struct RemoteRepository: Codable, Equatable, Sendable {
 
 struct RemoteCheck: Codable, Identifiable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
-        case name, context, status, conclusion, state, detailsUrl, targetUrl, startedAt, completedAt
+        case name, context, status, conclusion, state, detailsUrl, targetUrl, startedAt, completedAt, workflowName
     }
 
     let name: String?
@@ -545,6 +545,7 @@ struct RemoteCheck: Codable, Identifiable, Equatable, Sendable {
     let targetUrl: String?
     var startedAt: String?
     var completedAt: String?
+    var workflowName: String?
     var occurrence = 0
     var title: String { name ?? context ?? "Check" }
     var duration: Duration? { ForgeDate.duration(from: startedAt, to: completedAt) }
@@ -710,6 +711,7 @@ struct DiffPreview: Identifiable {
     let diff: GitDiff
     let rendering: DiffRendering
     var review: ReviewThread?
+    var covered: Set<GitDiffSection.Kind> = []
 
     var id: UUID { diff.id }
 }
@@ -783,6 +785,7 @@ struct GitLabPipeline: Decodable, Sendable {
 }
 
 struct GitLabJob: Decodable, Sendable {
+    var id: Int?
     let name: String
     let stage: String?
     let status: String

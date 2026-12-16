@@ -58,4 +58,27 @@ import AppKit
     func draftReply(_ prompt: String, at root: String) async throws -> String {
         try await ReviewService.draft(prompt, agent: settings.agentLaunch.agent, at: root)
     }
+    func failingLog(of check: FailedCheck, in remote: RemoteSnapshot, at root: String) async throws -> String {
+        try await ReviewService.failingLog(of: check, in: remote.repository, at: root)
+    }
+    func runningAgent(in worktree: InspectedWorktree) -> RunningAgent? {
+        guard let id = store.persistedSelection, let context = store.context(for: id), context.worktree.id == worktree.worktreeID,
+              let session = store.sessions.session(id), session.hostsLiveAgent else { return nil }
+        return RunningAgent(terminalID: id, terminalName: context.terminal.name, agent: session.native?.agent ?? session.agentKind,
+                            isNative: session.isNative, isBusy: !(session.agentStatus?.acceptsCommands ?? true))
+    }
+    func send(_ prompt: String, to agent: RunningAgent) async throws {
+        guard let session = store.sessions.session(agent.terminalID), session.hostsLiveAgent else {
+            throw WorkspaceError(message: String(localized: "\(agent.title) is no longer running in “\(agent.terminalName)”. Send to a new terminal instead."))
+        }
+        try await session.sendMessage(prompt)
+    }
+    func startAgent(_ request: AgentRequest, name: String, in worktree: InspectedWorktree) async throws {
+        try await store.startAgent(prompt: request.prompt(from: settings.prompts), name: name, projectID: worktree.projectID,
+                                   worktreeID: worktree.worktreeID, launch: request.launch(from: settings.agentLaunch))
+    }
+}
+
+private extension TerminalSession {
+    var hostsLiveAgent: Bool { !hasExited && (agent != nil || native != nil) }
 }
