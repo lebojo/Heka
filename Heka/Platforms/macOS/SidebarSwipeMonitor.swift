@@ -89,7 +89,7 @@ struct SidebarSwipeMonitor: NSViewRepresentable {
     private func velocity(at end: TimeInterval) -> CGFloat {
         let recent = samples.filter { end - $0.time <= Self.velocityWindow }
         guard let first = recent.first, end > first.time else { return 0 }
-        return recent.reduce(0) { $0 + $1.delta } / CGFloat(end - first.time)
+        return recent.dropFirst().reduce(0) { $0 + $1.delta } / CGFloat(end - first.time)
     }
 }
 #endif

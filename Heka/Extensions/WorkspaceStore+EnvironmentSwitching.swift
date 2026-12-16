@@ -11,7 +11,7 @@ extension WorkspaceStore {
     func inActiveEnvironment(_ orphans: [DiscoveredWorktree]) -> [DiscoveredWorktree] {
         orphans.filter { orphan in
             guard (orphanOwners[orphan.path] ?? environmentID(forPath: orphan.path)) == activeExecutionID else { return false }
-            return projects.first { $0.path == orphan.repositoryPath }.map { $0.workspace == activeEnvironmentID } ?? true
+            return projects.first { $0.path == orphan.repositoryPath }.map { $0.workspace == activeEnvironmentID } ?? (activeEnvironmentID == activeExecutionID)
         }
     }
 
