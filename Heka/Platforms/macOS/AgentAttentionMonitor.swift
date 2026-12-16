@@ -7,6 +7,7 @@ import Observation
     private let notifications = AgentNotifications()
     private var attention = AgentAttention()
     private var backgroundWatch: Task<Void, Never>?
+    private var activation: Task<Void, Never>?
     private var badge = 0
 
     init(store: WorkspaceStore, settings: SettingsStore) {
@@ -14,10 +15,14 @@ import Observation
         self.settings = settings
         store.agentsObserved = { [weak self] in self?.evaluate() }
         observeSettings()
+        activation = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) { self?.evaluate() }
+        }
         evaluate()
     }
 
     func stop() {
+        activation?.cancel()
         AgentNotifications.remove(attention.posted)
         attention = AgentAttention()
         setBadge(0)
@@ -32,7 +37,7 @@ import Observation
     }
 
     private func observeSettings() {
-        withObservationTracking { _ = settings.notifications } onChange: { [weak self] in
+        withObservationTracking { _ = (settings.notifications, store.selection) } onChange: { [weak self] in
             Task { @MainActor in
                 self?.evaluate()
                 self?.observeSettings()
