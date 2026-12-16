@@ -50,12 +50,13 @@ enum RichPreviewService {
         let (bytes, response) = try await downloads.bytes(from: url, delegate: PublicRedirects())
         guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false else { throw URLError(.badServerResponse) }
         guard response.expectedContentLength <= Int64(downloadLimit) else { throw URLError(.dataLengthExceedsMaximum) }
-        var data = Data()
+        var data = [UInt8]()
+        data.reserveCapacity(Int(min(max(response.expectedContentLength, 0), Int64(downloadLimit))))
         for try await byte in bytes {
             guard data.count < downloadLimit else { throw URLError(.dataLengthExceedsMaximum) }
             data.append(byte)
         }
-        return try info(of: .data(data))
+        return try info(of: .data(Data(data)))
     }
 
     static func resolvesToPrivateAddress(_ host: String) -> Bool {

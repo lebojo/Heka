@@ -105,7 +105,7 @@ struct CodeEditorView: NSViewRepresentable {
         }
 
         func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
-            let replacement = replacementString ?? ""
+            guard let replacement = replacementString else { return true }
             buffer.willEdit(affectedCharRange, replacement: replacement)
             editedRange = NSRange(location: affectedCharRange.location, length: (replacement as NSString).length)
             return true

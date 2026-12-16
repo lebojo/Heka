@@ -145,6 +145,10 @@ import Foundation
         trail.willOpen(from: "D:3")
         trail.didChange()
         try require(trail.stops == ["A:1", "D:3"], "A request that was cancelled leaves no stop behind")
+        trail.willOpen(from: "E:9")
+        trail.cancel()
+        trail.didChange()
+        try require(trail.stops == ["A:1", "D:3"], "A cancelled request leaves nothing for a later change to push")
         print("PASS editor trail")
     }
 

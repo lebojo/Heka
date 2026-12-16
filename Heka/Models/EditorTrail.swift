@@ -19,6 +19,11 @@ struct EditorTrail<Stop: Equatable> {
         return last
     }
 
+    mutating func cancel() {
+        origin = nil
+        isReturning = false
+    }
+
     mutating func didChange() {
         if isReturning { stops.removeLast() } else if let origin { stops.append(origin) }
         origin = nil

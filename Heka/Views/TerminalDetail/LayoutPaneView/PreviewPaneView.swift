@@ -44,8 +44,8 @@ struct PreviewPaneView: View {
             defer { reloadTask?.cancel() }
             for await _ in RepositoryFeed.shared.changes(at: worktreePath, source: source) { reload() }
         }
-        .onChange(of: content) {
-            trail.didChange()
+        .onChange(of: content) { _, new in
+            if case .file(let pane) = new, pane.url(in: worktreePath).standardizedFileURL == location?.url.standardizedFileURL { trail.didChange() } else { trail.cancel() }
             preview = nil
             phase = .loading
             reload()

@@ -11,6 +11,8 @@ final class CodeTextView: NSTextView {
     var onVimEvent: (@MainActor (VimEvent) -> Void)?
     var navigate: (@MainActor (NavigationRequest.Kind, Int) -> Void)?
     private var shownLineRect: NSRect?
+    private var vimCursor: Int?
+    private var vimSelection = NSRange(location: 0, length: 0)
     var currentLineColor = NSColor.unemphasizedSelectedContentBackgroundColor.withAlphaComponent(0.35)
 
     static func make() -> CodeTextView {
@@ -207,13 +209,20 @@ extension CodeTextView: VimBuffer {
     var text: NSString { storageText }
 
     var cursor: Int {
-        get { selectedRange().location }
-        set { goToLocation(newValue) }
+        get { vimCursor.flatMap { selectedRange() == vimSelection ? $0 : nil } ?? selectedRange().location }
+        set {
+            goToLocation(newValue)
+            vimCursor = min(max(newValue, 0), textStorage?.length ?? 0)
+            vimSelection = selectedRange()
+        }
     }
 
     var selection: NSRange {
         get { selectedRange() }
-        set { setSelectedRange(newValue) }
+        set {
+            setSelectedRange(newValue)
+            vimSelection = selectedRange()
+        }
     }
 
     func replace(_ range: NSRange, with string: String) {
