@@ -56,9 +56,13 @@ struct WorkspaceWindow: View {
     }
 
     private func appear() {
+        var seed = seed
+        if !storedSelection.isEmpty { seed.takesOver = false }
         store.register(window, for: seed)
-        guard let restored = UUID(uuidString: storedSelection), store.context(for: restored) != nil else { return }
-        window.selection.id = restored
+        if let restored = UUID(uuidString: storedSelection), store.context(for: restored)?.environmentID == store.activeEnvironmentID {
+            window.selection.id = restored
+        }
+        storedSelection = window.persistedSelection?.uuidString ?? ""
     }
 }
 #endif

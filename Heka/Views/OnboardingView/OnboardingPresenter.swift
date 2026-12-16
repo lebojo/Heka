@@ -21,7 +21,10 @@ struct OnboardingPresenter: ViewModifier {
             .sheet(item: $presentedStep, onDismiss: dismissed) { step in
                 OnboardingView(step: step)
             }
-            .onChange(of: isEnabled, initial: true) { presentOnLaunch() }
+            .onChange(of: isEnabled, initial: true) {
+                presentReplay()
+                presentOnLaunch()
+            }
             .task(id: isEnabled) { await presentUpdates() }
             .onChange(of: isReplayRequested, initial: true) { presentReplay() }
     }

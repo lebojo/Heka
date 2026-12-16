@@ -984,8 +984,8 @@ struct ForgottenWorktree: Sendable {
         projects[p].worktrees.remove(at: w)
         if selectedContext == nil {
             selection = projects[p].worktrees.flatMap(\.terminals).first?.id
-            repairSelection()
         }
+        repairSelection()
         save()
         return forgotten
     }

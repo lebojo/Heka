@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GeneralSettingsPane: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(WorkspaceStore.self) private var store
 
     var body: some View {
         @Bindable var settings = settings
@@ -12,7 +13,7 @@ struct GeneralSettingsPane: View {
             }
             WorktreeFolderSettings()
             Section("Introduction") {
-                OnboardingReplayButton()
+                OnboardingReplayButton(store: store)
             }
             AboutSettingsSection()
         }

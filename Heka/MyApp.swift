@@ -196,7 +196,7 @@ struct HekaApplication: App {
             EnvironmentCommands(environments: environmentStore)
             RevealInSidebarCommand(store: store)
             CommandGroup(replacing: .help) {
-                OnboardingReplayButton()
+                OnboardingReplayButton(store: store)
                 Button("Agent Commands") {
                     let alert = NSAlert()
                     alert.messageText = String(localized: "Control Heka from a Terminal")
