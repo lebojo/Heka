@@ -60,12 +60,10 @@ struct WorkspaceWindow: View {
         var seed = seed
         if !storedSelection.isEmpty {
             seed.takesOver = false
-            window.selection.id = nil
-        }
-        store.register(window, for: seed)
-        if let restored = UUID(uuidString: storedSelection), store.context(for: restored)?.environmentID == store.activeEnvironmentID {
+            let restored = UUID(uuidString: storedSelection).flatMap { store.context(for: $0)?.environmentID == store.activeEnvironmentID ? $0 : nil }
             window.selection.id = restored
         }
+        store.register(window, for: seed)
         storedSelection = window.persistedSelection?.uuidString ?? "none"
     }
 }

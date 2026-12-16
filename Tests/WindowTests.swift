@@ -152,6 +152,20 @@ enum WindowTests {
         restored.forEach { restoring.register($0, for: WindowSeed(terminalID: first)) }
         try require(restored.filter { restoring.displayOwnership.displays($0.id) }.count == 1, "Two restored windows holding one terminal: one displays it")
         print("PASS restored windows sharing a terminal")
+
+        let splitRoot = root.appendingPathComponent("split.json")
+        try WorkspaceDisk.save(Workspace(folders: [], projects: projects, selection: nil), to: splitRoot)
+        let splitting = WorkspaceStore(fileURL: splitRoot)
+        let waiting = WindowState(store: splitting, selection: first)
+        splitting.register(waiting, for: WindowSeed())
+        let owner = WindowState(store: splitting, selection: first)
+        splitting.register(owner, for: WindowSeed(terminalID: first, takesOver: true))
+        splitting.activate(owner)
+        try require(splitting.displayOwnership.displays(owner.id), "The window opened on a terminal owns it")
+        _ = try splitting.splitTerminal(first, axis: .horizontal)
+        try require(splitting.displayOwnership.displays(owner.id) && splitting.displayOwnership.shownElsewhere(waiting.id) == owner.id,
+                    "Splitting a terminal keeps it in the window that owned it, whatever the opening order")
+        print("PASS split keeps its owner")
     }
 
     @MainActor static func benchmark(root: URL) throws {

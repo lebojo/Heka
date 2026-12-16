@@ -43,10 +43,9 @@ extension WorkspaceStore {
     }
 
     func refreshWindows() {
-        for window in everyWindow {
-            window.refresh()
-            updateOwnership(of: window)
-        }
+        let all = everyWindow
+        all.forEach { $0.refresh() }
+        for window in [activeWindow!] + all.filter({ $0 !== activeWindow }) { updateOwnership(of: window) }
     }
 
     func showHere(_ window: WindowState) {
