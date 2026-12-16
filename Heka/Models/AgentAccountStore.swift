@@ -54,6 +54,9 @@ import Observation
         guard let account = accounts.first(where: { $0.agent == agent && $0.directory == directory }) else {
             return String(localized: "The \(agent.title) account this session used was removed from Heka, so it can’t be resumed with it. Add the account again in Settings → Agents → Accounts, or launch \(agent.title) with another account.")
         }
+        guard agent.command(["agent"], inAccount: directory) != ["agent"] else {
+            return String(localized: "The folder of the \(agent.title) account “\(account.name)” has an unusable path: \(directory). Heka didn’t launch \(agent.title), so it can’t bill another account. Remove the account and add it again in Settings → Agents → Accounts.")
+        }
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: directory, isDirectory: &isDirectory), isDirectory.boolValue else {
             return String(localized: "The folder of the \(agent.title) account “\(account.name)” is missing: \(directory). Heka didn’t launch \(agent.title), so it can’t bill another account. Restore the folder from the Trash, or remove the account and add it again in Settings → Agents → Accounts.")

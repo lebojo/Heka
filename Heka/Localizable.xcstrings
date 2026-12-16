@@ -3503,6 +3503,17 @@
         }
       }
     },
+    "Default or set in the shell" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut ou défini dans le shell"
+          }
+        }
+      }
+    },
     "Definitions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13316,6 +13327,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le dossier de « %@ » est hors du dossier des comptes de Heka, donc Heka n’y touchera pas. Supprimez-le à la main."
+          }
+        }
+      }
+    },
+    "The folder of the %@ account “%@” has an unusable path: %@. Heka didn’t launch %@, so it can’t bill another account. Remove the account and add it again in Settings → Agents → Accounts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier du compte %@ « %@ » a un chemin inutilisable : %@. Heka n’a pas lancé %@, pour ne pas facturer un autre compte. Retirez le compte et ajoutez-le de nouveau dans Réglages → Agents → Comptes."
           }
         }
       }

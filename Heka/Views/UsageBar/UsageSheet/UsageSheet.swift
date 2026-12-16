@@ -2,6 +2,7 @@ import SwiftUI
 
 struct UsageSheet: View {
     @Environment(UsageStore.self) private var usage
+    @Environment(AgentAccountStore.self) private var accounts
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -38,7 +39,7 @@ struct UsageSheet: View {
             .padding(Spacing.xxl)
             .frame(width: Dimension.Sheet.width)
         }
-        .task { await refreshAccounts(minimumAge: 300) }
+        .task(id: accounts.activeIDs) { await refreshAccounts(minimumAge: 300) }
     }
 
     private func refresh() async {

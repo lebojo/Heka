@@ -107,7 +107,7 @@ struct CoordinationState: Codable, Equatable, Sendable {
         messages.append(message)
         var bytes = messages.reduce(0) { $0 + $1.text.utf8.count }
         while messages.count > Self.mailboxMessageLimit || bytes > Self.mailboxByteLimit {
-            guard let evicted = messages.dropLast().firstIndex(where: \.isRead) else {
+            guard let evicted = messages.dropLast().firstIndex(where: { $0.isRead && !$0.awaitsReply }) else {
                 throw WorkspaceError(message: to == nil
                     ? String(localized: "The user already has \(messages.count - 1) unanswered questions from this terminal. Wait for an answer before asking again.")
                     : String(localized: "The recipient’s inbox is full of unread messages (\(messages.count - 1)). Wait until it reads them with heka message inbox, then send again."))
