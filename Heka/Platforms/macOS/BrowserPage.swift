@@ -168,6 +168,7 @@ import WebKit
     }
 
     func load(_ target: URL) {
+        cancelRetry()
         failure = nil
         httpStatus = nil
         requested = target
@@ -227,6 +228,7 @@ import WebKit
         guard let value, !(value is NSNull) else { return "" }
         let text: String
         if let string = value as? String { text = string }
+        else if let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() { text = number.boolValue ? "true" : "false" }
         else if JSONSerialization.isValidJSONObject(value), let data = try? JSONSerialization.data(withJSONObject: value) { text = String(decoding: data, as: UTF8.self) }
         else { text = String(describing: value) }
         return String(text.prefix(maximumResultCharacters))
