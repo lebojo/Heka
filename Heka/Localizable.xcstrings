@@ -1179,17 +1179,6 @@
         }
       }
     },
-    "API token" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeton d’API"
-          }
-        }
-      }
-    },
     "API Token" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9431,17 +9420,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Démarrer avec %@"
-          }
-        }
-      }
-    },
-    "Start Work" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Démarrer le travail"
           }
         }
       }

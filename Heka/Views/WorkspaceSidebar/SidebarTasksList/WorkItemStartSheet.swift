@@ -49,7 +49,7 @@ struct WorkItemStartSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            Label("Start Work", systemImage: "play").font(Font.sheetTitle)
+            Label("Start Work on a Task", systemImage: "play").font(Font.sheetTitle)
             Text("\(item.identifier) \(item.title)").font(Font.callout).foregroundStyle(Color.textSecondary).lineLimit(2)
             Form {
                 Picker("Project", selection: $projectID) {

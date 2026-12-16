@@ -18,7 +18,7 @@ struct JiraSettingsSection: View {
                 .autocorrectionDisabled()
             TextField("Email", text: $settings.tasks.jiraEmail, prompt: Text("you@example.com"))
                 .autocorrectionDisabled()
-            SecureField("API Token", text: $token, prompt: Text(isSaved ? "Saved in the Keychain" : "API token"))
+            SecureField("API Token", text: $token, prompt: Text(isSaved ? "Saved in the Keychain" : "API Token"))
                 .disabled(isTesting)
             HStack {
                 Button("Save") { run { try await save() } }
