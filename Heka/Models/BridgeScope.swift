@@ -11,6 +11,10 @@ struct BridgeScope: Sendable {
 
     var isHost: Bool { environmentID == HekaEnvironment.mainID || isLocalWorkspace }
 
+    var browserRefusal: String? {
+        isHost ? nil : String(localized: "The browser belongs to this Mac: agents in a container environment cannot use it.")
+    }
+
     func contains(_ project: Project) -> Bool {
         project.workspace == environmentID
     }

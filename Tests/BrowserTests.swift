@@ -125,6 +125,9 @@ enum BrowserTests {
         try require(message(["browser", "open", "--url", "hello"]) != nil && message(["browser", "read", "--pane", "x"]) == "Invalid pane UUID." && message(["browser", "open", "--url", "a.com", "--pane", "x"]) != nil
                     && message(["browser", "eval", "--pane", pane.uuidString]) != nil && message(["browser", "screenshot", "--pane", pane.uuidString]) != nil && message(["browser", "zoom"]) != nil,
                     "Invalid arguments are refused")
+        let container = BridgeScope(environmentID: UUID(), pathMap: .identity)
+        try require(container.browserRefusal == String(localized: "The browser belongs to this Mac: agents in a container environment cannot use it."), "A container caller is refused the browser")
+        try require(BridgeScope.host.browserRefusal == nil && BridgeScope.workspace(UUID()).browserRefusal == nil, "This Mac and local workspaces keep the browser")
         print("PASS browser commands")
     }
 

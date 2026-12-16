@@ -165,7 +165,10 @@ import AppKit
         case "terminal.wait": return try await waitForTerminal(request, scope: scope)
         default: break
         }
-        if request.action.hasPrefix("browser.") { return try await executeBrowser(request, scope: scope) }
+        if request.action.hasPrefix("browser.") {
+            if let refusal = scope.browserRefusal { throw WorkspaceError(message: refusal) }
+            return try await executeBrowser(request, scope: scope)
+        }
         guard !store.isReadOnly else { throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals.")) }
         if request.action == "project.add", let path = request.path {
             if scope.isHost, store.routing.isEnvironmentPath(path) {
