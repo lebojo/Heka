@@ -2507,6 +2507,17 @@
         }
       }
     },
+    "Creation was stopped too late: the worktree exists and is in the sidebar, but no agent was started." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’arrêt est arrivé trop tard : le worktree existe et figure dans la barre latérale, mais aucun agent n’a été lancé."
+          }
+        }
+      }
+    },
     "Daily at %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11576,6 +11587,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette branche existe déjà : le worktree l’ouvrira telle quelle."
+          }
+        }
+      }
+    },
+    "This branch isn’t on this Mac yet: the worktree would start a new branch of this name, without the pull request’s code. Fetch the remotes of the project first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette branche n’est pas encore sur ce Mac : le worktree créerait une nouvelle branche de ce nom, sans le code de la pull request. Récupérez d’abord les remotes du projet."
           }
         }
       }

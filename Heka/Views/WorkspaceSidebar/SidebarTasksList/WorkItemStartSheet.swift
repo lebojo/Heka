@@ -32,6 +32,9 @@ struct WorkItemStartSheet: View {
         if !trimmedBranch.isEmpty, !WorkItemBranch.isValid(trimmedBranch) {
             return String(localized: "This isn’t a valid Git branch name.")
         }
+        if item.headBranch != nil, !branches.isEmpty, !existingNames.contains(trimmedBranch) {
+            return String(localized: "This branch isn’t on this Mac yet: the worktree would start a new branch of this name, without the pull request’s code. Fetch the remotes of the project first.")
+        }
         if item.headBranch == nil, existingNames.contains(trimmedBranch) {
             return String(localized: "This branch already exists: the worktree will open it as it is.")
         }
@@ -129,7 +132,11 @@ struct WorkItemStartSheet: View {
                 settings.tasks.lastProjects[item.projectMemoryKey] = projectID
                 dismiss()
             }
-            catch is CancellationError { error = String(localized: "Creation cancelled.") }
+            catch is CancellationError {
+                let exists = store.projects.first { $0.id == projectID }?.worktrees.contains { $0.name == name } == true
+                error = exists ? String(localized: "Creation was stopped too late: the worktree exists and is in the sidebar, but no agent was started.")
+                               : String(localized: "Creation cancelled.")
+            }
             catch { self.error = error.localizedDescription }
             isSubmitting = false
             submission = nil
