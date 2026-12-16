@@ -40,7 +40,7 @@ struct SSHEnvironmentEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            SheetHeader(title: editing == nil ? "New SSH Host" : "Edit “\(editing?.name ?? "")”", systemImage: appearance.displaySymbol.systemName,
+            SheetHeader(title: editing == nil ? "Add SSH Host" : "Edit “\(editing?.name ?? "")”", systemImage: appearance.displaySymbol.systemName,
                         tint: appearance.color)
             Text("An SSH host is another computer that Heka reaches with the system’s ssh, your keys, your SSH agent and ~/.ssh/config. Heka never asks for, types or stores a password or passphrase. Terminals open on the host. Projects, Git, files and Chat aren’t available on SSH hosts yet.")
                 .font(Font.callout).foregroundStyle(Color.textSecondary)

@@ -1720,6 +1720,17 @@
         }
       }
     },
+    "Add SSH Host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un hôte SSH"
+          }
+        }
+      }
+    },
     "Add Variable" : {
       "localizations" : {
         "fr" : {
@@ -3934,17 +3945,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déconnecté de %@"
-          }
-        }
-      }
-    },
-    "Disconnected from %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déconnecté de %@."
           }
         }
       }
@@ -8817,17 +8817,6 @@
         }
       }
     },
-    "New SSH Host" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouvel hôte SSH"
-          }
-        }
-      }
-    },
     "New SSH Host…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13008,17 +12997,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hôte SSH"
-          }
-        }
-      }
-    },
-    "SSH Host…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hôte SSH…"
           }
         }
       }
