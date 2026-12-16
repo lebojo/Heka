@@ -95,6 +95,7 @@ enum CheckLog {
         let clean = strippingControlSequences(log).trimmingCharacters(in: .whitespacesAndNewlines)
         guard clean.count > limit else { return (clean, false) }
         let kept = clean.suffix(limit)
+        if clean[clean.index(before: kept.startIndex)].isNewline { return (String(kept), true) }
         guard let lineStart = kept.firstIndex(where: \.isNewline).map(kept.index(after:)), lineStart < kept.endIndex else { return (String(kept), true) }
         return (String(kept[lineStart...]), true)
     }

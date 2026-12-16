@@ -12129,13 +12129,13 @@
         }
       }
     },
-    "This terminal is a plain shell, not an agent: text from a diff or a page could run as commands. Start an agent in it first, or send to a new terminal." : {
+    "This terminal is a plain shell, not an agent: the text could run as commands. Start an agent in it first." : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce terminal est un simple shell, pas un agent : le texte d’un diff ou d’une page pourrait s’exécuter comme des commandes. Lancez d’abord un agent dedans, ou envoyez vers un nouveau terminal."
+            "value" : "Ce terminal est un simple shell, pas un agent : le texte pourrait s’exécuter comme des commandes. Lancez d’abord un agent dedans."
           }
         }
       }

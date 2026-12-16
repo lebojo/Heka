@@ -88,18 +88,20 @@ struct WorkItemStart: Identifiable, Equatable, Sendable {
     }
 
     func refresh(_ inputs: Inputs) async {
-        let isFresh = loadedInputs == inputs && loadedAt.map { $0.duration(to: .now) < Self.freshness } == true
-        guard isForced || !isFresh else { return }
+        let isFresh = loadedAt.map { $0.duration(to: .now) < Self.freshness } == true
+        let sameRepositories = loadedInputs?.projects == inputs.projects && loadedInputs?.hiddenProjects == inputs.hiddenProjects
+        let changed: Set<WorkItemSection.Kind>? = !isForced && isFresh && sameRepositories ? [.linear, .jira] : nil
+        guard isForced || !isFresh || loadedInputs != inputs else { return }
         isForced = false
         running?.cancel()
         let token = UUID()
         generation = token
-        let task = Task { await self.reload(inputs, token: token) }
+        let task = Task { await self.reload(inputs, token: token, only: changed) }
         running = task
         await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 
-    private func reload(_ inputs: Inputs, token: UUID) async {
+    private func reload(_ inputs: Inputs, token: UUID, only: Set<WorkItemSection.Kind>?) async {
         let previous = Dictionary(sections.map { ($0.kind, $0.outcome) }, uniquingKeysWith: { first, _ in first })
         let kinds = inputs.projects.map { (WorkItemSection.Kind.project($0.id), $0.name) }
             + [(.linear, WorkItemSource.linear.title), (.jira, WorkItemSource.jira.title)]
@@ -108,7 +110,7 @@ struct WorkItemStart: Identifiable, Equatable, Sendable {
         isRefreshing = true
         let loader = loader
         await withTaskGroup(of: (WorkItemSection.Kind, WorkItemSection.Outcome?).self) { group in
-            var pending = kinds.map(\.0).makeIterator()
+            var pending = kinds.map(\.0).filter { only?.contains($0) ?? true }.makeIterator()
             func addNext() {
                 guard let kind = pending.next() else { return }
                 group.addTask { (kind, await loader(kind, inputs)) }
