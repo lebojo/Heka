@@ -7,6 +7,7 @@ enum ClaudeRuntimeOutput: Equatable, Sendable {
     case backgroundTasks([RuntimeJSON])
     case commandsChanged(RuntimeJSON)
     case permissionMode(String)
+    case reply(RuntimeJSON)
 }
 
 struct McpAppCallRecord: Equatable, Sendable {
@@ -127,6 +128,7 @@ struct ClaudeRuntimeMapper: Sendable {
         let subtype = request["subtype"]?.string ?? ""
         guard subtype == "can_use_tool" else { return [.unsupportedRequest(requestID: requestID, subtype: subtype)] }
         let approval = ClaudeRuntimeApproval(requestID: requestID, request: request)
+        if externalCalls > 0, ClaudeRuntimeApproval.isViewCall(request) { return [.reply(approval.reply(.decision(.allowOnce)))] }
         pendingApprovals[requestID] = approval
         let started = externalCalls > 0 && !isTurnRunning ? [] : beginTurn()
         return (started + [.approvalRequested(approval.approval)]).map(ClaudeRuntimeOutput.event)

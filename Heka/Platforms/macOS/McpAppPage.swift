@@ -92,6 +92,10 @@ import WebKit
         }
     }
 
+    func isDocument(_ url: URL) -> Bool {
+        url == schemeHandler?.url
+    }
+
     func receive(_ body: Any, isMainFrame: Bool) {
         guard isMainFrame, let text = body as? String else { return }
         switch McpAppBridge.decode(text) {

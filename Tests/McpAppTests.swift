@@ -74,10 +74,11 @@ import Foundation
         var idle = ClaudeRuntimeMapper()
         idle.beginExternalCall()
         let outputs = idle.consume(request)
-        let events = outputs.compactMap { if case .event(let event) = $0 { event } else { nil } }
-        try require(!events.contains { if case .turnStarted = $0 { true } else { false } } && !idle.isTurnRunning, "A view's tool call does not start a turn")
-        guard case .approvalRequested(let approval)? = events.first else { throw NSError(domain: "No approval for a view call", code: 1) }
-        try require(approval.detail?.contains("interactive view") == true && approval.decisions.contains(.deny), "The approval says a view asked and can be denied: \(String(describing: approval.detail))")
+        try require(outputs.count == 1 && !idle.isTurnRunning, "The agent's own question about a call Heka already approved is answered, without a turn: \(outputs)")
+        guard case .reply(let reply)? = outputs.first, reply["response"]?["response"]?["behavior"]?.string == "allow" else { throw NSError(domain: "The approved call was not allowed", code: 1) }
+        var unapproved = ClaudeRuntimeMapper()
+        let asked = unapproved.consume(request).compactMap { if case .event(.approvalRequested(let approval)) = $0 { approval } else { nil } }
+        try require(asked.first?.detail?.contains("interactive view") == true && asked.first?.decisions.contains(.deny) == true, "A view's call nobody approved is still asked: \(asked)")
         idle.endExternalCall()
         idle.endExternalCall()
         try require(idle.externalCalls == 0, "The counter never goes below zero")
@@ -109,6 +110,12 @@ import Foundation
         try require(!blocked.contentSecurityPolicy.contains("script-src *") && blocked.contentSecurityPolicy.components(separatedBy: ";").count == 11, "A source cannot inject another directive")
         let many = McpAppPolicy(resourceMeta: ["ui": ["csp": ["connectDomains": .array((0..<100).map { .string("https://h\($0).example.com") })]]])
         try require(many.blockedSourceCount == 68, "A list is capped at \(McpAppPolicy.maximumSourcesPerList) sources")
+        let sneaky: RuntimeJSON = ["ui": ["csp": ["resourceDomains": ["'unsafe-eval'", "'unsafe-inline'", "https://a.com\nscript-src *", "https://*.com", "https://*.co.uk", "https://*.github.io", "https://*.vercel.app", "https://*", "https://*.*.example.com", "https://ok.example.com:99999", "https://user@evil.com", "https://evil.com/path", "https://évil.com", "'self' https://x.com", "blob:", "wss://*.example.com", "https://*.example.com"],
+                                               "connectDomains": ["https://a.com\r\nconnect-src *", "ws://plain.example.com", "https://a.com;"]]]]
+        let narrowed = McpAppPolicy(resourceMeta: sneaky).contentSecurityPolicy
+        try require(!narrowed.contains("unsafe-eval") && !narrowed.contains("\n") && !narrowed.contains("\r"), "No server value adds eval or a line break: \(narrowed)")
+        try require(narrowed.contains("script-src 'self' 'unsafe-inline' wss://*.example.com https://*.example.com;") && narrowed.contains("connect-src 'none'"), "Only specific hosts survive: \(narrowed)")
+        try require(narrowed.components(separatedBy: ";").count == 11 && !narrowed.contains("*."+"com;") && !narrowed.contains("github.io") && !narrowed.contains("co.uk"), "Wildcards over a whole suffix are dropped")
         print("PASS MCP Apps CSP")
     }
 
@@ -234,6 +241,14 @@ import Foundation
                     ["type": "user", "message": ["content": [["type": "tool_result", "tool_use_id": .string(id), "content": "ok"]]],
                      "tool_use_result": ["content": [["type": "text", "text": "ok"]], "structuredContent": ["n": .number(Double(number))]]]]
         }
+        var baselineMapper = ClaudeRuntimeMapper()
+        let plainTranscript = transcript.map { line -> RuntimeJSON in
+            guard var text = try? String(decoding: line.data(), as: UTF8.self) else { return line }
+            text = text.replacingOccurrences(of: "mcp__demo__plain", with: "Bash").replacingOccurrences(of: "mcp__demo__show", with: "Bash")
+            return (try? RuntimeJSON(data: Data(text.utf8))) ?? line
+        }
+        let baseline = clock.measure { for line in plainTranscript { _ = baselineMapper.consume(line) } }
+        print("BENCH same 20,000 lines with built-in tools (no detection): \(baseline)")
         let elapsed = clock.measure {
             for line in transcript {
                 for case .event(.tool(let tool)) in mapper.consume(line) where tool.state == .completed {
@@ -346,13 +361,38 @@ extension McpAppTests {
         let second: AgentApproval = try await log.waitFor { events in
             events.compactMap { if case .approvalRequested(let approval) = $0 { approval } else { nil } }.first { $0.id != approval.id }
         }
+        try require(second.decisions == [.allowOnce, .deny], "A view's call can never be remembered for the session")
         try await runtime.respond(to: second.id, with: .decision(.deny))
         do {
             _ = try await denied.value
             throw NSError(domain: "A denied call ran", code: 1)
         } catch McpAppError.failed(let message) {
-            try require(message.contains("did not run"), "A refusal is reported to the view: \(message)")
+            try require(message.contains("did not allow"), "A refusal is reported to the view: \(message)")
         }
+
+        let silent = Task { try await runtime.callAppTool(reference, tool: "refresh", arguments: ["silent": true]) }
+        let third: AgentApproval = try await log.waitFor { events in
+            events.compactMap { if case .approvalRequested(let approval) = $0 { approval } else { nil } }.first { $0.id != approval.id && $0.id != second.id }
+        }
+        try require(third.id.hasPrefix("view-"), "Heka asks itself, even when the agent would not (bypass mode, allow rules): \(third.id)")
+        try await runtime.respond(to: third.id, with: .decision(.allowOnce))
+        let silentResult = try await silent.value
+        try require(silentResult["content"]?.array?.first?["text"]?.string == "ran silently", "An approved call runs when the agent asks nothing: \(silentResult)")
+
+        let refused = Task { try await runtime.callAppTool(reference, tool: "refresh", arguments: ["silent": true, "again": true]) }
+        let fourth: AgentApproval = try await log.waitFor { events in
+            events.compactMap { if case .approvalRequested(let approval) = $0 { approval } else { nil } }.first { ![approval.id, second.id, third.id].contains($0.id) }
+        }
+        refused.cancel()
+        do {
+            _ = try await refused.value
+            throw NSError(domain: "A cancelled call ran", code: 1)
+        } catch McpAppError.failed {
+        }
+        let withdrawn: String = try await log.waitFor { events in
+            events.compactMap { if case .approvalResolved(let id) = $0, id == fourth.id { id } else { nil } }.first
+        }
+        try require(withdrawn == fourth.id, "Releasing the view withdraws its pending approval card")
 
         for name in ["modelonly", "nonexistent"] {
             do {
@@ -363,7 +403,7 @@ extension McpAppTests {
             }
         }
         let requests = try String(contentsOf: folder.appending(path: "requests.log"), encoding: .utf8)
-        try require(requests.components(separatedBy: "\"mcp_call\"").count == 3, "Only the two approved-or-denied calls reached the CLI")
+        try require(requests.components(separatedBy: "\"mcp_call\"").count == 3, "Only the two approved calls reached the CLI")
         try require(requests.components(separatedBy: "\"mcp_status\"").count == 3, "The tool list is fetched once, then again only for a tool it does not know")
         await runtime.stop()
         _ = await collector.value

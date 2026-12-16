@@ -3,7 +3,7 @@ import SwiftUI
 struct McpAppControls: View {
     @AppStorage(McpAppSettings.opensAutomaticallyKey) private var opensAutomatically = false
 
-    @Environment(McpAppHost.self) private var host: McpAppHost?
+    @Environment(\.mcpApps) private var access
     @Environment(\.colorScheme) private var colorScheme
 
     let app: McpAppReference
@@ -12,7 +12,8 @@ struct McpAppControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            if let host {
+            if let access {
+                let host = access.host
                 if let page = host.page(for: app) {
                     HStack(spacing: Spacing.m) {
                         Button("Close View", systemImage: "chevron.up") { host.close(app) }
@@ -23,7 +24,7 @@ struct McpAppControls: View {
                     }
                     McpAppLiveView(page: page)
                 } else {
-                    Button("Open Interactive View", systemImage: "rectangle.expand.vertical") { host.open(app, isDark: isDark) }
+                    Button("Open Interactive View", systemImage: "rectangle.expand.vertical") { host.open(app, access: access, isDark: isDark) }
                     Text("The view comes from the MCP server and runs only when you open it.").font(Font.caption).foregroundStyle(Color.textSecondary)
                 }
             } else {
@@ -31,11 +32,11 @@ struct McpAppControls: View {
             }
         }
         .task {
-            guard opensAutomatically, let host, host.page == nil else { return }
-            host.open(app, isDark: isDark)
+            guard opensAutomatically, let access, access.host.page == nil else { return }
+            access.host.open(app, access: access, isDark: isDark)
         }
-        .onAppear { host?.show(app) }
-        .onDisappear { host?.hide(app) }
-        .onChange(of: colorScheme) { host?.page(for: app)?.setDark(isDark) }
+        .onAppear { access?.host.show(app) }
+        .onDisappear { access?.host.hide(app) }
+        .onChange(of: colorScheme) { access?.host.page(for: app)?.setDark(isDark) }
     }
 }

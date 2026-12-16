@@ -2,6 +2,11 @@ import Foundation
 
 struct McpAppPolicy: Equatable, Sendable {
     static let maximumSourcesPerList = 32
+    static let sharedHostSuffixes: Set<String> = [
+        "github.io", "githubusercontent.com", "herokuapp.com", "vercel.app", "netlify.app", "pages.dev", "workers.dev", "web.app",
+        "firebaseapp.com", "appspot.com", "cloudfront.net", "amazonaws.com", "azurewebsites.net", "blogspot.com", "glitch.me",
+        "ngrok.io", "ngrok-free.app"
+    ]
     static let knownPermissions = ["camera", "microphone", "geolocation", "clipboardWrite"]
 
     let contentSecurityPolicy: String
@@ -46,12 +51,19 @@ struct McpAppPolicy: Equatable, Sendable {
         var authority = source[separator.upperBound...]
         if let colon = authority.lastIndex(of: ":") {
             let port = authority[authority.index(after: colon)...]
-            guard (1...5).contains(port.utf8.count), port.utf8.allSatisfy({ (48...57).contains($0) }) else { return false }
+            guard (1...5).contains(port.utf8.count), port.utf8.allSatisfy({ (48...57).contains($0) }), (1...65_535).contains(Int(port) ?? 0) else { return false }
             authority = authority[..<colon]
         }
-        if authority.hasPrefix("*.") { authority = authority.dropFirst(2) }
+        let isWildcard = authority.hasPrefix("*.")
+        if isWildcard { authority = authority.dropFirst(2) }
         let labels = authority.split(separator: ".", omittingEmptySubsequences: false)
-        return labels.count >= 2 && labels.allSatisfy(isValidLabel)
+        guard labels.count >= 2, labels.allSatisfy(isValidLabel) else { return false }
+        return !isWildcard || !coversUnrelatedSites(labels)
+    }
+
+    private static func coversUnrelatedSites(_ labels: [Substring]) -> Bool {
+        if sharedHostSuffixes.contains(labels.joined(separator: ".").lowercased()) { return true }
+        return labels.count == 2 && labels[1].utf8.count == 2 && labels[0].utf8.count <= 3
     }
 
     private static func isValidLabel(_ label: Substring) -> Bool {

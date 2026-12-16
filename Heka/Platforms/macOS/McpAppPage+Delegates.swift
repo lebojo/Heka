@@ -6,7 +6,7 @@ extension McpAppPage: WKNavigationDelegate {
         guard let url = navigationAction.request.url, let scheme = url.scheme?.lowercased() else { return .cancel }
         let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? false
         if isMainFrame {
-            guard scheme == McpAppScript.scheme, navigationAction.navigationType == .other else {
+            guard isDocument(url), navigationAction.navigationType == .other else {
                 offer(url)
                 return .cancel
             }

@@ -66,6 +66,9 @@ for line in sys.stdin:
             success(request_id, resource)
     elif subtype == "mcp_call":
         assert request["check_permissions"] is True
+        if request["arguments"].get("silent"):
+            success(request_id, {"content": [{"type": "text", "text": "ran silently"}], "structuredContent": {"ok": True}})
+            continue
         approval_id = "approval-" + request_id
         waiting[approval_id] = request_id
         write({"type": "control_request", "request_id": approval_id,

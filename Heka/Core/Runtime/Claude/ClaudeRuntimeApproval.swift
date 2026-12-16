@@ -11,6 +11,10 @@ struct ClaudeRuntimeApproval: Equatable, Sendable {
     static let questionTool = "AskUserQuestion"
     private static let viewCallPrefix = "toolu_mcp_call_"
 
+    static func isViewCall(_ request: RuntimeJSON) -> Bool {
+        request["tool_use_id"]?.string?.hasPrefix(viewCallPrefix) == true
+    }
+
     init(requestID: String, request: RuntimeJSON) {
         let toolName = request["tool_name"]?.string ?? String(localized: "Tool")
         let input = request["input"] ?? .object([:])
@@ -110,7 +114,7 @@ struct ClaudeRuntimeApproval: Equatable, Sendable {
         }
         let reason = request["description"]?.string ?? request["decision_reason"]?.string
             ?? (command == nil && filePath == nil ? ClaudeRuntimeTool.summary(of: input) : nil)
-        let fromView = request["tool_use_id"]?.string?.hasPrefix(Self.viewCallPrefix) == true
+        let fromView = Self.isViewCall(request)
         let detail = fromView ? [String(localized: "An interactive view asked to run this tool."), reason].compactMap { $0 }.joined(separator: "\n") : reason
         let decisions: [AgentApproval.Decision] = canRemember ? [.allowOnce, .allowForSession, .deny, .cancel] : [.allowOnce, .deny, .cancel]
         return AgentApproval(id: id, kind: kind, title: request["title"]?.string ?? String(localized: "Allow \(display)?"),
