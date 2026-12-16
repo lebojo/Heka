@@ -12,7 +12,7 @@ enum ReviewPrompt {
 
     static func notes(_ notes: [DiffNote], template: String) -> String {
         let sections = notes.enumerated().map { index, note in
-            "## \(index + 1). " + heading(of: note) + "\n\n```diff\n" + note.quote + "\n```\n\nNote:\n" + quoted(note.body)
+            "## \(index + 1). " + heading(of: note) + "\n\n" + fenced(note.quote, language: "diff") + "\n\nNote:\n" + quoted(note.body)
         }
         return ([template.trimmingCharacters(in: .whitespacesAndNewlines)] + sections).joined(separator: "\n\n")
     }
@@ -44,7 +44,7 @@ enum ReviewPrompt {
                 let tail = CheckLog.tail(log, limit: share)
                 lines.append(tail.isTruncated ? "End of the failing log (truncated: only its last \(tail.text.count) characters are shown):"
                              : "Failing log:")
-                lines.append("```\n" + tail.text + "\n```")
+                lines.append(fenced(tail.text))
             } else {
                 lines.append("The failing log isn’t included: " + (failures[check.id] ?? "it wasn’t fetched.")
                              + " Read it yourself with `\(check.hosting.cli)` or from the URL.")
@@ -80,6 +80,13 @@ enum ReviewPrompt {
             "**@\(comment.author)**" + (comment.url.map { " (\($0))" } ?? "") + ":\n"
                 + quoted(comment.body)
         }.joined(separator: "\n\n")
+    }
+
+    private static func fenced(_ text: String, language: String = "") -> String {
+        var longest = 0, run = 0
+        for character in text { run = character == "`" ? run + 1 : 0; longest = max(longest, run) }
+        let fence = String(repeating: "`", count: max(3, longest + 1))
+        return fence + language + "\n" + text + "\n" + fence
     }
 
     private static func quoted(_ text: String) -> String {

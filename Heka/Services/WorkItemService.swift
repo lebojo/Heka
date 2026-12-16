@@ -40,6 +40,12 @@ enum WorkItemHTTP {
         }, uniquingKeysWith: { first, _ in first })
     }
 
+    static func checkedStatus(_ response: HTTPURLResponse, source: WorkItemSource, code: String?, hasMessage: Bool) -> WorkItemError? {
+        let error = WorkItemError.http(status: response.statusCode, headers: headers(of: response), source: source, code: code)
+        if case .server = error, hasMessage { return nil }
+        return error
+    }
+
     static func decode<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
         do { return try JSONDecoder().decode(type, from: data) }
         catch { throw WorkItemError.unreadable(error.localizedDescription) }
@@ -75,8 +81,7 @@ enum LinearClient {
     static func viewer(from data: Data, response: HTTPURLResponse) throws -> LinearIssues.Viewer {
         let decoded = try? JSONDecoder().decode(LinearIssues.self, from: data)
         let failure = decoded?.errors?.first
-        if let error = WorkItemError.http(status: response.statusCode, headers: WorkItemHTTP.headers(of: response), source: .linear,
-                                          code: failure?.extensions?.code) { throw error }
+        if let error = WorkItemHTTP.checkedStatus(response, source: .linear, code: failure?.extensions?.code, hasMessage: failure != nil) { throw error }
         if let failure { throw WorkItemError.failed(failure.message ?? String(localized: "Linear reported an error without a message.")) }
         guard let viewer = decoded?.data?.viewer else {
             throw WorkItemError.unreadable(String(localized: "Linear’s answer has no viewer."))

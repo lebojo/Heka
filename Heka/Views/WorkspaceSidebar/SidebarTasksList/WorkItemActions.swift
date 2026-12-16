@@ -28,7 +28,7 @@ struct WorkItemActions: View {
         Divider()
         Button("Open in Browser", systemImage: "safari") { openURL(item.url) }
         Button("Copy Link", systemImage: "link") { copy(item.url.absoluteString) }
-        Button("Copy Branch Name", systemImage: "arrow.triangle.branch") { copy(WorkItemBranch.derived(for: item)) }
+        Button("Copy Branch Name", systemImage: "arrow.triangle.branch") { copy(WorkItemBranch.proposal(for: item, existing: [])) }
     }
 
     private func copy(_ text: String) {
