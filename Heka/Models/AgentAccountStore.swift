@@ -137,6 +137,7 @@ import Observation
             while !Task.isCancelled, ContinuousClock.now < deadline {
                 do { try await Task.sleep(for: interval) } catch { return }
                 if await check(account) {
+                    guard !Task.isCancelled else { return }
                     self?.finishSignIn(account, .signedIn)
                     return
                 }

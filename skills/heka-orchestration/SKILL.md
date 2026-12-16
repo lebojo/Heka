@@ -103,7 +103,7 @@ heka agent send --terminal "$CHILD" --enter -- "Two tests assert on the wrong er
 
 ## Reporting back, questions and the task board
 
-Prefer messages to sleeping on `terminal wait` and scraping `read`. Put this in every child prompt: "When finished, run `heka message send --to parent --kind done -- "<summary>"`. If you are blocked or need a decision, run `heka ask -- "<question>"` (it waits for the answer) instead of guessing."
+Prefer messages to sleeping on `terminal wait` and scraping `read`. Messages, `ask` and the task board need a child that runs in a terminal (`heka terminal create` or `worktree create -- <agent> …`): a child started with `heka agent create` (native runtime) has no `HEKA_TERMINAL_ID`, so for it use `heka agent wait` and `read` instead. Put this in every child prompt: "When finished, run `heka message send --to parent --kind done -- "<summary>"`. If you are blocked or need a decision, run `heka ask -- "<question>"` (it waits for the answer) instead of guessing."
 
 - Wait for any child's report with `heka message wait --kind done --timeout 600`, or `--from <terminalID>` for one child; the report is in `received.text`. Answer a child's question: `heka message inbox --unread`, then `heka message reply --to <id> -- "<answer>"`. Add `--nudge` only to wake an idle child agent.
 - Plan the streams on the board: `heka task create --title … [--depends-on <id>] --assign <child terminalID>`, one task per stream, with dependencies where one waits for another. Give each child its task UUID in its prompt and ask it to `heka task update <id> --status running`, then `done --note "<summary>"`.

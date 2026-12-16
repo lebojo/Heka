@@ -16,7 +16,7 @@ import Observation
     @ObservationIgnored private let accountQuery: AccountQuery
     @ObservationIgnored var accounts: AgentAccountStore?
     @ObservationIgnored private var accountLoads: [String: Date] = [:]
-    @ObservationIgnored private var isRefreshingAccounts = false
+    @ObservationIgnored private var refreshingAccounts: Set<UsageProvider> = []
     @ObservationIgnored private var signInTasks: [UsageProvider: Task<Void, Never>] = [:]
 
     init(providers: [UsageProvider] = UsageProvider.allCases, query: @escaping Query = { try await UsageService.fetch($0) },
@@ -49,13 +49,13 @@ import Observation
     }
 
     func refreshAccounts(of provider: UsageProvider, minimumAge: TimeInterval = 300) async {
-        guard let accounts, !isRefreshingAccounts else { return }
+        guard let accounts, !refreshingAccounts.contains(provider) else { return }
         let active = activeDirectory(of: provider)
         let directories = ([nil] + accounts.accounts(for: provider.agent).map(\.directory) as [String?]).filter { $0 != active }
         let stale = directories.filter { Date().timeIntervalSince(accountLoads[Self.key(provider, $0)] ?? .distantPast) >= minimumAge }
         guard !stale.isEmpty else { return }
-        isRefreshingAccounts = true
-        defer { isRefreshingAccounts = false }
+        refreshingAccounts.insert(provider)
+        defer { refreshingAccounts.remove(provider) }
         let known = Set(directories.map { Self.key(provider, $0) })
         accountStates = accountStates.filter { !$0.key.hasPrefix(provider.rawValue + ":") || known.contains($0.key) }
         await withTaskGroup(of: (String?, Result<ProviderUsage?, Error>).self) { group in
