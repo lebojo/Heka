@@ -99,6 +99,12 @@ import AppKit
         var request = request
         if scope.context(store.context(for: request.callerTerminalID)) == nil { request.callerTerminalID = nil }
         var response = scope.presented(try await execute(request, scope: scope))
+        if CoordinationCommand.actions.contains(request.action), store.coordination.hasUnsavedChanges {
+            do { try await store.coordination.flush() } catch {
+                response.ok = false
+                response.message = String(localized: "The command was carried out, but Heka couldn’t save it: \(error.localizedDescription) Use Retry in the app instead of running the command again.")
+            }
+        }
         guard !Self.leavesWorkspaceUnchanged(request.action) else { return response }
         do { try await store.flushPersistence() } catch {
             response.ok = false

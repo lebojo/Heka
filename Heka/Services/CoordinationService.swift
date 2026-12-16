@@ -234,7 +234,7 @@ import Foundation
         let outcome = await coordination.wait(timeout: timeout) { () -> TaskWait? in
             let state = coordination.state
             let current = ids.compactMap { state.task($0, visibleTo: caller) }
-            if current.count < ids.count { return .removed }
+            if ids.contains(where: { unfinishedAtStart.contains($0) && !current.map(\.id).contains($0) }) { return .removed }
             let isDone = options.returnsOnFirst == true
                 ? unfinishedAtStart.isEmpty || current.contains { unfinishedAtStart.contains($0.id) && $0.status.isFinished }
                 : current.allSatisfy { $0.status.isFinished }

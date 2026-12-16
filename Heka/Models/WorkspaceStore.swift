@@ -1194,15 +1194,16 @@ struct ForgottenWorktree: Sendable {
         await beforeClosingTerminals()
         let started = worktree.terminals.filter { sessions.isRunning($0.id) }
         for terminal in started { sessions.close(terminal.id) }
-        terminalsBeingForgotten = Set(worktree.terminals.map(\.id))
+        let forgottenTerminals = Set(worktree.terminals.map(\.id))
+        terminalsBeingForgotten.formUnion(forgottenTerminals)
         let forgotten = forgetWorktree(worktreeID, of: projectID)
         do {
             try await GitService.removeWorktree(project: project, path: worktree.path)
-            terminalsBeingForgotten = []
+            terminalsBeingForgotten.subtract(forgottenTerminals)
             pruneCoordination()
         } catch {
             if let forgotten { restoreWorktree(forgotten, of: projectID) }
-            terminalsBeingForgotten = []
+            terminalsBeingForgotten.subtract(forgottenTerminals)
             for context in started.compactMap({ context(for: $0.id) }) { sessions.start(context) }
             throw error
         }

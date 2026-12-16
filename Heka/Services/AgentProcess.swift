@@ -278,8 +278,8 @@ struct AgentProcess: Equatable, Sendable {
 
     private static func accountDirectory(of agent: ConversationAgent, pid: Int32, homes: AgentHomes, table: any ProcessTable) -> String? {
         guard homes.isMain, let variable = agent.accountVariable, let value = table.hostEnvironmentPath(variable, of: pid) else { return nil }
-        let standard = (agent == .claude ? homes.claudeConfig : homes.codexHome).standardizedFileURL.path
-        return URL(fileURLWithPath: value).standardizedFileURL.path == standard ? nil : value
+        let root = WorkspaceDisk.applicationDirectory.appendingPathComponent("Accounts", isDirectory: true)
+        return AgentAccountRules.isInside(value, root: root) ? value : nil
     }
 
     private static func processClaudeConfig(of pid: Int32, in table: any ProcessTable) -> URL? {
