@@ -129,7 +129,7 @@ struct WorkItemStart: Identifiable, Equatable, Sendable {
         isRefreshing = false
         guard !Task.isCancelled else { return }
         loadedInputs = inputs
-        loadedAt = .now
+        if only == nil { loadedAt = .now }
     }
 
     @concurrent static func load(_ kind: WorkItemSection.Kind, _ inputs: Inputs) async -> WorkItemSection.Outcome? {

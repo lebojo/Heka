@@ -54,11 +54,13 @@ import Observation
         return shown.origin?.root
     }
 
-    func refreshDiff(readDiff: @Sendable (GitChange, GitChangeScope, String) async throws -> GitDiff) async {
+    func refreshDiff(readFile: @Sendable (URL) async throws -> TextContent,
+                     readDiff: @Sendable (GitChange, GitChangeScope, String) async throws -> GitDiff) async {
         guard case .diff(let shown)? = current, let origin = shown.origin,
-              let diff = try? await readDiff(origin.change, origin.scope, origin.root), !Task.isCancelled,
+              let diff = try? await readDiff(origin.change, origin.scope, origin.root),
+              let rendering = try? await rendering(of: diff, at: origin.root, readFile: readFile), !Task.isCancelled,
               case .diff(let still)? = current, still.id == shown.id else { return }
-        var refreshed = DiffPreview(diff: diff, rendering: shown.rendering, covered: shown.covered)
+        var refreshed = DiffPreview(diff: diff, rendering: rendering, covered: shown.covered)
         refreshed.origin = shown.origin
         refreshed.id = shown.id
         current = .diff(refreshed)

@@ -73,9 +73,27 @@ import Observation
     }
 
     func reanchor(in worktree: InspectedWorktree, path: String, sections: [GitDiffSection], covering kinds: Set<GitDiffSection.Kind>) {
-        guard var set = sets[worktree] else { return }
-        set.reanchor(path: path, sections: sections, covering: kinds)
-        if set != sets[worktree] { sets[worktree] = set }
+        if var set = sets[worktree] {
+            set.reanchor(path: path, sections: sections, covering: kinds)
+            if set != sets[worktree] { sets[worktree] = set }
+        }
+        moveDraft(in: worktree, path: path, sections: sections, covering: kinds)
+    }
+
+    private func moveDraft(in worktree: InspectedWorktree, path: String, sections: [GitDiffSection], covering kinds: Set<GitDiffSection.Kind>) {
+        guard let draft, draft.worktree == worktree, draft.anchor.path == path, kinds.contains(draft.anchor.section) else { return }
+        var anchor = draft.anchor
+        if let id = draft.noteID {
+            guard let note = self[worktree].ordered.first(where: { $0.id == id }) else { return }
+            anchor = note.anchor
+        } else {
+            let lines = sections.first { $0.kind == anchor.section }?.lines ?? []
+            let positions = lines.compactMap { line in line.notePosition.flatMap { $0.side == anchor.side && line.text == draft.text ? $0.line : nil } }
+            guard !positions.contains(anchor.line), let nearest = positions.min(by: { abs($0 - anchor.line) < abs($1 - anchor.line) }) else { return }
+            anchor.line = nearest
+        }
+        guard anchor != draft.anchor else { return }
+        self.draft = Draft(worktree: worktree, anchor: anchor, noteID: draft.noteID, text: draft.text, quote: draft.quote, isListed: draft.isListed)
     }
 
     func count(lostBy removal: Removal) -> Int {
