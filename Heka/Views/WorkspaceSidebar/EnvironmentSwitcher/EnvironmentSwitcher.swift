@@ -7,19 +7,13 @@ struct EnvironmentSwitcher: View {
     @Environment(\.openSettings) private var openSettings
     @Environment(EnvironmentStore.self) private var environments
 
-    @State private var isCreatingWorkspace = false
-    @State private var isCreatingContainer = false
+    @State private var creating: NewEnvironmentKind?
 
     var body: some View {
         Menu {
             EnvironmentSwitcherItems()
             Divider()
-            Button("New Workspace…", systemImage: "plus") { isCreatingWorkspace = true }
-                .disabled(!environments.canCreateWorkspace)
-            if environments.showsContainers {
-                Button("New Container Environment…", systemImage: "shippingbox") { isCreatingContainer = true }
-                    .disabled(!environments.canCreateEnvironment)
-            }
+            NewEnvironmentItems(creating: $creating)
             Button("Manage Workspaces…", systemImage: "slider.horizontal.3") {
                 settingsTab = .environments
                 openSettings()
@@ -34,8 +28,7 @@ struct EnvironmentSwitcher: View {
         .help("Switch workspace")
         .accessibilityLabel("Switch workspace")
         .accessibilityValue(environments.activeEnvironment.name)
-        .sheet(isPresented: $isCreatingWorkspace) { LocalWorkspaceEditor() }
-        .sheet(isPresented: $isCreatingContainer) { EnvironmentEditor() }
+        .sheet(item: $creating) { NewEnvironmentSheet(kind: $0) }
     }
 }
 #endif

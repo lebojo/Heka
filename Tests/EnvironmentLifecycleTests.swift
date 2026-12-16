@@ -708,7 +708,8 @@ struct ShellResult {
                                                 facts: { SystemFacts(isAppleSilicon: false, osMajorVersion: 26, containerExecutable: nil) },
                                                 routing: EnvironmentRouting(applicationDirectory: directory), applicationDirectory: directory)
         await unsupported.prepareAvailability()
-        try require(!intel.showsContainers, "Environments stay hidden on an unsupported Mac")
+        try require(intel.offers(.ssh) && intel.offers(.workspace) && !intel.offers(.container) && !intel.showsContainers,
+                    "An unsupported Mac still offers workspaces and SSH hosts but hides containers")
         try store.add(HekaEnvironment(containerNamed: "Work"))
         await controller.prepareAvailability()
         try require(store.availability == .ready && engine.operations.contains(.version), "With environments, launching checks the container tool")

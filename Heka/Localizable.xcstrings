@@ -6031,6 +6031,17 @@
         }
       }
     },
+    "Linux containers need a Mac with Apple silicon and macOS 26 or later, so they aren’t offered on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les conteneurs Linux demandent un Mac Apple silicon et macOS 26 ou plus récent : ils ne sont pas proposés sur ce Mac."
+          }
+        }
+      }
+    },
     "List the notes you left in this worktree" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12964,6 +12975,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les hôtes SSH ne gèrent pas encore les projets. Ouvrez un terminal sur l’hôte, ou passez à This Mac ou à un conteneur pour ajouter des projets."
+          }
+        }
+      }
+    },
+    "SSH hosts need nothing more than the ssh tool that comes with macOS. Containers are optional and need Apple’s container tool." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les hôtes SSH n’ont besoin que de l’outil ssh fourni avec macOS. Les conteneurs sont facultatifs et demandent l’outil container d’Apple."
+          }
+        }
+      }
+    },
+    "SSH hosts only need the ssh tool that comes with macOS, so they work on every Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les hôtes SSH n’ont besoin que de l’outil ssh fourni avec macOS : ils fonctionnent sur tous les Mac."
           }
         }
       }

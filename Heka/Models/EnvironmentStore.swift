@@ -51,6 +51,8 @@ import Observation
 
     var showsContainers: Bool { (availability?.isFeatureVisible ?? isSupportedSystem) || configuration.environments.contains(where: \.isContainer) }
 
+    func offers(_ kind: NewEnvironmentKind) -> Bool { !kind.needsContainerTool || showsContainers }
+
     var localWorkspaces: [HekaEnvironment] { configuration.environments.filter(\.isLocal) }
 
     var volumeEnvironments: [HekaEnvironment] { allEnvironments.filter { !$0.isLocal } }

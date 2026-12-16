@@ -5,7 +5,12 @@ struct EnvironmentRequirementsSection: View {
 
     var body: some View {
         Section("Requirements") {
+            Label("SSH hosts only need the ssh tool that comes with macOS, so they work on every Mac.", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(Color.success)
             switch store.availability {
+            case _ where !store.isContainerVisible:
+                Text("Linux containers need a Mac with Apple silicon and macOS 26 or later, so they aren’t offered on this Mac.")
+                    .fixedSize(horizontal: false, vertical: true)
             case nil:
                 LabeledContent("Container Tool") {
                     ProgressView().controlSize(.small)

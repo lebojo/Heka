@@ -6,9 +6,15 @@ struct NewEnvironmentItems: View {
     @Binding var creating: NewEnvironmentKind?
 
     var body: some View {
-        Button("Linux Container…") { creating = .container }
-            .disabled(!store.canCreateEnvironment)
-        Button("SSH Host…") { creating = .ssh }
-            .disabled(store.isReadOnly)
+        Button("New Workspace…", systemImage: "plus") { creating = .workspace }
+            .disabled(!store.canCreateWorkspace)
+        if store.offers(.container) {
+            Button("New Container Environment…", systemImage: "shippingbox") { creating = .container }
+                .disabled(!store.canCreateEnvironment)
+        }
+        if store.offers(.ssh) {
+            Button("New SSH Host…", systemImage: "server.rack") { creating = .ssh }
+                .disabled(store.isReadOnly)
+        }
     }
 }

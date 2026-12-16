@@ -5,6 +5,7 @@ struct NewEnvironmentSheet: View {
 
     var body: some View {
         switch kind {
+        case .workspace: LocalWorkspaceEditor()
         case .container: EnvironmentEditor()
         case .ssh: SSHEnvironmentEditor()
         }
