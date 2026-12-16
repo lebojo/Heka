@@ -241,6 +241,8 @@ private actor Counter {
         let file = try JSONDecoder().decode(AutomationFile.self, from: Data(json.utf8))
         try require(file.automations.first?.isEnabled == true && file.automations.first?.workspace == .mainFolder && file.runs.isEmpty,
                     "A minimal file decodes with defaults")
+        let withBots = try JSONDecoder().decode(AutomationFile.self, from: Data("{\"bots\":[{\"id\":\"\(UUID())\",\"name\":\"Helper\"}],\"automations\":[]}".utf8))
+        try require(withBots.automations.isEmpty && withBots.runs.isEmpty, "A file written with bots still decodes, the bots section is ignored")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("automations-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         try Data("{\"version\":99}".utf8).write(to: url)
