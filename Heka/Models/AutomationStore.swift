@@ -156,19 +156,37 @@ import Observation
     func committing<Result>(_ change: () throws -> Result) async throws -> Result {
         let previous = (automations, runs)
         let result = try change()
-        let touched = Set(runs.keys).union(previous.1.keys).filter { runs[$0] != previous.1[$0] }
+        let touchedRuns = Set(runs.keys).union(previous.1.keys).filter { runs[$0] != previous.1[$0] }
+        let touchedAutomations = Set((previous.0 + automations).map(\.id)).filter { id in
+            previous.0.first { $0.id == id } != automations.first { $0.id == id }
+        }
         do {
             try await flushPersistence()
         } catch {
-            automations = previous.0
-            for key in touched { runs[key] = previous.1[key] }
-            revision += 1
-            persistedRevision = revision
-            hasUnsavedChanges = false
-            persistenceError = nil
+            for key in touchedRuns { runs[key] = previous.1[key] }
+            for id in touchedAutomations { restore(id, from: previous.0) }
+            if automations == previous.0 && runs == previous.1 {
+                revision += 1
+                persistedRevision = revision
+                hasUnsavedChanges = false
+                persistenceError = nil
+            } else {
+                save()
+            }
             throw WorkspaceError(message: String(localized: "Nothing was changed: Heka couldn’t write the automations file (\(fileURL.path)). \(error.localizedDescription)"))
         }
         return result
+    }
+
+    private func restore(_ id: UUID, from previous: [Automation]) {
+        let before = previous.firstIndex { $0.id == id }
+        let current = automations.firstIndex { $0.id == id }
+        switch (before, current) {
+        case (let before?, let current?): automations[current] = previous[before]
+        case (let before?, nil): automations.insert(previous[before], at: min(before, automations.count))
+        case (nil, let current?): automations.remove(at: current)
+        case (nil, nil): break
+        }
     }
 
     func flushPersistence() async throws {

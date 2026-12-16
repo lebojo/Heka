@@ -101,6 +101,8 @@ struct JumpPalette: View {
         .onAppear {
             keyboard.start(handling: handle)
             rebuildIndex()
+            results = index.results(matching: "")
+            selection = results.first?.id
             isSearching = true
         }
         .onDisappear {
