@@ -7,6 +7,8 @@ struct WorkspaceEditSheet: View {
     var body: some View {
         if environment.isLocal {
             LocalWorkspaceEditor(environment: environment)
+        } else if environment.isSSH {
+            SSHEnvironmentEditor(editing: environment)
         } else {
             EnvironmentEditSheet(environment: environment)
         }

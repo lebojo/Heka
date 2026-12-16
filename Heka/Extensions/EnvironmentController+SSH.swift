@@ -33,13 +33,13 @@ extension EnvironmentController {
             throw WorkspaceError(message: store.loadError ?? String(localized: "The environments can’t be changed because their file couldn’t be read."))
         }
         await ssh.forget(id)
-        try store.remove(id)
         let root = EnvironmentDisk.root(for: id, in: applicationDirectory)
         if FileManager.default.fileExists(atPath: root.path) {
             do { try trashItem(root) } catch {
                 throw EnvironmentLifecycleError.trashFailed(path: root.path, detail: error.localizedDescription)
             }
         }
+        try store.remove(id)
         ssh.register(store.environments)
         environmentDeleted(id)
     }

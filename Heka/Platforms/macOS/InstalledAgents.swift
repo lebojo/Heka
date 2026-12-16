@@ -37,8 +37,8 @@ import Observation
             stoppedEnvironment = nil
             lookupFailure = nil
         }
-        lookupFailure = remoteHosts[environment.id].map {
-            String(localized: "Heka doesn’t look for installed agents on the SSH host “\($0)” yet. Type an agent’s command in a terminal on the host to start it.")
+        if let host = remoteHosts[environment.id] {
+            lookupFailure = String(localized: "Heka doesn’t look for installed agents on the SSH host “\(host)” yet. Type an agent’s command in a terminal on the host to start it.")
         }
     }
 

@@ -65,7 +65,8 @@ enum SSHHostKeys {
         let directory = url.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-        let lines = keys.map(\.line).filter { !existing.contains($0) }
+        let present = Set(existing.split(whereSeparator: \.isNewline).map(String.init))
+        let lines = keys.map(\.line).filter { !present.contains($0) }
         guard !lines.isEmpty else { return }
         let prefix = existing.isEmpty || existing.hasSuffix("\n") ? "" : "\n"
         let text = prefix + lines.joined(separator: "\n") + "\n"

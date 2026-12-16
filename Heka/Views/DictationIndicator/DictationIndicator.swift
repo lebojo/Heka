@@ -4,9 +4,12 @@ struct DictationIndicator: View {
     @Environment(DictationController.self) private var dictation
     @Environment(WindowState.self) private var window
     @Environment(WorkspaceStore.self) private var store
+    @Environment(FloatingTerminalStore.self) private var floating
+
+    var inFloatingTerminal = false
 
     var body: some View {
-        if dictation.isVisible, (dictation.windowID ?? store.activeWindow.id) == window.id {
+        if dictation.isVisible, inFloatingTerminal == floating.isPresented, (dictation.windowID ?? store.activeWindow.id) == window.id {
             Group {
                 if let download = dictation.download {
                     DictationDownloadRow(download: download)

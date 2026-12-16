@@ -22,7 +22,7 @@ struct DictationFailureRow: View {
                 EmptyView()
             }
             if failure != .noTarget, dictation.target != nil {
-                Button("Try Again") { dictation.start(in: dictation.target) }
+                Button("Try Again") { dictation.start(in: dictation.target, window: dictation.windowID) }
             }
             Button("Dismiss") { dictation.dismiss() }
         }
