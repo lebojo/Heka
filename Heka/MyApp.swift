@@ -195,6 +195,7 @@ struct HekaApplication: App {
             FloatingTerminalCommands(floating: floating)
             EnvironmentCommands(environments: environmentStore)
             RevealInSidebarCommand(store: store)
+            OpenBrowserCommand(store: store)
             CommandGroup(replacing: .help) {
                 OnboardingReplayButton(store: store)
                 Button("Agent Commands") {

@@ -211,5 +211,28 @@ enum PaneTests {
         print("PASS panes restore with missing files")
     }
 
+    @MainActor static func browser(root: URL) async throws {
+        let fm = FileManager.default
+        let diskFile = root.appendingPathComponent("browser-panes.json")
+        let store = WorkspaceStore(fileURL: diskFile)
+        let projectRoot = root.appendingPathComponent("browser-project")
+        try fm.createDirectory(at: projectRoot, withIntermediateDirectories: true)
+        let project = try store.addProject(projectRoot)
+        let worktreeID = project.worktrees[0].id
+        try store.addTerminal(projectID: project.id, worktreeID: worktreeID, select: true)
+        let terminal = store.projects[0].worktrees[0].terminals[0].id
+        guard let paneID = store.openBrowser("http://localhost:3000", in: worktreeID) else { throw NSError(domain: "PaneTests", code: 5, userInfo: [NSLocalizedDescriptionKey: "FAIL: A browser pane opens"]) }
+        try require(store.layout(for: terminal).pane(paneID)?.content == .browser(BrowserPane(url: "http://localhost:3000")) && store.focusedPane == paneID, "A browser pane opens beside the terminal and takes focus")
+        try require(store.openBrowser("http://localhost:3000", in: worktreeID) == paneID && store.layout(for: terminal).panes.count == 1, "Opening the same address focuses the pane")
+        store.setBrowserURL("http://localhost:4000/docs", ofPane: paneID)
+        try require(store.layout(for: terminal).pane(paneID)?.content == .browser(BrowserPane(url: "http://localhost:4000/docs")), "The address of a pane is updated in place")
+        try await store.flushPersistence()
+        let reloaded = try WorkspaceDisk.load(from: diskFile)
+        try require(reloaded.projects[0].worktrees[0].layouts[0].pane(paneID)?.content == .browser(BrowserPane(url: "http://localhost:4000/docs")), "The address comes back at launch")
+        store.closePane(paneID)
+        try require(store.layout(for: terminal).panes.isEmpty, "A browser pane closes like any pane")
+        print("PASS browser panes in the store")
+    }
+
     static let filePaneMissing = PaneContent.file(FilePane(path: "deleted/file.md"))
 }

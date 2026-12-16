@@ -1029,5 +1029,6 @@ private final class ChangeFlag: @unchecked Sendable {
         try WindowTests.seeds()
         try await WindowTests.store(root: root)
         try WindowTests.benchmark(root: root)
+        try await PaneTests.browser(root: root)
     }
 }

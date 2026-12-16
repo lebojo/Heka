@@ -60,6 +60,12 @@ heka group create --name NAME [--project UUID] [--worktree UUID…]
 heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
 heka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]
 heka group delete --group UUID|NAME
+heka browser open --url URL [--worktree UUID]
+heka browser list [--worktree UUID]
+heka browser navigate --pane UUID --url URL
+heka browser reload|read|close --pane UUID
+heka browser screenshot --pane UUID --output FILE.png
+heka browser eval --pane UUID -- JAVASCRIPT
 ```
 
 - Without `--project` or `--worktree`, commands target the current project and worktree. `--project` alone targets that project's main folder; `--worktree` alone finds its project.
@@ -86,6 +92,7 @@ workspace:
   `key[N]{a,b}:` opens an array of N objects with the fields a and b, one row per object; `key[N]: x,y` is an array of N values; indentation nests objects; a string is quoted only when it would be ambiguous.
 - Every other command prints `{"ok": true, "projectID": …, "worktreeID": …, "terminalID": …, "path": …}`. On failure: `{"ok": false, "message": …}` and a non-zero exit code. Read `message` and fix the call instead of retrying blindly.
 - Worktree groups sort a project's worktrees in the sidebar. `worktree create --group NAME` puts the new worktree in that group, created if needed: use it when the user wants several worktrees (e.g. one per PR of a stack) together. A group given by name is looked up in the project of the given worktrees, or the current one; a UUID works anywhere. The main folder can't be grouped. Group names are unique in a project and compared without case: `group create` reuses a group of the same name in the project instead of making a duplicate; `--name` is always a name, even when it looks like a UUID. Without `--worktree`, `group create` makes an empty group in the project (the current one by default) and moves no worktree, not even the current one: pass `--worktree UUID` to fill it. If `worktree create --group` creates the worktree but can't put it in the group, it still replies `ok: true` with the new worktree and a `message` saying so: check for that `message` and run `heka group add`. `group delete` keeps the worktrees. Group commands reply with `groupID`.
+- `heka browser open` shows a page (usually the dev server you started) in a browser pane beside the terminals and replies with `browser.paneID`; it comes to the front. `--url` takes `localhost:3000`, `example.com` or a full http(s) URL; nothing else (no `file:`, no search words). `localhost` always means the Mac, even from a container environment. The page loads only while its pane is on screen: `read`, `screenshot`, `eval` and `reload` fail with an explanation for a hidden pane (ask the user to select the worktree), `navigate` keeps the address for later. `read` returns `browser.url`, `title`, `isLoading`, `failure` (for example nothing listening on the port) and `text`, the visible text (20,000 characters at most). `screenshot` writes a PNG that must be a new or existing `.png` file inside your worktree. `eval` runs the script as the body of an async function (use `return`); it is refused unless the user turned on “Let agents run JavaScript in browser panes” in Settings, so prefer `read`. `browser list` lists the panes of the current worktree (all of your environment's when run outside a worktree). Panes of other environments are never visible to you. The user can also pick an element in the pane (Design Mode) and send it to your composer: it arrives as a block with the page URL, CSS selector, HTML and styles.
 - If a command times out after 120 seconds (`terminal wait`: its `--timeout` plus 30 seconds), the operation may still finish: run `heka list` before trying again.
 
 ## Starting a child agent

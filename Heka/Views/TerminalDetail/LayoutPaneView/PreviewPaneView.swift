@@ -71,7 +71,7 @@ struct PreviewPaneView: View {
             let snapshot = try await RepositoryFeed.shared.snapshot(at: worktreePath, source: source)
             guard let change = GitChange.matching(diff.path, in: snapshot.changes), diff.isStaged ? change.isStaged : change.isUnstaged else { return nil }
             loader.diff(change, in: diff.isStaged ? .staged : .unstaged, at: snapshot.root)
-        case .unsupported:
+        case .browser, .unsupported:
             return nil
         }
         await loader.load(readFile: { try await source.textContent($0) }, readDiff: { try await source.diff($0, in: $1, at: $2) })

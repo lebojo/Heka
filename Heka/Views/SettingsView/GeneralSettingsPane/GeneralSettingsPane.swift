@@ -12,6 +12,7 @@ struct GeneralSettingsPane: View {
                 Toggle("Before closing a terminal", isOn: $settings.confirmations.onTerminalClosing)
             }
             WorktreeFolderSettings()
+            BrowserSettingsSection()
             Section("Introduction") {
                 OnboardingReplayButton(store: store)
             }

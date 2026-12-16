@@ -1,0 +1,153 @@
+import AppKit
+import WebKit
+
+extension BrowserPage: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = navigationAction.request.url, let scheme = url.scheme?.lowercased() else { return .cancel }
+        let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+        if scheme == "blob", navigationAction.shouldPerformDownload { return .download }
+        switch scheme {
+        case "http", "https": return navigationAction.shouldPerformDownload ? .download : .allow
+        case "file":
+            notice = String(localized: "The browser pane doesn’t open local files.")
+            return .cancel
+        default:
+            if ["about", "blob", "data"].contains(scheme), !isMainFrame || url.absoluteString == "about:blank" { return .allow }
+            notice = String(localized: "Blocked a link to “\(scheme):”. The browser pane opens http and https addresses only.")
+            return .cancel
+        }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        if navigationResponse.isForMainFrame, let status = (navigationResponse.response as? HTTPURLResponse)?.statusCode {
+            noteHTTPStatus(status >= 400 ? status : nil)
+        }
+        return navigationResponse.canShowMIMEType ? .allow : .download
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        clearFailure()
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        finishNavigation()
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        fail(error, url: webView.url)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        fail(error, url: nil)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        crash()
+    }
+
+    func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        let space = challenge.protectionSpace
+        guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = space.serverTrust,
+              WebAddress.isLoopback(space.host), !SecTrustEvaluateWithError(trust, nil) else { return (.performDefaultHandling, nil) }
+        notice = String(localized: "The certificate of \(space.host) isn’t trusted. Heka accepts it because the address is on this Mac (loopback only).")
+        return (.useCredential, URLCredential(trust: trust))
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+}
+
+extension BrowserPage: WKUIDelegate {
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction,
+                 windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if navigationAction.targetFrame == nil, let url = navigationAction.request.url { load(url) }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+        _ = await present(message: message, frame: frame, buttons: [String(localized: "OK")], input: nil)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        await present(message: message, frame: frame, buttons: [String(localized: "OK"), String(localized: "Cancel")], input: nil) == .alertFirstButtonReturn
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
+        let field = NSTextField(string: defaultText ?? "")
+        field.frame.size.width = 260
+        let button = await present(message: prompt, frame: frame, buttons: [String(localized: "OK"), String(localized: "Cancel")], input: field)
+        return button == .alertFirstButtonReturn ? field.stringValue : nil
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.canChooseDirectories = parameters.allowsDirectories
+        guard let window = webView.window else { return nil }
+        return await withCheckedContinuation { continuation in
+            panel.beginSheetModal(for: window) { response in continuation.resume(returning: response == .OK ? panel.urls : nil) }
+        }
+    }
+
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
+                 type: WKMediaCaptureType, decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
+        notice = String(localized: "\(origin.host) asked to use the camera or microphone. Heka’s browser pane always denies it.")
+        decisionHandler(.deny)
+    }
+
+    func webView(_ webView: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo) async -> WKPermissionDecision {
+        .deny
+    }
+
+    private func present(message: String, frame: WKFrameInfo, buttons: [String], input: NSView?) async -> NSApplication.ModalResponse {
+        guard let window = webView?.window else { return .abort }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "The page at \(frame.request.url?.host(percentEncoded: false) ?? "") says:")
+        alert.informativeText = String(message.prefix(2000))
+        buttons.forEach { alert.addButton(withTitle: $0) }
+        alert.accessoryView = input
+        return await withCheckedContinuation { continuation in
+            alert.beginSheetModal(for: window) { continuation.resume(returning: $0) }
+        }
+    }
+}
+
+extension BrowserPage: WKDownloadDelegate {
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
+        guard let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
+            notice = String(localized: "The Downloads folder couldn’t be found, so the download was cancelled.")
+            return nil
+        }
+        let name = (suggestedFilename as NSString).lastPathComponent.trimmingCharacters(in: CharacterSet(charactersIn: "./ "))
+        let destination = Self.uniqueDestination(named: name.isEmpty ? "download" : name, in: folder)
+        recordDownload(download, destination: destination)
+        notice = String(localized: "Downloading “\(destination.lastPathComponent)” to your Downloads folder…")
+        return destination
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        guard let destination = finishedDownload(download) else { return }
+        notice = String(localized: "Downloaded “\(destination.lastPathComponent)” to your Downloads folder.")
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {
+        let name = finishedDownload(download)?.lastPathComponent ?? ""
+        notice = String(localized: "The download of “\(name)” failed: \(error.localizedDescription)")
+    }
+
+    private static func uniqueDestination(named name: String, in folder: URL) -> URL {
+        let base = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
+        var candidate = folder.appendingPathComponent(name)
+        var index = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = folder.appendingPathComponent(ext.isEmpty ? "\(base) \(index)" : "\(base) \(index).\(ext)")
+            index += 1
+        }
+        return candidate
+    }
+}

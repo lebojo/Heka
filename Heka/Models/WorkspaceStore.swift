@@ -726,6 +726,19 @@ struct ForgottenWorktree: Sendable {
         return place(LayoutPane(content: content), beside: target, edge: .trailing, in: worktreeID)
     }
 
+    @discardableResult func openBrowser(_ url: String = "", in worktreeID: UUID) -> UUID? {
+        let content = PaneContent.browser(BrowserPane(url: url))
+        guard openPane(content, in: worktreeID) else { return nil }
+        return worktree(worktreeID)?.layouts.lazy.flatMap(\.panes).first { $0.content == content }?.id
+    }
+
+    func setBrowserURL(_ url: String, ofPane id: UUID) {
+        guard !isReadOnly, let worktree = worktree(holding: id), case .browser(var browser)? = worktree.layout(containing: id)?.pane(id)?.content,
+              browser.url != url else { return }
+        browser.url = url
+        apply(worktree.layouts.map { $0.replacingPane(id, with: .browser(browser)) }, to: worktree)
+    }
+
     func closePane(_ id: UUID) {
         guard !isReadOnly, let worktree = worktree(holding: id), worktree.layout(containing: id)?.pane(id) != nil else { return }
         if focusedPane == id { focusedPane = nil }

@@ -20,6 +20,11 @@ enum AgentCLI {
     heka group add --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group remove --group UUID|NAME --worktree UUID [--worktree UUID…]
     heka group delete --group UUID|NAME
+    heka browser open --url URL [--worktree UUID]
+    heka browser list [--worktree UUID]
+    heka browser navigate|reload|read|close --pane UUID [--url URL]
+    heka browser screenshot --pane UUID --output FILE.png
+    heka browser eval --pane UUID -- JAVASCRIPT
     Any command accepts --format toon|json before --.
 
     From a Heka terminal, the project and worktree are implicit.
@@ -50,6 +55,7 @@ enum AgentCLI {
     group create makes a worktree group in the project of --project, of the given worktrees, or the current one, and moves the given worktrees into it. If the project already has a group with that name, it is reused.
     A group given by name is looked up in the project of the given worktrees, or the current one; a group UUID is found in any project. A project’s main folder can’t be grouped.
     group delete removes only the group: its worktrees stay, outside any group. Replies include groupID.
+    browser open shows a page in a browser pane beside the terminals of the worktree (it comes to the front) and replies with its paneID. A bare localhost:3000 or example.com gets http or https; only http and https are opened, and localhost is the Mac’s own, even from a container environment. The page loads only while the pane is shown: read, screenshot, eval and reload refuse a pane that isn’t, and navigate then keeps the address for when it is. read replies with the address, title, loading state and the visible text (20,000 characters at most). screenshot writes a PNG, which must be a .png file inside the current worktree. eval runs JavaScript as the body of an async function (use return to give a value, 30 seconds at most) and works only if the user turned on “Let agents run JavaScript in browser panes” in Settings. Panes are found in the environment of the caller only.
     """)
 
     static func run(arguments rawArguments: [String]) -> Int32 {
@@ -181,6 +187,9 @@ enum AgentCLI {
         if arguments.count >= 2, arguments[0...1] == ["agent", "create"] {
             return try parseAgentCreation(arguments, into: request)
         }
+        if arguments.count >= 2, arguments[0] == "browser" {
+            return try parseBrowserCommand(arguments, into: request)
+        }
         if arguments.count >= 2, arguments[0] == "group", ["create", "add", "remove", "delete"].contains(arguments[1]) {
             return try parseGroupCommand(arguments, into: request)
         }
@@ -307,6 +316,51 @@ enum AgentCLI {
         }
         if ["group.add", "group.remove"].contains(request.action), request.worktreeIDs == nil {
             throw WorkspaceError(message: String(localized: "Specify the worktrees: --worktree UUID (see heka list)."))
+        }
+        return request
+    }
+
+    private static func parseBrowserCommand(_ arguments: [String], into base: BridgeRequest) throws -> BridgeRequest {
+        let commands = ["open", "list", "navigate", "reload", "read", "screenshot", "eval", "close"]
+        guard commands.contains(arguments[1]) else { throw WorkspaceError(message: String(localized: "Unknown command. See heka --help.")) }
+        var request = base
+        request.action = "browser." + arguments[1]
+        if arguments.contains("--worktree") { request.projectID = nil }
+        var index = 2
+        while index < arguments.count {
+            let option = arguments[index]
+            if option == "--", request.action == "browser.eval" {
+                request.text = arguments.dropFirst(index + 1).joined(separator: " ")
+                break
+            }
+            guard index + 1 < arguments.count else { throw WorkspaceError(message: String(localized: "Missing value for \(option).")) }
+            let value = arguments[index + 1]
+            switch option {
+            case "--url" where ["browser.open", "browser.navigate"].contains(request.action):
+                request.url = try WebAddress.normalize(value).absoluteString
+            case "--pane" where !["browser.open", "browser.list"].contains(request.action):
+                guard let id = UUID(uuidString: value) else { throw WorkspaceError(message: String(localized: "Invalid pane UUID.")) }
+                request.paneID = id
+            case "--worktree" where ["browser.open", "browser.list"].contains(request.action):
+                guard let id = UUID(uuidString: value) else { throw WorkspaceError(message: String(localized: "Invalid worktree UUID.")) }
+                request.worktreeID = id
+            case "--output" where request.action == "browser.screenshot":
+                request.path = URL(fileURLWithPath: value, relativeTo: base.directory.map { URL(fileURLWithPath: $0, isDirectory: true) }).standardizedFileURL.path
+            default: throw WorkspaceError(message: String(localized: "Unknown option: \(option)"))
+            }
+            index += 2
+        }
+        if !["browser.open", "browser.list"].contains(request.action), request.paneID == nil {
+            throw WorkspaceError(message: String(localized: "Specify the pane: --pane UUID (see heka browser list)."))
+        }
+        switch request.action {
+        case "browser.open" where request.url == nil, "browser.navigate" where request.url == nil:
+            throw WorkspaceError(message: String(localized: "Specify the address: --url localhost:3000."))
+        case "browser.screenshot" where request.path == nil:
+            throw WorkspaceError(message: String(localized: "Specify the file: --output FILE.png."))
+        case "browser.eval" where request.text?.isEmpty ?? true:
+            throw WorkspaceError(message: String(localized: "Nothing to run: add the JavaScript after --."))
+        default: break
         }
         return request
     }

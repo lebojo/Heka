@@ -44,6 +44,10 @@ struct FilePane: Codable, Hashable, Sendable {
     }
 }
 
+struct BrowserPane: Codable, Hashable, Sendable {
+    var url: String
+}
+
 enum JSONValue: Codable, Hashable, Sendable {
     case null
     case bool(Bool)
@@ -84,10 +88,12 @@ struct UnsupportedPane: Hashable, Sendable {
 enum PaneContent: Hashable, Sendable {
     case diff(DiffPane)
     case file(FilePane)
+    case browser(BrowserPane)
     case unsupported(UnsupportedPane)
 
     static let diffVersion = 1
     static let fileVersion = 1
+    static let browserVersion = 1
 }
 
 struct LayoutPane: Codable, Hashable, Identifiable, Sendable {
@@ -111,6 +117,7 @@ struct LayoutPane: Codable, Hashable, Identifiable, Sendable {
         let known: PaneContent? = switch kind {
         case "diff" where version <= PaneContent.diffVersion: (try? container.decode(DiffPane.self, forKey: .payload)).map(PaneContent.diff)
         case "file" where version <= PaneContent.fileVersion: (try? container.decode(FilePane.self, forKey: .payload)).map(PaneContent.file)
+        case "browser" where version <= PaneContent.browserVersion: (try? container.decode(BrowserPane.self, forKey: .payload)).map(PaneContent.browser)
         default: nil
         }
         content = try known ?? .unsupported(UnsupportedPane(kind: kind, version: version,
@@ -128,6 +135,10 @@ struct LayoutPane: Codable, Hashable, Identifiable, Sendable {
         case .file(let payload):
             try container.encode("file", forKey: .kind)
             try container.encode(PaneContent.fileVersion, forKey: .version)
+            try container.encode(payload, forKey: .payload)
+        case .browser(let payload):
+            try container.encode("browser", forKey: .kind)
+            try container.encode(PaneContent.browserVersion, forKey: .version)
             try container.encode(payload, forKey: .payload)
         case .unsupported(let pane):
             try container.encode(pane.kind, forKey: .kind)
@@ -259,6 +270,14 @@ indirect enum TerminalLayout: Codable, Equatable, Identifiable, Sendable {
                 return .split(current, children, id: splitID)
             }
             return .split(current, children.map { $0.splitting(id, with: newID, axis: axis) }, id: splitID)
+        }
+    }
+
+    func replacingPane(_ id: UUID, with content: PaneContent) -> TerminalLayout {
+        switch self {
+        case .terminal: self
+        case .pane(let pane): pane.id == id ? .pane(LayoutPane(id: id, content: content)) : self
+        case .split(let axis, let children, let splitID): .split(axis, children.map { $0.replacingPane(id, with: content) }, id: splitID)
         }
     }
 

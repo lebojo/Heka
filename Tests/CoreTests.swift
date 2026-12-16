@@ -22,6 +22,13 @@ import Foundation
         try require(children.map(\.lastPathComponent) == ["API", "Frontend"], "Import only immediate visible directories, excluding app packages and files")
         print("PASS folder import")
 
+        try BrowserTests.addresses()
+        try BrowserTests.selections()
+        try BrowserTests.failures()
+        try BrowserTests.coding()
+        try BrowserTests.commands()
+        try BrowserTests.benchmark()
+
         try await EnvironmentTerminalTests.run(in: root.appendingPathComponent("environment-terminals", isDirectory: true))
 
         let terminalEnvironment = LoginShell.terminalEnvironment(inheriting: ["PATH": "/bin", "CLAUDECODE": "1", "CLAUDE_CODE_CHILD_SESSION": "1", "CLAUDE_PID": "4",

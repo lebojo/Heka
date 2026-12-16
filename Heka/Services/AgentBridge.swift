@@ -5,7 +5,7 @@ import AppKit
     static let concurrentRequestLimit = 32
 
     let directory: URL
-    private let store: WorkspaceStore
+    let store: WorkspaceStore
     private var watcher: FileSystemWatcher?
     private var active: Set<UUID> = []
     private var delivered: Set<UUID> = []
@@ -165,6 +165,7 @@ import AppKit
         case "terminal.wait": return try await waitForTerminal(request, scope: scope)
         default: break
         }
+        if request.action.hasPrefix("browser.") { return try await executeBrowser(request, scope: scope) }
         guard !store.isReadOnly else { throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals.")) }
         if request.action == "project.add", let path = request.path {
             if scope.isHost, store.routing.isEnvironmentPath(path) {
@@ -392,7 +393,7 @@ import AppKit
     }
 
     private static func leavesWorkspaceUnchanged(_ action: String) -> Bool {
-        ["list", "terminal.send", "terminal.read", "terminal.wait"].contains(action) || action.hasPrefix("debug.")
+        ["list", "terminal.send", "terminal.read", "terminal.wait", "browser.list", "browser.reload", "browser.read", "browser.screenshot", "browser.eval"].contains(action) || action.hasPrefix("debug.")
     }
 
     private func sendInput(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
@@ -611,7 +612,7 @@ import AppKit
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
     }
 
-    private func resolvingContext(of request: BridgeRequest, location: (projectID: UUID, worktreeID: UUID)?, scope: BridgeScope) -> BridgeRequest {
+    func resolvingContext(of request: BridgeRequest, location: (projectID: UUID, worktreeID: UUID)?, scope: BridgeScope) -> BridgeRequest {
         guard request.projectID == nil else { return request }
         var request = request
         if let worktreeID = request.worktreeID {
@@ -623,15 +624,15 @@ import AppKit
         return request
     }
 
-    private func location(of directory: String?, scope: BridgeScope) -> (projectID: UUID, worktreeID: UUID)? {
+    func location(of directory: String?, scope: BridgeScope) -> (projectID: UUID, worktreeID: UUID)? {
         directory.flatMap { scope.workspace(store.state).location(containing: WorkspacePath.canonical(URL(fileURLWithPath: $0))) }
     }
 
-    private func projects(in scope: BridgeScope) -> [Project] {
+    func projects(in scope: BridgeScope) -> [Project] {
         scope.projects(in: store.projects)
     }
 
-    private func project(containing worktreeID: UUID, scope: BridgeScope) -> Project? {
+    func project(containing worktreeID: UUID, scope: BridgeScope) -> Project? {
         projects(in: scope).first { $0.worktrees.contains { $0.id == worktreeID } }
     }
 }

@@ -41,6 +41,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case newTerminal
     case splitRight
     case splitDown
+    case openBrowser
     case previousTab
     case nextTab
     case selectTab1
@@ -69,7 +70,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .addProject, .importFolder, .newWindow, .newVirtualFolder, .floatingTerminal, .revealInSidebar,
              .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9: .app
-        case .newTerminal, .splitRight, .splitDown, .previousTab, .nextTab,
+        case .newTerminal, .splitRight, .splitDown, .openBrowser, .previousTab, .nextTab,
              .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9: .terminal
         case .sendMessage: .chat
         case .refreshInspector: .inspector
@@ -89,6 +90,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .newTerminal: "New Terminal"
         case .splitRight: "Split Right"
         case .splitDown: "Split Down"
+        case .openBrowser: "Open Browser"
         case .previousTab: "Previous Tab"
         case .nextTab: "Next Tab"
         case .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9:
@@ -111,6 +113,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .newTerminal: KeyCombination("t")
         case .splitRight: KeyCombination("d")
         case .splitDown: KeyCombination("d", modifiers: [.command, .shift])
+        case .openBrowser: KeyCombination("b", modifiers: [.command, .shift])
         case .previousTab: KeyCombination("[", modifiers: [.command, .shift])
         case .nextTab: KeyCombination("]", modifiers: [.command, .shift])
         case .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9:

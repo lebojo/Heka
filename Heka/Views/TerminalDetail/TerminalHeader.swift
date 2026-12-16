@@ -26,6 +26,9 @@ struct TerminalHeader: View {
                 .buttonStyle(.borderless).help(Text("Split Down (\(ShortcutAction.splitDown.symbols))"))
                 .accessibilityLabel("Split terminal down")
                 .keyboardShortcut(.splitDown)
+            Button { openBrowser() } label: { Image(systemName: "globe") }
+                .buttonStyle(.borderless).help(Text("Open Browser (\(ShortcutAction.openBrowser.symbols))"))
+                .accessibilityLabel("Open browser pane")
             Button(action: addTerminal) { Label("Terminal", systemImage: "plus") }
                 .buttonStyle(.borderless).help("New terminal in this worktree")
                 .keyboardShortcut(.newTerminal)
@@ -36,6 +39,11 @@ struct TerminalHeader: View {
     private func addTerminal() {
         let current = context
         store.openTerminal(projectID: current.project.id, worktreeID: current.worktree.id, launch: settings.agentLaunch)
+    }
+
+    private func openBrowser() {
+        guard let current = store.selectedContext else { return }
+        store.openBrowser(in: current.worktree.id)
     }
 
     private func split(_ axis: SplitAxis) {
