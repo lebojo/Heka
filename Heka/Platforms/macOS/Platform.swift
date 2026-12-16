@@ -25,6 +25,10 @@ extension View {
             .onKeyPress(.return, phases: .down, action: insertsNewLineOnShiftReturn)
     }
 
+    func paneDragSource(_ target: PaneTarget?) -> some View {
+        modifier(PaneTargetDragSource(target: target))
+    }
+
     func previewSheetFrame(_ kind: PreviewSheetKind) -> some View {
         modifier(RememberedSheetSize(kind: kind))
             .presentationSizing(.fitted)

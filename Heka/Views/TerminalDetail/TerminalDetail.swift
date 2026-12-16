@@ -4,13 +4,15 @@ import SwiftUI
 struct TerminalDetail: View {
     let store: WorkspaceStore
     let context: TerminalContext
+    let source: any InspectorSource
 
     private var layout: TerminalLayout { store.layout(for: context.terminal.id) }
-    private var panes: [UUID: TerminalPane] {
+    private var panes: [UUID: LayoutLeaf] {
         let layout = layout
-        return layout.terminalIDs.reduce(into: [:]) { panes, id in
-            guard let pane = store.context(for: id) else { return }
-            panes[id] = TerminalPane(store: store, context: pane, isFocused: id == context.terminal.id, isSplit: layout.isSplit)
+        let focused = store.focusedLayoutPane ?? context.terminal.id
+        return layout.leaves.reduce(into: [:]) { panes, leaf in
+            panes[leaf.id] = LayoutLeaf(store: store, worktree: context.worktree, leaf: leaf, isFocused: leaf.id == focused,
+                                        isSplit: layout.isSplit, source: source)
         }
     }
 

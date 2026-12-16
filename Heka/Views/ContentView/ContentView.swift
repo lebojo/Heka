@@ -14,6 +14,10 @@ struct ContentView: View {
 
     let gitActionQueues: GitActionQueues
 
+    private var inspectorSource: LocalInspectorSource {
+        LocalInspectorSource(store: store, settings: settings, gitActionQueues: gitActionQueues)
+    }
+
     var body: some View {
         WorkspaceSplitView(
             inspectorVisible: $inspectorVisible,
@@ -25,14 +29,14 @@ struct ContentView: View {
                 if let context = store.selectedContext, let selected = store.selectedSubagent {
                     SubagentDetail(store: store, context: context, subagent: selected.subagent)
                 } else if let context = store.selectedContext {
-                    TerminalDetail(store: store, context: context)
+                    TerminalDetail(store: store, context: context, source: inspectorSource)
                 } else {
                     WorkspaceWelcomeView()
                 }
             }
             .disabled(store.isReadOnly),
             inspector: WorkspaceInspector(context: store.selectedContext,
-                                          source: LocalInspectorSource(store: store, settings: settings, gitActionQueues: gitActionQueues))
+                                          source: inspectorSource)
                 .disabled(store.isReadOnly)
         )
         .environment(\.workspaceVisible, visibility.isVisible)

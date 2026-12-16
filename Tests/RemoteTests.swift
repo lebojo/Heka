@@ -258,6 +258,22 @@ import Observation
         try require(main.projects.map(\.id) == [hostProject.id] && main.folders.map(\.id) == [hostFolder.id], "This Mac shows only its own projects")
         try require(RemoteScope.resolved(UUID(), among: [container]) == HekaEnvironment.mainID && RemoteScope.resolved(nil, among: [container]) == HekaEnvironment.mainID
                     && RemoteScope.resolved(container, among: [container]) == container, "An unknown environment falls back to This Mac")
+        var withPanes = all
+        let paneTerminal = TerminalRecord(name: "Side")
+        let diffPane = LayoutPane(content: .diff(DiffPane(path: "a.swift", isStaged: false)))
+        let futurePane = LayoutPane(content: .unsupported(UnsupportedPane(kind: "browser", version: 2, payload: .string("https://example.com"))))
+        withPanes.projects[0].worktrees[0].terminals.append(paneTerminal)
+        withPanes.projects[0].worktrees[0].layouts = [
+            .split(.horizontal, [.terminal(hostTerminal.id), .pane(diffPane), .terminal(paneTerminal.id), .pane(futurePane)]),
+            .split(.vertical, [.terminal(hostTerminal.id), .pane(diffPane)])
+        ]
+        let phone = RemoteScope.workspace(withPanes, in: HekaEnvironment.mainID)
+        let phoneLayouts = phone.projects[0].worktrees[0].layouts
+        try require(phoneLayouts.count == 1 && phoneLayouts[0].leafIDs == [hostTerminal.id, paneTerminal.id] && phoneLayouts[0].panes.isEmpty,
+                    "The phone receives terminals only, and a layout reduced to one terminal disappears")
+        let roundTrip = try JSONDecoder().decode(Workspace.self, from: JSONEncoder().encode(phone))
+        try require(roundTrip.projects[0].worktrees[0].layouts == phoneLayouts, "A snapshot of a layout that held panes still round-trips")
+        print("PASS remote snapshots ignore non-terminal panes")
         print("PASS workspaces are filtered per watched environment with a fallback to This Mac")
 
         let inContainer = { (request: RemoteRequest) in RemoteScope.permits(request, in: container, workspace: all) }

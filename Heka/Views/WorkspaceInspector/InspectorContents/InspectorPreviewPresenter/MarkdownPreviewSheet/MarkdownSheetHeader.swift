@@ -3,6 +3,8 @@ import SwiftUI
 struct MarkdownSheetHeader: View {
     @AppStorage("markdownEditorMode") private var mode: MarkdownEditorMode = .preview
 
+    @Environment(\.isPaneEmbedded) private var isPaneEmbedded
+
     let title: String
     let isDirty: Bool
     let isEditable: Bool
@@ -30,7 +32,7 @@ struct MarkdownSheetHeader: View {
             if isEditable {
                 Button("Save", action: save).keyboardShortcut("s").disabled(!isDirty)
             }
-            Button("Close", action: close).keyboardShortcut(.cancelAction)
+            if !isPaneEmbedded { Button("Close", action: close).keyboardShortcut(.cancelAction) }
         }.padding()
     }
 }

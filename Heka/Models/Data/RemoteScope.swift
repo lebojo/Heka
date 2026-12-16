@@ -8,7 +8,7 @@ enum RemoteScope {
 
     static func workspace(_ workspace: Workspace, in environmentID: UUID) -> Workspace {
         Workspace(folders: workspace.folders(in: environmentID), projects: workspace.projects(in: environmentID),
-                  selection: nil, collapsed: [])
+                  selection: nil, collapsed: []).withoutPanes
     }
 
     static func environment(of id: UUID, in workspace: Workspace) -> UUID? {

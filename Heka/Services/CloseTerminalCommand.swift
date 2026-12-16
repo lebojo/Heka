@@ -36,6 +36,7 @@ import AppKit
     @objc func close(_ sender: Any?) {
         if canCloseFloatingTerminal { floating.closeFocused() }
         else if canCloseTerminal, store.selectedSubagent != nil { store.leaveSubagent() }
+        else if canCloseTerminal, let pane = store.focusedLayoutPane { store.requestClosePane(pane) }
         else if canCloseTerminal, let id = store.selectedContext?.terminal.id { store.closeTerminal(id) }
         else { NSApp.keyWindow?.performClose(sender) }
     }
@@ -44,6 +45,7 @@ import AppKit
         menuItem.title = if canCloseFloatingTerminal { String(localized: "Close Terminal") }
             else if !canCloseTerminal { String(localized: "Close Window") }
             else if store.selectedSubagent != nil { String(localized: "Close Subagent") }
+            else if store.focusedLayoutPane != nil { String(localized: "Close Pane") }
             else { String(localized: "Close Terminal") }
         return NSApp.keyWindow != nil
     }

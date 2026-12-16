@@ -77,6 +77,7 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Git worktrees**: one branch per worktree, created in one click, each with its own terminals.
 - **Real terminals**: native PTY, the user's shell, and a branch badge that follows the working directory.
 - **Split terminals**: split the current terminal to the right or below, as many times as needed, or drag a terminal from the sidebar (or a pane by its title) onto an edge of another pane of the same worktree.
+- **Split anything**: put a file's diff or a file (Markdown included) beside the terminals, from the inspector's **Open in Split** or by dragging it onto a pane.
 - **Worktree groups**: gather a project's worktrees under a named group in the sidebar.
 - **Inspector**: files, agents, Git changes, diffs, pull/merge request and GitHub Actions or GitLab pipeline checks.
 - **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal.

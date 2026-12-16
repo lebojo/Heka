@@ -32,7 +32,7 @@ xcrun swiftc "${swift_flags[@]}" \
   "Heka/Extensions/WorkspaceStore+EnvironmentLifecycle.swift" Heka/Services/GitService.swift Heka/Services/GitRepository.swift Heka/Models/DiscoveredWorktree.swift Heka/Models/RepositoryImport.swift Heka/Models/GitBranch.swift Heka/Models/WorktreeBranch.swift Heka/Services/DefaultBranch.swift Heka/Services/GitBranchProtection.swift Heka/Services/TerminalSessionsDelegate.swift Heka/Services/WorkspaceWriter.swift Heka/Services/GitInvoker.swift \
   Heka/Services/ReadCommand.swift Heka/Services/CommandRunner.swift Heka/Services/GitConfiguration.swift Heka/Services/GitFilterGuard.swift \
   Heka/Models/InspectorModels.swift Heka/Models/ReviewThread.swift Heka/Models/ForgeDate.swift Heka/Models/GitAction.swift Heka/Models/RemoteWebAddress.swift "Heka/Extensions/String+QueryValue.swift" Heka/Models/BranchMergeState.swift Heka/Models/GitDiff.swift Heka/Models/IntraLineDiff.swift \
-  Tests/TerminalLayoutShape.swift Tests/StoreTests.swift -o "$store_binary"
+  Heka/Extensions/PaneContent+Presentation.swift Tests/TerminalLayoutShape.swift Tests/PaneTests.swift Tests/StoreTests.swift -o "$store_binary"
 "$store_binary"
 
 xcrun swiftc "${swift_flags[@]}" \

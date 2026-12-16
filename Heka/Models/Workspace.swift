@@ -63,15 +63,33 @@ struct Worktree: Identifiable, Codable, Equatable, Sendable {
 
     var displayName: String { isPrimary ? String(localized: "Main") : name }
 
-    func layout(containing terminalID: UUID) -> TerminalLayout? {
-        layouts.first { $0.contains(terminalID) }
+    func layout(containing leafID: UUID) -> TerminalLayout? {
+        layouts.first { $0.contains(leafID) }
     }
 
-    func layouts(moving terminalID: UUID, beside target: UUID, edge: DropEdge) -> [TerminalLayout] {
+    func hasLeaf(_ id: UUID) -> Bool {
+        terminals.contains { $0.id == id } || layout(containing: id) != nil
+    }
+
+    func layouts(moving id: UUID, beside target: UUID, edge: DropEdge) -> [TerminalLayout] {
+        layouts(moving: layouts.lazy.compactMap { $0.leaf(id) }.first ?? .terminal(id), beside: target, edge: edge)
+    }
+
+    func layouts(moving leaf: TerminalLayout, beside target: UUID, edge: DropEdge) -> [TerminalLayout] {
         let targetLayout = layout(containing: target)
-        let moved = (targetLayout ?? .terminal(target)).moving(terminalID, beside: target, edge: edge)
-        let placed = layouts.compactMap { $0.contains(target) ? moved : $0.removing(terminalID) }
-        return (targetLayout == nil ? placed + [moved] : placed).filter(\.isSplit)
+        let moved = (targetLayout ?? .terminal(target)).moving(leaf, beside: target, edge: edge)
+        let placed = layouts.compactMap { $0.contains(target) ? moved : $0.removing(leaf.id) }
+        return (targetLayout == nil ? placed + [moved] : placed).filter(\.isGroup)
+    }
+
+    func layouts(removing id: UUID) -> [TerminalLayout] {
+        layouts.compactMap { $0.removing(id) }.filter(\.isGroup)
+    }
+
+    var withoutPanes: Worktree {
+        var copy = self
+        copy.layouts = layouts.compactMap(\.withoutPanes).filter(\.isSplit)
+        return copy
     }
 }
 
@@ -206,6 +224,16 @@ extension Workspace {
 
     func folders(in environmentID: UUID) -> [ProjectFolder] {
         folders.filter { $0.environment == environmentID }
+    }
+}
+
+extension Workspace {
+    var withoutPanes: Workspace {
+        var copy = self
+        for project in copy.projects.indices {
+            copy.projects[project].worktrees = copy.projects[project].worktrees.map(\.withoutPanes)
+        }
+        return copy
     }
 }
 

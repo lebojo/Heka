@@ -26,6 +26,7 @@ struct ForgottenWorktree: Sendable {
             let persisted = selectedSubagent?.terminalID ?? oldValue
             selectedSubagent = sessions.subagent(selection)
             updateSelectedContext()
+            if oldValue != selection, focusedPane != nil { focusedPane = nil }
             if oldValue != selection, persisted != persistedSelection { save() }
         }
     }
@@ -55,6 +56,15 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored private(set) var isTerminating = false
     @ObservationIgnored private(set) var draggedTerminal: UUID?
     private var draggedTerminalWorktree: UUID?
+    private var isDraggingPane = false
+    @ObservationIgnored private var draggedPane: (pane: LayoutPane, worktreeID: UUID)?
+    var focusedPane: UUID?
+    var paneCloseRequest: UUID?
+    var focusedLayoutPane: UUID? {
+        guard let focusedPane, selectedSubagent == nil, let terminal = selectedContext?.terminal.id,
+              layout(for: terminal).pane(focusedPane) != nil else { return nil }
+        return focusedPane
+    }
     private let writer: WorkspaceWriter
     var errorMessage: String?
     var unmergedRemoval: UnmergedRemoval?
@@ -655,34 +665,128 @@ struct ForgottenWorktree: Sendable {
         worktree(containing: terminalID)?.layout(containing: terminalID) ?? .terminal(terminalID)
     }
 
-    func beginDragging(_ terminalID: UUID) {
-        draggedTerminal = terminalID
-        draggedTerminalWorktree = worktree(containing: terminalID)?.id
+    func beginDragging(_ leafID: UUID) {
+        let worktree = worktree(holding: leafID)
+        draggedPane = nil
+        draggedTerminal = leafID
+        isDraggingPane = worktree?.terminals.contains { $0.id == leafID } == false
+        draggedTerminalWorktree = worktree?.id
+    }
+
+    func beginDragging(_ content: PaneContent, in worktreeID: UUID) -> UUID {
+        let pane = LayoutPane(content: content)
+        draggedPane = (pane, worktreeID)
+        draggedTerminal = pane.id
+        isDraggingPane = true
+        draggedTerminalWorktree = worktreeID
+        return pane.id
     }
 
     func endDragging() {
         draggedTerminal = nil
         draggedTerminalWorktree = nil
+        isDraggingPane = false
     }
 
     func acceptsTerminalInsert(in worktreeID: UUID) -> Bool {
-        !isReadOnly && (draggedTerminalWorktree ?? worktreeID) == worktreeID
+        !isReadOnly && !isDraggingPane && (draggedTerminalWorktree ?? worktreeID) == worktreeID
     }
 
     func canMoveTerminal(_ id: UUID, beside target: UUID) -> Bool {
-        guard !isReadOnly, id != target, let worktree = worktree(containing: id) else { return false }
-        return worktree.terminals.contains { $0.id == target }
+        guard !isReadOnly, id != target else { return false }
+        if let draggedPane, draggedPane.pane.id == id { return worktree(draggedPane.worktreeID)?.hasLeaf(target) == true }
+        return worktree(holding: id)?.hasLeaf(target) == true
     }
 
     @discardableResult func moveTerminal(_ id: UUID, beside target: UUID, edge: DropEdge) -> Bool {
-        guard canMoveTerminal(id, beside: target), let worktree = worktree(containing: id) else { return false }
-        let layouts = worktree.layouts(moving: id, beside: target, edge: edge)
-        if layouts != worktree.layouts {
-            updateWorktree(worktree.id) { $0.layouts = layouts }
-            save()
+        guard canMoveTerminal(id, beside: target) else { return false }
+        if let dragged = draggedPane, dragged.pane.id == id {
+            draggedPane = nil
+            return place(dragged.pane, beside: target, edge: edge, in: dragged.worktreeID)
         }
-        selection = id
+        guard let worktree = worktree(holding: id) else { return false }
+        apply(worktree.layouts(moving: id, beside: target, edge: edge), to: worktree)
+        show(id, in: worktree.id)
         return true
+    }
+
+    @discardableResult func openPane(_ content: PaneContent, in worktreeID: UUID) -> Bool {
+        guard !isReadOnly, let worktree = worktree(worktreeID) else { return false }
+        let selected = selectedContext.flatMap { $0.worktree.id == worktreeID ? $0.terminal.id : nil }
+        guard let terminal = selected ?? worktree.terminals.first?.id else {
+            errorMessage = String(localized: "Open a terminal in this worktree first: a pane is shown beside a terminal.")
+            return false
+        }
+        if let existing = worktree.layout(containing: terminal)?.panes.first(where: { $0.content == content }) {
+            show(existing.id, in: worktreeID)
+            return true
+        }
+        let target = focusedLayoutPane.flatMap { worktree.layout(containing: terminal)?.contains($0) == true ? $0 : nil } ?? terminal
+        return place(LayoutPane(content: content), beside: target, edge: .trailing, in: worktreeID)
+    }
+
+    func closePane(_ id: UUID) {
+        guard !isReadOnly, let worktree = worktree(holding: id), worktree.layout(containing: id)?.pane(id) != nil else { return }
+        if focusedPane == id { focusedPane = nil }
+        apply(worktree.layouts(removing: id), to: worktree)
+    }
+
+    func requestClosePane(_ id: UUID) {
+        guard !isReadOnly else { return }
+        paneCloseRequest = id
+    }
+
+    func pane(_ id: UUID) -> LayoutPane? {
+        if let dragged = draggedPane, dragged.pane.id == id { return dragged.pane }
+        return worktree(holding: id)?.layout(containing: id)?.pane(id)
+    }
+
+    func worktreePath(_ worktreeID: UUID) -> String? {
+        worktree(worktreeID)?.path
+    }
+
+    func focusPane(_ id: UUID?) {
+        if focusedPane != id { focusedPane = id }
+    }
+
+    private func place(_ pane: LayoutPane, beside target: UUID, edge: DropEdge, in worktreeID: UUID) -> Bool {
+        guard let worktree = worktree(worktreeID), worktree.hasLeaf(target) else { return false }
+        let existing = worktree.layout(containing: target)?.panes.first { $0.content == pane.content }
+        let placed = LayoutPane(id: existing?.id ?? pane.id, content: pane.content)
+        guard placed.id != target else {
+            show(placed.id, in: worktreeID)
+            return true
+        }
+        let layouts = worktree.layouts(moving: .pane(placed), beside: target, edge: edge)
+        apply(layouts, to: worktree)
+        show(placed.id, in: worktreeID)
+        return true
+    }
+
+    private func apply(_ layouts: [TerminalLayout], to worktree: Worktree) {
+        guard layouts != worktree.layouts else { return }
+        updateWorktree(worktree.id) { $0.layouts = layouts }
+        save()
+    }
+
+    private func show(_ leafID: UUID, in worktreeID: UUID) {
+        guard let worktree = worktree(worktreeID) else { return }
+        if worktree.terminals.contains(where: { $0.id == leafID }) {
+            selection = leafID
+            focusPane(nil)
+            return
+        }
+        guard let layout = worktree.layout(containing: leafID) else { return }
+        if selectedSubagent != nil || selection.map(layout.contains) != true { selection = layout.firstTerminalID }
+        focusPane(leafID)
+    }
+
+    private func worktree(_ id: UUID) -> Worktree? {
+        projects.lazy.flatMap(\.worktrees).first { $0.id == id }
+    }
+
+    private func worktree(holding leafID: UUID) -> Worktree? {
+        projects.lazy.flatMap(\.worktrees).first { $0.hasLeaf(leafID) }
     }
 
     func worktree(containing terminalID: UUID) -> Worktree? {
@@ -708,7 +812,7 @@ struct ForgottenWorktree: Sendable {
         if let worktreeID = worktree(containing: id)?.id {
             updateWorktree(worktreeID) { worktree in
                 worktree.terminals.removeAll { $0.id == id }
-                worktree.layouts = worktree.layouts.compactMap { $0.removing(id) }.filter(\.isSplit)
+                worktree.layouts = worktree.layouts(removing: id)
             }
         }
         if selection == id || selectedSubagent?.terminalID == id {

@@ -1020,5 +1020,10 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(ConversationAgent.codex.skipsPermissions(in: ["codex", "--yolo"]), "Codex yolo alias is detected")
         try require(!ConversationAgent.claude.skipsPermissions(in: ["claude", "--permission-mode", "plan"]), "Other permission modes are not a bypass")
         print("PASS permission bypass detection")
+
+        try PaneTests.layoutFormats()
+        try PaneTests.layoutOperations()
+        try PaneTests.benchmark()
+        try await PaneTests.store(root: root)
     }
 }

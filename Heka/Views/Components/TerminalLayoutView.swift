@@ -6,9 +6,9 @@ struct TerminalLayoutView<Pane: View>: View {
 
     var body: some View {
         switch layout {
-        case .terminal(let id):
-            panes[id]
-                .id(id)
+        case .terminal, .pane:
+            panes[layout.id]
+                .id(layout.id)
                 .frame(minWidth: Dimension.Detail.paneMinLength, minHeight: Dimension.Detail.paneMinLength)
         case .split(.horizontal, let children, _):
             HSplitView {

@@ -57,6 +57,19 @@ Heka/
 └── Heka.xcodeproj
 ```
 
+## Panes
+
+A worktree's `layouts` (persisted in `workspace.json`) are trees of `TerminalLayout` (`Heka/Models/TerminalLayout.swift`): `.split(axis, children)` nodes and leaves, a leaf being either `.terminal(id)` (a real terminal of the worktree, in the sidebar, unchanged encoding) or `.pane(LayoutPane)` (a view of the worktree with no terminal behind it, no sidebar row). A `LayoutPane` is an `id` and a `PaneContent` (`.diff`, `.file`, `.unsupported`). It is encoded as `{"id", "kind", "version", "payload"}`; `.unsupported` keeps the kind, version and raw payload of anything this version cannot read (unknown kind, newer version, malformed payload) and writes it back unchanged.
+
+Splitting, dragging, closing and persistence only deal with leaves, so they do not change for a new kind. To add one (a browser, for example):
+
+1. Add a payload struct and a `case` to `PaneContent`, and a `kind` and `version` in `LayoutPane`'s `init(from:)` and `encode(to:)`; add `title`, `systemImage` and `path` in `Heka/Extensions/PaneContent+Presentation.swift`.
+2. Add the view to the `switch` of `LayoutPaneView` (`Heka/Views/TerminalDetail/LayoutPaneView/`), which provides the title bar, drag handle, close button, focus and the drop zone. Do the work in `.task` so it stops when the pane is not on screen.
+3. Add an entry point that calls `WorkspaceStore.openPane(_:in:)` (it reuses a pane showing the same content), and for drags `WorkspaceStore.beginDragging(_:in:)`; see `PaneTarget` and `OpenInSplitButton`.
+4. Extend the tests in `Tests/PaneTests.swift`.
+
+Rules: a layout holding no terminal is dropped (`Worktree.layouts(removing:)`), the layouts sent to the iPhone and to `heka list` go through `withoutPanes`, the diff and file panes reuse the inspector's preview views (`environment(\.isPaneEmbedded)` hides their Close button and sheet sizing), and `focusedPane` is the focused non-terminal leaf (cleared when a terminal is selected).
+
 ## Tests
 
 ```sh

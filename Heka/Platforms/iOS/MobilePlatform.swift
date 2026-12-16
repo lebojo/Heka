@@ -20,6 +20,8 @@ extension View {
 
     func pastesImages(isEnabled: Bool, isFocused: Bool, add: @escaping ([URL]) -> Void) -> some View { self }
 
+    func paneDragSource(_ target: PaneTarget?) -> some View { self }
+
     func previewSheetFrame(_ kind: PreviewSheetKind) -> some View {
         frame(idealWidth: kind.defaultSize.width, idealHeight: kind.defaultSize.height)
     }

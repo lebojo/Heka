@@ -6,6 +6,7 @@ struct DiffPreviewSheet: View {
     @AppStorage("diffContent") private var content: DiffContent = .diff
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPaneEmbedded) private var isPaneEmbedded
 
     let preview: DiffPreview
 
@@ -47,7 +48,7 @@ struct DiffPreviewSheet: View {
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
                 }
-                Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
+                if !isPaneEmbedded { Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) }
             }.padding()
             Divider()
             if let review = preview.review {

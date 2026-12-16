@@ -105,6 +105,28 @@
         }
       }
     },
+    "%@ has no staged changes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a aucune modification indexée."
+          }
+        }
+      }
+    },
+    "%@ has no unstaged changes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a aucune modification non indexée."
+          }
+        }
+      }
+    },
     "%@ is starting. Try again once the terminal is ready." : {
       "localizations" : {
         "fr" : {
@@ -760,6 +782,39 @@
         }
       }
     },
+    "Close “%@” without saving?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer « %@ » sans enregistrer ?"
+          }
+        }
+      }
+    },
+    "Close %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer %@"
+          }
+        }
+      }
+    },
+    "Close Pane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer le panneau"
+          }
+        }
+      }
+    },
     "Confirm" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1088,6 +1143,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suppression…"
+          }
+        }
+      }
+    },
+    "Diff Unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Différences indisponibles"
           }
         }
       }
@@ -4204,6 +4270,17 @@
         }
       }
     },
+    "No Changes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune modification"
+          }
+        }
+      }
+    },
     "No experimental features are available." : {
       "localizations" : {
         "fr" : {
@@ -4505,12 +4582,34 @@
         }
       }
     },
+    "Open a terminal in this worktree first: a pane is shown beside a terminal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez d’abord un terminal dans ce worktree : un panneau s’affiche à côté d’un terminal."
+          }
+        }
+      }
+    },
     "Open a web address" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir une adresse web"
+          }
+        }
+      }
+    },
+    "Open in Split" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans un panneau"
           }
         }
       }
@@ -6843,6 +6942,17 @@
         }
       }
     },
+    "This “%@” pane was created by a newer version of Heka. It stays in your layout until you close it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce panneau « %@ » a été créé par une version plus récente de Heka. Il reste dans votre disposition jusqu’à sa fermeture."
+          }
+        }
+      }
+    },
     "This agent has no modes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7120,6 +7230,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce message et tout ce qui suit sortent du contexte de l’agent, et leurs modifications de fichiers sont annulées. Rétablir les ramène tant que vous n’envoyez pas de nouveau message."
+          }
+        }
+      }
+    },
+    "This pane type needs a newer version of Heka" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce type de panneau nécessite une version plus récente de Heka"
           }
         }
       }
@@ -7483,6 +7604,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifications non enregistrées"
+          }
+        }
+      }
+    },
+    "Unsupported Pane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panneau non pris en charge"
           }
         }
       }
@@ -7897,6 +8029,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dossiers de travail"
+          }
+        }
+      }
+    },
+    "Your changes to this file will be lost if you close the pane." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications de ce fichier seront perdues si vous fermez le panneau."
           }
         }
       }

@@ -158,7 +158,7 @@ import AppKit
             return try await DevelopmentCapture.execute(request, store: store)
         }
         #endif
-        if request.action == "list" { return BridgeResponse(ok: true, workspace: scope.workspace(store.state)) }
+        if request.action == "list" { return BridgeResponse(ok: true, workspace: scope.workspace(store.state).withoutPanes) }
         switch request.action {
         case "terminal.send": return try await sendInput(request, scope: scope)
         case "terminal.read": return try await readOutput(request, scope: scope)

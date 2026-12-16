@@ -36,6 +36,7 @@ struct TerminalPane: View {
     }
 
     private func select() {
+        store.focusPane(nil)
         if store.selection != context.terminal.id { store.selection = context.terminal.id }
     }
 }

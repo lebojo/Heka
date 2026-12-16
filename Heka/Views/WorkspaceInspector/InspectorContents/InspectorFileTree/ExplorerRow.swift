@@ -4,6 +4,7 @@ struct ExplorerRow: View {
     @Environment(InspectorPreviews.self) private var previews
 
     @State private var expanded = false
+    @State private var isHovering = false
 
     let entry: ExplorerEntry
     let refresh: Int
@@ -16,14 +17,21 @@ struct ExplorerRow: View {
                     if expanded { ExplorerDirectory(url: entry.url, refresh: refresh, source: source) }
                 } label: { Label(entry.name, systemImage: "folder").lineLimit(1) }
             } else {
-                Button { previews.open(entry.url) } label: {
-                    Label(entry.name, systemImage: entry.isSymbolicLink ? "link" : "doc")
-                        .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                HStack(spacing: Spacing.s) {
+                    Button { previews.open(entry.url) } label: {
+                        Label(entry.name, systemImage: entry.isSymbolicLink ? "link" : "doc")
+                            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).paneDragSource(.file(entry.url))
+                    OpenInSplitButton(target: .file(entry.url))
+                        .labelStyle(.iconOnly).buttonStyle(.borderless).opacity(isHovering ? 1 : 0)
+                }
             }
         }
         .font(.callout).help(entry.url.path)
+        .onHover { isHovering = $0 }
         .contextMenu {
+            if !entry.isDirectory { OpenInSplitButton(target: .file(entry.url)) }
             if source.canOpenLocalFiles {
                 Button("Open with Default App") { source.openLocalFile(entry.url) }
                 Button("Show in Finder") { source.revealLocalFile(entry.url) }
