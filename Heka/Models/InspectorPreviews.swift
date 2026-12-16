@@ -26,13 +26,13 @@ import Observation
 
     func load(richPreview: @Sendable (URL) async throws -> RichFilePreview? = { _ in nil },
               readFile: @Sendable (URL) async throws -> TextContent,
+              readEditable: (@Sendable (URL) async throws -> TextContent)? = nil,
               readDiff: @Sendable (GitChange, GitChangeScope, String) async throws -> GitDiff) async {
         guard let request else { return }
         do {
             switch request {
             case .file(let url):
-                if let rich = try await richPreview(url) { current = .rich(rich) }
-                else { current = try await filePreview(url, readFile: readFile) }
+                current = try await filePreview(url, richPreview: richPreview, readFile: readFile, readEditable: readEditable)
             case .diff(let change, let scope, let root):
                 let diff = try await readDiff(change, scope, root)
                 var preview = DiffPreview(diff: diff, rendering: try await rendering(of: diff, at: root, readFile: readFile), covered: scope.sectionKinds)
@@ -69,10 +69,16 @@ import Observation
         current = .diff(refreshed)
     }
 
-    private func filePreview(_ url: URL, readFile: @Sendable (URL) async throws -> TextContent) async throws -> InspectorPreview {
-        let content = try await readFile(url)
-        guard url.isMarkdown else { return .file(TextPreview(title: url.lastPathComponent, text: content.previewText, url: url)) }
-        return .markdown(MarkdownFilePreview(url: url, content: content))
+    private func filePreview(_ url: URL, richPreview: @Sendable (URL) async throws -> RichFilePreview?,
+                             readFile: @Sendable (URL) async throws -> TextContent,
+                             readEditable: (@Sendable (URL) async throws -> TextContent)?) async throws -> InspectorPreview {
+        let rich = url.isMarkdown ? nil : try await richPreview(url)
+        switch FileOpenRoute.decide(isMarkdown: url.isMarkdown, rich: rich?.kind, canEdit: readEditable != nil) {
+        case .rich: return .rich(rich!)
+        case .markdown: return .markdown(MarkdownFilePreview(url: url, content: try await readFile(url)))
+        case .editor: return .file(TextPreview(title: url.lastPathComponent, content: try await readEditable!(url), url: url))
+        case .text: return .file(TextPreview(title: url.lastPathComponent, content: try await readFile(url), url: url))
+        }
     }
 
     private func rendering(of diff: GitDiff, at root: String, readFile: @Sendable (URL) async throws -> TextContent) async throws -> DiffRendering {

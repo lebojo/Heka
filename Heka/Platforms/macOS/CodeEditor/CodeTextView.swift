@@ -1,0 +1,150 @@
+#if os(macOS)
+import AppKit
+
+final class CodeTextView: NSTextView {
+    var indentation: TextFileFormat.Indentation = .spaces(4)
+    var commentPrefix: String?
+    var navigate: (@MainActor (NavigationRequest.Kind, Int) -> Void)?
+    var currentLineColor = NSColor.unemphasizedSelectedContentBackgroundColor.withAlphaComponent(0.35)
+
+    static func make() -> CodeTextView {
+        let storage = NSTextStorage()
+        let layout = NSLayoutManager()
+        layout.allowsNonContiguousLayout = true
+        storage.addLayoutManager(layout)
+        let container = NSTextContainer(size: NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
+        container.widthTracksTextView = false
+        layout.addTextContainer(container)
+        let view = CodeTextView(frame: .zero, textContainer: container)
+        view.isRichText = false
+        view.allowsUndo = true
+        view.isHorizontallyResizable = true
+        view.isVerticallyResizable = true
+        view.autoresizingMask = [.width, .height]
+        view.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        view.textContainerInset = NSSize(width: 4, height: 6)
+        view.isAutomaticQuoteSubstitutionEnabled = false
+        view.isAutomaticDashSubstitutionEnabled = false
+        view.isAutomaticTextReplacementEnabled = false
+        view.isAutomaticSpellingCorrectionEnabled = false
+        view.isAutomaticLinkDetectionEnabled = false
+        view.isAutomaticDataDetectionEnabled = false
+        view.isContinuousSpellCheckingEnabled = false
+        view.isGrammarCheckingEnabled = false
+        view.usesFindBar = true
+        view.isIncrementalSearchingEnabled = true
+        return view
+    }
+
+    func replaceAll(with text: String) {
+        let selection = selectedRange()
+        string = text
+        let length = (string as NSString).length
+        setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
+        undoManager?.removeAllActions()
+    }
+
+    func apply(_ edit: TextEdit) {
+        guard isEditable, shouldChangeText(in: edit.range, replacementString: edit.replacement) else { return }
+        textStorage?.replaceCharacters(in: edit.range, with: edit.replacement)
+        didChangeText()
+        setSelectedRange(edit.selection)
+    }
+
+    func goToLocation(_ location: Int) {
+        let target = NSRange(location: min(location, textStorage?.length ?? 0), length: 0)
+        setSelectedRange(target)
+        scrollRangeToVisible(target)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard let navigate, flags == .command || flags == .option else { return super.mouseDown(with: event) }
+        navigate(flags == .command ? .definition : .hover, characterIndexForInsertion(at: convert(event.locationInWindow, from: nil)))
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event)
+        guard navigate != nil else { return menu }
+        let offset = characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
+        let items: [(String, NavigationRequest.Kind)] = [(String(localized: "Go to Definition"), .definition),
+                                                          (String(localized: "Find References"), .references),
+                                                          (String(localized: "Show Documentation"), .hover)]
+        for (position, item) in items.enumerated() {
+            let entry = NSMenuItem(title: item.0, action: #selector(navigateFromMenu(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.tag = offset
+            entry.representedObject = item.1
+            menu?.insertItem(entry, at: position)
+        }
+        menu?.insertItem(.separator(), at: items.count)
+        return menu
+    }
+
+    @objc private func navigateFromMenu(_ sender: NSMenuItem) {
+        guard let kind = sender.representedObject as? NavigationRequest.Kind else { return }
+        navigate?(kind, sender.tag)
+    }
+
+    override func insertTab(_ sender: Any?) {
+        apply(.indent(storageText, selection: selectedRange(), indentation: indentation))
+    }
+
+    override func insertBacktab(_ sender: Any?) {
+        apply(.outdent(storageText, selection: selectedRange(), indentation: indentation))
+    }
+
+    override func insertNewline(_ sender: Any?) {
+        guard selectedRange().length == 0 else { return super.insertNewline(sender) }
+        apply(.newline(storageText, at: selectedRange().location, indentation: indentation))
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard window?.firstResponder === self, event.type == .keyDown else { return super.performKeyEquivalent(with: event) }
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
+        let key = event.charactersIgnoringModifiers ?? ""
+        if flags == .command, key == "/" {
+            guard let commentPrefix else { NSSound.beep(); return true }
+            apply(.toggleComment(storageText, selection: selectedRange(), prefix: commentPrefix))
+            return true
+        }
+        guard let action = findAction(key: key, flags: flags) else { return super.performKeyEquivalent(with: event) }
+        let item = NSMenuItem()
+        item.tag = action.rawValue
+        performTextFinderAction(item)
+        return true
+    }
+
+    override func drawBackground(in rect: NSRect) {
+        super.drawBackground(in: rect)
+        guard let layoutManager, let storage = textStorage else { return }
+        let location = selectedRange().location
+        var line: NSRect
+        if location >= storage.length, layoutManager.extraLineFragmentRect != .zero {
+            line = layoutManager.extraLineFragmentRect
+        } else if storage.length > 0 {
+            let glyph = layoutManager.glyphIndexForCharacter(at: min(location, storage.length - 1))
+            line = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        } else {
+            return
+        }
+        line.origin.x = 0
+        line.size.width = bounds.width
+        line.origin.y += textContainerOrigin.y
+        currentLineColor.setFill()
+        line.intersection(rect).fill()
+    }
+
+    private var storageText: NSString { (textStorage?.mutableString ?? NSMutableString()) as NSString }
+
+    private func findAction(key: String, flags: NSEvent.ModifierFlags) -> NSTextFinder.Action? {
+        switch (flags, key) {
+        case (.command, "f"): .showFindInterface
+        case ([.command, .option], "f"), ([.command, .option], "ƒ"): .showReplaceInterface
+        case (.command, "g"): .nextMatch
+        case ([.command, .shift], "g"), ([.command, .shift], "G"): .previousMatch
+        default: nil
+        }
+    }
+}
+#endif

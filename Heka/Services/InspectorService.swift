@@ -20,13 +20,16 @@ enum InspectorService {
         try await textContent(url).previewText
     }
 
+    static let previewLimit = 131_072
+    static let editableLimit = 4_194_304
+
     @concurrent static func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws {
         let target = url.resolvingSymlinksInPath()
         guard try target.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw ReadCommandError(message: String(localized: "This file can’t be saved. Use the Finder to open it."))
         }
         if let expected {
-            let current = try await textContent(target)
+            let current = try await textContent(target, limit: editableLimit)
             guard !current.isTruncated, current.text == expected else { throw TextFileWriteError.changedOnDisk }
         }
         let handle = try FileHandle(forUpdating: target)
@@ -36,14 +39,14 @@ enum InspectorService {
         try handle.write(contentsOf: (keepsByteOrderMark ? Data.utf8ByteOrderMark : Data()) + Data(text.utf8))
     }
 
-    @concurrent static func textContent(_ url: URL) async throws -> TextContent {
+    @concurrent static func textContent(_ url: URL, limit: Int = previewLimit) async throws -> TextContent {
         let values = try url.resourceValues(forKeys: [.isRegularFileKey])
         guard values.isRegularFile == true else { throw ReadCommandError(message: String(localized: "This file can’t be previewed. Use the Finder to open it.")) }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        let data = try handle.read(upToCount: 131_073) ?? Data()
-        var prefix = Data(data.prefix(131_072))
-        if data.count > 131_072 {
+        let data = try handle.read(upToCount: limit + 1) ?? Data()
+        var prefix = Data(data.prefix(limit))
+        if data.count > limit {
             var start = prefix.count - 1
             while start > 0 && prefix[start] & 0xC0 == 0x80 { start -= 1 }
             let lead = prefix[start]
@@ -53,7 +56,7 @@ enum InspectorService {
         guard !data.contains(0), let text = String(data: prefix, encoding: .utf8) else {
             throw ReadCommandError(message: String(localized: "This file isn’t UTF-8 text. Open it in its app."))
         }
-        return TextContent(text: text, isTruncated: data.count > 131_072)
+        return TextContent(text: text, isTruncated: data.count > limit)
     }
 
     @concurrent static func localGit(at path: String, changesIn paths: [String]? = nil) async throws -> LocalGitSnapshot {

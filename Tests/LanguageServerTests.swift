@@ -1,0 +1,291 @@
+import Foundation
+import os
+
+final class FakeServer: @unchecked Sendable {
+    struct Sent: Sendable {
+        let method: String?
+        let params: RuntimeJSON
+        let id: RuntimeJSON?
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: (sent: [Sent](), decoder: RuntimeFrameDecoder(framing: .contentLength), stopped: 0))
+    private let answers = OSAllocatedUnfairLock<[String: RuntimeJSON]>(initialState: [:])
+    private let silent = OSAllocatedUnfairLock<Set<String>>(initialState: [])
+    nonisolated(unsafe) var rpc: RuntimeRPC?
+    nonisolated(unsafe) var exitDiagnostic = ""
+
+    var sent: [Sent] { state.withLock { $0.sent } }
+    var methods: [String] { sent.compactMap(\.method) }
+    var stopped: Int { state.withLock { $0.stopped } }
+
+    func answer(_ method: String, with result: RuntimeJSON) { answers.withLock { $0[method] = result } }
+    func ignore(_ method: String) { silent.withLock { _ = $0.insert(method) } }
+    func serve(_ method: String) { silent.withLock { _ = $0.remove(method) } }
+
+    func receive(_ data: Data) {
+        let frames = state.withLock { try? $0.decoder.append(data) } ?? []
+        for frame in frames {
+            guard let message = try? RuntimeJSON(data: frame) else { continue }
+            let sent = Sent(method: message["method"]?.string, params: message["params"] ?? .null, id: message["id"])
+            state.withLock { $0.sent.append(sent) }
+            guard let method = sent.method, let id = sent.id, !silent.withLock({ $0.contains(method) }) else { continue }
+            let result = answers.withLock { $0[method] } ?? .null
+            push(["jsonrpc": "2.0", "id": id, "result": result])
+        }
+    }
+
+    func push(_ message: RuntimeJSON) {
+        guard let rpc, let data = try? message.data() else { return }
+        Task { await rpc.receive(data) }
+    }
+
+    func crash(_ diagnostic: String) {
+        exitDiagnostic = diagnostic
+        guard let rpc else { return }
+        Task { await rpc.close(AgentRuntimeError.exited(diagnostic)) }
+    }
+
+    func markStopped() { state.withLock { $0.stopped += 1 } }
+}
+
+final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
+    private let launches = OSAllocatedUnfairLock(initialState: [FakeServer]())
+    nonisolated(unsafe) var missing = false
+    let make: @Sendable () -> FakeServer
+
+    init(make: @escaping @Sendable () -> FakeServer) { self.make = make }
+
+    var servers: [FakeServer] { launches.withLock { $0 } }
+
+    func launch(_ spec: LanguageServerSpec, root: URL) async throws -> LanguageServerConnection {
+        if missing { throw LanguageServerLaunchError.missing }
+        let server = make()
+        let rpc = RuntimeRPC(framing: .contentLength, versionField: true) { server.receive($0) }
+        server.rpc = rpc
+        launches.withLock { $0.append(server) }
+        return LanguageServerConnection(rpc: rpc, processIdentifier: 4242, diagnostic: { server.exitDiagnostic },
+                                        stop: { server.markStopped(); await rpc.close(AgentRuntimeError.exited(nil)) })
+    }
+}
+
+@main struct LanguageServerTests {
+    static func require(_ value: @autoclosure () -> Bool, _ message: String) throws {
+        if !value() { throw NSError(domain: "FAIL: " + message, code: 1) }
+    }
+
+    static func eventually(_ message: String, _ condition: @MainActor () -> Bool) async throws {
+        for _ in 0..<300 {
+            if await condition() { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        throw NSError(domain: "FAIL: timed out waiting for " + message, code: 1)
+    }
+
+    @MainActor static func main() async throws {
+        setvbuf(stdout, nil, _IOLBF, 0)
+        try positions()
+        try framing()
+        try messages()
+        try lifecycle()
+        try await client()
+        try await crashes()
+        try await timeoutsAndIdle()
+    }
+
+    static func positions() throws {
+        let text = "a😀b\nsecond\r\nthird" as NSString
+        let index = LineIndex(text)
+        try require(index.position(at: 0) == LSPPosition(line: 0, character: 0), "start of file")
+        try require(index.position(at: 3) == LSPPosition(line: 0, character: 3), "an emoji counts for two UTF-16 units")
+        try require(index.position(at: 5) == LSPPosition(line: 1, character: 0), "the start of the second line")
+        try require(index.position(at: text.length) == LSPPosition(line: 2, character: 5), "end of file")
+        try require(index.offset(of: LSPPosition(line: 0, character: 3), length: text.length) == 3, "round trip after an emoji")
+        try require(index.offset(of: LSPPosition(line: 0, character: 99), length: text.length) == 4, "a column past the end stops before the line break")
+        try require(index.offset(of: LSPPosition(line: 9, character: 0), length: text.length) == text.length, "a line past the end clamps to the end")
+        try require(index.offset(of: LSPPosition(line: 2, character: 99), length: text.length) == text.length, "the last line clamps to the end")
+        try require(index.offset(of: LSPPosition(line: -1, character: 0), length: text.length) == 0, "a negative line clamps to the start")
+        let crlf = LineIndex("a\r\nb" as NSString)
+        try require(crlf.position(at: 3) == LSPPosition(line: 1, character: 0) && crlf.offset(of: LSPPosition(line: 1, character: 0), length: 4) == 3, "CRLF documents keep line numbers")
+        let url = URL(fileURLWithPath: "/tmp/with space/é.swift")
+        try require(LSPMessages.url(fromURI: LSPMessages.uri(url))?.path == url.path, "File URIs round trip with spaces and accents")
+        try require(LSPMessages.url(fromURI: "https://example.com/a.swift") == nil, "Only file URIs are accepted")
+        print("PASS LSP position encoding")
+    }
+
+    static func framing() throws {
+        var decoder = RuntimeFrameDecoder(framing: .contentLength)
+        let body = Data(#"{"jsonrpc":"2.0","method":"é😀"}"#.utf8)
+        let frame = RuntimeFraming.contentLength.encode(body)
+        var frames = try decoder.append(frame.prefix(10))
+        frames += try decoder.append(frame.dropFirst(10).prefix(25))
+        try require(frames.isEmpty, "A partial frame waits for the rest")
+        frames += try decoder.append(frame.dropFirst(35) + frame)
+        try require(frames == [body, body], "Frames split anywhere, or glued together, decode with byte lengths")
+        var bad = RuntimeFrameDecoder(framing: .contentLength)
+        do { _ = try bad.append(Data("Content-Type: x\r\n\r\n{}".utf8)); throw NSError(domain: "FAIL: header without length accepted", code: 1) }
+        catch RuntimeFrameDecoder.DecodeError.malformedHeader {}
+        print("PASS LSP framing")
+    }
+
+    static func messages() throws {
+        let uri = "file:///tmp/a.swift"
+        let range: RuntimeJSON = ["start": ["line": 1, "character": 2], "end": ["line": 1, "character": 5]]
+        let one = LSPMessages.locations(from: ["uri": .string(uri), "range": range])
+        try require(one.count == 1 && one[0].range.start == LSPPosition(line: 1, character: 2) && one[0].url.path == "/tmp/a.swift", "A single Location")
+        let many = LSPMessages.locations(from: [["uri": .string(uri), "range": range], ["uri": "file:///tmp/b.swift", "range": range]])
+        try require(many.count == 2, "A Location array")
+        let links = LSPMessages.locations(from: [["targetUri": .string(uri), "targetRange": range, "targetSelectionRange": ["start": ["line": 7, "character": 0], "end": ["line": 7, "character": 3]]]])
+        try require(links.first?.range.start.line == 7, "LocationLinks use their selection range")
+        try require(LSPMessages.locations(from: .null).isEmpty && LSPMessages.locations(from: [["uri": "https://x/y", "range": range]]).isEmpty
+                    && LSPMessages.locations(from: [["uri": .string(uri)]]).isEmpty, "Null, remote and malformed locations are dropped")
+        try require(LSPMessages.hover(from: ["contents": ["kind": "markdown", "value": "**bold**"]]) == "**bold**", "Markup hover")
+        try require(LSPMessages.hover(from: ["contents": "plain"]) == "plain", "String hover")
+        try require(LSPMessages.hover(from: ["contents": [["language": "swift", "value": "let a"], "text"]]) == "```swift\nlet a\n```\n\ntext", "MarkedString array hover")
+        try require(LSPMessages.hover(from: .null) == nil && LSPMessages.hover(from: ["contents": ""]) == nil, "Empty hover")
+        let change = LSPMessages.didChange(URL(fileURLWithPath: "/tmp/a.swift"), version: 3, range: LSPRange(start: LSPPosition(line: 0, character: 1), end: LSPPosition(line: 0, character: 2)), text: "x")
+        try require(change["contentChanges"]?[0]?["range"]?["end"]?["character"]?.int == 2 && change["textDocument"]?["version"]?.int == 3, "Incremental change params")
+        try require(LSPMessages.didChange(URL(fileURLWithPath: "/tmp/a.swift"), version: 4, range: nil, text: "all")["contentChanges"]?[0]?["range"] == nil, "A full change has no range")
+        try require(LSPMessages.progress(from: ["value": ["kind": "begin", "title": "Indexing"]]) == .began("Indexing") && LSPMessages.progress(from: ["value": ["kind": "end"]]) == .ended
+                    && LSPMessages.progress(from: ["value": ["kind": "report"]]) == nil, "Progress notifications")
+        try require(LanguageServerSpec.of(EditorLanguage.of(URL(fileURLWithPath: "/a.tsx"))!)?.id == "typescript" && LanguageServerSpec.of(EditorLanguage.of(URL(fileURLWithPath: "/a.json"))!) == nil
+                    && LanguageServerSpec.of(EditorLanguage.of(URL(fileURLWithPath: "/a.mm"))!)?.id == "clangd", "The server table follows the language")
+        print("PASS LSP messages")
+    }
+
+    static func lifecycle() throws {
+        var machine = LanguageServerLifecycle()
+        try require(machine.handle(.requested) == .launch && machine.state == .starting, "The first request launches the server")
+        try require(machine.handle(.requested) == .none, "A request while starting does not launch twice")
+        _ = machine.handle(.started)
+        try require(machine.state == .ready, "Started means ready")
+        _ = machine.handle(.progressBegan("Indexing")); _ = machine.handle(.progressBegan("Other"))
+        _ = machine.handle(.progressEnded)
+        try require(machine.state == .indexing("Other"), "Indexing lasts until every progress ended")
+        _ = machine.handle(.progressEnded)
+        try require(machine.state == .ready, "Back to ready")
+        _ = machine.handle(.requestTimedOut)
+        try require(machine.state == .timedOut, "A timeout is shown")
+        _ = machine.handle(.responded)
+        try require(machine.state == .ready, "An answer clears the timeout")
+        _ = machine.handle(.exited("boom"))
+        try require(machine.state == .crashed("boom") && !machine.isRunning, "A crash is reported with its diagnostic")
+        try require(machine.handle(.requested) == .launch, "The next request restarts it")
+        _ = machine.handle(.started); _ = machine.handle(.exited("")); _ = machine.handle(.requested); _ = machine.handle(.started)
+        _ = machine.handle(.exited("again")); _ = machine.handle(.requested); _ = machine.handle(.started)
+        if case .failed = machine.state { throw NSError(domain: "FAIL: failed too early", code: 1) }
+        _ = machine.handle(.exited("last"))
+        guard case .failed = machine.state else { throw NSError(domain: "FAIL: no failure after \(LanguageServerLifecycle.maximumRestarts) restarts", code: 1) }
+        try require(machine.handle(.requested) == .none, "A failed server is not restarted")
+        var idle = LanguageServerLifecycle()
+        _ = idle.handle(.requested); _ = idle.handle(.started)
+        try require(idle.handle(.idleTimeout) == .shutdown && idle.state == .idle, "Idle servers shut down")
+        try require(idle.handle(.exited("late")) == .none && idle.state == .idle && idle.restarts == 0, "An exit after a shutdown is not a crash")
+        try require(idle.handle(.requested) == .launch, "Idle servers start again on demand")
+        var gone = LanguageServerLifecycle()
+        _ = gone.handle(.requested)
+        _ = gone.handle(.missing("install it"))
+        try require(gone.state == .unavailable("install it") && gone.handle(.requested) == .none, "A missing server is final")
+        var closing = LanguageServerLifecycle()
+        _ = closing.handle(.requested); _ = closing.handle(.started)
+        try require(closing.handle(.editorsClosed) == .shutdown, "Closing the last editor shuts the server down")
+        print("PASS language server lifecycle")
+    }
+
+    @MainActor static func make(idle: Duration = .seconds(600), timeout: Duration = .seconds(5),
+                                configure: @escaping @Sendable (FakeServer) -> Void = { _ in }) -> (LanguageServerClient, FakeLauncher) {
+        let launcher = FakeLauncher { let server = FakeServer(); configure(server); return server }
+        let spec = LanguageServerSpec.of(EditorLanguage.of(URL(fileURLWithPath: "/a.swift"))!)!
+        return (LanguageServerClient(spec: spec, root: URL(fileURLWithPath: "/tmp/project"), launcher: launcher, idleTimeout: idle, requestTimeout: timeout), launcher)
+    }
+
+    static let location: RuntimeJSON = ["uri": "file:///tmp/project/B.swift", "range": ["start": ["line": 3, "character": 4], "end": ["line": 3, "character": 9]]]
+
+    @MainActor static func client() async throws {
+        let file = URL(fileURLWithPath: "/tmp/project/A.swift")
+        let (client, launcher) = make { $0.answer("textDocument/definition", with: [location]) }
+        let text = "let a = b"
+        client.attach(file, languageID: "swift") { text }
+        await client.didChange(file, range: nil, text: "ignored")
+        try require(launcher.servers.isEmpty && client.lifecycle.state == .idle, "Nothing starts until the first request")
+        let found = try await client.definition(of: file, at: LSPPosition(line: 0, character: 8))
+        try require(found.count == 1 && found[0].range.start == LSPPosition(line: 3, character: 4), "The definition comes back")
+        let server = launcher.servers[0]
+        try require(server.methods == ["initialize", "initialized", "textDocument/didOpen", "textDocument/definition"], "Handshake, then the open document, then the request: \(server.methods)")
+        try require(server.sent[2].params["textDocument"]?["text"]?.string == "let a = b" && client.lifecycle.state == .ready, "The server gets the current text")
+        await client.didChange(file, range: LSPRange(start: LSPPosition(line: 0, character: 9), end: LSPPosition(line: 0, character: 9)), text: "b")
+        let change = server.sent.last
+        try require(change?.method == "textDocument/didChange" && change?.params["textDocument"]?["version"]?.int == 2 && change?.params["contentChanges"]?[0]?["text"]?.string == "b", "Edits are sent incrementally")
+        await client.didSave(file)
+        try require(server.methods.last == "textDocument/didSave", "Saving is announced")
+        server.push(["jsonrpc": "2.0", "id": 77, "method": "window/workDoneProgress/create", "params": ["token": "t"]])
+        server.push(["jsonrpc": "2.0", "method": "$/progress", "params": ["token": "t", "value": ["kind": "begin", "title": "Indexing"]]])
+        try await eventually("indexing") { client.lifecycle.state == .indexing("Indexing") }
+        try await eventually("the progress answer") { server.sent.contains { $0.method == nil && $0.id == 77 } }
+        server.push(["jsonrpc": "2.0", "method": "$/progress", "params": ["token": "t", "value": ["kind": "end"]]])
+        try await eventually("ready") { client.lifecycle.state == .ready }
+        server.push(["jsonrpc": "2.0", "id": 78, "method": "workspace/unknown", "params": .null])
+        try await eventually("the unknown method answer") { server.sent.contains { $0.method == nil && $0.id == 78 } }
+        await client.detach(file)
+        try await eventually("shutdown") { server.methods.suffix(2) == ["shutdown", "exit"] && server.stopped == 1 }
+        try require(client.lifecycle.state == .idle, "Closing the last document stops the server")
+        print("PASS language server client over a fake transport")
+    }
+
+    @MainActor static func crashes() async throws {
+        let file = URL(fileURLWithPath: "/tmp/project/A.swift")
+        let (client, launcher) = make { $0.answer("textDocument/hover", with: ["contents": "doc"]) }
+        client.attach(file, languageID: "swift") { "x" }
+        _ = try await client.hover(at: file, LSPPosition(line: 0, character: 0))
+        launcher.servers[0].crash("segfault")
+        try await eventually("the crash") { client.lifecycle.state == .crashed("segfault") }
+        let doc = try await client.hover(at: file, LSPPosition(line: 0, character: 0))
+        try require(doc == "doc" && launcher.servers.count == 2 && launcher.servers[1].methods.contains("textDocument/didOpen"), "A crashed server restarts on demand and reopens its documents")
+        for round in 1...LanguageServerLifecycle.maximumRestarts {
+            launcher.servers.last?.crash("again \(round)")
+            try await eventually("crash \(round)") {
+                if case .crashed = client.lifecycle.state { return true }
+                if case .failed = client.lifecycle.state { return true }
+                return false
+            }
+            if case .failed = client.lifecycle.state { break }
+            _ = try? await client.hover(at: file, LSPPosition(line: 0, character: 0))
+        }
+        guard case .failed = client.lifecycle.state else { throw NSError(domain: "FAIL: the crash loop is not stopped", code: 1) }
+        let launches = launcher.servers.count
+        do { _ = try await client.hover(at: file, LSPPosition(line: 0, character: 0)); throw NSError(domain: "FAIL: a failed server answered", code: 1) }
+        catch is LanguageServerClient.RequestError {}
+        try require(launcher.servers.count == launches, "A failed server is not relaunched")
+        let (absent, missing) = make()
+        missing.missing = true
+        absent.attach(file, languageID: "swift") { "x" }
+        do { _ = try await absent.definition(of: file, at: LSPPosition(line: 0, character: 0)); throw NSError(domain: "FAIL: missing server answered", code: 1) }
+        catch let error as LanguageServerClient.RequestError {
+            try require(error.localizedDescription.contains("No language server found for Swift") && error.localizedDescription.contains("sourcekit-lsp"), "The missing server names what to install: \(error.localizedDescription)")
+        }
+        try require(absent.lifecycle.state == .unavailable(LanguageServerSpec.of(EditorLanguage.of(URL(fileURLWithPath: "/a.swift"))!)!.missingMessage), "The state carries the message")
+        print("PASS language server crashes and missing servers")
+    }
+
+    @MainActor static func timeoutsAndIdle() async throws {
+        let file = URL(fileURLWithPath: "/tmp/project/A.swift")
+        let (slow, slowLauncher) = make(timeout: .milliseconds(150)) { $0.answer("textDocument/hover", with: ["contents": "late"]) }
+        slow.attach(file, languageID: "swift") { "x" }
+        _ = try await slow.hover(at: file, LSPPosition(line: 0, character: 0))
+        slowLauncher.servers[0].ignore("textDocument/hover")
+        do { _ = try await slow.hover(at: file, LSPPosition(line: 0, character: 0)); throw NSError(domain: "FAIL: a silent server answered", code: 1) }
+        catch LanguageServerClient.RequestError.timedOut {}
+        try require(slow.lifecycle.state == .timedOut, "A timeout is visible in the state")
+        slowLauncher.servers[0].serve("textDocument/hover")
+        _ = try await slow.hover(at: file, LSPPosition(line: 0, character: 0))
+        try require(slow.lifecycle.state == .ready, "The next answer clears it")
+        let (idle, idleLauncher) = make(idle: .milliseconds(150))
+        idle.attach(file, languageID: "swift") { "x" }
+        _ = try await idle.definition(of: file, at: LSPPosition(line: 0, character: 0))
+        try await eventually("the idle shutdown") { idle.lifecycle.state == .idle && idleLauncher.servers[0].stopped == 1 }
+        try require(idleLauncher.servers[0].methods.suffix(2) == ["shutdown", "exit"], "The idle server is shut down politely")
+        _ = try await idle.definition(of: file, at: LSPPosition(line: 0, character: 0))
+        try require(idleLauncher.servers.count == 2 && idleLauncher.servers[1].methods.contains("textDocument/didOpen"), "A new request restarts it with the open documents")
+        await idle.shutdown()
+        print("PASS language server timeouts and idle shutdown")
+    }
+}

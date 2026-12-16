@@ -1,0 +1,33 @@
+#if os(macOS)
+import SwiftUI
+
+struct CodeEditorStatusBar: View {
+    let buffer: EditorBuffer
+    let language: EditorLanguage?
+    let navigator: CodeNavigator?
+
+    private var indentation: LocalizedStringKey {
+        switch buffer.format.indentation {
+        case .tabs: "Tabs"
+        case .spaces(let count): "\(count) spaces"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: Spacing.l) {
+            Text("Line \(buffer.position.line), Column \(buffer.position.column)")
+            Text(verbatim: navigator?.status ?? "").lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: buffer.format.lineEnding == .crlf ? "CRLF" : "LF")
+            Text(indentation)
+            if let language {
+                Text(verbatim: language.name)
+            } else {
+                Text("Plain Text")
+            }
+        }
+        .font(.caption).monospacedDigit().foregroundStyle(Color.textSecondary)
+        .padding(.horizontal).padding(.vertical, Spacing.xs)
+    }
+}
+#endif

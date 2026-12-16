@@ -453,12 +453,31 @@ enum InspectorTests {
         catch is WorkspaceError { throw WorkspaceError(message: "FAIL: write to a missing file accepted") }
         catch {}
         try require(!FileManager.default.fileExists(atPath: root.appendingPathComponent("no-such-dir").path), "A refused write creates nothing")
+        let large = root.appendingPathComponent("large.swift")
+        let largeText = String(repeating: "let value = 42 // é\n", count: 20_000)
+        try largeText.write(to: large, atomically: true, encoding: .utf8)
+        let capped = try await InspectorService.textContent(large)
+        let whole = try await InspectorService.textContent(large, limit: InspectorService.editableLimit)
+        try require(capped.isTruncated && capped.text.utf8.count <= InspectorService.previewLimit && !whole.isTruncated && whole.text == largeText,
+                    "The editor reads a file beyond the preview cap whole")
+        try await InspectorService.writeTextFile(largeText + "// end\n", to: large, replacing: largeText)
+        let savedLarge = try String(contentsOf: large, encoding: .utf8)
+        try require(savedLarge == largeText + "// end\n", "A file beyond the preview cap is saved with its conflict check")
+        try (largeText + "other").write(to: large, atomically: true, encoding: .utf8)
+        do {
+            try await InspectorService.writeTextFile("mine", to: large, replacing: largeText + "// end\n")
+            throw WorkspaceError(message: "FAIL: a large file changed on disk was overwritten")
+        } catch TextFileWriteError.changedOnDisk {}
+        let cappedEditor = root.appendingPathComponent("beyond.txt")
+        try Data(repeating: 0x61, count: InspectorService.editableLimit + 10).write(to: cappedEditor)
+        let beyond = try await InspectorService.textContent(cappedEditor, limit: InspectorService.editableLimit)
+        try require(beyond.isTruncated && beyond.text.utf8.count == InspectorService.editableLimit, "A file beyond the editor cap is cut and flagged")
         print("PASS Markdown detection, preview routing, conflict-safe in-place write")
     }
 
     private static func previewModels() throws {
         let require = CoreTests.require
-        let preview = TextPreview(title: "notes.txt", text: "first\r\n\nthird\n", url: nil)
+        let preview = TextPreview(title: "notes.txt", content: TextContent(text: "first\r\n\nthird\n", isTruncated: false), url: nil)
         try require(preview.lines.map(\.text) == ["first", "", "third", ""] && preview.lines.map(\.id) == [1, 2, 3, 4]
                     && preview.lines[1].displayText == " ", "A text preview is split into numbered lines that keep blank lines")
         let json = #"{"number":1,"title":"T","url":"u","state":"OPEN","isDraft":false,"headRefName":"h","headRefOid":"o","baseRefName":"b","statusCheckRollup":[{"name":"Build"},{"name":"Build"},{"name":"Build","detailsUrl":"d"}]}"#

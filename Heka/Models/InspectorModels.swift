@@ -725,13 +725,11 @@ struct DiffPreview: Identifiable {
 struct TextPreview: Identifiable {
     var id = UUID()
     let title: String
-    let lines: [TextPreviewLine]
+    let content: TextContent
     let url: URL?
 
-    init(title: String, text: String, url: URL?) {
-        self.title = title
-        self.url = url
-        lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated()
+    var lines: [TextPreviewLine] {
+        content.previewText.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated()
             .map { TextPreviewLine(number: $0.offset + 1, text: String($0.element)) }
     }
 }

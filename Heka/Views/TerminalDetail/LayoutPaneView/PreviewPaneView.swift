@@ -75,7 +75,7 @@ struct PreviewPaneView: View {
         case .browser, .unsupported:
             return nil
         }
-        await loader.load(richPreview: { try await source.richPreview($0) }, readFile: { try await source.textContent($0) }, readDiff: { try await source.diff($0, in: $1, at: $2) })
+        await source.load(loader)
         try Task.checkCancellation()
         if let error = loader.error { throw WorkspaceError(message: error) }
         return loader.current

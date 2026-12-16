@@ -16,6 +16,9 @@ import Foundation
     func textFile(_ url: URL) async throws -> String
     func textContent(_ url: URL) async throws -> TextContent
     func richPreview(_ url: URL) async throws -> RichFilePreview?
+    func editableTextContent(_ url: URL) async throws -> TextContent
+    func fileChanges(_ url: URL) async -> AsyncStream<Void>
+    func supportsCodeNavigation(at url: URL) -> Bool
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws
     func localGit(at path: String) async throws -> LocalGitSnapshot
     func remote(_ snapshot: LocalGitSnapshot) async throws -> RemoteSnapshot
@@ -40,6 +43,12 @@ import Foundation
 }
 
 extension InspectorSource {
+    func load(_ previews: InspectorPreviews) async {
+        await previews.load(richPreview: { try await richPreview($0) }, readFile: { try await textContent($0) },
+                            readEditable: canEditFiles ? { try await editableTextContent($0) } : nil,
+                            readDiff: { try await diff($0, in: $1, at: $2) })
+    }
+
     var feedScope: String { "local" }
     var canOpenLocalFiles: Bool { false }
     func openLocalFile(_ url: URL) {}
@@ -57,6 +66,9 @@ extension InspectorSource {
     func richPreview(_ url: URL) async throws -> RichFilePreview? {
         RichPreviewService.kind(forPathExtension: url.pathExtension).flatMap { [.image, .pdf].contains($0) ? $0 : nil }.map { RichFilePreview(url: url, kind: $0, stamp: RichFilePreview.Stamp(byteCount: 0, modified: nil)) }
     }
+    func editableTextContent(_ url: URL) async throws -> TextContent { try await textContent(url) }
+    func fileChanges(_ url: URL) async -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+    func supportsCodeNavigation(at url: URL) -> Bool { false }
     func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws { throw CocoaError(.featureUnsupported) }
     var gitActionQueues: GitActionQueues? { nil }
     func perform(_ action: GitAction, at root: String) async throws { throw CocoaError(.featureUnsupported) }
