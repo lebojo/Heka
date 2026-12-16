@@ -79,7 +79,8 @@ import Observation
         custom = definitions
         guard !detectedAt.isEmpty else { return }
         detectedAt = [:]
-        Task { await reload() }
+        attemptedAt = [:]
+        Task { await refresh() }
     }
 
     var launchable: [TerminalAgent] {
