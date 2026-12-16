@@ -109,7 +109,6 @@ Every pull request and every push to `main` triggers the [CI](../.github/workflo
 2. Check the build and `./Tests/run.sh` locally.
 3. Open a pull request; it can be merged once CI is green and conversations are resolved.
 
-
 ## Workspaces
 
 A workspace is a `HekaEnvironment` of kind `.local` (`runsOnThisMac`): it routes like This Mac (`executionID == mainID`) but is a separate sidebar scope. `Project` and `ProjectFolder` carry two ids: `environment` (execution: routing, paths, runtimes, Git) and `workspace` (`workspaceID ?? environment`: sidebar, selection, Work in Progress, `heka`/remote scope). Scoping code uses `.workspace`; routing code keeps `.environment`. `WorkspaceStore.activeEnvironmentID` is the active workspace; `executionID(of:)` maps it to its execution environment (wired from `EnvironmentSynchronization`). The active workspace stays app-wide: the selection is per window, the workspace is not, because the project list, collapsed set, floating terminal and persistence all hang on one active id; windows slide together through `WorkspaceSlide`.

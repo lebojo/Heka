@@ -59,7 +59,11 @@ struct SidebarSwipeMonitor: NSViewRepresentable {
 
     private func consumes(_ event: NSEvent) -> Bool {
         guard let window, event.window === window, window.attachedSheet == nil, event.hasPreciseScrollingDeltas else { return false }
-        guard event.momentumPhase.isEmpty else { return isConsumingMomentum }
+        guard event.momentumPhase.isEmpty else {
+            let consumed = isConsumingMomentum
+            if !event.momentumPhase.isDisjoint(with: [.ended, .cancelled]) { isConsumingMomentum = false }
+            return consumed
+        }
         if event.phase.contains(.mayBegin) || event.phase.contains(.began) {
             isTracking = bounds.contains(convert(event.locationInWindow, from: nil))
             isConsumingMomentum = false
