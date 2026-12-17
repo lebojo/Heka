@@ -70,9 +70,9 @@ import OSLog
 
     init(context: TerminalContext, command rawCommand: [String], keepsShell: Bool = false, environment: [String: String], scrollbackLines: Int? = nil, restoring: TerminalScrollback? = nil,
          owner: TerminalSessions? = nil) {
-        path = context.worktree.path
         let command = context.isInMainEnvironment ? AgentDefinition.expandingHome(rawCommand, home: NSHomeDirectory())
             : SSHTargets.shared.isSSH(context.environmentID) ? rawCommand : AgentDefinition.expandingHome(rawCommand, home: EnvironmentPathMap.containerHome)
+        path = context.worktree.path
         terminalID = context.terminal.id
         isFloating = context.isFloating
         environmentID = context.environmentID
@@ -108,8 +108,8 @@ import OSLog
         env["HEKA_PROJECT_ID"] = workspaceContext?.project.id.uuidString
         env["HEKA_WORKTREE_ID"] = workspaceContext?.worktree.id.uuidString
         env["HEKA_TERMINAL_ID"] = workspaceContext?.terminal.id.uuidString
-        if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
         env["HEKA_WORKSPACE_ID"] = context.isFloating && context.workspaceID != HekaEnvironment.mainID ? context.workspaceID.uuidString : nil
+        if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
         let userShell = LoginShell.path(environment: env)
         if !command.isEmpty { env["PATH"] = LoginShell.combinedPath(env["PATH"], adding: LoginShell.cachedSearchPath(shell: userShell)) }
         let shell = LoginShell.session(running: command, keepingShell: keepsShell, shell: userShell)
@@ -837,9 +837,9 @@ extension TerminalSession {
 
     private func markSSHDisconnected() async {
         let id = environmentID
+        guard await owner?.confirmSSHLost(id) ?? true else { return }
         let host = owner?.environmentName(id) ?? String(localized: "the host")
         disconnectedHost = host
-        guard await owner?.confirmSSHLost(id) ?? true else { return }
         environmentLaunch = .unavailable(SSHFailure.disconnected(host: host).localizedDescription)
         view.feed(text: "\r\n\u{1b}[1m" + String(localized: "Disconnected from \(host)") + "\u{1b}[0m\r\n"
                   + String(localized: "Reconnect to continue. The session keeps running on the host when tmux is installed there.") + "\r\n")

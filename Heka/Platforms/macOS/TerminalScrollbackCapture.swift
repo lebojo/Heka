@@ -25,7 +25,7 @@ struct TerminalScrollbackOutcome: Sendable {
 }
 
 extension TerminalScrollbackStore {
-    @concurrent func persist(_ jobs: [TerminalScrollbackJob], lines: Int, removing: [UUID], keeping: Set<UUID>) async -> TerminalScrollbackOutcome {
+    @concurrent func persist(_ jobs: [TerminalScrollbackJob], lines: Int, removing: [UUID], keeping: Set<UUID>, restored: Set<UUID> = []) async -> TerminalScrollbackOutcome {
         let now = Date.now
         for id in removing { delete(id) }
         var outcome = TerminalScrollbackOutcome()
@@ -43,7 +43,7 @@ extension TerminalScrollbackStore {
             }
         }
         prune(keeping: keeping.union(jobs.map(\.id)))
-        limitTotalSize(protecting: Set(outcome.saved.keys))
+        limitTotalSize(protecting: Set(outcome.saved.keys).union(restored))
         return outcome
     }
 }

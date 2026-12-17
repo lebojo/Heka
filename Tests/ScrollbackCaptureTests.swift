@@ -93,5 +93,8 @@ extension SwiftUI.Color {
         let replayed = clock.measure { replayView.replay(try! TerminalScrollback.decode(encoded!)) }
         print("BENCH 5000-line buffer: snapshot copy under the terminal lock \(copy), snapshot+encode \(duration), \(bytes) bytes, decode+replay \(replayed)")
         require(bytes > 0 && bytes <= TerminalScrollback.maximumFileBytes, "The file stays under the cap")
+        require(copy < .milliseconds(1_500), "Copying 5,000 lines under the terminal lock takes \(copy): the bound is for the Debug SwiftTerm the suite links, about 3x its measured 0.46 s")
+        require(duration < .seconds(3), "Snapshot and encode of 5,000 lines takes \(duration)")
+        require(quit < .seconds(10), "Saving twenty terminals of 2,000 lines at quit takes \(quit)")
     }
 }

@@ -67,6 +67,19 @@ import Foundation
         try store.write(data, for: second)
         store.limitTotalSize(protecting: [second], maximumBytes: data.count)
         require(store.load(second) != nil && store.load(first) == nil, "The overall cap drops the others first")
+        let (old, middle, recent, pinned) = (UUID(), UUID(), UUID(), UUID())
+        let capStore = TerminalScrollbackStore(directory: directory.appendingPathComponent("Capped"))
+        for (offset, id) in [(-400.0, pinned), (-300, old), (-200, middle), (-100, recent)] {
+            try capStore.write(data, for: id)
+            try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(offset)], ofItemAtPath: capStore.fileURL(for: id).path)
+        }
+        capStore.limitTotalSize(protecting: [], maximumBytes: data.count * 4)
+        require([old, middle, recent, pinned].allSatisfy { capStore.load($0) != nil }, "Nothing is deleted while the total is under the cap")
+        capStore.limitTotalSize(protecting: [pinned], maximumBytes: data.count * 3)
+        require(capStore.load(pinned) != nil && capStore.load(old) == nil && capStore.load(middle) != nil && capStore.load(recent) != nil,
+                "Over the cap, the least recently saved goes first, never a protected one (the one being pinned)")
+        capStore.limitTotalSize(protecting: [pinned], maximumBytes: data.count * 2)
+        require(capStore.load(pinned) != nil && capStore.load(middle) == nil && capStore.load(recent) != nil, "Eviction continues in saving order until the total fits")
         let blocker = directory.appendingPathComponent("blocker")
         try Data().write(to: blocker)
         var failure = ""

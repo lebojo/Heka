@@ -69,7 +69,7 @@ nonisolated struct TerminalScrollbackStore: Sendable {
         var entries = files()
         var total = entries.reduce(0) { $0 + $1.size }
         guard total > maximumBytes else { return }
-        entries.sort { $0.modified < $1.modified }
+        entries.sort { ($0.modified, $0.id.uuidString) < ($1.modified, $1.id.uuidString) }
         for entry in entries where total > maximumBytes && !ids.contains(entry.id) {
             delete(entry.id)
             total -= entry.size

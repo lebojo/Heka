@@ -117,6 +117,17 @@
       "shouldTranslate" : false,
       "localizations" : {}
     },
+    "“%@” can’t run: its dependency “%@” failed. Fix or recreate the dependency, then wait again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » ne peut pas démarrer : sa dépendance « %2$@ » a échoué. Corrigez ou recréez la dépendance, puis attendez à nouveau."
+          }
+        }
+      }
+    },
     "“%@” couldn’t be opened: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4836,6 +4847,17 @@
         }
       }
     },
+    "Heka can’t add a host key to “%@”, the known hosts file the SSH configuration sets for %@: it must be one absolute path without tokens such as %%h. Run “ssh %@” in Terminal to accept its host key there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka ne peut pas ajouter de clé d’hôte à « %1$@ », le fichier known_hosts que la configuration SSH définit pour %2$@ : ce doit être un seul chemin absolu, sans jeton tel que %%h. Exécutez « ssh %3$@ » dans Terminal pour y accepter sa clé d’hôte."
+          }
+        }
+      }
+    },
     "Heka can’t reach %@. Check the address, your network and that the host accepts SSH connections. %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5193,6 +5215,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka met à la Corbeille le dossier qu’il a créé pour ce compte : %@. Il contient la connexion %@ et les conversations de ce compte. Vos autres comptes ne sont pas touchés. Heka refuse tant qu’un terminal l’utilise."
+          }
+        }
+      }
+    },
+    "Heka notifies you when an agent stops in a terminal you aren’t looking at. Clicking the notification opens that terminal. A finished turn that lasted less than 5 seconds isn’t announced; a request for your input always is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka vous prévient quand un agent s’arrête dans un terminal que vous ne regardez pas. Un clic sur la notification ouvre ce terminal. Un tour terminé en moins de 5 secondes n’est pas signalé ; une demande de votre avis l’est toujours."
           }
         }
       }
@@ -5840,6 +5873,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son conteneur n’existe pas. Démarrer l’environnement le recrée et conserve son dossier personnel."
+          }
+        }
+      }
+    },
+    "Its floating terminals are closed too." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses terminaux flottants sont fermés aussi."
           }
         }
       }
@@ -9786,6 +9830,17 @@
         }
       }
     },
+    "Notifications arrive only while Heka is open on this device: iOS closes the connection to the Mac as soon as the app goes to the background. They cover the sessions of the environment shown here, except the one on screen. A finished turn that lasted less than 5 seconds isn’t announced; a request for your input always is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications n’arrivent que tant que Heka est ouvert sur cet appareil : iOS coupe la connexion au Mac dès que l’app passe en arrière-plan. Elles couvrent les sessions de l’environnement affiché ici, sauf celle à l’écran. Un tour terminé en moins de 5 secondes n’est pas signalé ; une demande de votre avis l’est toujours."
+          }
+        }
+      }
+    },
     "Notifications arrive only while Heka is open on this device: iOS closes the connection to the Mac as soon as the app goes to the background. They cover the sessions of the environment shown here, except the one on screen. A turn shorter than 5 seconds isn’t announced." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9892,6 +9947,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seuls les 128 premiers Ko de ce fichier sont affichés. Ouvrez-le dans son app pour le voir ou le modifier en entier."
+          }
+        }
+      }
+    },
+    "Only the terminal that created “%@” or the one it is assigned to can update it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seul le terminal qui a créé « %@ » ou celui auquel elle est assignée peut la mettre à jour."
           }
         }
       }
@@ -12782,6 +12848,17 @@
         }
       }
     },
+    "Skipped: %lld automations are already running or waiting for your approval, which is the limit. It runs again at its next trigger." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorée : %lld automatisations tournent déjà ou attendent votre approbation, c’est la limite. Elle s’exécutera à son prochain déclenchement."
+          }
+        }
+      }
+    },
     "Skipped: %lld automations are already running, which is the limit. It runs again at its next trigger." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14931,6 +15008,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le panneau n’est pas affiché : il charge cette adresse dès que son worktree est affiché."
+          }
+        }
+      }
+    },
+    "The parent terminal runs no agent, so the question went to the user’s inbox in Heka." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le terminal parent n’exécute aucun agent : la question est allée dans la boîte de réception de l’utilisateur dans Heka."
           }
         }
       }

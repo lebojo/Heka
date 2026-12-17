@@ -213,6 +213,21 @@ xcrun swiftc "${swift_flags[@]}" \
 "$scrollback_binary" || { rm -f "$scrollback_binary"; exit 1; }
 rm -f "$scrollback_binary"
 
+swiftterm_build="${HEKA_SWIFTTERM_BUILD:-/tmp/heka-agents-dd-mac/Build/Products/Debug}"
+if [[ -f "$swiftterm_build/SwiftTerm.o" ]]; then
+  capture_binary="$(mktemp -t heka-scrollback-capture-tests)"
+  xcrun swiftc "${swift_flags[@]}" -I "$swiftterm_build" \
+    Heka/Platforms/macOS/SharedProcessTerminalView.swift Heka/Platforms/macOS/ActivityTerminalView.swift Heka/Platforms/macOS/TerminalScrollbackCapture.swift \
+    Heka/Services/TerminalScrollback.swift Heka/Services/TerminalScrollbackStore.swift Heka/Core/Session/TerminalContentSource.swift \
+    "Heka/Extensions/TerminalView+Appearance.swift" "Heka/Extensions/TerminalColor+Color.swift" "Heka/Extensions/String+BracketedPaste.swift" "Heka/Extensions/Collection+TerminalReport.swift" \
+    Heka/Models/TerminalAppearance.swift Heka/Models/TerminalTheme.swift Heka/Models/TerminalLink.swift Heka/Models/Data/TerminalGridSize.swift \
+    Tests/ScrollbackCaptureTests.swift "$swiftterm_build/SwiftTerm.o" -o "$capture_binary"
+  "$capture_binary" || { rm -f "$capture_binary"; exit 1; }
+  rm -f "$capture_binary"
+else
+  echo "SKIP scrollback capture benchmark: no SwiftTerm.o in $swiftterm_build (build the macOS app first, or set HEKA_SWIFTTERM_BUILD)"
+fi
+
 dictation_binary="$(mktemp -t heka-dictation-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Core/Dictation/DictationFailure.swift Heka/Core/Dictation/DictationState.swift Heka/Core/Dictation/DictationRecognizer.swift Heka/Core/Dictation/DictationSettings.swift \
