@@ -416,14 +416,14 @@ private actor Counter {
                         && announced[0].body.contains("rm -rf build") && announced[0].terminal == terminal,
                     "A run waiting for an approval is announced once, with its request and its terminal")
         try require(store.activeRun(of: waiter.id)?.waitingSince != nil && store.activeRunCount == 0 && store.waitingTerminals == [terminal],
-                    "A waiting run is marked and no longer counts toward the run limit")
+                    "A waiting run is marked and is not an active run")
         var outcomes: [AutomationRun.Outcome] = []
         for index in 0..<(AutomationEngine.concurrentRunLimit + 1) {
             let other = try store.add(automation("Other \(index)", project: project), projects: [project], now: clock.now)
             outcomes.append(await engine.run(other).outcome)
         }
-        try require(outcomes.filter { $0 == .running }.count == AutomationEngine.concurrentRunLimit && outcomes.last == .skipped,
-                    "A waiting run leaves all the slots to the other automations: \(outcomes)")
+        try require(outcomes.filter { $0 == .running }.count == AutomationEngine.concurrentRunLimit - 1 && outcomes.suffix(2).allSatisfy { $0 == .skipped } && store.occupiedRunCount == AutomationEngine.concurrentRunLimit,
+                    "A waiting run keeps its slot, so resuming it never pushes the running count above the limit: \(outcomes)")
         let since = store.activeRun(of: waiter.id)?.waitingSince
         launcher.waiting[terminal] = "Delete the branch?"
         try await Task.sleep(for: .milliseconds(150))

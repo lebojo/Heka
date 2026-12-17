@@ -170,8 +170,8 @@ import Observation
         if store.activeRun(of: automation.id) != nil {
             return String(localized: "Skipped: the previous run of this automation is still going. Wait for it, or close its terminal to end it.")
         }
-        if store.activeRunCount + queued >= Self.concurrentRunLimit {
-            return String(localized: "Skipped: \(Self.concurrentRunLimit) automations are already running, which is the limit. It runs again at its next trigger.")
+        if store.occupiedRunCount + queued >= Self.concurrentRunLimit {
+            return String(localized: "Skipped: \(Self.concurrentRunLimit) automations are already running or waiting for your approval, which is the limit. It runs again at its next trigger.")
         }
         return nil
     }

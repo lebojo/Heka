@@ -47,9 +47,9 @@ struct AgentNotificationSettingsSection: View {
             Text("Notifications")
         } footer: {
             #if os(macOS)
-            Text("Heka notifies you when an agent stops in a terminal you aren’t looking at. Clicking the notification opens that terminal. A turn shorter than 5 seconds isn’t announced.")
+            Text("Heka notifies you when an agent stops in a terminal you aren’t looking at. Clicking the notification opens that terminal. A finished turn that lasted less than 5 seconds isn’t announced; a request for your input always is.")
             #else
-            Text("Notifications arrive only while Heka is open on this device: iOS closes the connection to the Mac as soon as the app goes to the background. They cover the sessions of the environment shown here, except the one on screen. A turn shorter than 5 seconds isn’t announced.")
+            Text("Notifications arrive only while Heka is open on this device: iOS closes the connection to the Mac as soon as the app goes to the background. They cover the sessions of the environment shown here, except the one on screen. A finished turn that lasted less than 5 seconds isn’t announced; a request for your input always is.")
             #endif
         }
     }
