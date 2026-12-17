@@ -21,7 +21,7 @@ struct RemovalConfirmation: View {
             RemovalConfirmationDialog(prompt: prompt(allowingSkip: false), skipsConfirmation: false)
         }
         .alert(Text(store.unmergedRemoval?.error.reason ?? ""), isPresented: unmergedPresented, presenting: store.unmergedRemoval) { unmerged in
-            Button("Delete Worktree Only", role: .destructive) { store.remove(unmerged.removal) }
+            Button("Delete Worktree Only", role: .destructive) { store.remove(unmerged.removal, branch: .keep) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("Nothing was removed. You can delete the worktree and keep the branch and its commits in the repository.")

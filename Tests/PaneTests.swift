@@ -212,7 +212,7 @@ enum PaneTests {
         let t5 = terminals()[0]
         let p5 = try openDirtyPane("five.md", beside: t5)
         let removal = Removal.project(editing.id)
-        store.remove(removal)
+        store.remove(removal, branch: .keep)
         try require(store.discardRequest?.action == .remove(removal, .keep) && store.discardRequest?.titles == ["five.md"] && store.projects.contains { $0.id == editing.id },
                     "Removing a project with an edited pane asks first: \(String(describing: store.discardRequest))")
         store.discardRequest = nil
@@ -222,7 +222,7 @@ enum PaneTests {
         } catch let error as WorkspaceError {
             try require(error.message.contains("five.md") && store.projects.contains { $0.id == editing.id }, "The CLI path refuses with the pane's name: \(error.message)")
         }
-        store.remove(removal)
+        store.remove(removal, branch: .keep)
         store.confirmDiscard()
         try await Task.sleep(for: .milliseconds(200))
         try require(!store.projects.contains { $0.id == editing.id } && !store.paneEdits.isDirty(p5), "Confirming removes the project")

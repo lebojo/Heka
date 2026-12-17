@@ -105,7 +105,7 @@ private final class ChangeFlag: @unchecked Sendable {
 
         store.busyProjects.insert(p2.id)
         try require(store.isBusy(.project(p2.id)) && !store.isBusy(.terminal(p2.worktrees[0].terminals[0].id)), "Only removals inside a busy project are blocked")
-        store.remove(.project(p2.id))
+        store.remove(.project(p2.id), branch: .keep)
         try require(store.projects.contains { $0.id == p2.id } && store.errorMessage != nil, "Removing a busy project is refused with an error")
         store.busyProjects.remove(p2.id)
         store.errorMessage = nil

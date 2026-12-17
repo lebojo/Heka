@@ -656,7 +656,11 @@ struct ForgottenWorktree: Sendable {
         return await GitBranchProtection.report(at: worktree.path, in: project.path).branch.deletableName
     }
 
-    func remove(_ removal: Removal, branch: BranchRemoval = .keep, discardingEdits: Bool = false) {
+    func remove(_ removal: Removal, branch: BranchRemoval) {
+        remove(removal, branch: branch, discardingEdits: false)
+    }
+
+    func remove(_ removal: Removal, branch: BranchRemoval, discardingEdits: Bool) {
         guard !isBusy(removal) else {
             errorMessage = Self.busyRemovalMessage
             return
@@ -694,7 +698,11 @@ struct ForgottenWorktree: Sendable {
         WorkspaceError(message: String(localized: "The pane “\(dirty.title)” of the worktree “\(dirty.worktree)” has unsaved changes. Save or close it in Heka first."))
     }
 
-    func performRemoval(_ removal: Removal, branch: BranchRemoval, discardingEdits: Bool = false) async throws {
+    func performRemoval(_ removal: Removal, branch: BranchRemoval) async throws {
+        try await performRemoval(removal, branch: branch, discardingEdits: false)
+    }
+
+    func performRemoval(_ removal: Removal, branch: BranchRemoval, discardingEdits: Bool) async throws {
         guard !isBusy(removal) else { throw WorkspaceError(message: Self.busyRemovalMessage) }
         if !discardingEdits, let dirty = dirtyPaneTitles(losing: removal).first { throw Self.unsavedPaneError(dirty) }
         switch removal {
