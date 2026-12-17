@@ -224,6 +224,7 @@ import WebKit
             do {
                 reply = McpAppBridge.response(id: id, result: try await runtime.callAppTool(app, tool: name, arguments: arguments))
             } catch {
+                guard !Task.isCancelled else { return }
                 self?.note(error.localizedDescription)
                 reply = McpAppBridge.error(id: id, code: -32000, message: error.localizedDescription)
             }
