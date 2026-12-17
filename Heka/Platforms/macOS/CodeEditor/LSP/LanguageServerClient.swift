@@ -81,7 +81,16 @@ import os
 
     func isOpen(_ url: URL) -> Bool { documents[url]?.isOpen == true }
 
+    @discardableResult func activate(_ url: URL, owner: ObjectIdentifier) async -> Bool {
+        guard var document = documents[url], document.isOpen, let index = document.holders.firstIndex(where: { $0.id == owner }), index > 0 else { return false }
+        document.holders.insert(document.holders.remove(at: index), at: 0)
+        documents[url] = document
+        await sendWholeDocument(url)
+        return true
+    }
+
     func didChange(_ url: URL, owner: ObjectIdentifier, range: LSPRange?, text: String) async {
+        if await activate(url, owner: owner) { return }
         guard let connection, var document = documents[url], document.isOpen, document.holders.first?.id == owner else { return }
         document.version += 1
         documents[url] = document
@@ -98,6 +107,7 @@ import os
     }
 
     func didSave(_ url: URL, owner: ObjectIdentifier) async {
+        await activate(url, owner: owner)
         guard let connection, documents[url]?.isOpen == true, documents[url]?.holders.first?.id == owner else { return }
         try? await connection.rpc.notify("textDocument/didSave", LSPMessages.didSave(url))
     }

@@ -180,6 +180,14 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         _ = machine.handle(.exited("last"))
         guard case .failed = machine.state else { throw NSError(domain: "FAIL: no failure after \(LanguageServerLifecycle.maximumRestarts) restarts", code: 1) }
         try require(machine.handle(.requested) == .none, "A failed server is not restarted")
+        var healthy = LanguageServerLifecycle()
+        let begin = Date()
+        for round in 0..<(LanguageServerLifecycle.maximumRestarts + 2) {
+            let start = begin.addingTimeInterval(Double(round) * (LanguageServerLifecycle.healthyPeriod + 60))
+            _ = healthy.handle(.requested, now: start); _ = healthy.handle(.started, now: start)
+            _ = healthy.handle(.exited("after a long run"), now: start.addingTimeInterval(LanguageServerLifecycle.healthyPeriod + 1))
+        }
+        try require(healthy.restarts == 1 && healthy.state == .crashed("after a long run"), "Crashes spread over healthy periods never add up to a permanent failure")
         var idle = LanguageServerLifecycle()
         _ = idle.handle(.requested); _ = idle.handle(.started)
         try require(idle.handle(.idleTimeout) == .shutdown && idle.state == .idle, "Idle servers shut down")
@@ -308,9 +316,16 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try require(launcher.servers.count == 1 && server.sent[2].params["textDocument"]?["text"]?.string == "window", "Two editors of one file share one server and the first one's document")
         let range = LSPRange(start: LSPPosition(line: 0, character: 0), end: LSPPosition(line: 0, character: 0))
         await client.didChange(file, owner: other, range: range, text: "ignored")
-        try require(server.methods.last == "textDocument/didOpen" || server.methods.last == "textDocument/definition", "Only the editor that owns the document sends its changes")
+        try require(server.methods.last == "textDocument/didChange" && server.sent.last?.params["contentChanges"]?[0]?["text"]?.string == "pane" && server.sent.last?.params["contentChanges"]?[0]?["range"] == nil,
+                    "An editor that changes the file takes over the document and resyncs its whole text")
         await client.didChange(file, owner: editor, range: range, text: "x")
-        try require(server.methods.last == "textDocument/didChange", "The owner's changes are sent")
+        try require(server.methods.last == "textDocument/didChange" && server.sent.last?.params["contentChanges"]?[0]?["text"]?.string == "window", "The other editor takes it back with its own text")
+        await client.didChange(file, owner: editor, range: range, text: "x")
+        try require(server.sent.last?.params["contentChanges"]?[0]?["range"] != nil, "The owner's changes are then sent as ranges")
+        _ = try await client.definition(of: file, at: LSPPosition(line: 0, character: 0))
+        await client.activate(file, owner: other)
+        try require(server.sent.last?.params["contentChanges"]?[0]?["text"]?.string == "pane", "A request from the second editor first syncs its own text")
+        await client.activate(file, owner: editor)
         await client.detach(file, owner: editor)
         try require(!client.isIdle && server.stopped == 0 && client.lifecycle.state == .ready, "Closing one of two editors keeps the server")
         try require(server.sent.last?.params["contentChanges"]?[0]?["text"]?.string == "pane" && server.sent.last?.params["contentChanges"]?[0]?["range"] == nil,

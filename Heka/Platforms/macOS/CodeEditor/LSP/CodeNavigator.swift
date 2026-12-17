@@ -122,6 +122,7 @@ import Observation
         activity = message
         defer { activity = nil }
         do {
+            await client.activate(url, owner: ObjectIdentifier(self))
             let result = try await operation(client, position)
             if result.isEmpty { notice = empty }
             return result.isEmpty ? nil : result

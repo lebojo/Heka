@@ -31,10 +31,12 @@ struct LanguageServerLifecycle: Equatable, Sendable {
     }
 
     static let maximumRestarts = 3
+    static let healthyPeriod: TimeInterval = 600
 
     private(set) var state = State.idle
     private(set) var restarts = 0
     private var activeProgress = 0
+    private var startedAt: Date?
 
     var isRunning: Bool {
         switch state {
@@ -43,12 +45,13 @@ struct LanguageServerLifecycle: Equatable, Sendable {
         }
     }
 
-    mutating func handle(_ event: Event) -> Action {
+    mutating func handle(_ event: Event, now: Date = Date()) -> Action {
         switch (event, state) {
         case (.requested, .idle), (.requested, .crashed):
             state = .starting
             return .launch
         case (.started, .starting):
+            startedAt = now
             state = .ready
         case (.progressBegan(let title), .ready), (.progressBegan(let title), .indexing), (.progressBegan(let title), .timedOut):
             activeProgress += 1
@@ -62,6 +65,8 @@ struct LanguageServerLifecycle: Equatable, Sendable {
             state = .timedOut
         case (.exited(let diagnostic), _) where isRunning:
             activeProgress = 0
+            if let startedAt, now.timeIntervalSince(startedAt) >= Self.healthyPeriod { restarts = 0 }
+            startedAt = nil
             restarts += 1
             let reason = diagnostic.isEmpty ? String(localized: "It stopped without a message.") : diagnostic
             state = restarts > Self.maximumRestarts
