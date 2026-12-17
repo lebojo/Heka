@@ -13,8 +13,8 @@ enum DictationInsertion {
         return String(scalars).split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
     }
 
-    static func terminalInput(_ text: String) -> String {
-        normalized(text)
+    static func terminalInput(_ text: String, joiner: String = " ") -> String {
+        normalized(text) + joiner
     }
 
     private static func clamped(_ range: Range<String.Index>?, in text: String) -> Range<String.Index> {

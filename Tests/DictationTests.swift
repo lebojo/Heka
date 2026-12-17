@@ -162,7 +162,7 @@ struct FakeDictationRecognizer: DictationRecognizer {
 
     static func insertion() throws {
         try require(DictationInsertion.normalized("  a\tb\n\nc\u{1b}[201~d  ") == "a b c [201~d", "Control characters and newlines become spaces")
-        try require(DictationInsertion.terminalInput("ls\r-la") == "ls -la" && !DictationInsertion.terminalInput("x\n").contains("\n"),
+        try require(DictationInsertion.terminalInput("ls\r-la") == "ls -la " && !DictationInsertion.terminalInput("x\n").contains("\n"),
                     "Terminal input never contains a Return or an escape")
         let empty = DictationInsertion.inserting("hello", into: "", at: nil)
         try require(empty == .init(text: "hello", caret: 5), "Dictation fills an empty composer")
@@ -268,7 +268,7 @@ struct FakeDictationRecognizer: DictationRecognizer {
         try await eventually("final") { controller.transcript.insertion != nil }
         keys.release?()
         try await eventually("typed") { controller.state == .idle }
-        try require(terminals.typed.count == 1 && terminals.typed[0].0 == "ls dash la" && terminals.typed[0].1 == terminal, "Terminal text is typed without a Return")
+        try require(terminals.typed.count == 1 && terminals.typed[0].0 == "ls dash la " && terminals.typed[0].1 == terminal, "Terminal text is typed without a Return")
         defaults.removeObject(forKey: DictationSettings.modeKey)
 
         session = FakeDictationSession()

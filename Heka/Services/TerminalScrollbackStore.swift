@@ -61,6 +61,8 @@ nonisolated struct TerminalScrollbackStore: Sendable {
 
     func prune(keeping ids: Set<UUID>) {
         for entry in files() where !ids.contains(entry.id) { delete(entry.id) }
+        let temporaries = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        for url in temporaries where url.pathExtension == "tmp" { try? FileManager.default.removeItem(at: url) }
     }
 
     func limitTotalSize(protecting ids: Set<UUID>, maximumBytes: Int = TerminalScrollback.maximumTotalBytes) {

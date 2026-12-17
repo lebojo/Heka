@@ -205,7 +205,8 @@ enum SSHStatus: Equatable, Sendable {
             throw SSHFailure.invalidDestination(problem.message)
         }
         let transport = SSHTransport(spec: spec, controlDirectory: try prepareControlDirectory(spec))
-        _ = try? await runner.run(transport.arguments(control: "exit"), executable: SSHTransport.executable, timeout: 5, limit: 4096)
+        let alive = (try? await runner.run(transport.arguments(control: "check"), executable: SSHTransport.executable, timeout: 5, limit: 4096))?.status == 0
+        if !alive { _ = try? await runner.run(transport.arguments(control: "exit"), executable: SSHTransport.executable, timeout: 5, limit: 4096) }
         let result = try await runner.run(transport.arguments(running: SSHProbe.command), executable: SSHTransport.executable,
                                           timeout: SSHProbe.timeout, limit: SSHProbe.limit)
         try Task.checkCancellation()

@@ -154,7 +154,7 @@ final class DictationController {
     func deliverTerminalText(_ text: String, to terminal: UUID) async -> DictationFailure? {
         guard let terminals else { return .terminalInputFailed(String(localized: "No terminal is available.")) }
         do {
-            try await terminals.typeDictation(DictationInsertion.terminalInput(text), into: terminal)
+            try await terminals.typeDictation(DictationInsertion.terminalInput(text, joiner: DictationSettings(defaults: defaults).joiner), into: terminal)
             return nil
         } catch {
             return .terminalInputFailed(Self.reason(error))
