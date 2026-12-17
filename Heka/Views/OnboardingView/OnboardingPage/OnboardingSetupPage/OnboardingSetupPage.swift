@@ -71,6 +71,7 @@ struct OnboardingSetupPage: View {
                                            accessory: OnboardingInstallLink(url: agentFixURL(agent)))
                     }
                 }
+                OnboardingScrollbackSection()
                 if !AgentRuntimes.supported.isEmpty {
                     Section {
                         ForEach(AgentRuntimes.supported) { agent in

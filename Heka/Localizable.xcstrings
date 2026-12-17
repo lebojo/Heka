@@ -5273,6 +5273,17 @@
         }
       }
     },
+    "Heka saves what your terminals display so it can restore it after a relaunch. The files are stored unencrypted on this Mac, readable only by your user account, and can contain secrets shown in a terminal. Turn this off to stop saving and delete them. You can change it later in Settings → Terminal." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka enregistre ce que vos terminaux affichent pour pouvoir le restaurer après un relancement. Les fichiers sont stockés sans chiffrement sur ce Mac, lisibles uniquement par votre compte utilisateur, et peuvent contenir des secrets affichés dans un terminal. Désactivez cette option pour arrêter l’enregistrement et supprimer les fichiers. Vous pourrez la modifier plus tard dans Réglages → Terminal."
+          }
+        }
+      }
+    },
     "Hide Inspector" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13480,6 +13491,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminal fermé"
+          }
+        }
+      }
+    },
+    "Terminal Content" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenu des terminaux"
           }
         }
       }
