@@ -24,10 +24,8 @@ import AppKit
             }
             return event
         }
-        if pushToTalk {
-            resignation = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { onRelease() }
-            }
+        resignation = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { if pushToTalk { onRelease() } else { onEscape() } }
         }
     }
 

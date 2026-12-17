@@ -92,11 +92,19 @@ enum SSHStatus: Equatable, Sendable {
     }
 
     func disconnect(_ id: UUID, reason: String? = nil) async {
+        await closeControl(dropConnection(id, reason: reason))
+    }
+
+    func dropConnection(_ id: UUID, reason: String? = nil) -> SSHTransport? {
         attempts[id]?.cancel()
         let target = targets.target(for: id)
         targets.set(nil, for: id)
         set(.disconnected(reason), for: id)
-        guard let transport = target?.transport ?? environments[id].flatMap(transport(for:)) else { return }
+        return target?.transport ?? environments[id].flatMap(transport(for:))
+    }
+
+    func closeControl(_ transport: SSHTransport?) async {
+        guard let transport else { return }
         _ = try? await runner.run(transport.arguments(control: "exit"), executable: SSHTransport.executable, timeout: 5, limit: 4096)
     }
 

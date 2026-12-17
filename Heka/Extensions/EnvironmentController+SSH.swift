@@ -29,7 +29,8 @@ extension EnvironmentController {
         try store.update(environment)
         ssh.register(store.environments)
         guard previous?.destination != spec.destination || previous?.port != spec.port else { return }
-        Task { await ssh.disconnect(environment.id, reason: String(localized: "The address changed. Reconnect to use the new one.")) }
+        let transport = ssh.dropConnection(environment.id, reason: String(localized: "The address changed. Reconnect to use the new one."))
+        Task { await ssh.closeControl(transport) }
     }
 
     func deleteSSH(_ id: UUID) async throws {

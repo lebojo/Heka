@@ -451,7 +451,7 @@ import OSLog
         journalMonitor.attach(nil)
         self.exitCode = exitCode
         owner?.agentStopped(in: terminalID)
-        if sshTerminal != nil, exitCode == SSHFailure.sshExitStatus { markSSHDisconnected() }
+        if sshTerminal != nil, !isStopped, exitCode == SSHFailure.sshExitStatus { markSSHDisconnected() }
     }
     func updateRepository(directory: String, branch: GitBranch?, divergentBranch: GitBranch?) {
         if currentDirectory != directory { currentDirectory = directory }
