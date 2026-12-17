@@ -78,7 +78,7 @@ struct CodeEditorSheet: View {
         .task(id: workspaceVisible) { if workspaceVisible { await watchFile() } }
         .task {
             changedOnDisk = buffer.startsOutOfDate
-            guard navigator == nil, let serverRoot, source.supportsCodeNavigation(at: fileURL),
+            guard navigator == nil, let serverRoot, source.supportsCodeNavigation(at: fileURL), settings.languageServers.allows(serverRoot),
                   CodeNavigator.hasRunningServer(for: fileURL, language: language, root: serverRoot) else { return }
             _ = codeNavigator()
         }

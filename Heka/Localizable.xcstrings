@@ -5622,17 +5622,6 @@
         }
       }
     },
-    "If a run is still going when the next one is due, the next one is skipped and recorded in the history with the reason. At most %lld automations run at once. A run in a terminal ends when its agent has finished its turn or exits; closing its terminal ends it too." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si une exécution est encore en cours quand la suivante est due, la suivante est ignorée et enregistrée dans l’historique avec la raison. Au plus %lld automatisations s’exécutent en même temps. Une exécution dans un terminal se termine quand son agent a fini son tour ou quitte ; fermer son terminal la termine aussi."
-          }
-        }
-      }
-    },
     "Image" : {
       "localizations" : {
         "fr" : {
@@ -9471,17 +9460,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun trouvé"
-          }
-        }
-      }
-    },
-    "Normal, insert and visual modes with the usual motions, operators and text objects. The mode shows in the editor’s status bar." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modes normal, insertion et visuel avec les déplacements, opérateurs et objets de texte usuels. Le mode s’affiche dans la barre d’état de l’éditeur."
           }
         }
       }
