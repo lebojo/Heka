@@ -75,7 +75,9 @@ import Observation
         tasks = Self.load(TaskSettings.self, forKey: Key.tasks, from: defaults) ?? TaskSettings()
         customAgents = (Self.load([AgentDefinition].self, forKey: Key.customAgents, from: defaults) ?? []).filter(\.isUsableCustomAgent)
         scrollback = Self.load(ScrollbackRestoration.self, forKey: Key.scrollback, from: defaults) ?? ScrollbackRestoration()
-        automationRunLimit = Self.load(AutomationRunLimit.self, forKey: Key.automationRunLimit, from: defaults) ?? AutomationRunLimit()
+        var storedLimit = Self.load(AutomationRunLimit.self, forKey: Key.automationRunLimit, from: defaults) ?? AutomationRunLimit()
+        storedLimit.maximum = storedLimit.slots
+        automationRunLimit = storedLimit
         languageServers = Self.load(LanguageServerPermissions.self, forKey: Key.languageServers, from: defaults) ?? LanguageServerPermissions()
         WorkspaceDisk.scanLegacyWorktreesDirectories(in: defaults)
         worktreesDirectory = WorkspaceDisk.storedWorktreesDirectory(in: defaults)
