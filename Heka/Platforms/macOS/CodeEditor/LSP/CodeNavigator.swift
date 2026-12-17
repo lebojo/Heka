@@ -17,10 +17,14 @@ import Observation
         language.flatMap(LanguageServerSpec.of).map { LanguageServers.shared.hasClient(for: $0, root: root) } ?? false
     }
 
+    static func resolvedRoot(of url: URL, root: URL?) -> URL {
+        root ?? GitRepository.containing(url.path)?.root ?? url.deletingLastPathComponent()
+    }
+
     init(url: URL, language: EditorLanguage?, root: URL?, supportsNavigation: Bool, buffer: EditorBuffer) {
         self.url = url
         self.buffer = buffer
-        let root = root ?? GitRepository.containing(url.path)?.root ?? url.deletingLastPathComponent()
+        let root = Self.resolvedRoot(of: url, root: root)
         self.root = root
         guard supportsNavigation else {
             client = nil

@@ -13,6 +13,7 @@ import Observation
         static let customAgents = "settings.customAgents"
         static let scrollback = "settings.scrollback"
         static let automationRunLimit = "settings.automationRunLimit"
+        static let languageServers = "settings.languageServers"
     }
 
     var terminal: TerminalAppearance {
@@ -45,6 +46,9 @@ import Observation
     var automationRunLimit: AutomationRunLimit {
         didSet { if oldValue != automationRunLimit { save(automationRunLimit, forKey: Key.automationRunLimit) } }
     }
+    var languageServers: LanguageServerPermissions {
+        didSet { if oldValue != languageServers { save(languageServers, forKey: Key.languageServers) } }
+    }
     var worktreesDirectory: URL {
         didSet { if oldValue != worktreesDirectory { saveWorktreesDirectory() } }
     }
@@ -72,6 +76,7 @@ import Observation
         customAgents = (Self.load([AgentDefinition].self, forKey: Key.customAgents, from: defaults) ?? []).filter(\.isUsableCustomAgent)
         scrollback = Self.load(ScrollbackRestoration.self, forKey: Key.scrollback, from: defaults) ?? ScrollbackRestoration()
         automationRunLimit = Self.load(AutomationRunLimit.self, forKey: Key.automationRunLimit, from: defaults) ?? AutomationRunLimit()
+        languageServers = Self.load(LanguageServerPermissions.self, forKey: Key.languageServers, from: defaults) ?? LanguageServerPermissions()
         WorkspaceDisk.scanLegacyWorktreesDirectories(in: defaults)
         worktreesDirectory = WorkspaceDisk.storedWorktreesDirectory(in: defaults)
         scannedWorktreesDirectories = WorkspaceDisk.storedScannedWorktreesDirectories(in: defaults)

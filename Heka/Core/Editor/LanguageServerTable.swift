@@ -12,6 +12,8 @@ struct LanguageServerSpec: Equatable, Sendable {
     let candidates: [Candidate]
     let installHint: String
 
+    var commandNames: String { candidates.map(\.executable).joined(separator: " / ") }
+
     var missingMessage: String {
         String(localized: "No language server found for \(name). Install \(installHint).")
     }

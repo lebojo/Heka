@@ -6,6 +6,12 @@ private enum PendingNavigation {
     case back
 }
 
+private struct ServerConsent {
+    let request: NavigationRequest
+    let spec: LanguageServerSpec
+    let root: URL
+}
+
 struct CodeEditorSheet: View {
     @AppStorage("editorVimMode") private var isVimEnabled = false
 
@@ -28,6 +34,8 @@ struct CodeEditorSheet: View {
     @State private var navigator: CodeNavigator?
     @State private var references: ReferenceResults?
     @State private var hasWatched = false
+    @State private var consent: ServerConsent?
+    @State private var serverHint: String?
 
     let preview: TextPreview
     let root: String?
@@ -63,7 +71,7 @@ struct CodeEditorSheet: View {
                                 select: { go(to: $0.url, line: $0.line, column: $0.column, isReadOnly: $0.isReadOnly) }, close: { self.references = nil })
             }
             Divider()
-            CodeEditorStatusBar(buffer: buffer, language: language, navigator: navigator)
+            CodeEditorStatusBar(buffer: buffer, language: language, navigator: navigator, hint: serverHint)
         }
         .previewSheetFrame(.text)
         .interactiveDismissDisabled(buffer.isDirty)
@@ -106,6 +114,14 @@ struct CodeEditorSheet: View {
             Button("Reload", role: .destructive) { Task { await reload() } }
             Button("Cancel", role: .cancel) { closesAfterSave = false }
         } message: { Text("Another app changed this file since you opened it. Reload it to discard your changes, or overwrite it with your version.") }
+        .confirmationDialog("Start the \(consent?.spec.name ?? "") language server?", isPresented: $consent.isPresent, titleVisibility: .visible) {
+            if let pending = consent {
+                Button("Allow for This Project") { Task { await allowServer(pending) } }
+                Button("Not Now", role: .cancel) { declineServer(pending) }
+            }
+        } message: {
+            Text("Code navigation starts \(consent?.spec.commandNames ?? "") in “\(consent?.root.path ?? "")”. A language server can run code from this project, such as build scripts and plugins. Allow it only for projects you trust. You can reset this in Settings → General.")
+        }
         .alert("Couldn’t Save File", isPresented: $saveError.isPresent) {
             Button("OK") { saveError = nil }
         } message: { Text(saveError ?? "") }
@@ -140,6 +156,10 @@ struct CodeEditorSheet: View {
     }
 
     private func navigate(_ request: NavigationRequest) async {
+        if let pending = unapprovedServer(for: request) {
+            consent = pending
+            return
+        }
         let navigator = codeNavigator()
         switch request.kind {
         case .definition:
@@ -150,6 +170,22 @@ struct CodeEditorSheet: View {
         case .hover:
             if let markdown = await navigator.hover(at: request.offset) { buffer.hover = HoverInfo(markdown: markdown, offset: request.offset) }
         }
+    }
+
+    private func unapprovedServer(for request: NavigationRequest) -> ServerConsent? {
+        guard source.supportsCodeNavigation(at: fileURL), let spec = language.flatMap(LanguageServerSpec.of) else { return nil }
+        let root = CodeNavigator.resolvedRoot(of: fileURL, root: serverRoot)
+        return settings.languageServers.allows(root) ? nil : ServerConsent(request: request, spec: spec, root: root)
+    }
+
+    private func allowServer(_ pending: ServerConsent) async {
+        serverHint = nil
+        settings.languageServers.allow(pending.root)
+        await navigate(pending.request)
+    }
+
+    private func declineServer(_ pending: ServerConsent) {
+        serverHint = String(localized: "Code navigation is off: the \(pending.spec.name) language server is not allowed for this project. Use Go to Definition to be asked again.")
     }
 
     private func show(_ locations: [LSPLocation], title: LocalizedStringKey, navigator: CodeNavigator) async {

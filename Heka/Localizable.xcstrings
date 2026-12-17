@@ -1827,6 +1827,17 @@
         }
       }
     },
+    "Allow for This Project" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser pour ce projet"
+          }
+        }
+      }
+    },
     "Alpine Linux 3.20" : {
       "localizations" : {
         "fr" : {
@@ -2934,6 +2945,17 @@
         }
       }
     },
+    "Code navigation is off: the %@ language server is not allowed for this project. Use Go to Definition to be asked again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La navigation dans le code est désactivée : le serveur de langage %@ n’est pas autorisé pour ce projet. Utilisez Aller à la définition pour qu’on vous le redemande."
+          }
+        }
+      }
+    },
     "Code navigation isn’t available for this kind of file." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2941,6 +2963,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La navigation dans le code n’est pas disponible pour ce type de fichier."
+          }
+        }
+      }
+    },
+    "Code navigation starts %@ in “%@”. A language server can run code from this project, such as build scripts and plugins. Allow it only for projects you trust. You can reset this in Settings → General." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La navigation dans le code démarre %@ dans « %@ ». Un serveur de langage peut exécuter du code de ce projet, comme des scripts de build et des plugins. Ne l’autorisez que pour des projets de confiance. Vous pouvez réinitialiser ce choix dans Réglages → Général."
           }
         }
       }
@@ -9453,6 +9486,17 @@
         }
       }
     },
+    "Normal, insert and visual modes with the usual motions, operators and text objects. The mode shows in the editor’s status bar. Language servers start only in projects you allowed the first time you use code navigation there: resetting asks again, and a running server stops at the latest after 10 minutes without a request." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modes normal, insertion et visuel avec les mouvements, opérateurs et objets de texte habituels. Le mode s’affiche dans la barre d’état de l’éditeur. Les serveurs de langage ne démarrent que dans les projets que vous avez autorisés lors de la première navigation dans le code : la réinitialisation redemande, et un serveur en cours s’arrête au plus tard après 10 minutes sans requête."
+          }
+        }
+      }
+    },
     "Not an editor command: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9544,6 +9588,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non monté : ce dossier ne peut plus être partagé."
+          }
+        }
+      }
+    },
+    "Not Now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas maintenant"
           }
         }
       }
@@ -11372,6 +11427,17 @@
         }
       }
     },
+    "Reset Language Server Permissions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser les autorisations des serveurs de langage"
+          }
+        }
+      }
+    },
     "Resets %@" : {
       "localizations" : {
         "fr" : {
@@ -13149,6 +13215,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lancer la relecture"
+          }
+        }
+      }
+    },
+    "Start the %@ language server?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer le serveur de langage %@ ?"
           }
         }
       }

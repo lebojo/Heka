@@ -5,6 +5,7 @@ struct CodeEditorStatusBar: View {
     let buffer: EditorBuffer
     let language: EditorLanguage?
     let navigator: CodeNavigator?
+    let hint: String?
 
     private var indentation: LocalizedStringKey {
         switch buffer.format.indentation {
@@ -20,7 +21,7 @@ struct CodeEditorStatusBar: View {
                 if let message = vim.message { Text(message) }
             }
             Text("Line \(buffer.position.line), Column \(buffer.position.column)")
-            Text(verbatim: navigator?.status ?? "").lineLimit(1).truncationMode(.tail)
+            Text(verbatim: navigator?.status ?? hint ?? "").lineLimit(1).truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: buffer.format.lineEnding == .crlf ? "CRLF" : "LF")
             Text(indentation)

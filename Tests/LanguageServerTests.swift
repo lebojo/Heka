@@ -87,6 +87,7 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try framing()
         try messages()
         try lifecycle()
+        try permissions()
         try await client()
         try await crashes()
         try await timeoutsAndIdle()
@@ -94,6 +95,29 @@ final class FakeLauncher: LanguageServerLaunching, @unchecked Sendable {
         try await retirement()
         try await fullSync()
         try await processes()
+    }
+
+    static func permissions() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "lsp-permissions-\(UUID().uuidString)")
+        let link = root.deletingLastPathComponent().appending(path: "lsp-link-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: root)
+        defer { try? FileManager.default.removeItem(at: root); try? FileManager.default.removeItem(at: link) }
+        var permissions = LanguageServerPermissions()
+        try require(permissions.isEmpty && !permissions.allows(root), "No project is allowed by default")
+        permissions.allow(root)
+        try require(permissions.allows(root) && permissions.allows(link) && permissions.allows(root.appending(path: ".")),
+                    "A project is allowed once, whatever the path leading to it")
+        try require(!permissions.allows(root.appending(path: "sub")) && !permissions.allows(root.deletingLastPathComponent()),
+                    "A sibling, a parent or a worktree folder of another path stays unallowed")
+        let decoded = try JSONDecoder().decode(LanguageServerPermissions.self, from: JSONEncoder().encode(permissions))
+        try require(decoded == permissions && decoded.allows(root), "Allowed projects survive a relaunch")
+        permissions.allow(link)
+        try require(permissions.projects.count == 1, "Allowing a project twice stores it once")
+        permissions.revokeAll()
+        try require(permissions.isEmpty && !permissions.allows(root), "Reset forgets every project")
+        try require(LanguageServerSpec.of(EditorLanguage.of(URL(fileURLWithPath: "/a.py"))!)?.commandNames == "pyright-langserver / pylsp", "The prompt names the commands that may start")
+        print("PASS language server permissions")
     }
 
     static func positions() throws {
