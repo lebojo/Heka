@@ -5,13 +5,14 @@ import SwiftUI
 struct WorkItemActions: View {
     @Environment(\.openURL) private var openURL
     @Environment(WorkspaceStore.self) private var store
+    @Environment(SettingsStore.self) private var settings
     @Environment(WorkItemStore.self) private var work
 
     let item: WorkItem
     let projectID: UUID?
 
     private var worktree: (projectID: UUID, worktreeID: UUID)? {
-        WorkItemBranch.existingWorktree(for: item, in: store.projects.filter { projectID == nil || $0.id == projectID })
+        WorkItemBranch.existingWorktree(for: item, remembered: settings.tasks.startedWork(for: item.id), in: store.projects.filter { projectID == nil || $0.id == projectID })
     }
 
     var body: some View {

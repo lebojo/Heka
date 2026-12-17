@@ -90,6 +90,21 @@ enum WorkItemTests {
         let found = WorkItemBranch.existingWorktree(for: item("ENG-1", "x"), in: [project])
         try require(found?.worktreeID == worktree.id && WorkItemBranch.existingWorktree(for: item("ENG-2", "y"), in: [project]) == nil,
                     "Find the worktree of a task by branch, ignoring the main folder")
+        var other = Project(url: URL(fileURLWithPath: "/o"))
+        let renamed = Worktree(name: "my-own-branch", path: "/o/w", terminals: [])
+        other.worktrees.append(renamed)
+        var settings = TaskSettings()
+        settings.remember(itemID: "a", projectID: other.id, branch: "my-own-branch")
+        try require(WorkItemBranch.existingWorktree(for: item("ENG-1", "x"), remembered: settings.startedWork(for: "a"), in: [project, other])?.worktreeID == renamed.id,
+                    "The branch chosen when the work started is found again, in its own project")
+        try require(WorkItemBranch.existingWorktree(for: item("ENG-1", "x"), remembered: settings.startedWork(for: "a"), in: [project])?.worktreeID == worktree.id
+                    && WorkItemBranch.existingWorktree(for: item("ENG-9", "z"), remembered: TaskSettings.StartedWork(itemID: "z", projectID: project.id, branch: "eng-1-x"), in: [other]) == nil,
+                    "A remembered branch of another project is not matched by name alone")
+        for index in 0..<(TaskSettings.startedWorkLimit + 5) { settings.remember(itemID: "i\(index)", projectID: other.id, branch: "b") }
+        try require(settings.startedWork.count == TaskSettings.startedWorkLimit && settings.startedWork(for: "a") == nil, "The remembered branches are bounded")
+        let decoded = try JSONDecoder().decode(TaskSettings.self, from: JSONEncoder().encode(settings))
+        let legacy = try JSONDecoder().decode(TaskSettings.self, from: Data("{}".utf8))
+        try require(decoded.startedWork == settings.startedWork && legacy.startedWork.isEmpty, "Settings without remembered branches still load")
         let prompt = WorkItemPrompt.make(template: " Do it. ", item: WorkItem(source: .github, identifier: "#1", title: "T", state: "", url: URL(string: "https://a.test/1")!, details: "Body"))
         try require(prompt.hasPrefix("Do it.\n\nTask: #1 T\nURL: https://a.test/1\n\n") && prompt.hasSuffix("```\nBody\n```"), "Build the prompt from the template and the task")
         print("PASS work item branches")

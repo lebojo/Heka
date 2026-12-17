@@ -133,6 +133,7 @@ struct WorkItemStartSheet: View {
             do {
                 try await store.startWork(projectID: projectID, branch: name, remote: remote, launch: launch, prompt: text)
                 settings.tasks.lastProjects[item.projectMemoryKey] = projectID
+                settings.tasks.remember(itemID: item.id, projectID: projectID, branch: name)
                 dismiss()
             }
             catch is CancellationError {

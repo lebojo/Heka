@@ -40,7 +40,11 @@ enum WorkItemBranch {
         return unique(derived(for: item), existing: existing)
     }
 
-    static func existingWorktree(for item: WorkItem, in projects: [Project]) -> (projectID: UUID, worktreeID: UUID)? {
+    static func existingWorktree(for item: WorkItem, remembered: TaskSettings.StartedWork? = nil, in projects: [Project]) -> (projectID: UUID, worktreeID: UUID)? {
+        if let remembered, let project = projects.first(where: { $0.id == remembered.projectID }),
+           let worktree = project.worktrees.first(where: { !$0.isPrimary && $0.name == remembered.branch }) {
+            return (project.id, worktree.id)
+        }
         let names = Set(candidates(for: item))
         for project in projects {
             if let worktree = project.worktrees.first(where: { !$0.isPrimary && names.contains($0.name) }) {
