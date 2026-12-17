@@ -235,6 +235,8 @@ import Foundation
         }
         let automationHistory = try AgentCLI.parse(["automation", "history", "--automation", "Nightly", "--limit", "5"], environment: [:], currentDirectory: "/one")
         try require(automationHistory.automation?.reference == "Nightly" && automationHistory.automation?.limit == 5, "automation history parses its reference and limit")
+        let updated = try AgentCLI.parse(["automation", "update", "--automation", "Nightly", "--name", "B"], environment: ["HEKA_PROJECT_ID": UUID().uuidString], currentDirectory: "/one")
+        try require(updated.projectID == nil, "automation update keeps its project unless --project is given")
         print("PASS floating terminal tabs, splits and focus")
 
         let projectID = UUID(), worktreeID = UUID()

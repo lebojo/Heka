@@ -312,6 +312,7 @@ enum AgentCLI {
         var request = base
         request.action = "automation." + arguments[1]
         request.worktreeID = nil
+        if arguments[1] == "update" { request.projectID = nil }
         var command = AutomationCommand()
         var readsInput = false
         let flags: [String: (inout AutomationCommand) -> Void] = [
