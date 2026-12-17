@@ -21,7 +21,7 @@ struct DiffNoteEditor: View {
             HStack(spacing: Spacing.s) {
                 Button("Cancel", action: notes.cancelDraft)
                 if isBlank, notes.isEditingExistingNote {
-                    Button("Delete Note…", role: .destructive) { isConfirmingDelete = true }
+                    Button("Delete Note", role: .destructive) { isConfirmingDelete = true }
                         .buttonStyle(.borderedProminent)
                         .tint(Color.danger)
                 } else {

@@ -3797,17 +3797,6 @@
         }
       }
     },
-    "Delete Note…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer la note…"
-          }
-        }
-      }
-    },
     "Delete this note?" : {
       "extractionState" : "manual",
       "localizations" : {
