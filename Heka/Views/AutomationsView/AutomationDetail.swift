@@ -4,6 +4,7 @@ import SwiftUI
 struct AutomationDetail: View {
     @Environment(AutomationEngine.self) private var engine
     @Environment(WorkspaceStore.self) private var workspace
+    @Environment(SettingsStore.self) private var settings
 
     @State private var isConfirmingDeletion = false
 
@@ -36,12 +37,17 @@ struct AutomationDetail: View {
                 }
                 Text(automation.prompt).lineLimit(6).textSelection(.enabled)
                 if let waiting = activeRun?.waitingSince {
-                    Label("Waiting for your approval or answer since \(waiting.formatted(date: .omitted, time: .shortened)). Open its terminal to continue. It no longer counts toward the \(AutomationEngine.concurrentRunLimit) runs at once, but this automation won’t start again until it ends.", systemImage: "hand.raised.fill")
-                        .foregroundStyle(Color.warning)
+                    if settings.automationRunLimit.countsWaitingRuns {
+                        Label("Waiting for your approval or answer since \(waiting.formatted(date: .omitted, time: .shortened)). Open its terminal to continue. It still counts toward the \(settings.automationRunLimit.slots) runs at once, and this automation won’t start again until it ends.", systemImage: "hand.raised.fill")
+                            .foregroundStyle(Color.warning)
+                    } else {
+                        Label("Waiting for your approval or answer since \(waiting.formatted(date: .omitted, time: .shortened)). Open its terminal to continue. It no longer counts toward the \(settings.automationRunLimit.slots) runs at once, but this automation won’t start again until it ends.", systemImage: "hand.raised.fill")
+                            .foregroundStyle(Color.warning)
+                    }
                 } else if let active = activeRun {
                     Label("Running since \(active.startedAt.formatted(date: .omitted, time: .shortened)). Until it ends, the next runs are skipped.", systemImage: "play.circle.fill")
                 }
-                Text("If a run is still going when the next one is due, the next one is skipped and recorded in the history with the reason. At most \(AutomationEngine.concurrentRunLimit) automations run at once. A run in a terminal ends when its agent has finished its turn or exits; closing its terminal ends it too.")
+                Text("If a run is still going when the next one is due, the next one is skipped and recorded in the history with the reason. At most \(settings.automationRunLimit.slots) automations run at once (Settings → General). A run in a terminal ends when its agent has finished its turn or exits; closing its terminal ends it too.")
                     .font(.caption).foregroundStyle(Color.textSecondary)
                 if let reason = engine.blockers[automation.id]?.reason ?? automation.progress.problem {
                     Label(reason, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.warning).textSelection(.enabled)

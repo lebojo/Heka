@@ -389,7 +389,7 @@ private actor Counter {
         for index in 0..<4 { others.append(try store.add(automation("Other \(index)", project: project), projects: [project], now: clock.now)) }
         var outcomes: [AutomationRun.Outcome] = []
         for other in others { outcomes.append(await engine.run(other).outcome) }
-        try require(outcomes.filter { $0 == .running }.count == 1 && outcomes.filter { $0 == .skipped }.count == 3, "The global cap of \(AutomationEngine.concurrentRunLimit) runs holds: \(outcomes)")
+        try require(outcomes.filter { $0 == .running }.count == 1 && outcomes.filter { $0 == .skipped }.count == 3, "The global cap of \(engine.runLimit().slots) runs holds: \(outcomes)")
 
 
         engine.stop()
@@ -418,12 +418,26 @@ private actor Counter {
         try require(store.activeRun(of: waiter.id)?.waitingSince != nil && store.activeRunCount == 0 && store.waitingTerminals == [terminal],
                     "A waiting run is marked and is not an active run")
         var outcomes: [AutomationRun.Outcome] = []
-        for index in 0..<(AutomationEngine.concurrentRunLimit + 1) {
+        for index in 0..<(engine.runLimit().slots + 1) {
             let other = try store.add(automation("Other \(index)", project: project), projects: [project], now: clock.now)
             outcomes.append(await engine.run(other).outcome)
         }
-        try require(outcomes.filter { $0 == .running }.count == AutomationEngine.concurrentRunLimit - 1 && outcomes.suffix(2).allSatisfy { $0 == .skipped } && store.occupiedRunCount == AutomationEngine.concurrentRunLimit,
+        try require(outcomes.filter { $0 == .running }.count == engine.runLimit().slots - 1 && outcomes.suffix(2).allSatisfy { $0 == .skipped } && store.occupiedRunCount == engine.runLimit().slots,
                     "A waiting run keeps its slot, so resuming it never pushes the running count above the limit: \(outcomes)")
+        engine.runLimit = { AutomationRunLimit(maximum: 3, countsWaitingRuns: false) }
+        let freed = try store.add(automation("Freed", project: project), projects: [project], now: clock.now)
+        let freedRun = await engine.run(freed)
+        try require(freedRun.outcome == .running && store.occupiedRunCount == 4 && store.waitingRunCount == 1,
+                    "With the switch off, a waiting run frees its slot: \(freedRun.outcome)")
+        let blocked = try store.add(automation("Blocked", project: project), projects: [project], now: clock.now)
+        let blockedRun = await engine.run(blocked)
+        try require(blockedRun.outcome == .skipped && blockedRun.error?.contains("waiting for your approval") == false && blockedRun.error?.contains("3 automations") == true,
+                    "With the switch off, working runs still fill the limit and the message does not mention approvals: \(blockedRun.error ?? "")")
+        engine.runLimit = { AutomationRunLimit(maximum: 99, countsWaitingRuns: true) }
+        let widened = try store.add(automation("Widened", project: project), projects: [project], now: clock.now)
+        try require(AutomationRunLimit(maximum: 99).slots == 10 && AutomationRunLimit(maximum: 0).slots == 1 && AutomationRunLimit().slots == 3, "The limit stays between 1 and 10 and defaults to 3")
+        try require(await engine.run(widened).outcome == .running, "A higher limit lets more automations run")
+        engine.runLimit = { AutomationRunLimit() }
         let since = store.activeRun(of: waiter.id)?.waitingSince
         launcher.waiting[terminal] = "Delete the branch?"
         try await Task.sleep(for: .milliseconds(150))

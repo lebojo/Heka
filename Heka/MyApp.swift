@@ -204,7 +204,9 @@ struct HekaApplication: App {
         _installedAgents = State(initialValue: installedAgents)
         let launcher = WorkspaceAutomationLauncher(store: store, settings: settings, environments: environmentStore, installedAgents: installedAgents)
         let automationStore = AutomationStore()
-        _automations = State(initialValue: AutomationEngine(store: automationStore, launcher: launcher, fetchEvents: AutomationEventSource.fetch))
+        let engine = AutomationEngine(store: automationStore, launcher: launcher, fetchEvents: AutomationEventSource.fetch)
+        engine.runLimit = { settings.automationRunLimit }
+        _automations = State(initialValue: engine)
     }
 
     var body: some Scene {

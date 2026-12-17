@@ -15,6 +15,7 @@ struct GeneralSettingsPane: View {
             }
             AgentNotificationSettingsSection(settings: $settings.notifications)
             WorktreeFolderSettings()
+            AutomationSettingsSection()
             BrowserSettingsSection()
             McpAppSettingsSection()
             Section {

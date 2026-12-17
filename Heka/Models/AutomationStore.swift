@@ -32,6 +32,8 @@ import Observation
 
     var occupiedRunCount: Int { runs.values.reduce(0) { $0 + $1.count { $0.outcome == .running } } }
 
+    var waitingRunCount: Int { occupiedRunCount - activeRunCount }
+
     var runningTerminals: Set<UUID> {
         Set(runs.values.joined().filter { $0.outcome == .running }.compactMap(\.terminalID))
     }

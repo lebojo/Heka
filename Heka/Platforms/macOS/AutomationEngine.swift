@@ -23,7 +23,6 @@ import Observation
         var repositories: Set<String> = []
     }
 
-    static let concurrentRunLimit = 3
     static let pollInterval: TimeInterval = 300
     static let maximumPollInterval: TimeInterval = 3600
 
@@ -32,6 +31,7 @@ import Observation
     private(set) var blockers: [UUID: AutomationBlocker] = [:]
     var failure: String?
     @ObservationIgnored private(set) var armedUntil: Date?
+    @ObservationIgnored var runLimit: @MainActor () -> AutomationRunLimit = { AutomationRunLimit() }
     @ObservationIgnored var notify: @MainActor (_ title: String, _ body: String) -> Void = { _, _ in }
     @ObservationIgnored var announceWaiting: @MainActor (_ title: String, _ body: String, _ terminal: UUID?) -> Void = { _, _, _ in }
     @ObservationIgnored private let launcher: any AutomationLaunching
@@ -170,8 +170,11 @@ import Observation
         if store.activeRun(of: automation.id) != nil {
             return String(localized: "Skipped: the previous run of this automation is still going. Wait for it, or close its terminal to end it.")
         }
-        if store.occupiedRunCount + queued >= Self.concurrentRunLimit {
-            return String(localized: "Skipped: \(Self.concurrentRunLimit) automations are already running or waiting for your approval, which is the limit. It runs again at its next trigger.")
+        let limit = runLimit()
+        if limit.isFull(working: store.activeRunCount, waiting: store.waitingRunCount, queued: queued) {
+            return limit.countsWaitingRuns
+                ? String(localized: "Skipped: \(limit.slots) automations are already running or waiting for your approval, which is the limit. It runs again at its next trigger.")
+                : String(localized: "Skipped: \(limit.slots) automations are already running, which is the limit. It runs again at its next trigger.")
         }
         return nil
     }

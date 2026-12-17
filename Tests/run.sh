@@ -174,7 +174,7 @@ rm -f "$runtime_integration_binary"
 automation_binary="$(mktemp -t heka-automation-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Models/Workspace.swift Heka/Models/HekaEnvironment.swift "Heka/Extensions/Dictionary+UUIDKeys.swift" Heka/Services/WorkspaceDisk.swift Heka/Models/TerminalLayout.swift Heka/Models/SidebarAppearance.swift Heka/Models/AgentConversation.swift Heka/Models/TerminalAgent.swift Heka/Models/AgentDefinition.swift Heka/Models/AgentCatalog.swift \
-  Heka/Models/Data/Automation.swift Heka/Models/AutomationSchedule.swift Heka/Models/AutomationValidation.swift Heka/Models/AutomationLaunching.swift Heka/Models/AutomationEvents.swift Heka/Models/AutomationCommand.swift Heka/Models/AutomationStore.swift Heka/Services/AutomationDisk.swift Heka/Platforms/macOS/AutomationEngine.swift Heka/Models/AgentAttention.swift Heka/Models/AgentStatus.swift \
+  Heka/Models/Data/Automation.swift Heka/Models/AutomationSchedule.swift Heka/Models/AutomationValidation.swift Heka/Models/AutomationLaunching.swift Heka/Models/AutomationEvents.swift Heka/Models/AutomationCommand.swift Heka/Models/AutomationStore.swift Heka/Models/AutomationRunLimit.swift Heka/Services/AutomationDisk.swift Heka/Platforms/macOS/AutomationEngine.swift Heka/Models/AgentAttention.swift Heka/Models/AgentStatus.swift \
   Heka/Models/Data/AgentApproval.swift \
   Tests/AutomationTests.swift -o "$automation_binary"
 "$automation_binary" || { rm -f "$automation_binary"; exit 1; }

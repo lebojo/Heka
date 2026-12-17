@@ -1881,6 +1881,17 @@
         }
       }
     },
+    "An automation that would exceed the limit is skipped and recorded in its history. With the switch on, a run waiting for your approval keeps its slot, so resuming it never exceeds the limit. With it off, waiting runs free their slot, and approving several of them can bring more automations than the limit running at once." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une automatisation qui dépasserait la limite est ignorée et consignée dans son historique. Avec l’option activée, une exécution en attente de votre approbation garde sa place : la reprendre ne dépasse jamais la limite. Désactivée, les exécutions en attente libèrent leur place, et en approuver plusieurs peut faire tourner plus d’automatisations que la limite."
+          }
+        }
+      }
+    },
     "An empty home folder. Sign in to the agents inside the environment." : {
       "localizations" : {
         "fr" : {
@@ -2278,6 +2289,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les automatisations ne peuvent pas s’exécuter sur l’hôte SSH « %@ » : les projets, Git et les agents sur les hôtes SSH ne sont pas encore pris en charge. Modifiez l’automatisation pour choisir un projet sur This Mac ou dans un conteneur."
+          }
+        }
+      }
+    },
+    "Automations running at once" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisations simultanées"
           }
         }
       }
@@ -5552,6 +5574,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "--lines doit être un nombre entier de 1 à %lld."
+          }
+        }
+      }
+    },
+    "If a run is still going when the next one is due, the next one is skipped and recorded in the history with the reason. At most %lld automations run at once (Settings → General). A run in a terminal ends when its agent has finished its turn or exits; closing its terminal ends it too." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si une exécution est encore en cours quand la suivante est due, la suivante est ignorée et consignée dans l’historique avec la raison. Au plus %lld automatisations s’exécutent en même temps (Réglages → Général). Une exécution dans un terminal se termine quand son agent a fini son tour ou quitte ; fermer son terminal la termine aussi."
           }
         }
       }
@@ -11726,6 +11759,17 @@
         }
       }
     },
+    "Runs waiting for your approval count toward this limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les exécutions en attente de votre approbation comptent dans cette limite"
+          }
+        }
+      }
+    },
     "Runs were interrupted when Heka last quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12780,6 +12824,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignorée : %lld automatisations tournent déjà ou attendent votre approbation, c’est la limite. Elle s’exécutera à son prochain déclenchement."
+          }
+        }
+      }
+    },
+    "Skipped: %lld automations are already running, which is the limit. It runs again at its next trigger." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorée : %lld automatisations sont déjà en cours, ce qui est la limite. Elle s’exécutera de nouveau à son prochain déclencheur."
           }
         }
       }
@@ -17429,6 +17484,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente de votre approbation ou de votre réponse depuis %@. Ouvrez son terminal pour continuer. Elle ne compte plus parmi les %lld exécutions simultanées, mais cette automatisation ne redémarrera pas avant sa fin."
+          }
+        }
+      }
+    },
+    "Waiting for your approval or answer since %@. Open its terminal to continue. It still counts toward the %lld runs at once, and this automation won’t start again until it ends." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de votre approbation ou de votre réponse depuis %@. Ouvrez son terminal pour continuer. Elle compte toujours parmi les %lld exécutions simultanées, et cette automatisation ne redémarrera pas avant sa fin."
           }
         }
       }
