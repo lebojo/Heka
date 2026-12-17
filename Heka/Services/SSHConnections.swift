@@ -259,6 +259,7 @@ enum SSHStatus: Equatable, Sendable {
                                         executable: SSHTransport.keyScan, timeout: SSHHostKeys.scanTimeout, limit: SSHHostKeys.scanLimit)
         let keys = SSHHostKeys.parseScan(scan.text, host: resolved.host, port: resolved.port)
         guard !keys.isEmpty else { throw SSHHostKeyError.noKeys(host) }
+        try Task.checkCancellation()
         set(.untrusted(SSHHostKeyChallenge(host: host, knownHostsEntries: keys.map(\.line), keys: keys, knownHostsPath: resolved.knownHostsPath)),
             for: environmentID)
         return failure
