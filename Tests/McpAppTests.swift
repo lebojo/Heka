@@ -72,16 +72,29 @@ import Foundation
         let request: RuntimeJSON = ["type": "control_request", "request_id": "a1",
                                     "request": ["subtype": "can_use_tool", "tool_name": "mcp__demo__show", "input": ["n": 3], "tool_use_id": "toolu_mcp_call_abc"]]
         var idle = ClaudeRuntimeMapper()
-        idle.beginExternalCall()
+        _ = idle.beginExternalCall(tool: "mcp__demo__show", arguments: ["n": 3])
         let outputs = idle.consume(request)
         try require(outputs.count == 1 && !idle.isTurnRunning, "The agent's own question about a call Heka already approved is answered, without a turn: \(outputs)")
         guard case .reply(let reply)? = outputs.first, reply["response"]?["response"]?["behavior"]?.string == "allow" else { throw NSError(domain: "The approved call was not allowed", code: 1) }
         var unapproved = ClaudeRuntimeMapper()
         let asked = unapproved.consume(request).compactMap { if case .event(.approvalRequested(let approval)) = $0 { approval } else { nil } }
         try require(asked.first?.detail?.contains("interactive view") == true && asked.first?.decisions.contains(.deny) == true, "A view's call nobody approved is still asked: \(asked)")
-        idle.endExternalCall()
-        idle.endExternalCall()
-        try require(idle.externalCalls == 0, "The counter never goes below zero")
+        try require(idle.consume(request).contains { if case .event(.approvalRequested) = $0 { true } else { false } }, "An approval is single use: the same question again is asked")
+        func isAsked(_ mapper: inout ClaudeRuntimeMapper, _ request: RuntimeJSON, now: Date = Date()) -> Bool {
+            mapper.consume(request, now: now).contains { if case .event(.approvalRequested) = $0 { true } else { false } }
+        }
+        func question(_ tool: String, _ input: RuntimeJSON) -> RuntimeJSON {
+            ["type": "control_request", "request_id": "a2",
+             "request": ["subtype": "can_use_tool", "tool_name": .string(tool), "input": input, "tool_use_id": "toolu_mcp_call_abc"]]
+        }
+        var strict = ClaudeRuntimeMapper()
+        let token = strict.beginExternalCall(tool: "mcp__demo__show", arguments: ["n": 3])
+        try require(isAsked(&strict, question("mcp__demo__delete", ["n": 3])), "Another tool is asked even while a call is approved")
+        try require(isAsked(&strict, question("mcp__demo__show", ["n": 4])), "Other arguments are asked")
+        try require(isAsked(&strict, question("mcp__demo__show", ["n": 3]), now: Date().addingTimeInterval(ClaudeRuntimeMapper.approvalLifetime + 1)), "An expired approval is asked")
+        strict.endExternalCall(token)
+        strict.endExternalCall(token)
+        try require(strict.externalCalls == 0, "The counter never goes below zero")
         var model = ClaudeRuntimeMapper()
         let modelEvents = model.consume(request).compactMap { if case .event(let event) = $0 { event } else { nil } }
         try require(modelEvents.contains { if case .turnStarted = $0 { true } else { false } }, "A model tool call still starts a turn")

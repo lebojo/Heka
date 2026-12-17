@@ -483,16 +483,19 @@ actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
         case .decision(.deny): throw McpAppError.failed(String(localized: "The user did not allow this tool call."))
         default: throw McpAppError.failed(String(localized: "The approval was withdrawn before you answered."))
         }
-        mapper.beginExternalCall()
-        defer { mapper.endExternalCall() }
+        let grant = mapper.beginExternalCall(tool: name, arguments: arguments)
+        defer { mapper.endExternalCall(grant) }
         let response: RuntimeJSON?
         do {
             response = try await query(ClaudeRuntimeMessage.mcpCall(tool: name, arguments: arguments), on: process, timeout: Self.callTimeout)
         } catch AgentRuntimeError.protocolError(let message) {
             throw McpAppError.failed(message)
         }
-        return McpAppBridge.toolResult(content: response?["content"], structured: response?["structuredContent"],
-                                       isError: response?["isError"]?.bool == true)
+        let result = McpAppBridge.toolResult(content: response?["content"], structured: response?["structuredContent"],
+                                             isError: response?["isError"]?.bool == true)
+        guard let size = try? result.data().count, size > McpAppDocument.maximumResultBytes else { return result }
+        let notice = String(localized: "The tool result is too large to hand to the view.")
+        return McpAppBridge.toolResult(content: [["type": "text", "text": .string(notice)]], structured: nil, isError: result["isError"]?.bool == true)
     }
 
     private func approveViewCall(display: String, arguments: RuntimeJSON) async -> AgentApprovalResponse {
