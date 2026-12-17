@@ -11,7 +11,7 @@ struct DictationIndicator: View {
     var body: some View {
         if dictation.isVisible, inFloatingTerminal == floating.isPresented, (dictation.windowID ?? store.activeWindow.id) == window.id {
             Group {
-                if let download = dictation.download {
+                if let download = dictation.download, !dictation.state.isActive {
                     DictationDownloadRow(download: download)
                 } else if case .failed(let failure) = dictation.state {
                     DictationFailureRow(failure: failure)
