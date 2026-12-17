@@ -60,13 +60,15 @@ import OSLog
     var skippedSendWarningWithSwitch: Bool?
     @ObservationIgnored private(set) var hadAgent = false
     @ObservationIgnored private(set) var hasStarted = false
+    @ObservationIgnored private var isRestored = false
     @ObservationIgnored var resume: AgentResume?
     @ObservationIgnored fileprivate weak var owner: TerminalSessions?
     fileprivate(set) var remoteGrid: TerminalGridSize? {
         didSet { view.remoteGrid = remoteGrid }
     }
 
-    init(context: TerminalContext, command: [String], keepsShell: Bool = false, environment: [String: String], scrollbackLines: Int? = nil, restoring: TerminalScrollback? = nil) {
+    init(context: TerminalContext, command: [String], keepsShell: Bool = false, environment: [String: String], scrollbackLines: Int? = nil, restoring: TerminalScrollback? = nil,
+         owner: TerminalSessions? = nil) {
         path = context.worktree.path
         terminalID = context.terminal.id
         isFloating = context.isFloating
@@ -75,9 +77,13 @@ import OSLog
         sessionShell = LoginShell.SessionShell(command: command, keepingShell: keepsShell)
         view = ActivityTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         super.init()
+        self.owner = owner
         view.receiver = self
         if let scrollbackLines { view.changeScrollback(scrollbackLines) }
-        if let restoring { view.replay(restoring) }
+        if let restoring {
+            view.replay(restoring)
+            isRestored = true
+        }
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
             hasExited = true
@@ -843,7 +849,7 @@ extension TerminalSession {
     private func startContainerProcess(_ invocation: LoginShell.Invocation, notice: String? = nil) {
         environmentStart = nil
         guard !isStopped, !hasExited else { return }
-        view.feed(text: "\u{1b}[H\u{1b}[2J")
+        if !isRestored { view.feed(text: "\u{1b}[H\u{1b}[2J") }
         if let notice { view.feed(text: "\u{1b}[2m" + notice.replacingOccurrences(of: "\n", with: "\r\n") + "\u{1b}[0m\r\n") }
         let environment = ContainerLaunch.hostEnvironment().map { "\($0.key)=\($0.value)" }
         view.process.startProcess(executable: invocation.executable, args: invocation.arguments, environment: environment, currentDirectory: path)
@@ -1283,7 +1289,7 @@ struct AgentScan: Sendable {
         let restoring = command.isEmpty && saved == nil && scrollback.isEnabled && !SSHTargets.shared.isSSH(context.environmentID) ? scrollbackStore.load(context.terminal.id) : nil
         let session = TerminalSession(context: context, command: runtime == nil ? resume?.command ?? accountCommand(command, in: context.environmentID) : [],
                                       keepsShell: runtime == nil && resume != nil, environment: environment,
-                                      scrollbackLines: scrollback.isEnabled ? scrollback.keptLines : nil, restoring: restoring)
+                                      scrollbackLines: scrollback.isEnabled ? scrollback.keptLines : nil, restoring: restoring, owner: self)
         if restoring != nil { savedScrollbackRevisions[session.terminalID] = session.outputRevision }
         session.resume = resume
         session.owner = self

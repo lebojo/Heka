@@ -16,7 +16,7 @@ import AppKit
             case .keyDown where event.keyCode == Self.escapeKeyCode && event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty:
                 MainActor.assumeIsolated { onEscape() }
                 return nil
-            case .keyUp where combination.isReleased(keyUp: event.charactersIgnoringModifiers):
+            case .keyUp where startedHolding && combination.isReleased(keyUp: event.charactersIgnoringModifiers):
                 MainActor.assumeIsolated { onRelease() }
             case .flagsChanged where startedHolding && combination.isReleased(whileHolding: event.modifierFlags.keyModifiers):
                 MainActor.assumeIsolated { onRelease() }

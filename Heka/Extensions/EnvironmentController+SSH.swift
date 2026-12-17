@@ -14,7 +14,11 @@ extension EnvironmentController {
         try store.add(environment)
         ssh.register(store.environments)
         store.states[environment.id] = .stopped
-        try EnvironmentDisk.prepareHome(for: environment.id, in: applicationDirectory)
+        do { try EnvironmentDisk.prepareHome(for: environment.id, in: applicationDirectory) } catch {
+            _ = try? store.remove(environment.id)
+            ssh.register(store.environments)
+            throw error
+        }
         return environment
     }
 
