@@ -49,7 +49,22 @@ extension WorkspaceStore {
     func refreshWindows() {
         let all = everyWindow
         all.forEach { $0.refresh() }
+        if !restoring, !staleRepairPending, hasStaleSelection {
+            staleRepairPending = true
+            Task {
+                staleRepairPending = false
+                repairStaleSelections()
+            }
+        }
         for window in [activeWindow!] + all.filter({ $0 !== activeWindow }) { updateOwnership(of: window) }
+    }
+
+    private var hasStaleSelection: Bool {
+        fallbackWindowState != nil && everyWindow.contains { $0.selection.id != nil && $0.selectedContext == nil && $0.selectedSubagent == nil }
+    }
+
+    func repairStaleSelections() {
+        if hasStaleSelection { repairSelection() }
     }
 
     func showHere(_ window: WindowState) {

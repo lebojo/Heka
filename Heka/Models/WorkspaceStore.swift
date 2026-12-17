@@ -57,7 +57,8 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored private var persistedRevision: UInt64 = 0
     @ObservationIgnored private var failedRevision: UInt64 = 0
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
-    @ObservationIgnored private var restoring = false
+    @ObservationIgnored private(set) var restoring = false
+    @ObservationIgnored var staleRepairPending = false
     private var removingWorktrees: Set<UUID> = []
     @ObservationIgnored private var terminalsBeingForgotten: Set<UUID> = []
     @ObservationIgnored private var recentResumes: [String: (terminal: UUID, at: ContinuousClock.Instant)] = [:]
@@ -1116,13 +1117,12 @@ struct ForgottenWorktree: Sendable {
                 worktree.layouts = worktree.layouts(removing: id)
             }
         }
-        for window in windows where window !== activeWindow && window.persistedSelection == id { window.selection.id = nil }
-        if selection == id || selectedSubagent?.terminalID == id {
-            let project = projects.first { $0.id == previous?.project.id }
-            selection = neighbour
-                ?? project?.worktrees.first(where: { $0.id == previous?.worktree.id })?.terminals.first?.id
-                ?? project?.worktrees.flatMap(\.terminals).first?.id
-        }
+        let project = projects.first { $0.id == previous?.project.id }
+        let replacement = neighbour
+            ?? project?.worktrees.first(where: { $0.id == previous?.worktree.id })?.terminals.first?.id
+            ?? project?.worktrees.flatMap(\.terminals).first?.id
+        for window in windows where window !== activeWindow && window.persistedSelection == id { window.selection.id = replacement }
+        if selection == id || selectedSubagent?.terminalID == id { selection = replacement }
         save()
     }
 
@@ -1530,6 +1530,7 @@ struct ForgottenWorktree: Sendable {
         collapsed = view.collapsed
         selection = view.selection
         restoring = false
+        repairStaleSelections()
     }
 
     func save() {

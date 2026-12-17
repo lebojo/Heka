@@ -127,7 +127,8 @@ enum WindowTests {
                     "Open in New Window moves the terminal to the new window")
         store.closeTerminal(second)
         try require(a.selection.id == first && store.windows.allSatisfy { $0.selectedContext?.terminal.id != second && $0.persistedSelection != second },
-                    "Closing a terminal empties the windows that showed it and leaves the others alone")
+                    "Closing a terminal moves the windows that showed it and leaves the others alone")
+        try require(b.selection.id == first && third.selection.id == first, "Windows that showed a closed terminal go to its neighbour, not to the welcome view: \(String(describing: b.selection.id))")
 
         a.isVisible = false; b.isVisible = false; third.isVisible = false
         try require(!store.hasVisibleWindow, "No visible window pauses the refreshes")
@@ -174,6 +175,16 @@ enum WindowTests {
         try require(splitting.displayOwnership.displays(owner.id) && splitting.displayOwnership.shownElsewhere(waiting.id) == owner.id,
                     "Splitting a terminal keeps it in the window that owned it, whatever the opening order")
         print("PASS split keeps its owner")
+
+        let brokenRoot = root.appendingPathComponent("stale.json")
+        try "not json".write(to: brokenRoot, atomically: true, encoding: .utf8)
+        let stale = WorkspaceStore(fileURL: brokenRoot)
+        let lost = projects[2].worktrees[0].terminals[0].id
+        let staleWindow = WindowState(store: stale, selection: lost)
+        stale.register(staleWindow, for: WindowSeed())
+        try WorkspaceDisk.save(Workspace(folders: [], projects: [projects[0]], selection: nil), to: brokenRoot)
+        stale.retryLoading()
+        try require(staleWindow.selection.id != lost && staleWindow.persistedSelection != lost, "A window whose terminal disappeared after a reload is repaired like the other removal paths")
     }
 
     @MainActor static func benchmark(root: URL) throws {

@@ -61,6 +61,7 @@ import OSLog
     @ObservationIgnored private(set) var hadAgent = false
     @ObservationIgnored private(set) var hasStarted = false
     @ObservationIgnored private var isRestored = false
+    var isRestoredFromDisk: Bool { isRestored }
     @ObservationIgnored var resume: AgentResume?
     @ObservationIgnored fileprivate weak var owner: TerminalSessions?
     fileprivate(set) var remoteGrid: TerminalGridSize? {
@@ -1257,7 +1258,8 @@ struct AgentScan: Sendable {
             }
         }
         let outcome = await scrollbackStore.persist(jobs, lines: settings.keptLines, removing: removing,
-                                                    keeping: scrollbackOwners().union(entries.keys))
+                                                    keeping: scrollbackOwners().union(entries.keys),
+                                                    restored: Set(entries.filter { $0.value.isRestoredFromDisk }.keys))
         for (id, revision) in outcome.saved {
             if entries[id] == nil { scrollbackStore.delete(id) } else { savedScrollbackRevisions[id] = revision }
         }
