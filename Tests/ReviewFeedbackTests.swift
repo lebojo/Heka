@@ -116,6 +116,17 @@ enum ReviewFeedbackTests {
                     "Count the notes a removal would lose")
         notes.remove([note.id], in: tree)
         try require(notes[tree].isEmpty && notes.count == 1, "Delete a note")
+        notes.annotate(anchor(5), text: "t", quote: " t", in: tree)
+        notes.draftBody = "temporary"
+        notes.commitDraft()
+        notes.annotate(anchor(5), text: "t", quote: " t", in: tree)
+        notes.draftBody = " "
+        try require(notes.isEditingExistingNote && notes[tree][anchor(5)] != nil, "Emptying an existing note asks instead of dropping the edit")
+        notes.deleteDraftedNote()
+        try require(notes[tree][anchor(5)] == nil && notes.draft == nil && !notes.isEditingExistingNote, "Confirming the deletion removes the note and closes the editor")
+        notes.annotate(anchor(6), text: "n", quote: " n", in: tree)
+        try require(!notes.isEditingExistingNote, "A new note is not an existing one")
+        notes.cancelDraft()
         notes.prune(keeping: [tree.worktreeID])
         try require(notes.isEmpty, "Forget the notes of worktrees that no longer exist")
         print("PASS diff note drafts")

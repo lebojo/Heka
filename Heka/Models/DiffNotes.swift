@@ -61,6 +61,13 @@ import Observation
         cancelDraft()
     }
 
+    var isEditingExistingNote: Bool { draft?.noteID != nil }
+
+    func deleteDraftedNote() {
+        guard let draft, let id = draft.noteID else { return }
+        remove([id], in: draft.worktree)
+    }
+
     func cancelDraft() {
         draft = nil
         draftBody = ""
