@@ -39,6 +39,7 @@ struct DiscardRequest: Identifiable, Equatable {
         case openFile(UUID, String)
         case closeTerminal(UUID)
         case moveTerminal(UUID, UUID, DropEdge)
+        case remove(Removal, BranchRemoval)
     }
 
     let id = UUID()

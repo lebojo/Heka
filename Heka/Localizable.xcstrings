@@ -14902,6 +14902,17 @@
         }
       }
     },
+    "The pane “%@” of the worktree “%@” has unsaved changes. Save or close it in Heka first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le volet « %1$@ » du worktree « %2$@ » contient des modifications non enregistrées. Enregistrez-le ou fermez-le d’abord dans Heka."
+          }
+        }
+      }
+    },
     "The pane is open but not on screen yet: the page loads once its worktree is shown." : {
       "extractionState" : "manual",
       "localizations" : {

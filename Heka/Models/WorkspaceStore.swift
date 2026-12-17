@@ -655,13 +655,18 @@ struct ForgottenWorktree: Sendable {
         return await GitBranchProtection.report(at: worktree.path, in: project.path).branch.deletableName
     }
 
-    func remove(_ removal: Removal, branch: BranchRemoval = .keep) {
+    func remove(_ removal: Removal, branch: BranchRemoval = .keep, discardingEdits: Bool = false) {
         guard !isBusy(removal) else {
             errorMessage = Self.busyRemovalMessage
             return
         }
+        let titles = discardingEdits ? [] : dirtyPaneTitles(losing: removal).map(\.title)
+        if !titles.isEmpty {
+            discardRequest = DiscardRequest(windowID: activeWindow.id, titles: titles, action: .remove(removal, branch))
+            return
+        }
         Task {
-            do { try await performRemoval(removal, branch: branch) }
+            do { try await performRemoval(removal, branch: branch, discardingEdits: true) }
             catch let error as UnmergedBranchError { unmergedRemoval = UnmergedRemoval(removal: removal, error: error) }
             catch { errorMessage = error.localizedDescription }
         }
@@ -671,13 +676,31 @@ struct ForgottenWorktree: Sendable {
         removal.projectID.map(busyProjects.contains) ?? false
     }
 
-    func performRemoval(_ removal: Removal, branch: BranchRemoval) async throws {
+    func dirtyPaneTitles(losing removal: Removal) -> [(title: String, worktree: String)] {
+        guard !paneEdits.isEmpty else { return [] }
+        let worktrees: [Worktree]
+        switch removal {
+        case .project(let id): worktrees = projects.first { $0.id == id }?.worktrees ?? []
+        case .worktree(let projectID, let worktreeID, _): worktrees = projects.first { $0.id == projectID }?.worktrees.filter { $0.id == worktreeID } ?? []
+        case .terminal, .orphanWorktree: worktrees = []
+        }
+        return worktrees.flatMap { worktree in
+            worktree.layouts.flatMap(\.panes).filter { paneEdits.isDirty($0.id) }.map { ($0.content.title, worktree.displayName) }
+        }
+    }
+
+    static func unsavedPaneError(_ dirty: (title: String, worktree: String)) -> WorkspaceError {
+        WorkspaceError(message: String(localized: "The pane “\(dirty.title)” of the worktree “\(dirty.worktree)” has unsaved changes. Save or close it in Heka first."))
+    }
+
+    func performRemoval(_ removal: Removal, branch: BranchRemoval, discardingEdits: Bool = false) async throws {
         guard !isBusy(removal) else { throw WorkspaceError(message: Self.busyRemovalMessage) }
+        if !discardingEdits, let dirty = dirtyPaneTitles(losing: removal).first { throw Self.unsavedPaneError(dirty) }
         switch removal {
         case .project(let id): removeProject(id)
         case .terminal(let id): requestCloseTerminal(id)
         case .worktree(let projectID, let worktreeID, _):
-            let cleanup = try await deleteWorktree(projectID: projectID, worktreeID: worktreeID, branch: branch)
+            let cleanup = try await deleteWorktree(projectID: projectID, worktreeID: worktreeID, branch: branch, discardingEdits: discardingEdits)
             if let failure = cleanup.failure { throw WorkspaceError(message: failure) }
         case .orphanWorktree(let path, _): trashOrphanWorktree(at: path)
         }
@@ -874,6 +897,7 @@ struct ForgottenWorktree: Sendable {
         case .openFile(let id, let path): openFile(path, inPane: id)
         case .closeTerminal(let id): closeTerminal(id)
         case .moveTerminal(let id, let target, let edge): moveTerminal(id, beside: target, edge: edge, discardingEdits: true)
+        case .remove(let removal, let branch): remove(removal, branch: branch, discardingEdits: true)
         }
     }
 
@@ -1173,7 +1197,7 @@ struct ForgottenWorktree: Sendable {
         try await GitService.fetchRemotes(project: project)
     }
 
-    @discardableResult func deleteWorktree(projectID: UUID, worktreeID: UUID, branch removal: BranchRemoval = .keep,
+    @discardableResult func deleteWorktree(projectID: UUID, worktreeID: UUID, branch removal: BranchRemoval = .keep, discardingEdits: Bool = false,
                                            beforeClosingTerminals: () async -> Void = {}) async throws -> BranchCleanup {
         guard !busyProjects.contains(projectID) else { throw WorkspaceError(message: String(localized: "A Git operation is already in progress on this project.")) }
         guard let project = projects.first(where: { $0.id == projectID }),
@@ -1181,6 +1205,9 @@ struct ForgottenWorktree: Sendable {
             throw WorkspaceError(message: String(localized: "Worktree not found."))
         }
         guard !worktree.isPrimary else { throw WorkspaceError(message: String(localized: "The project’s main folder can’t be deleted.")) }
+        if !discardingEdits, let dirty = dirtyPaneTitles(losing: .worktree(projectID: projectID, worktreeID: worktreeID, name: worktree.displayName)).first {
+            throw Self.unsavedPaneError(dirty)
+        }
         try await GitInvoker.prepare(at: project.path)
         busyProjects.insert(projectID)
         removingWorktrees.insert(worktreeID)

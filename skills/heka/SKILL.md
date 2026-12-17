@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send text or keys to another agent's terminal, read or wait for its reply (`heka terminal send|read|wait`), close a terminal (`heka terminal close`), message or ask a parent/child agent, share tasks (`heka message|ask|task`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "35"
+  version: "36"
 ---
 
 # Heka CLI
@@ -199,7 +199,7 @@ Heka can run a project in a container environment. Inside one, `heka` (at `/opt/
 
 ## Deleting a worktree
 
-`heka worktree delete --worktree UUID` closes its terminals and deletes its folder. By default, the branch and its commits stay in the repository.
+`heka worktree delete --worktree UUID` closes its terminals and deletes its folder. It is refused, naming the pane, while a file pane of the worktree has unsaved edits: the user must save or close it in Heka. By default, the branch and its commits stay in the repository.
 
 - Always ask the user before deleting, and say which worktree and branch.
 - Without `--force`, a worktree with uncommitted changes or untracked files is kept and the command fails. It also fails while an agent is `working` in another terminal of the worktree: wait for it with `heka terminal wait`. Never add `--force` unless the user explicitly agrees to lose those changes and to stop those agents.
