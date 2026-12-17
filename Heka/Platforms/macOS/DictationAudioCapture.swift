@@ -37,8 +37,18 @@ final class DictationAudioCapture: @unchecked Sendable {
     private nonisolated(unsafe) var observer: (any NSObjectProtocol)?
     private nonisolated(unsafe) var isRunning = false
 
+    private nonisolated(unsafe) var isStarting = false
+    private nonisolated(unsafe) var changedWhileStarting = false
+
     func start(converting target: AVAudioFormat?, onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void,
                onLevel: @escaping @Sendable (Float) -> Void, onInterruption: @escaping @Sendable () -> Void) throws {
+        try DictationStartRetry.run({ isRetry in
+            try startOnce(converting: target, retrying: !isRetry, onBuffer: onBuffer, onLevel: onLevel, onInterruption: onInterruption)
+        }, beforeRetry: stop)
+    }
+
+    private func startOnce(converting target: AVAudioFormat?, retrying: Bool, onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void,
+                           onLevel: @escaping @Sendable (Float) -> Void, onInterruption: @escaping @Sendable () -> Void) throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw DictationFailure.noInputDevice }
@@ -58,17 +68,34 @@ final class DictationAudioCapture: @unchecked Sendable {
                 onBuffer(buffer)
             }
         }
-        let observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { _ in
-            onInterruption()
+        let observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
+            guard let self else { return }
+            let isDuringStart = lock.withLock { () -> Bool in
+                guard isStarting, retrying else { return false }
+                changedWhileStarting = true
+                return true
+            }
+            if !isDuringStart { onInterruption() }
         }
         lock.withLock {
             self.observer = observer
             isRunning = true
+            isStarting = true
+            changedWhileStarting = false
         }
         engine.prepare()
         do { try engine.start() } catch {
+            lock.withLock { isStarting = false }
             stop()
             throw DictationFailure.recognizerFailed(error.localizedDescription)
+        }
+        let changed = lock.withLock { () -> Bool in
+            isStarting = false
+            return changedWhileStarting
+        }
+        if changed {
+            stop()
+            throw DictationStartRetry.ConfigurationChanged()
         }
     }
 

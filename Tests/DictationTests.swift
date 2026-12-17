@@ -215,6 +215,27 @@ struct FakeDictationRecognizer: DictationRecognizer {
         defaults.set(Data([1]), forKey: DictationSettings.languageKey)
         try require(DictationSettings(defaults: defaults) == DictationSettings(), "Unreadable settings fall back to defaults")
         print("PASS dictation settings")
+
+        struct Boom: Error, Equatable {
+            let number: Int
+        }
+        var attempts: [Bool] = []
+        var restarts = 0
+        try DictationStartRetry.run({ isRetry in
+            attempts.append(isRetry)
+            if !isRetry { throw DictationStartRetry.ConfigurationChanged() }
+        }, beforeRetry: { restarts += 1 })
+        try require(attempts == [false, true] && restarts == 1, "An audio configuration change during the start restarts the engine once: \(attempts)")
+        attempts = []
+        restarts = 0
+        try DictationStartRetry.run({ attempts.append($0) }, beforeRetry: { restarts += 1 })
+        try require(attempts == [false] && restarts == 0, "A start that works is not repeated")
+        var thrown: Boom?
+        do {
+            try DictationStartRetry.run({ isRetry in throw Boom(number: isRetry ? 2 : 1) }, beforeRetry: {})
+        } catch { thrown = error as? Boom }
+        try require(thrown == Boom(number: 2), "A second failure shows its own error, not the first")
+        print("PASS dictation start retry")
     }
 
     @MainActor static func controllerFlows() async throws {

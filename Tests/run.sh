@@ -230,7 +230,7 @@ fi
 
 dictation_binary="$(mktemp -t heka-dictation-tests)"
 xcrun swiftc "${swift_flags[@]}" \
-  Heka/Core/Dictation/DictationFailure.swift Heka/Core/Dictation/DictationState.swift Heka/Core/Dictation/DictationRecognizer.swift Heka/Core/Dictation/DictationSettings.swift \
+  Heka/Core/Dictation/DictationFailure.swift Heka/Core/Dictation/DictationStartRetry.swift Heka/Core/Dictation/DictationState.swift Heka/Core/Dictation/DictationRecognizer.swift Heka/Core/Dictation/DictationSettings.swift \
   Heka/Core/Dictation/DictationTranscript.swift Heka/Core/Dictation/DictationInsertion.swift Heka/Core/Dictation/DictationRelease.swift \
   Heka/Models/DictationController.swift Heka/Models/KeyCombination.swift \
   Tests/DictationTests.swift -o "$dictation_binary"
