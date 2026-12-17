@@ -114,8 +114,11 @@ enum AgentCatalogTests {
         try require(ShellWords.split(#"my-agent --flag "two words" 'single \n' esc\ aped"#) == ["my-agent", "--flag", "two words", #"single \n"#, "esc aped"]
                     && ShellWords.split("a \"open") == nil && ShellWords.split("   ") == [], "Split shell words, refusing an open quote")
         let homed = AgentDefinition(id: "custom.3", name: "Homed", executables: ["tool"], command: ["~/bin/tool", "--x"], promptCommand: ["~/bin/tool", "{prompt}"])
-        try require(homed.launchCommand == [NSHomeDirectory() + "/bin/tool", "--x"] && homed.promptCommand("p") == [NSHomeDirectory() + "/bin/tool", "p"],
-                    "A launcher in the home folder is expanded in the arguments the terminal runs")
+        try require(homed.launchCommand == ["~/bin/tool", "--x"] && homed.promptCommand("p") == ["~/bin/tool", "p"],
+                    "A launcher in the home folder stays unexpanded until the terminal knows its environment")
+        try require(AgentDefinition.expandingHome(homed.launchCommand, home: "/Users/me") == ["/Users/me/bin/tool", "--x"]
+                    && AgentDefinition.expandingHome(homed.launchCommand, home: EnvironmentPathMap.containerHome).first?.hasPrefix(EnvironmentPathMap.containerHome + "/bin") == true,
+                    "The home of the environment that runs the terminal is used, the container's in a container")
         try require(ShellWords.split(#"a "x\dy" "q\"r" "c\\d""#) == ["a", #"x\dy"#, #"q"r"#, #"c\d"#], "Inside double quotes a backslash only escapes $, backtick, quote and backslash")
         var running = AgentLaunch()
         running = running.running(.generic(AgentCatalog.definition(id: "amp")!.reference))
@@ -134,6 +137,42 @@ enum AgentCatalogTests {
         let lookup = AgentLookup.script(for: ["claude", "amp", "amp", "my agent", ""])
         try require(lookup == "for name in claude amp 'my agent'; do command -v \"$name\" >/dev/null 2>&1 && printf '%s\\n' \"$name\"; done; true",
                     "One shell command looks every executable up")
+        let bin = FileManager.default.temporaryDirectory.appendingPathComponent("heka-lookup-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: bin) }
+        let proven = bin.appendingPathComponent("node_modules/@sourcegraph/amp/bin"), plainBin = bin.appendingPathComponent("path")
+        for folder in [proven, plainBin] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        func tool(_ name: String, in folder: URL, exit status: Int = 0) throws {
+            let file = folder.appendingPathComponent(name)
+            try "#!/bin/sh\nexit \(status)\n".write(to: file, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        }
+        func installedNames(_ probes: [AgentLookup.Probe], path: [URL], home: URL = bin) throws -> Set<String> {
+            let process = Process(), pipe = Pipe()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", AgentLookup.script(for: [], probes: probes)]
+            process.environment = ["PATH": path.map(\.path).joined(separator: ":") + ":/usr/bin:/bin", "HOME": home.path]
+            process.standardOutput = pipe
+            try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            return AgentLookup.installed(in: String(decoding: data, as: UTF8.self))
+        }
+        let ampProbe = AgentLookup.probe(for: AgentCatalog.definition(id: "amp")!, home: bin.path)
+        let vibeProbe = AgentLookup.probe(for: AgentCatalog.definition(id: "mistral-vibe")!, home: bin.path)
+        let rovoProbe = AgentLookup.probe(for: AgentCatalog.definition(id: "rovo-dev")!, home: bin.path)
+        try tool("amp", in: plainBin); try tool("vibe", in: plainBin)
+        let founda = try installedNames([ampProbe, vibeProbe], path: [plainBin])
+        try require(founda.isEmpty, "A bare amp or vibe on the PATH is not the agent")
+        try tool("amp", in: proven)
+        try FileManager.default.createDirectory(at: bin.appendingPathComponent(".vibe"), withIntermediateDirectories: true)
+        let foundb = try installedNames([ampProbe, vibeProbe], path: [proven])
+        try require(foundb == ["amp", "vibe"], "Evidence in the real path, or the agent's own folder, proves the agent")
+        try tool("acli", in: plainBin, exit: 1)
+        let foundc = try installedNames([rovoProbe], path: [plainBin])
+        try require(foundc.isEmpty, "acli without rovodev is not Rovo Dev")
+        try tool("acli", in: plainBin)
+        let foundd = try installedNames([rovoProbe], path: [plainBin])
+        try require(foundd == ["acli rovodev"], "acli that runs rovodev is Rovo Dev")
         try require(AgentLookup.name(of: "~/bin/x", home: "/Users/me") == "/Users/me/bin/x" && AgentLookup.name(of: "amp") == "amp", "A launcher in the home folder is looked up by its full path")
         try require(AgentLookup.installed(in: "claude\n amp \r\n\n") == ["claude", "amp"], "Read the installed executables")
         let screen = ["Action Required: run it?"]

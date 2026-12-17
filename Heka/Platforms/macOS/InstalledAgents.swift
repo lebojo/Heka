@@ -110,8 +110,8 @@ import Observation
     @concurrent private static func detect(custom: [AgentDefinition], in target: EnvironmentTarget?, container: String?) async throws -> Lookup {
         let definitions = AgentCatalog.agents.filter { catalogued in !custom.contains { $0.launcher == catalogued.launcher } } + custom
         let home = target == nil ? NSHomeDirectory() : EnvironmentPathMap.containerHome
-        let names = ConversationAgent.allCases.map(\.rawValue) + definitions.map { AgentLookup.name(of: $0.launcher, home: home) }
-        let script = AgentLookup.script(for: names)
+        let probes = definitions.map { AgentLookup.probe(for: $0, home: home) }
+        let script = AgentLookup.script(for: ConversationAgent.allCases.map(\.rawValue) + probes.filter(\.isPlain).map(\.name), probes: probes.filter { !$0.isPlain })
         let output: Data
         if target == nil, let container { return .environmentStopped(container) }
         if let target {
@@ -128,6 +128,6 @@ import Observation
         }
         let found = AgentLookup.installed(in: String(decoding: output, as: UTF8.self))
         return .found(Detected(agents: ConversationAgent.allCases.filter { found.contains($0.rawValue) },
-                               generic: definitions.filter { found.contains(AgentLookup.name(of: $0.launcher, home: home)) }))
+                               generic: zip(definitions, probes).filter { found.contains($0.1.token) }.map(\.0)))
     }
 }

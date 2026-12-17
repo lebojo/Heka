@@ -79,6 +79,9 @@ struct AgentMatcher: Equatable, Sendable {
         "command-code": ["command-code", "/.commandcode/"],
         "continue": ["@continuedev/cli", "/.continue/"],
         "pi": ["@mariozechner/pi-coding-agent", "/.pi/"],
+        "mistral-vibe": ["mistral-vibe", "/.vibe/"],
+        "droid": ["@factory/cli", "/.factory/"],
+        "kilocode": ["@kilocode/cli", "/.kilocode/"],
     ]
     static let ambiguousExecutables: Set<String> = ["amp", "cmd", "cn", "pi"]
     static let lookalikeCommands: [String: Set<String>] = [
@@ -113,10 +116,37 @@ enum AgentLookup {
         launcher.hasPrefix("~/") ? home + launcher.dropFirst() : launcher
     }
 
-    static func script(for names: [String]) -> String {
+    struct Probe: Equatable, Sendable {
+        let name: String
+        let subcommand: String?
+        let proofs: [String]
+
+        var token: String { subcommand.map { name + " " + $0 } ?? name }
+        var isPlain: Bool { subcommand == nil && proofs.isEmpty }
+    }
+
+    static func probe(for definition: AgentDefinition, home: String) -> Probe {
+        Probe(name: name(of: definition.launcher, home: home), subcommand: definition.subcommand,
+              proofs: definition.isCustom ? [] : AgentMatcher.evidence[definition.id] ?? [])
+    }
+
+    static func script(for names: [String], probes: [Probe] = []) -> String {
         let unique = names.reduce(into: [String]()) { if !$1.isEmpty, !$0.contains($1) { $0.append($1) } }
         let quoted = unique.map(ShellWords.quoted).joined(separator: " ")
-        return "for name in \(quoted); do command -v \"$name\" >/dev/null 2>&1 && printf '%s\\n' \"$name\"; done; true"
+        let plain = "for name in \(quoted); do command -v \"$name\" >/dev/null 2>&1 && printf '%s\\n' \"$name\"; done;"
+        return ([plain] + probes.map(check) + ["true"]).joined(separator: " ")
+    }
+
+    private static func check(_ probe: Probe) -> String {
+        let name = ShellWords.quoted(probe.name)
+        let report = "printf '%s\\n' \(ShellWords.quoted(probe.token))"
+        if let subcommand = probe.subcommand {
+            return "command -v \(name) >/dev/null 2>&1 && \(name) \(ShellWords.quoted(subcommand)) --help </dev/null >/dev/null 2>&1 && \(report);"
+        }
+        guard !probe.proofs.isEmpty else { return "command -v \(name) >/dev/null 2>&1 && \(report);" }
+        let patterns = probe.proofs.map { "*\(ShellWords.quoted($0))*" }.joined(separator: "|")
+        let folders = probe.proofs.filter { $0.hasPrefix("/.") && $0.hasSuffix("/") }.map { "[ -d \"$HOME\(ShellWords.quoted(String($0.dropLast())))\" ] && ok=1;" }.joined(separator: " ")
+        return "ok=; p=$(command -v \(name) 2>/dev/null) && { r=$(readlink -f \"$p\" 2>/dev/null) || r=$p; case \"$r\" in \(patterns)) ok=1;; esac; }; \(folders) [ -n \"$ok\" ] && \(report);"
     }
 
     static func installed(in output: String) -> Set<String> {

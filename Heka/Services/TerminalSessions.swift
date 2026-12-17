@@ -67,9 +67,11 @@ import OSLog
         didSet { view.remoteGrid = remoteGrid }
     }
 
-    init(context: TerminalContext, command: [String], keepsShell: Bool = false, environment: [String: String], scrollbackLines: Int? = nil, restoring: TerminalScrollback? = nil,
+    init(context: TerminalContext, command rawCommand: [String], keepsShell: Bool = false, environment: [String: String], scrollbackLines: Int? = nil, restoring: TerminalScrollback? = nil,
          owner: TerminalSessions? = nil) {
         path = context.worktree.path
+        let command = context.isInMainEnvironment ? AgentDefinition.expandingHome(rawCommand, home: NSHomeDirectory())
+            : SSHTargets.shared.isSSH(context.environmentID) ? rawCommand : AgentDefinition.expandingHome(rawCommand, home: EnvironmentPathMap.containerHome)
         terminalID = context.terminal.id
         isFloating = context.isFloating
         environmentID = context.environmentID

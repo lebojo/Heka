@@ -26,14 +26,14 @@ struct AgentDefinition: Codable, Hashable, Identifiable, Sendable {
 
     func promptCommand(_ prompt: String) -> [String]? {
         guard let words: [String] = promptCommand else { return nil }
-        return Self.expandingHome(words.map { $0.replacingOccurrences(of: Self.promptPlaceholder, with: prompt) })
+        return words.map { $0.replacingOccurrences(of: Self.promptPlaceholder, with: prompt) }
     }
 
-    var launchCommand: [String] { Self.expandingHome(command) }
+    var launchCommand: [String] { command }
 
-    static func expandingHome(_ words: [String]) -> [String] {
+    static func expandingHome(_ words: [String], home: String) -> [String] {
         guard let first = words.first, first.hasPrefix("~/") else { return words }
-        return [AgentLookup.name(of: first)] + words.dropFirst()
+        return [AgentLookup.name(of: first, home: home)] + words.dropFirst()
     }
 
     static func restored(_ saved: AgentDefinition) -> AgentDefinition? {
