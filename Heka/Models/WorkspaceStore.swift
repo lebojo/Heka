@@ -807,7 +807,7 @@ struct ForgottenWorktree: Sendable {
     }
 
     @discardableResult func openBrowser(_ url: String = "", in worktreeID: UUID, reveal: Bool = true) -> UUID? {
-        let content = PaneContent.browser(BrowserPane(url: url))
+        let content = PaneContent.browser(BrowserPane(url: WebAddress.persistable(url)))
         guard openPane(content, in: worktreeID, reveal: reveal), let worktree = worktree(worktreeID) else { return nil }
         let anchor = anchorTerminal(in: worktree).flatMap { worktree.layout(containing: $0) }
         return (anchor ?? worktree.layouts.first)?.panes.first { $0.content == content }?.id
@@ -818,7 +818,8 @@ struct ForgottenWorktree: Sendable {
         return selected ?? worktree.terminals.first?.id
     }
 
-    func setBrowserURL(_ url: String, ofPane id: UUID) {
+    func setBrowserURL(_ address: String, ofPane id: UUID) {
+        let url = WebAddress.persistable(address)
         guard !isReadOnly, let worktree = worktree(holding: id), case .browser(var browser)? = worktree.layout(containing: id)?.pane(id)?.content,
               browser.url != url else { return }
         browser.url = url

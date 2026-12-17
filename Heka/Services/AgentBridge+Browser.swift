@@ -42,7 +42,7 @@ extension AgentBridge {
         guard let worktreeID = request.worktreeID, project(containing: worktreeID, scope: scope) != nil else {
             throw WorkspaceError(message: String(localized: "Worktree not found. Use --worktree UUID, or run the command from a Heka terminal or from the folder of a worktree open in Heka."))
         }
-        let address = try request.url.map { try WebAddress.normalize($0).absoluteString } ?? ""
+        let address = try request.url.map { WebAddress.persistable(try WebAddress.normalize($0).absoluteString) } ?? ""
         let key = address.hasSuffix("/") ? String(address.dropLast()) : address
         let reusable = projects(in: scope).flatMap(\.worktrees).first { $0.id == worktreeID }?.layouts.flatMap(\.panes).first {
             guard case .browser(let browser) = $0.content, !key.isEmpty else { return false }

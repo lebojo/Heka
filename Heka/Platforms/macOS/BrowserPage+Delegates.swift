@@ -53,8 +53,25 @@ extension BrowserPage: WKNavigationDelegate {
         }
         guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = space.serverTrust,
               WebAddress.isLoopback(space.host), !SecTrustEvaluateWithError(trust, nil) else { return (.performDefaultHandling, nil) }
+        let host = space.host
+        let resolved = host.lowercased().hasSuffix(".localhost") ? await Task.detached { Self.addresses(of: host) }.value : []
+        guard WebAddress.isTrustedLoopback(host, resolved: resolved) else { return (.performDefaultHandling, nil) }
         notice = String(localized: "The certificate of \(space.host) isn’t trusted. Heka accepts it because the address is on this Mac (loopback only).")
         return (.useCredential, URLCredential(trust: trust))
+    }
+
+    nonisolated private static func addresses(of host: String) -> [String] {
+        var hints = addrinfo(ai_flags: 0, ai_family: AF_UNSPEC, ai_socktype: SOCK_STREAM, ai_protocol: 0, ai_addrlen: 0, ai_canonname: nil, ai_addr: nil, ai_next: nil)
+        var list: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(host, nil, &hints, &list) == 0, let first = list else { return [] }
+        defer { freeaddrinfo(list) }
+        var result: [String] = []
+        for entry in sequence(first: first, next: { $0.pointee.ai_next }) {
+            var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            guard getnameinfo(entry.pointee.ai_addr, entry.pointee.ai_addrlen, &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+            result.append(String(cString: buffer))
+        }
+        return result
     }
 
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {

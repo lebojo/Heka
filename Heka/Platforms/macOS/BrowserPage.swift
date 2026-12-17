@@ -26,6 +26,7 @@ import WebKit
     private(set) var retriesWhenAvailable = false
 
     @ObservationIgnored var persist: (URL) -> Void = { _ in }
+    @ObservationIgnored var paneExists: () -> Bool = { true }
     @ObservationIgnored private var requested: URL?
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private var releaseTask: Task<Void, Never>?
@@ -60,8 +61,9 @@ import WebKit
         releaseTask?.cancel()
         releaseTask = Task { [weak self] in
             try? await Task.sleep(for: BrowserPages.hiddenLifetime)
-            guard !Task.isCancelled else { return }
-            self?.release()
+            guard !Task.isCancelled, let self else { return }
+            release()
+            if !paneExists() { BrowserPages.shared.remove(paneID) }
         }
     }
 
@@ -85,6 +87,7 @@ import WebKit
         canGoForward = false
         httpStatus = nil
         failure = nil
+        BrowserPages.shared.trimIfIdle()
     }
 
     func open(_ input: String) {

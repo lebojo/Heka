@@ -37,7 +37,7 @@ struct BrowserSettingsSection: View {
     private func clear() {
         phase = .clearing
         Task {
-            await BrowserPages.clearBrowsingData()
+            await BrowserPages.shared.clearBrowsingData()
             phase = .cleared
         }
     }

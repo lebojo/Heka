@@ -50,6 +50,22 @@ enum WebAddress {
         return isPort ? nil : name.lowercased()
     }
 
+    static func persistable(_ address: String) -> String {
+        guard var components = URLComponents(string: address), components.host != nil else { return address }
+        components.user = nil
+        components.password = nil
+        components.query = nil
+        components.fragment = nil
+        return components.string ?? address
+    }
+
+    static func isTrustedLoopback(_ host: String, resolved: [String] = []) -> Bool {
+        guard isLoopback(host) else { return false }
+        let name = host.lowercased()
+        guard name.hasSuffix(".localhost") else { return true }
+        return !resolved.isEmpty && resolved.allSatisfy(isLoopback)
+    }
+
     static func isLoopback(_ host: String) -> Bool {
         let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         let octets = host.split(separator: ".", omittingEmptySubsequences: false)

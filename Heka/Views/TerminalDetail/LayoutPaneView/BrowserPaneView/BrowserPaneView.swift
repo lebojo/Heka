@@ -22,6 +22,7 @@ struct BrowserPaneView: View {
             let paneID = pane.id
             let store = store
             page.persist = { [weak store] url in store?.setBrowserURL(url.absoluteString, ofPane: paneID) }
+            page.paneExists = { [weak store] in store?.pane(paneID) != nil }
             page.show(address: browser.url)
             await Task.waitUntilCancelled()
             page.hide()

@@ -27,6 +27,11 @@ enum BrowserTests {
         try require(failure(String(repeating: "a", count: 3000) + ".com") == .tooLong, "An oversized address is refused")
         try require(WebAddress.isLoopback("localhost") && WebAddress.isLoopback("127.0.0.2") && WebAddress.isLoopback("[::1]") && WebAddress.isLoopback("a.localhost")
                     && !WebAddress.isLoopback("localhost.evil.com") && !WebAddress.isLoopback("127.evil.com") && !WebAddress.isLoopback("127.0.0.1.evil.com") && !WebAddress.isLoopback("example.com"), "Loopback detection is exact")
+        try require(WebAddress.persistable("https://user:pw@example.com:8443/a/b?token=1&x=2#frag") == "https://example.com:8443/a/b", "Only scheme, host, port and path are persisted: \(WebAddress.persistable("https://user:pw@example.com:8443/a/b?token=1&x=2#frag"))")
+        try require(WebAddress.persistable("http://localhost:3000/") == "http://localhost:3000/" && WebAddress.persistable("") == "", "A plain address is unchanged")
+        try require(WebAddress.isTrustedLoopback("localhost") && WebAddress.isTrustedLoopback("127.0.0.1") && !WebAddress.isTrustedLoopback("example.com"), "Literal loopback hosts are trusted")
+        try require(!WebAddress.isTrustedLoopback("app.localhost") && !WebAddress.isTrustedLoopback("app.localhost", resolved: ["93.184.216.34"])
+                    && !WebAddress.isTrustedLoopback("app.localhost", resolved: ["127.0.0.1", "10.0.0.5"]) && WebAddress.isTrustedLoopback("app.localhost", resolved: ["127.0.0.1", "::1"]), "A .localhost name is trusted only when every address is loopback")
         try require(WebAddress.title(of: "http://localhost:3000/a") == "localhost" && WebAddress.title(of: "") == String(localized: "Browser"), "A pane is titled by its host")
         print("PASS browser addresses")
     }
