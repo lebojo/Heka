@@ -3797,6 +3797,28 @@
         }
       }
     },
+    "Delete Note…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer la note…"
+          }
+        }
+      }
+    },
+    "Delete this note?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer cette note ?"
+          }
+        }
+      }
+    },
     "Delete Volume" : {
       "localizations" : {
         "fr" : {
@@ -17857,6 +17879,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous pouvez lire la boîte de ce terminal ou celle des terminaux qu’il a lancés, pas celle d’un autre."
+          }
+        }
+      }
+    },
+    "You emptied the note. Delete it, or cancel to keep its previous text." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez vidé la note. Supprimez-la, ou annulez pour garder son texte précédent."
           }
         }
       }
