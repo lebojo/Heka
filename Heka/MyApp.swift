@@ -319,7 +319,7 @@ struct HekaApplication: App {
         store.sessions.customAgents = { [settings] in settings.customAgents }
         store.isSSHEnvironment = { [environmentStore] id in environmentStore.environment(id)?.isSSH == true }
         store.sessions.environmentNames = { [environmentStore] id in environmentStore.environment(id)?.name }
-        store.sessions.onSSHConnectionLost = { [environments] id in environments.ssh.connectionLost(id) }
+        store.sessions.onSSHConnectionLost = { [environments] id in await environments.ssh.confirmLoss(id) }
         store.sessions.onCloseRemoteSession = { [environments] terminalID, environmentID in
             Task { await environments.ssh.closeSession(terminalID: terminalID, in: environmentID) }
         }

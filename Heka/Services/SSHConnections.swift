@@ -35,6 +35,8 @@ enum SSHStatus: Equatable, Sendable {
     @ObservationIgnored private let controlDirectory: () throws -> String
     @ObservationIgnored private var attempts: [UUID: Task<SSHHostFacts, Error>] = [:]
     @ObservationIgnored private var environments: [UUID: HekaEnvironment] = [:]
+    @ObservationIgnored private var generations: [UUID: Int] = [:]
+    @ObservationIgnored private var tmuxHosts: [UUID: Bool] = [:]
     @ObservationIgnored var stateChanged: @MainActor (UUID, EnvironmentState) -> Void = { _, _ in }
 
     init(runner: any SSHRunning = ProcessSSHRunner(), targets: SSHTargets = .shared,
@@ -62,23 +64,26 @@ enum SSHStatus: Equatable, Sendable {
         if let running = attempts[environment.id] { return try await running.value }
         environments[environment.id] = environment
         let id = environment.id
+        let generation = generations[id, default: 0]
         set(.connecting, for: id)
         let task = Task { try await self.establish(environment, spec: spec) }
         attempts[id] = task
-        defer { attempts[id] = nil }
+        defer { if generations[id, default: 0] == generation { attempts[id] = nil } }
         do {
             let facts = try await task.value
+            guard generations[id, default: 0] == generation else { throw CancellationError() }
+            tmuxHosts[id] = facts.hasTmux
             set(.connected(facts), for: id)
             return facts
         } catch is CancellationError {
-            set(.disconnected(String(localized: "The connection was cancelled.")), for: id)
+            if generations[id, default: 0] == generation { set(.disconnected(String(localized: "The connection was cancelled.")), for: id) }
             throw CancellationError()
         } catch let failure as SSHFailure {
-            if !(failure.isHostKeyUnknown && isUntrusted(id)) { set(.failed(failure), for: id) }
+            if generations[id, default: 0] == generation, !(failure.isHostKeyUnknown && isUntrusted(id)) { set(.failed(failure), for: id) }
             throw failure
         } catch {
             let failure = SSHFailure.failed(host: SSHDestination.host(of: spec.destination), detail: error.localizedDescription)
-            set(.failed(failure), for: id)
+            if generations[id, default: 0] == generation { set(.failed(failure), for: id) }
             throw failure
         }
     }
@@ -96,7 +101,9 @@ enum SSHStatus: Equatable, Sendable {
     }
 
     func dropConnection(_ id: UUID, reason: String? = nil) -> SSHTransport? {
+        generations[id, default: 0] += 1
         attempts[id]?.cancel()
+        attempts[id] = nil
         let target = targets.target(for: id)
         targets.set(nil, for: id)
         set(.disconnected(reason), for: id)
@@ -124,10 +131,25 @@ enum SSHStatus: Equatable, Sendable {
     func verifyAfterWake() async {
         for (id, status) in statuses {
             guard case .connected = status, let target = targets.target(for: id) else { continue }
+            if !(await isReachable(target)) { connectionLost(id, detail: String(localized: "The connection was lost while the Mac was asleep or offline.")) }
+        }
+    }
+
+    func confirmLoss(_ id: UUID) async -> Bool {
+        guard case .connected = status(of: id) else { return true }
+        guard let target = targets.target(for: id) else { return true }
+        if !target.usesTmux, await isReachable(target) { return false }
+        connectionLost(id)
+        return true
+    }
+
+    private func isReachable(_ target: SSHTarget) async -> Bool {
+        for _ in 0..<2 {
             let result = try? await runner.run(target.transport.arguments(running: SSHShell.script("true")), executable: SSHTransport.executable,
                                                timeout: Self.wakeProbeTimeout, limit: 1024)
-            if result?.status != 0 { connectionLost(id, detail: String(localized: "The connection was lost while the Mac was asleep or offline.")) }
+            if result?.status == 0 { return true }
         }
+        return false
     }
 
     func disconnectAll() async {
@@ -158,7 +180,7 @@ enum SSHStatus: Equatable, Sendable {
     func closeSession(terminalID: UUID, in id: UUID) async {
         let session = SSHTmux.sessionName(for: terminalID)
         guard let target = targets.target(for: id) else {
-            if environments[id] != nil {
+            if environments[id] != nil, tmuxHosts[id] != false {
                 notices[id] = String(localized: "Heka is disconnected from the host, so the tmux session \(session) of a closed terminal may keep running there. Connect again and delete the environment, or run tmux -L heka kill-session on the host, to remove it.")
             }
             return
@@ -232,6 +254,7 @@ enum SSHStatus: Equatable, Sendable {
         guard configuration.status == 0, let resolved = SSHHostKeys.resolve(configuration: configuration.text) else {
             throw SSHHostKeyError.unresolved(host)
         }
+        if let file = resolved.unusableKnownHosts { throw SSHHostKeyError.unusableKnownHosts(host: host, file: file) }
         let scan = try await runner.run(["-T", "8", "-p", String(resolved.port), "-t", "ed25519,ecdsa,rsa", "--", resolved.host],
                                         executable: SSHTransport.keyScan, timeout: SSHHostKeys.scanTimeout, limit: SSHHostKeys.scanLimit)
         let keys = SSHHostKeys.parseScan(scan.text, host: resolved.host, port: resolved.port)

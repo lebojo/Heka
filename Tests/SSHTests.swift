@@ -204,7 +204,12 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
         let resolved = SSHHostKeys.resolve(configuration: configuration, home: "/Users/me")
         try require(resolved == SSHHostKeys.Resolved(host: "real.example", port: 2200, knownHostsPath: "/Users/me/.ssh/known_hosts"), "ssh -G output is resolved: \(String(describing: resolved))")
         try require(SSHHostKeys.resolve(configuration: "hostname -oProxyCommand=x\nport 22\n", home: "/h") == nil, "A resolved host that looks like an option is refused")
-        try require(SSHHostKeys.resolve(configuration: "hostname a\nuserknownhostsfile /tmp/%h\n", home: "/h")?.knownHostsPath == "/h/.ssh/known_hosts", "Token paths fall back to the default file")
+        let tokens = SSHHostKeys.resolve(configuration: "hostname a\nuserknownhostsfile /tmp/%h\n", home: "/h")
+        try require(tokens?.unusableKnownHosts == "/tmp/%h", "A token path is reported as unusable instead of silently using the default file: \(String(describing: tokens))")
+        try require(SSHHostKeys.resolve(configuration: "hostname a\nuserknownhostsfile none\n", home: "/h")?.unusableKnownHosts == "none", "UserKnownHostsFile none is reported too")
+        let spaced = SSHHostKeys.resolve(configuration: "hostname a\nuserknownhostsfile \"/Users/me/My Files/known hosts\" ~/.ssh/known_hosts2\n", home: "/h")
+        try require(spaced?.knownHostsPath == "/Users/me/My Files/known hosts" && spaced?.unusableKnownHosts == nil, "A quoted path with spaces is one file: \(String(describing: spaced))")
+        try require(SSHHostKeys.words(#"a\ b 'c d' "e \"f\"" g"#) == ["a b", "c d", #"e "f""#, "g"] && SSHHostKeys.words("   ") == [], "Quotes and escapes are read")
         let file = folder.appendingPathComponent(".ssh/known_hosts").path
         try SSHHostKeys.append(keys, to: file)
         try SSHHostKeys.append(keys, to: file)
@@ -234,6 +239,7 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
             case "changed": return result(255, message: "WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\nHost key verification failed.")
             case "down": return result(0, "")
             case "hang": return result(nil)
+            case "flaky": mode.withLock { $0 = "ok" }; return result(nil)
             default: return result(0, goodProbe)
             }
         }
@@ -290,6 +296,16 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
         _ = try await (first, second)
         try require(slow.calls.filter { $0.remoteCommand == SSHProbe.command }.count == 1, "Concurrent connects share one attempt")
 
+        let raced = FakeSSHRunner { call in call.arguments.contains("-O") ? result(0) : result(0, goodProbe) }
+        raced.setDelay(.milliseconds(60))
+        let racing = SSHConnections(runner: raced, targets: SSHTargets(), controlDirectory: { folder.path })
+        racing.register([environment])
+        let attempt = Task { try? await racing.connect(environment) }
+        try await Task.sleep(for: .milliseconds(20))
+        _ = racing.dropConnection(environment.id, reason: "The address changed.")
+        _ = await attempt.value
+        try require(racing.status(of: environment.id) == .disconnected("The address changed.") && !racing.isConnecting(environment.id), "A connect that lands after a Disconnect or an address edit never marks the host Connected")
+
         mode.withLock { $0 = "down" }
         do { try await connections.connect(environment) } catch let failure as SSHFailure { try require(failure == .shellNotPOSIX(host: "box"), "A silent login shell is reported as not POSIX") }
         mode.withLock { $0 = "hang" }
@@ -300,8 +316,17 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
         mode.withLock { $0 = "hang" }
         let before = runner.calls.count
         await connections.verifyAfterWake()
-        try require(connections.status(of: environment.id) == .disconnected(String(localized: "The connection was lost while the Mac was asleep or offline.")) && runner.calls.count > before,
-                    "After sleep a dead connection is detected with one short command")
+        try require(connections.status(of: environment.id) == .disconnected(String(localized: "The connection was lost while the Mac was asleep or offline.")) && runner.calls.count - before == 2,
+                    "After sleep a dead connection is detected with a short command, retried once")
+
+        mode.withLock { $0 = "ok" }
+        _ = try await connections.connect(environment)
+        mode.withLock { $0 = "flaky" }
+        await connections.verifyAfterWake()
+        try require(connections.status(of: environment.id).facts != nil, "A single failed probe does not mark a healthy host lost")
+        mode.withLock { $0 = "hang" }
+        let confirmed = await connections.confirmLoss(environment.id)
+        try require(confirmed && connections.status(of: environment.id).facts == nil, "A tmux host is lost as soon as ssh exits with 255")
 
         mode.withLock { $0 = "ok" }
         _ = try await connections.connect(environment)
@@ -318,6 +343,11 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
         let count = noTmux.calls.count
         await plainConnections.closeSession(terminalID: terminalID, in: plain.id)
         try require(noTmux.calls.count == count, "Without tmux there is nothing to kill")
+        let plainLost = await plainConnections.confirmLoss(plain.id)
+        try require(!plainLost && plainConnections.status(of: plain.id).facts != nil, "An exit 255 on a host without tmux, while it still answers, is not a lost host")
+        await plainConnections.disconnect(plain.id)
+        await plainConnections.closeSession(terminalID: terminalID, in: plain.id)
+        try require(plainConnections.notices[plain.id] == nil, "Closing a terminal of a host without tmux never says a tmux session keeps running")
 
         let bad = HekaEnvironment(id: UUID(), name: "Bad", kind: .ssh(SSHSpec(destination: "-oProxyCommand=x")))
         let badConnections = SSHConnections(runner: runner, targets: SSHTargets(), controlDirectory: { folder.path })

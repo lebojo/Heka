@@ -453,7 +453,7 @@ import OSLog
         journalMonitor.attach(nil)
         self.exitCode = exitCode
         owner?.agentStopped(in: terminalID)
-        if sshTerminal != nil, !isStopped, exitCode == SSHFailure.sshExitStatus { markSSHDisconnected() }
+        if sshTerminal != nil, !isStopped, exitCode == SSHFailure.sshExitStatus { Task { await markSSHDisconnected() } }
     }
     func updateRepository(directory: String, branch: GitBranch?, divergentBranch: GitBranch?) {
         if currentDirectory != directory { currentDirectory = directory }
@@ -833,14 +833,14 @@ extension TerminalSession {
         }
     }
 
-    private func markSSHDisconnected() {
+    private func markSSHDisconnected() async {
         let id = environmentID
         let host = owner?.environmentName(id) ?? String(localized: "the host")
         disconnectedHost = host
+        guard await owner?.confirmSSHLost(id) ?? true else { return }
         environmentLaunch = .unavailable(SSHFailure.disconnected(host: host).localizedDescription)
         view.feed(text: "\r\n\u{1b}[1m" + String(localized: "Disconnected from \(host)") + "\u{1b}[0m\r\n"
                   + String(localized: "Reconnect to continue. The session keeps running on the host when tmux is installed there.") + "\r\n")
-        owner?.sshConnectionLost(id)
     }
 
     func closeRemoteSession() {
@@ -899,7 +899,7 @@ struct AgentScan: Sendable {
     private var entries: [UUID: TerminalSession] = [:]
     var environment: [String: String] = [:]
     @ObservationIgnored var environmentNames: (UUID) -> String? = { _ in nil }
-    @ObservationIgnored var onSSHConnectionLost: (UUID) -> Void = { _ in }
+    @ObservationIgnored var onSSHConnectionLost: (UUID) async -> Bool = { _ in true }
     @ObservationIgnored var onCloseRemoteSession: (UUID, UUID) -> Void = { _, _ in }
     @ObservationIgnored private var branchesByPath: [String: GitBranch] = [:]
     @ObservationIgnored private var branchStates: [String: BranchState] = [:]
@@ -1312,7 +1312,7 @@ struct AgentScan: Sendable {
 
     func environmentName(_ id: UUID) -> String? { environmentNames(id) }
 
-    func sshConnectionLost(_ id: UUID) { onSSHConnectionLost(id) }
+    func confirmSSHLost(_ id: UUID) async -> Bool { await onSSHConnectionLost(id) }
 
     func closeRemoteSession(_ terminalID: UUID, in environmentID: UUID) { onCloseRemoteSession(terminalID, environmentID) }
 

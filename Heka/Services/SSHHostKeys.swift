@@ -6,6 +6,7 @@ enum SSHHostKeys {
         var host: String
         var port: Int
         var knownHostsPath: String
+        var unusableKnownHosts: String? = nil
     }
 
     static let scanTimeout: TimeInterval = 15
@@ -24,16 +25,43 @@ enum SSHHostKeys {
             switch parts[0].lowercased() {
             case "hostname": host = parts[1]
             case "port": port = Int(parts[1]) ?? port
-            case "userknownhostsfile": knownHosts = parts[1].split(separator: " ").first.map(String.init) ?? knownHosts
+            case "userknownhostsfile": knownHosts = words(parts[1]).first ?? knownHosts
             default: continue
             }
         }
         guard let host, !host.isEmpty, !host.hasPrefix("-"), host.allSatisfy(hostCharacters.contains), (1...65_535).contains(port) else { return nil }
         let path = knownHosts.hasPrefix("~/") ? home + knownHosts.dropFirst(1) : knownHosts
         guard path.hasPrefix("/"), !path.contains("%"), !path.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else {
-            return Resolved(host: host, port: port, knownHostsPath: home + "/.ssh/known_hosts")
+            return Resolved(host: host, port: port, knownHostsPath: home + "/.ssh/known_hosts", unusableKnownHosts: knownHosts)
         }
         return Resolved(host: host, port: port, knownHostsPath: path)
+    }
+
+    static func words(_ text: String) -> [String] {
+        var result: [String] = []
+        var current = ""
+        var quote: Character?
+        var started = false
+        var escaped = false
+        for character in text {
+            if escaped { current.append(character); escaped = false; continue }
+            if character == "\\", quote != "'" { escaped = true; started = true; continue }
+            if let open = quote {
+                if character == open { quote = nil } else { current.append(character) }
+            } else if character == "\"" || character == "'" {
+                quote = character
+                started = true
+            } else if character == " " || character == "\t" {
+                if started { result.append(current) }
+                current = ""
+                started = false
+            } else {
+                current.append(character)
+                started = true
+            }
+        }
+        if started { result.append(current) }
+        return result
     }
 
     static func entry(host: String, port: Int) -> String {
@@ -88,12 +116,14 @@ enum SSHHostKeyError: LocalizedError, Equatable {
     case unresolved(String)
     case unwritable(String)
     case notPending(String)
+    case unusableKnownHosts(host: String, file: String)
 
     var errorDescription: String? {
         switch self {
         case .noKeys(let host): String(localized: "Heka couldn’t read the host key of \(host). Run “ssh \(host)” in Terminal to check the fingerprint and accept it there.")
         case .unresolved(let host): String(localized: "Heka couldn’t read the SSH configuration for \(host). Run “ssh \(host)” in Terminal to accept its host key there.")
         case .unwritable(let path): String(localized: "Heka couldn’t save the host key to \(path). Check that this file is writable.")
+        case .unusableKnownHosts(let host, let file): String(localized: "Heka can’t add a host key to “\(file)”, the known hosts file the SSH configuration sets for \(host): it must be one absolute path without tokens such as %h. Run “ssh \(host)” in Terminal to accept its host key there.")
         case .notPending(let host): String(localized: "There is no host key to trust for \(host). Connect again.")
         }
     }
