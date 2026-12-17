@@ -6,7 +6,8 @@ import Foundation
         case closed(String)
     }
 
-    private enum TaskWait {
+    private enum TaskWait: Equatable {
+        case blocked(task: String, dependency: String)
         case finished
         case removed
         case closed
@@ -151,7 +152,12 @@ import Foundation
     }
 
     private func ask(_ request: BridgeRequest, _ options: CoordinationRequest, from caller: UUID, scope: BridgeScope) async throws -> BridgeResponse {
-        let recipient = try party(options.peer ?? "parent", caller: caller, scope: scope)
+        var recipient = try party(options.peer ?? "parent", caller: caller, scope: scope)
+        var routing: String?
+        if (options.peer ?? "parent") == "parent", let parent = recipient.terminalID, store.sessions.runningAgents[parent] == nil {
+            recipient = .user
+            routing = String(localized: "The parent terminal runs no agent, so the question went to the user’s inbox in Heka.")
+        }
         try requireThread(options.thread, caller: caller)
         let question = try coordination.mutate {
             try $0.send(from: caller, to: recipient.terminalID, kind: .question, text: request.text ?? "", thread: options.thread)
@@ -180,6 +186,7 @@ import Foundation
                 .compactMap { $0 }.joined(separator: " ")
             response.reason = "timeout"
         }
+        if let routing { response.message = [routing, response.message].compactMap { $0 }.joined(separator: " ") }
         return response
     }
 
@@ -248,6 +255,9 @@ import Foundation
             let isDone = options.returnsOnFirst == true
                 ? unfinishedAtStart.isEmpty || current.contains { unfinishedAtStart.contains($0.id) && $0.status.isFinished }
                 : current.allSatisfy { $0.status.isFinished }
+            if let blocked = current.lazy.filter({ unfinishedAtStart.contains($0.id) && !$0.status.isFinished }).compactMap({ state.failedDependency(of: $0) }).first {
+                return .blocked(task: blocked.task.title, dependency: blocked.dependency.title)
+            }
             if isDone { return .finished }
             return isAlive(request, caller: caller, scope: scope) ? nil : .closed
         }
@@ -257,6 +267,9 @@ import Foundation
         response.unblocked = described.filter { $0.ready == true && !readyAtStart.contains($0.id) }
         switch outcome {
         case .finished: break
+        case .blocked(let task, let dependency):
+            response.message = String(localized: "“\(task)” can’t run: its dependency “\(dependency)” failed. Fix or recreate the dependency, then wait again.")
+            response.reason = "dependency-failed"
         case .removed:
             response.message = String(localized: "A task was removed because the terminal that owned its board was closed.")
             response.reason = "task-removed"

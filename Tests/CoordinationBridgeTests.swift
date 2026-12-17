@@ -68,6 +68,10 @@ import Foundation
         try StoreTests.require((0..<count).allSatisfy { texts.contains("message \($0)") }, "Concurrent messages are all written to coordination.json")
         try StoreTests.require(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("coordination.json.tmp").path), "No half-written file is left")
 
+        let shellParent = try await run(["ask", "--timeout", "1", "--", "Which port?"], from: worker, in: host)
+        try StoreTests.require(!shellParent.ok && shellParent.message?.contains("went to the user’s inbox") == true && shellParent.terminalID == nil
+                               && store.coordination.state.inbox(of: boss).allSatisfy { $0.text != "Which port?" }, "An ask to a parent that is a plain shell goes to the user and says so: \(String(describing: shellParent.message))")
+        store.sessions.runningAgents = [boss: .claude]
         let started = ContinuousClock.now
         let expired = try await run(["ask", "--timeout", "1", "--", "Which database?"], from: worker, in: host)
         try StoreTests.require(!expired.ok && expired.reason == "timeout" && expired.message?.contains("stays pending") == true, "An unanswered ask times out and says the question stays pending")
@@ -84,6 +88,11 @@ import Foundation
         store.closeTerminal(worker)
         let closed = try await asking.value
         try StoreTests.require(!closed.ok && closed.reason == "terminal-closed" && store.coordination.waitingCount == 0, "Closing the asker’s terminal ends its ask without a leaked waiter")
+        let failedTask = try await run(["task", "create", "--title", "Build"], from: boss, in: host).tasks![0]
+        let blocked = try await run(["task", "create", "--title", "Ship", "--depends-on", failedTask.id.uuidString], from: boss, in: host).tasks![0]
+        _ = try await run(["task", "update", failedTask.id.uuidString, "--status", "failed"], from: boss, in: host)
+        let waited = try await run(["task", "wait", blocked.id.uuidString, "--timeout", "30"], from: boss, in: host)
+        try StoreTests.require(!waited.ok && waited.reason == "dependency-failed" && waited.message?.contains("“Build” failed") == true, "Waiting on a task whose dependency failed returns at once: \(String(describing: waited.message))")
         print("PASS coordination through the bridge request path")
     }
 }

@@ -153,10 +153,11 @@ import Foundation
     }
 
     static func tasks() throws {
-        let boss = UUID(), worker = UUID(), outsider = UUID()
+        let boss = UUID(), worker = UUID(), outsider = UUID(), sibling = UUID()
         var state = CoordinationState()
         state.parents[worker] = boss
-        let build = try state.createTask(board: boss, title: "  Build \n app ")
+        state.parents[sibling] = boss
+        let build = try state.createTask(board: boss, title: "  Build \n app ", assignee: worker)
         try require(build.title == "Build app" && build.ready == true && build.status == .pending, "A task without dependencies is ready")
         let test = try state.createTask(board: boss, title: "Test", dependsOn: [build.id, build.id], assignee: worker)
         try require(test.dependsOn == [build.id] && test.ready == false && test.assignee == worker, "A task waits for its dependencies; duplicates collapse")
@@ -172,12 +173,14 @@ import Foundation
 
         try fails("Start before the dependencies are done", containing: "isn’t ready") { _ = try state.updateTask(test.id, by: worker, status: .running) }
         try fails("Another terminal updates the task", containing: "not found") { _ = try state.updateTask(build.id, by: outsider, status: .done) }
+        try fails("A child that is neither creator nor assignee", containing: "Only the terminal that created") { _ = try state.updateTask(build.id, by: sibling, status: .done) }
         try fails("An agent completes a gate", containing: "decision gate") { _ = try state.updateTask(approval.id, by: worker, status: .done) }
         _ = try state.updateTask(build.id, by: worker, status: .running, note: "compiling")
         try require(state.tasks(visibleTo: boss).first?.ready == false && state.task(build.id, visibleTo: boss)?.note == "compiling", "A running task isn’t ready")
         let finished = try state.updateTask(build.id, by: worker, status: .done)
         try require(finished.status == .done && state.newlyReady(after: [build.id]).map(\.id) == [test.id], "Finishing a task unblocks its dependents")
         try require(state.attention.isEmpty, "A gate waits for its dependencies before asking")
+        try require(state.failedDependency(of: test) == nil, "A done dependency is not a failure")
         _ = try state.updateTask(test.id, by: worker, status: .done)
         try require(state.attention == [boss: 1], "A ready gate counts as attention for its board")
         try fails("Approve with a failed dependency", containing: "isn’t ready") {
@@ -185,6 +188,10 @@ import Foundation
             _ = try broken.updateTask(test.id, by: worker, status: .failed)
             _ = try broken.decideGate(approval.id, approved: true)
         }
+        var failing = state
+        _ = try failing.updateTask(test.id, by: worker, status: .failed)
+        let downstream = try failing.createTask(board: boss, title: "Deploy", dependsOn: [approval.id])
+        try require(failing.failedDependency(of: downstream)?.dependency.title == "Test" && failing.failedDependency(of: downstream)?.task.title == "Release?", "A failed dependency is found through the chain")
         let rejected = try { () throws -> CoordinationTask in var copy = state; return try copy.decideGate(approval.id, approved: false, note: "Not today") }()
         try require(rejected.status == .failed && rejected.note == "Not today", "A rejected gate fails with the human’s note")
         let approved = try state.decideGate(approval.id, approved: true)

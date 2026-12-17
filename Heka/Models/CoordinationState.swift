@@ -249,6 +249,9 @@ struct CoordinationState: Codable, Equatable, Sendable {
         guard !task.isGate else {
             throw WorkspaceError(message: String(localized: "“\(task.title)” is a decision gate: only the user can approve or reject it, in Heka (Coordination, from the terminal’s menu). Wait for it with heka task wait."))
         }
+        guard terminal == board || terminal == task.assignee else {
+            throw WorkspaceError(message: String(localized: "Only the terminal that created “\(task.title)” or the one it is assigned to can update it."))
+        }
         if let status {
             if [.running, .done].contains(status) { try requireDependenciesDone(of: task, on: board) }
             task.status = status
@@ -274,6 +277,20 @@ struct CoordinationState: Codable, Equatable, Sendable {
         if !note.isEmpty { task.note = try Self.validated(note: note) }
         boards[board]![index] = task
         return task
+    }
+
+    func failedDependency(of task: CoordinationTask) -> (task: CoordinationTask, dependency: CoordinationTask)? {
+        let tasks = boards[task.board] ?? []
+        var visited: Set<UUID> = [task.id]
+        var queue = [task]
+        while let current = queue.popLast() {
+            for id in current.dependsOn where visited.insert(id).inserted {
+                guard let dependency = tasks.first(where: { $0.id == id }) else { continue }
+                if dependency.status == .failed { return (current, dependency) }
+                if dependency.status != .done { queue.append(dependency) }
+            }
+        }
+        return nil
     }
 
     private func requireDependenciesDone(of task: CoordinationTask, on board: UUID) throws {
