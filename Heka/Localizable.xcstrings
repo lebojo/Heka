@@ -2835,17 +2835,6 @@
         }
       }
     },
-    "Close “%@” without saving?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fermer « %@ » sans enregistrer ?"
-          }
-        }
-      }
-    },
     "Close %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3375,17 +3364,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de déplacer le dossier de « %@ » vers la Corbeille : %@ Le compte reste listé."
-          }
-        }
-      }
-    },
-    "Couldn’t open %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’ouvrir %@"
           }
         }
       }
@@ -4968,17 +4946,6 @@
         }
       }
     },
-    "Heka couldn’t look for the installed agents through your login shell: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heka n’a pas pu chercher les agents installés via votre shell de connexion : %@"
-          }
-        }
-      }
-    },
     "Heka couldn’t look for the installed agents: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5643,17 +5610,6 @@
         }
       }
     },
-    "Installed on this Mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installés sur ce Mac"
-          }
-        }
-      }
-    },
     "Installed tools" : {
       "localizations" : {
         "fr" : {
@@ -6115,17 +6071,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lignes conservées par terminal"
-          }
-        }
-      }
-    },
-    "Linux containers need a Mac with Apple silicon and macOS 26 or later, so they aren’t offered on this Mac." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les conteneurs Linux demandent un Mac Apple silicon et macOS 26 ou plus récent : ils ne sont pas proposés sur ce Mac."
           }
         }
       }
@@ -8202,16 +8147,6 @@
         }
       }
     },
-    "Manage Environments…" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gérer les environnements…"
-          }
-        }
-      }
-    },
     "Manage IDE integrations" : {
       "localizations" : {
         "fr" : {
@@ -8837,16 +8772,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvel environnement"
-          }
-        }
-      }
-    },
-    "New Environment…" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouvel environnement…"
           }
         }
       }
@@ -11790,17 +11715,6 @@
         }
       }
     },
-    "Running without asking for permission is off. Turn it on in Settings → Agents first." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’exécution sans demande de permission est désactivée. Activez-la d’abord dans Réglages → Agents."
-          }
-        }
-      }
-    },
     "Runs were interrupted when Heka last quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12023,17 +11937,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyer à l’agent"
-          }
-        }
-      }
-    },
-    "Send to the Agent on the Mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer à l’agent du Mac"
           }
         }
       }
@@ -12870,17 +12773,6 @@
         }
       }
     },
-    "Skipped: %lld automations are already running, which is the limit. It runs again at its next trigger." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignorée : %lld automatisations tournent déjà, c’est la limite. Elle s’exécutera à son prochain déclenchement."
-          }
-        }
-      }
-    },
     "Skipped: it couldn’t run at that time. %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13118,17 +13010,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les hôtes SSH ne gèrent pas encore les projets. Ouvrez un terminal sur l’hôte, ou passez à This Mac ou à un conteneur pour ajouter des projets."
-          }
-        }
-      }
-    },
-    "SSH hosts need nothing more than the ssh tool that comes with macOS. Containers are optional and need Apple’s container tool." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les hôtes SSH n’ont besoin que de l’outil ssh fourni avec macOS. Les conteneurs sont facultatifs et demandent l’outil container d’Apple."
           }
         }
       }
@@ -13472,16 +13353,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changer d’agent"
-          }
-        }
-      }
-    },
-    "Switch environment" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changer d’environnement"
           }
         }
       }
@@ -14750,17 +14621,6 @@
         }
       }
     },
-    "The Mac opens a new terminal with its default agent and the selected comments, then this device shows it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le Mac ouvre un nouveau terminal avec son agent par défaut et les commentaires sélectionnés, puis cet appareil l’affiche."
-          }
-        }
-      }
-    },
     "The MCP server returned a resource of type %@, not an MCP App view." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15687,17 +15547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le processus de contenu web s’est arrêté. Recharge pour réessayer."
-          }
-        }
-      }
-    },
-    "The worktree no longer exists." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le worktree n’existe plus."
           }
         }
       }
@@ -17945,17 +17794,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos modifications de %@ seront perdues."
-          }
-        }
-      }
-    },
-    "Your changes to this file will be lost if you close the pane." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos modifications de ce fichier seront perdues si vous fermez le panneau."
           }
         }
       }
@@ -24860,16 +24698,6 @@
         }
       }
     },
-    "The Mac’s organization is read-only." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’organisation du Mac est en lecture seule."
-          }
-        }
-      }
-    },
     "The OpenCode server did not start." : {
       "localizations" : {
         "fr" : {
@@ -28602,16 +28430,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ premium"
-          }
-        }
-      }
-    },
-    "Last session: %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dernière session : %@"
           }
         }
       }
