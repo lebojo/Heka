@@ -83,7 +83,7 @@ import AppKit
             guard request.id == id else { throw WorkspaceError(message: String(localized: "Invalid request ID.")) }
             callerProcessID = request.callerProcessID
             try request.validate()
-            response = try await reply(to: request, scope: hostScope(for: request.callerTerminalID))
+            response = try await reply(to: request, scope: hostScope(for: request.callerTerminalID, workspace: request.callerWorkspaceID))
         } catch { response = BridgeResponse(ok: false, message: error.localizedDescription) }
         removeExpiredResponses()
         guard delivered.remove(id) == nil, Self.isRunning(callerProcessID) else {
@@ -674,8 +674,12 @@ import AppKit
         catch { store.errorMessage = String(localized: "Couldn’t reply to heka: \(error.localizedDescription)") }
     }
 
-    private func hostScope(for terminalID: UUID?) -> BridgeScope {
-        guard let context = store.context(for: terminalID), context.environmentID == HekaEnvironment.mainID else { return .host }
+    private func hostScope(for terminalID: UUID?, workspace: UUID?) -> BridgeScope {
+        guard let context = store.context(for: terminalID) else {
+            guard let workspace, workspace != HekaEnvironment.mainID, store.executionID(of: workspace) == HekaEnvironment.mainID else { return .host }
+            return .workspace(workspace)
+        }
+        guard context.environmentID == HekaEnvironment.mainID else { return .host }
         return .workspace(context.workspaceID)
     }
 

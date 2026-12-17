@@ -108,6 +108,7 @@ import OSLog
         env["HEKA_WORKTREE_ID"] = workspaceContext?.worktree.id.uuidString
         env["HEKA_TERMINAL_ID"] = workspaceContext?.terminal.id.uuidString
         if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
+        env["HEKA_WORKSPACE_ID"] = context.isFloating && context.workspaceID != HekaEnvironment.mainID ? context.workspaceID.uuidString : nil
         let userShell = LoginShell.path(environment: env)
         if !command.isEmpty { env["PATH"] = LoginShell.combinedPath(env["PATH"], adding: LoginShell.cachedSearchPath(shell: userShell)) }
         let shell = LoginShell.session(running: command, keepingShell: keepsShell, shell: userShell)

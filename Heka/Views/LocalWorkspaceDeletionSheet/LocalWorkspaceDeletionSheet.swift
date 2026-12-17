@@ -20,6 +20,10 @@ struct LocalWorkspaceDeletionSheet: View {
             Text("Its projects move back to This Mac and keep their terminals. No file is deleted.")
                 .font(Font.callout).foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if floating.terminalCount(ofWorkspace: environment.id) > 0 {
+                Text("Its floating terminals are closed too.")
+                    .font(Font.callout).foregroundStyle(Color.textSecondary)
+            }
             if projects.isEmpty {
                 Text("This workspace has no projects.").foregroundStyle(Color.textSecondary)
             } else {

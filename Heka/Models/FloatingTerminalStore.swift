@@ -42,6 +42,10 @@ import Observation
         forgetSavedState(of: id)
     }
 
+    func terminalCount(ofWorkspace id: UUID) -> Int {
+        (workspaceID == id ? state : Self.savedState(in: defaults, key: Self.stateKey(for: id))).panes.count
+    }
+
     func forgetWorkspace(_ id: UUID) {
         let saved = workspaceID == id ? state : Self.savedState(in: defaults, key: Self.stateKey(for: id))
         for pane in saved.panes { sessions.close(pane.id) }
