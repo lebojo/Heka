@@ -196,7 +196,7 @@ import Foundation
             response.message = String(localized: "Not nudged: the user reads it in Heka.")
             return
         }
-        let notice = "heka: new message from \(CoordinationCommand.oneLine(name(of: sender))), run `heka message inbox`"
+        let notice = "heka: new message, run `heka message inbox`"
         if let reason = await sendNotice(recipient, notice) {
             response.message = reason
         } else {
@@ -255,10 +255,10 @@ import Foundation
             let isDone = options.returnsOnFirst == true
                 ? unfinishedAtStart.isEmpty || current.contains { unfinishedAtStart.contains($0.id) && $0.status.isFinished }
                 : current.allSatisfy { $0.status.isFinished }
+            if isDone { return .finished }
             if let blocked = current.lazy.filter({ unfinishedAtStart.contains($0.id) && !$0.status.isFinished }).compactMap({ state.failedDependency(of: $0) }).first {
                 return .blocked(task: blocked.task.title, dependency: blocked.dependency.title)
             }
-            if isDone { return .finished }
             return isAlive(request, caller: caller, scope: scope) ? nil : .closed
         }
         let described = coordination.state.tasks(visibleTo: caller)

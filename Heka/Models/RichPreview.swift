@@ -162,7 +162,7 @@ enum RemoteImageHost {
     private static func isPrivateIPv4(_ octets: [Int]) -> Bool {
         switch (octets[0], octets[1]) {
         case (0, _), (10, _), (127, _), (169, 254), (192, 168): true
-        case (172, 16...31), (100, 64...127): true
+        case (172, 16...31), (100, 64...127), (192, 0), (198, 18...19), (224...255, _): true
         default: false
         }
     }
@@ -173,6 +173,8 @@ enum RemoteImageHost {
         let bytes = withUnsafeBytes(of: address) { Array($0) }
         if bytes[0..<12].allSatisfy({ $0 == 0 }) { return true }
         if bytes[0..<10].allSatisfy({ $0 == 0 }), bytes[10] == 0xFF, bytes[11] == 0xFF { return isPrivateIPv4(bytes[12...].map(Int.init)) }
+        if bytes[0] == 0x20, bytes[1] == 0x02 { return isPrivateIPv4(bytes[2..<6].map(Int.init)) }
+        if bytes[0] == 0, bytes[1] == 0x64, bytes[2] == 0xFF, bytes[3] == 0x9B { return isPrivateIPv4(bytes[12...].map(Int.init)) }
         return bytes[0] & 0xFE == 0xFC || (bytes[0] == 0xFE && bytes[1] & 0xC0 == 0x80)
     }
 }

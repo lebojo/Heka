@@ -5,7 +5,8 @@ struct McpAppPolicy: Equatable, Sendable {
     static let sharedHostSuffixes: Set<String> = [
         "github.io", "githubusercontent.com", "herokuapp.com", "vercel.app", "netlify.app", "pages.dev", "workers.dev", "web.app",
         "firebaseapp.com", "appspot.com", "cloudfront.net", "amazonaws.com", "azurewebsites.net", "blogspot.com", "glitch.me",
-        "ngrok.io", "ngrok-free.app"
+        "ngrok.io", "ngrok-free.app", "onrender.com", "fly.dev", "surge.sh", "windows.net", "r2.dev", "trycloudflare.com", "gitlab.io",
+        "repl.co", "replit.app", "loca.lt", "supabase.co", "railway.app"
     ]
     static let knownPermissions = ["camera", "microphone", "geolocation", "clipboardWrite"]
 
