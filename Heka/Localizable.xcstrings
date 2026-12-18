@@ -606,6 +606,17 @@
         }
       }
     },
+    "%@ is reached through a proxy, so Heka can’t read its host key directly. Run “ssh %@” in Terminal to check the fingerprint and accept it there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est joint via un proxy, donc Heka ne peut pas lire sa clé d’hôte directement. Lancez « ssh %@ » dans Terminal pour vérifier l’empreinte et l’accepter."
+          }
+        }
+      }
+    },
     "%@ is starting. Try again once the terminal is ready." : {
       "localizations" : {
         "fr" : {
@@ -5282,6 +5293,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heka crée un dossier privé pour ce compte et ouvre un terminal où vous vous connectez. Votre compte par défaut n’est pas touché."
+          }
+        }
+      }
+    },
+    "Heka didn’t send your GitHub token to %@, because the GitHub CLI isn’t signed in to that host. If it’s your GitHub Enterprise server, run “%@” in a terminal, then refresh. Otherwise, check the project’s remote." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas envoyé votre jeton GitHub à %@, car GitHub CLI n’est pas connecté à cet hôte. S’il s’agit de votre serveur GitHub Enterprise, lancez « %@ » dans un terminal, puis actualisez. Sinon, vérifiez le remote du projet."
+          }
+        }
+      }
+    },
+    "Heka didn’t send your GitHub token to %@, because this version of the GitHub CLI can’t list the hosts it’s signed in to. Update gh, then refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka n’a pas envoyé votre jeton GitHub à %@, car cette version de GitHub CLI ne sait pas lister les hôtes auxquels elle est connectée. Mettez gh à jour, puis actualisez."
           }
         }
       }
