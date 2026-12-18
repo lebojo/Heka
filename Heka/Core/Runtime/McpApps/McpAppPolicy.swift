@@ -63,7 +63,8 @@ struct McpAppPolicy: Equatable, Sendable {
     }
 
     private static func coversUnrelatedSites(_ labels: [Substring]) -> Bool {
-        if sharedHostSuffixes.contains(labels.joined(separator: ".").lowercased()) { return true }
+        let lowered = labels.map { $0.lowercased() }
+        if lowered.indices.contains(where: { sharedHostSuffixes.contains(lowered[$0...].joined(separator: ".")) }) { return true }
         return labels.count == 2 && labels[1].utf8.count == 2 && labels[0].utf8.count <= 3
     }
 

@@ -129,6 +129,9 @@ import Foundation
         try require(!narrowed.contains("unsafe-eval") && !narrowed.contains("\n") && !narrowed.contains("\r"), "No server value adds eval or a line break: \(narrowed)")
         try require(narrowed.contains("script-src 'self' 'unsafe-inline' wss://*.example.com https://*.example.com;") && narrowed.contains("connect-src 'none'"), "Only specific hosts survive: \(narrowed)")
         try require(narrowed.components(separatedBy: ";").count == 11 && !narrowed.contains("*."+"com;") && !narrowed.contains("github.io") && !narrowed.contains("co.uk"), "Wildcards over a whole suffix are dropped")
+        try require(!McpAppPolicy.isValidSource("https://*.s3.amazonaws.com") && !McpAppPolicy.isValidSource("https://*.s3.us-east-1.AmazonAWS.com")
+                    && McpAppPolicy.isValidSource("https://cdn.s3.amazonaws.com") && McpAppPolicy.isValidSource("https://*.example.com"),
+                    "A wildcard under a shared suffix, at any depth, is dropped")
         print("PASS MCP Apps CSP")
     }
 

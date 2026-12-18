@@ -106,7 +106,7 @@ enum WorkItemTests {
         let legacy = try JSONDecoder().decode(TaskSettings.self, from: Data("{}".utf8))
         try require(decoded.startedWork == settings.startedWork && legacy.startedWork.isEmpty, "Settings without remembered branches still load")
         let prompt = WorkItemPrompt.make(template: " Do it. ", item: WorkItem(source: .github, identifier: "#1", title: "T", state: "", url: URL(string: "https://a.test/1")!, details: "Body"))
-        try require(prompt.hasPrefix("Do it.\n\nTask: #1 T\nURL: https://a.test/1\n\n") && prompt.hasSuffix("```\nBody\n```"), "Build the prompt from the template and the task")
+        try require(prompt.hasPrefix("Do it.\n\nTask: #1\nURL: https://a.test/1\n\n") && prompt.hasSuffix("```\nT\n\nBody\n```"), "Build the prompt from the template and the task")
         print("PASS work item branches")
     }
 
@@ -130,7 +130,7 @@ enum WorkItemTests {
         try require(WorkItemError.forge("dial tcp: lookup gitlab.com: no such host", source: .gitlab) == .offline, "glab offline")
         try require(WorkItemError.forge("something else", source: .gitlab) == nil, "Unknown CLI failure stays as is")
         let longFence = WorkItemPrompt.make(template: "Do it.", item: WorkItem(source: .jira, identifier: "A-1", title: "T", state: "Open", url: URL(string: "https://a.test/A-1")!, details: "x ```` y"))
-        try require(longFence.contains("`````\nx ```` y\n`````"), "Fence the task description")
+        try require(longFence.contains("`````\nT\n\nx ```` y\n`````"), "Fence the task description")
         let jira = try? JiraClient.checked(Data(#"{"errorMessages":["The JQL is wrong."]}"#.utf8), response(400))
         try require(jira == nil, "Reject a Jira 400")
         print("PASS work item error mapping")
