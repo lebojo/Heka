@@ -134,7 +134,7 @@ struct ForgottenWorktree: Sendable {
         } catch { errorMessage = String(localized: "The organization is still unreadable. The original file is kept: \(fileURL.path)\n\(error.localizedDescription)") }
     }
 
-    var terminalCount: Int { visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).count }
+    var terminalCount: Int { visibleProjects.reduce(0) { $0 + $1.worktrees.reduce(0) { $0 + $1.terminals.count } } }
 
     func updateWorkInProgress() {
         let groups = WorkInProgress.groups(in: visibleProjects, statuses: sessions.agentStatuses, agents: sessions.runningAgents)
