@@ -16813,6 +16813,17 @@
         }
       }
     },
+    "Two choices worth making now. You can change both later in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux choix à faire dès maintenant. Tu pourras les modifier plus tard dans les Réglages."
+          }
+        }
+      }
+    },
     "Two variables have the same name." : {
       "localizations" : {
         "fr" : {
@@ -28765,6 +28776,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Your Preferences" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes préférences"
           }
         }
       }

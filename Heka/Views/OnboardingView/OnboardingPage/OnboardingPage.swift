@@ -8,6 +8,7 @@ struct OnboardingPage: View {
         case .welcome: OnboardingWelcomePage()
         case .concepts: OnboardingConceptsPage()
         case .setup: OnboardingSetupPage()
+        case .preferences: OnboardingPreferencesPage()
         case .project: OnboardingProjectPage()
         }
     }
