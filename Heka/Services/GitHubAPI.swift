@@ -60,10 +60,13 @@ actor GitHubAPI {
 
     private let transport: Transport
     private let executable: Executable
-    private var tokens: [String: String] = [:]
+    private let tokenLifetime: Duration
+    private var tokens: [String: (value: String, readAt: ContinuousClock.Instant)] = [:]
     private var lookups: [String: Task<String, any Error>] = [:]
 
-    init(transport: @escaping Transport = GitHubAPI.send, executable: @escaping Executable = { GitInvoker.executable(named: "gh", at: $0) }) {
+    init(transport: @escaping Transport = GitHubAPI.send, executable: @escaping Executable = { GitInvoker.executable(named: "gh", at: $0) },
+         tokenLifetime: Duration = .seconds(300)) {
+        self.tokenLifetime = tokenLifetime
         self.transport = transport
         self.executable = executable
     }
@@ -91,14 +94,14 @@ actor GitHubAPI {
         guard Self.isValid(host: host) else { throw GitHubAPIError.invalidHost(host) }
         let key = Self.scope(of: path) + "|" + host.lowercased()
         if refreshing { tokens[key] = nil }
-        if let token = tokens[key] { return token }
+        if let cached = tokens[key], cached.readAt.duration(to: .now) < tokenLifetime { return cached.value }
         let joined = lookups[key]
         let lookup = joined ?? Task { [gh = executable(path)] in try await Self.readToken(host: host, at: path, gh: gh) }
         if joined == nil { lookups[key] = lookup }
         defer { if joined == nil { lookups[key] = nil } }
         let token = try await lookup.value
         try Task.checkCancellation()
-        tokens[key] = token
+        tokens[key] = (token, .now)
         return token
     }
 
@@ -221,7 +224,8 @@ actor GitHubAPI {
         guard let address = configuration.remotes.primaryURL.flatMap(RemoteWebAddress.init(remoteURL:)) else { throw GitHubAPIError.noRemote }
         let segments = address.path.split(separator: "/")
         guard segments.count >= 2 else { throw GitHubAPIError.noRemote }
-        return Repository(host: address.host, owner: String(segments[0]), name: String(segments[1]))
+        let host = address.host.lowercased() == "ssh.github.com" ? defaultHost : address.host
+        return Repository(host: host, owner: String(segments[0]), name: String(segments[1]))
     }
 
     private static func authorized(_ request: URLRequest, token: String) -> URLRequest {

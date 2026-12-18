@@ -89,6 +89,7 @@ enum GitHubAPIError: LocalizedError, Equatable, Sendable {
         if types.contains("RATE_LIMITED") { return .rateLimited(resetsAt: resetDate(headers, now: now)) }
         if types.contains("NOT_FOUND") { return .notFound(host: host) }
         let messages = errors.compactMap { $0["message"] as? String }
+        if types.contains("FORBIDDEN"), messages.contains(where: { $0.contains("SAML") }) { return .ssoRequired(url: nil) }
         return .graphQL(message: messages.isEmpty ? String(localized: "no details were given.") : messages.joined(separator: " "))
     }
 

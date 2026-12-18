@@ -135,6 +135,9 @@ enum GitHubAPITests {
         try require(enterprise == "token-2" && calls(callsURL).last == ["auth", "token", "--hostname", "ghe.example.com"], "Each host has its own token")
         let renewed = try await api.token(host: "github.com", at: path, refreshing: true)
         try require(renewed == "token-3", "A refresh reads the token again")
+        let shortLived = GitHubAPI(transport: fake.transport(), executable: { _ in gh }, tokenLifetime: .zero)
+        let reread = [try await shortLived.token(host: "short.example.com", at: path), try await shortLived.token(host: "short.example.com", at: path)]
+        try require(reread[0] != reread[1], "A token older than its lifetime is read again, so switching gh accounts is noticed")
         let concurrent = GitHubAPI(transport: fake.transport(), executable: { _ in gh })
         let before = calls(callsURL).count
         let all = try await withThrowingTaskGroup(of: String.self) { group in
@@ -198,9 +201,11 @@ enum GitHubAPITests {
         if case .unreachable(let host, _)? = unknownHost { try require(host == "github.com", "An unknown host is not reported as being offline") } else { throw WorkspaceError(message: "FAIL: unknown host") }
         let cancelled = await failure(.init(failure: .cancelled))
         try require(cancelled is CancellationError, "A cancelled request reports nothing")
-        let graphQL = await failure(.init(body: #"{"data":null,"errors":[{"type":"FORBIDDEN","message":"Resource protected by organization SAML enforcement."}]}"#)) as? GitHubAPIError
-        try require(graphQL == .graphQL(message: "Resource protected by organization SAML enforcement.")
-                    && graphQL?.errorDescription?.contains("SAML enforcement") == true, "GraphQL errors show GitHub's message")
+        let saml = await failure(.init(body: #"{"data":null,"errors":[{"type":"FORBIDDEN","message":"Resource protected by organization SAML enforcement."}]}"#)) as? GitHubAPIError
+        try require(saml == .ssoRequired(url: nil), "A GraphQL SAML refusal asks to authorize the token")
+        let graphQL = await failure(.init(body: #"{"data":null,"errors":[{"type":"INVALID","message":"Field 'x' doesn't exist on type 'Query'"}]}"#)) as? GitHubAPIError
+        try require(graphQL == .graphQL(message: "Field 'x' doesn't exist on type 'Query'")
+                    && graphQL?.errorDescription?.contains("doesn't exist") == true, "GraphQL errors show GitHub's message")
         let notFound = await failure(.init(body: String(decoding: try fixture("graphql-not-found.json"), as: UTF8.self))) as? GitHubAPIError
         try require(notFound == .notFound(host: "github.com"), "A GraphQL NOT_FOUND is a missing repository")
         let limited = await failure(.init(headers: ["X-RateLimit-Reset": "4000000"], body: #"{"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded"}]}"#)) as? GitHubAPIError
