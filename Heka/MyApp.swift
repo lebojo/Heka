@@ -142,6 +142,9 @@ import UserNotifications
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        if WorkspaceDisk.usesTestState { NSApp.dockTile.badgeLabel = "TEST" }
+        #endif
         Task { await ComposerImageStore.pruneExpired() }
     }
 
