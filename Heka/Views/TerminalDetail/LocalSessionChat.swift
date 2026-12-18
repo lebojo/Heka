@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LocalSessionChat: View {
     @Environment(McpAppHost.self) private var host
+    @Environment(\.workspaceVisible) private var workspaceVisible
 
     @State private var commands: [SlashCommand] = []
 
@@ -29,7 +30,8 @@ struct LocalSessionChat: View {
         .environment(\.mcpApps, apps)
         .onDisappear { host.closeAll(ownedBy: ObjectIdentifier(session)) }
         .id(session.identity)
-        .task(id: session.identity) {
+        .task(id: workspaceVisible ? session.identity : nil) {
+            guard workspaceVisible else { return }
             session.acquireChat()
             await Task.waitUntilCancelled()
             session.releaseChat()
