@@ -37,6 +37,7 @@ struct LocalSessionContent: View {
             if displayMode == .chat, session.hasChatAgent {
                 LocalSessionChat(session: session)
                     .environment(\.terminalSendWarning, sendWarning)
+                    .environment(\.isPaneFocused, isFocused)
                     .simultaneousGesture(TapGesture().onEnded { focus() })
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
                 if let relaunchableAgent {

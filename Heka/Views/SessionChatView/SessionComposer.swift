@@ -8,6 +8,7 @@ struct SessionComposer: View {
     @Environment(SessionChat.self) private var chat
     @Environment(\.terminalSendWarning) private var sendWarning
     @Environment(\.dropDestination) private var dropDestination
+    @Environment(\.isPaneFocused) private var isPaneFocused
 
     @State private var isConfirmingSend = false
     @State private var commandMatches: [SlashCommandMatch] = []
@@ -77,6 +78,7 @@ struct SessionComposer: View {
                 .onKeyPress(keys: [.upArrow, .downArrow, .tab, .return, .escape], action: handleCommandKey)
                 .onChange(of: draft.text, initial: true, refreshCommandMatches)
                 .onChange(of: commands, refreshCommandMatches)
+                .task(id: isPaneFocused) { focusWithPane() }
                 .accessibilityLabel(prompt)
                 .padding(.horizontal, Spacing.xs)
 
@@ -175,6 +177,13 @@ struct SessionComposer: View {
         drafts[terminal: chat.terminal].text = dropped.appended(to: draft.text)
         dropNotice = dropped.notice
         isFocused = true
+    }
+
+    private func focusWithPane() {
+        #if os(macOS)
+        guard isPaneFocused, isEnabled, !NSApp.isNavigatingWithKeyboard else { return }
+        isFocused = true
+        #endif
     }
 
     private func refreshCommandMatches() {
