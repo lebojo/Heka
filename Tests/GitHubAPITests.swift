@@ -90,6 +90,7 @@ enum GitHubAPITests {
         try redirects()
         try await mapping(root: directory)
         try await sshAliases(root: directory)
+        try await forks(root: directory)
     }
 
     private static func link(_ host: String, _ endpoint: String, _ query: [URLQueryItem] = []) -> String? {
@@ -358,5 +359,47 @@ enum GitHubAPITests {
         let missing = await GitHubAPI.host(of: RemoteWebAddress(remoteURL: "git@x-alias:o/r.git")!, remoteURL: "git@x-alias:o/r.git", at: root.path, ssh: URL(fileURLWithPath: "/nonexistent/ssh"))
         try require(missing == "x-alias", "A missing ssh keeps the name")
         print("PASS SSH host aliases")
+    }
+
+    private static func forks(root: URL) async throws {
+        let require = CoreTests.require
+        let fork = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: try fixture("repository-fork-pull-request.json"))
+        try require(fork.repository?.nameWithOwner == "cli/cli" && fork.changeRequest?.number == 15380 && fork.changeRequest?.headRefName == "fix/pr-close-delete-branch-closed"
+                    && fork.changeRequest?.statusCheckRollup?.count == 2, "A pull request opened from the fork against its parent is found, with the parent as repository")
+        func payload(own: String, parent: String) throws -> GitHubRepositoryPayload {
+            func node(_ number: Int, _ state: String, cross: Bool, owner: String) -> String {
+                #"{"number":\#(number),"title":"t","url":"u\#(number)","state":"\#(state)","isDraft":false,"headRefName":"f","headRefOid":"o","baseRefName":"main","reviewDecision":null,"isCrossRepository":\#(cross),"headRepositoryOwner":{"login":"\#(owner)"},"commits":{"nodes":[]}}"#
+            }
+            let ownNodes = own.isEmpty ? "" : node(1, own, cross: false, owner: "me")
+            let parentNodes = [parent.isEmpty ? nil : node(2, parent, cross: true, owner: "ME"), node(3, "OPEN", cross: true, owner: "someone-else")].compactMap { $0 }.joined(separator: ",")
+            return try JSONDecoder().decode(GitHubRepositoryPayload.self, from: Data(#"{"data":{"repository":{"nameWithOwner":"me/app","url":"https://github.com/me/app","description":null,"owner":{"login":"me"},"pullRequests":{"nodes":[\#(ownNodes)]},"parent":{"nameWithOwner":"org/app","url":"https://github.com/org/app","description":null,"pullRequests":{"nodes":[\#(parentNodes)]}}}}}"#.utf8))
+        }
+        let inFork = try payload(own: "CLOSED", parent: "OPEN")
+        try require(inFork.changeRequest?.number == 1 && inFork.repository?.nameWithOwner == "me/app", "A pull request inside the fork still wins")
+        let inParent = try payload(own: "", parent: "MERGED")
+        try require(inParent.changeRequest?.number == 2 && inParent.repository?.nameWithOwner == "org/app", "Only pull requests from the fork's owner count, whatever the case of the name")
+        let none = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: Data(#"{"data":{"repository":{"nameWithOwner":"me/app","url":"u","description":null,"owner":{"login":"me"},"pullRequests":{"nodes":[]},"parent":{"nameWithOwner":"org/app","url":"u2","description":null,"pullRequests":{"nodes":[{"number":9,"title":"t","url":"u","state":"OPEN","isDraft":false,"headRefName":"f","headRefOid":"o","baseRefName":"main","reviewDecision":null,"isCrossRepository":true,"headRepositoryOwner":{"login":"other"},"commits":{"nodes":[]}}]}}}}}"#.utf8))
+        try require(none.changeRequest == nil && none.repository?.nameWithOwner == "me/app", "A parent pull request from someone else's fork is ignored")
+
+        let repository = root.appendingPathComponent("fork-repo")
+        try FileManager.default.createDirectory(at: repository, withIntermediateDirectories: true)
+        _ = try await GitService.run(["init", "-b", "feature"], at: repository.path)
+        _ = try await GitService.run(["remote", "add", "origin", "git@github.com:joshbarros/gh-cli.git"], at: repository.path)
+        let (gh, _) = try fakeGH(in: root, name: "fake-gh-fork")
+        let github = FakeGitHub { request, _ in
+            let path = request.url?.path ?? ""
+            if path == "/graphql", request.query.contains("withPullRequest") { return .init(body: String(decoding: (try? fixture("repository-fork-pull-request.json")) ?? Data(), as: UTF8.self)) }
+            if path == "/graphql" { return .init(body: String(decoding: (try? fixture("review-threads-empty.json")) ?? Data(), as: UTF8.self)) }
+            return .init(body: #"{"workflow_runs":[]}"#)
+        }
+        let snapshot = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "fix/pr-close-delete-branch-closed", isDetached: false), headSHA: "sha",
+                                                         api: makeAPI(github, gh: gh))
+        let requests = github.requests
+        let threads = requests.first { $0.query.contains("reviewThreads") }
+        let runs = requests.first { $0.url?.path.hasSuffix("/actions/runs") == true }
+        try require(snapshot.repository.nameWithOwner == "cli/cli" && snapshot.changeRequest?.number == 15380 && requests.count == 3
+                    && requests.first?.variables["owner"] as? String == "joshbarros" && threads?.variables["owner"] as? String == "cli" && threads?.variables["name"] as? String == "cli"
+                    && runs?.url?.path == "/repos/cli/cli/actions/runs", "Checks, runs and review threads follow the parent that owns the pull request, in the same three requests")
+        print("PASS fork pull requests against the parent repository")
     }
 }

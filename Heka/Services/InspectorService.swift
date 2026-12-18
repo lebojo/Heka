@@ -272,7 +272,9 @@ enum InspectorService {
         let payload = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: data)
         guard let repository = payload.repository else { throw GitHubAPIError.notFound(host: address.host) }
         let pr = payload.changeRequest
-        async let loadedRuns = githubRuns(of: address, commit: headSHA, at: path, api: api)
+        let parts = repository.nameWithOwner.split(separator: "/", maxSplits: 1).map(String.init)
+        let owning = parts.count == 2 ? GitHubAPI.Repository(host: address.host, owner: parts[0], name: parts[1]) : address
+        async let loadedRuns = githubRuns(of: owning, commit: headSHA, at: path, api: api)
         async let loadedThreads = githubThreads(of: pr, in: repository, localHead: headSHA, at: path, api: api)
         let (runs, checksError) = try await loadedRuns
         let (reviewThreads, reviewsError) = try await loadedThreads

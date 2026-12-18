@@ -1,0 +1,85 @@
+{
+ "data": {
+  "repository": {
+   "nameWithOwner": "joshbarros/gh-cli",
+   "url": "https://github.com/joshbarros/gh-cli",
+   "description": "GitHub’s official command line tool",
+   "owner": {
+    "login": "joshbarros"
+   },
+   "pullRequests": {
+    "nodes": []
+   },
+   "parent": {
+    "nameWithOwner": "cli/cli",
+    "url": "https://github.com/cli/cli",
+    "description": "GitHub’s official command line tool",
+    "pullRequests": {
+     "nodes": [
+      {
+       "number": 15380,
+       "title": "Delete branch when closing an already closed pull request",
+       "url": "https://github.com/cli/cli/pull/15380",
+       "state": "CLOSED",
+       "isDraft": false,
+       "headRefName": "fix/pr-close-delete-branch-closed",
+       "headRefOid": "dac742f23950f8c8df5c0dc9e623bfe2027b71bc",
+       "baseRefName": "trunk",
+       "reviewDecision": "REVIEW_REQUIRED",
+       "isCrossRepository": true,
+       "headRepositoryOwner": {
+        "login": "joshbarros"
+       },
+       "commits": {
+        "nodes": [
+         {
+          "commit": {
+           "statusCheckRollup": {
+            "contexts": {
+             "nodes": [
+              {
+               "__typename": "CheckRun",
+               "name": "label-external / label_issues",
+               "status": "COMPLETED",
+               "conclusion": "SUCCESS",
+               "detailsUrl": "https://github.com/cli/cli/actions/runs/50127207221/job/154564598436",
+               "startedAt": "2026-12-17T18:32:24Z",
+               "completedAt": "2026-12-17T18:32:31Z",
+               "checkSuite": {
+                "workflowRun": {
+                 "workflow": {
+                  "name": "PR Triaging"
+                 }
+                }
+               }
+              },
+              {
+               "__typename": "CheckRun",
+               "name": "close-from-default-branch / close-from-default-branch",
+               "status": "COMPLETED",
+               "conclusion": "SKIPPED",
+               "detailsUrl": "https://github.com/cli/cli/actions/runs/50127207221/job/154564601064",
+               "startedAt": "2026-12-17T18:32:21Z",
+               "completedAt": "2026-12-17T18:32:21Z",
+               "checkSuite": {
+                "workflowRun": {
+                 "workflow": {
+                  "name": "PR Triaging"
+                 }
+                }
+               }
+              }
+             ]
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

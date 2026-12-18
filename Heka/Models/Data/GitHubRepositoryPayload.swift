@@ -58,6 +58,7 @@ struct GitHubRepositoryPayload: Decodable, Sendable {
         let baseRefName: String
         let reviewDecision: String?
         let isCrossRepository: Bool
+        let headRepositoryOwner: Owner?
         let commits: Nodes<CommitNode>
 
         var changeRequest: ChangeRequest {
@@ -68,11 +69,24 @@ struct GitHubRepositoryPayload: Decodable, Sendable {
         }
     }
 
-    struct Repository: Decodable, Sendable {
+    struct Owner: Decodable, Sendable {
+        let login: String
+    }
+
+    struct Parent: Decodable, Sendable {
         let nameWithOwner: String
         let url: String
         let description: String?
         let pullRequests: Nodes<PullRequest>?
+    }
+
+    struct Repository: Decodable, Sendable {
+        let nameWithOwner: String
+        let url: String
+        let description: String?
+        let owner: Owner?
+        let pullRequests: Nodes<PullRequest>?
+        let parent: Parent?
     }
 
     struct Payload: Decodable, Sendable {
@@ -83,21 +97,39 @@ struct GitHubRepositoryPayload: Decodable, Sendable {
 
     static let query = """
     query($owner: String!, $name: String!, $branch: String!, $withPullRequest: Boolean!) { repository(owner: $owner, name: $name) { \
-    nameWithOwner url description \
-    pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) @include(if: $withPullRequest) { nodes { \
-    number title url state isDraft headRefName headRefOid baseRefName reviewDecision isCrossRepository \
+    nameWithOwner url description owner { login } \
+    pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) @include(if: $withPullRequest) { nodes { ...pullRequest } } \
+    parent @include(if: $withPullRequest) { nameWithOwner url description \
+    pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { ...pullRequest } } } } } \
+    fragment pullRequest on PullRequest { number title url state isDraft headRefName headRefOid baseRefName reviewDecision isCrossRepository \
+    headRepositoryOwner { login } \
     commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename \
     ... on CheckRun { name status conclusion detailsUrl startedAt completedAt checkSuite { workflowRun { workflow { name } } } } \
-    ... on StatusContext { context state targetUrl } } } } } } } } } } }
+    ... on StatusContext { context state targetUrl } } } } } } } }
     """
 
-    var repository: RemoteRepository? {
-        data.repository.map { RemoteRepository(nameWithOwner: $0.nameWithOwner, url: $0.url, description: $0.description) }
+    var repository: RemoteRepository? { resolved?.repository }
+
+    var changeRequest: ChangeRequest? { resolved?.pullRequest?.changeRequest }
+
+    private var resolved: (repository: RemoteRepository, pullRequest: PullRequest?)? {
+        guard let repository = data.repository else { return nil }
+        let fork = RemoteRepository(nameWithOwner: repository.nameWithOwner, url: repository.url, description: repository.description)
+        let own = Self.preferred(repository.pullRequests?.nodes.compactMap { $0 }.filter { !$0.isCrossRepository } ?? [])
+        if let own { return (fork, own) }
+        if let parent = repository.parent, let owner = repository.owner?.login {
+            let fromFork = parent.pullRequests?.nodes.compactMap { $0 }.filter {
+                $0.isCrossRepository && $0.headRepositoryOwner?.login.caseInsensitiveCompare(owner) == .orderedSame
+            } ?? []
+            if let found = Self.preferred(fromFork) {
+                return (RemoteRepository(nameWithOwner: parent.nameWithOwner, url: parent.url, description: parent.description), found)
+            }
+        }
+        return (fork, nil)
     }
 
-    var changeRequest: ChangeRequest? {
-        let candidates = data.repository?.pullRequests?.nodes.compactMap { $0 }.filter { !$0.isCrossRepository } ?? []
-        return (candidates.first { $0.state == "OPEN" } ?? candidates.first)?.changeRequest
+    private static func preferred(_ candidates: [PullRequest]) -> PullRequest? {
+        candidates.first { $0.state == "OPEN" } ?? candidates.first
     }
 }
 
