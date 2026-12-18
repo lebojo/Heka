@@ -7,7 +7,6 @@ struct WorkspaceSidebar: View {
     @Environment(WindowSelection.self) private var window
 
     @State private var search = ""
-    @State private var filtered = SidebarFilterResult()
     @State private var workItems = WorkItemStore()
 
     var body: some View {
@@ -25,7 +24,7 @@ struct WorkspaceSidebar: View {
                 SearchField(text: $search, prompt: page.searchPrompt)
                     .padding(.horizontal, Spacing.l).padding(.top, Spacing.m).padding(.bottom, Spacing.l)
 
-                SidebarPageContent(page: page, result: filtered, query: search)
+                SidebarPageContent(page: page, query: search)
                     .environment(workItems)
                     .safeAreaInset(edge: .bottom, spacing: 0) { UsageBar() }
             }
@@ -41,9 +40,6 @@ struct WorkspaceSidebar: View {
             ToolbarItem {
                 FloatingTerminalButton()
             }
-        }
-        .onChange(of: SidebarFilterInput(folders: store.folders, projects: store.projects, query: page == .projects ? search : "", environmentID: store.activeEnvironmentID), initial: true) { _, input in
-            filtered = input.filtered()
         }
         .onChange(of: window.pageRequest, initial: true) {
             guard let request = window.pageRequest else { return }
