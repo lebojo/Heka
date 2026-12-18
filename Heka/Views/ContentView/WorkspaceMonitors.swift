@@ -13,7 +13,8 @@ struct WorkspaceMonitors: ViewModifier {
     private var isRunning: Bool { store.hasVisibleWindow && isLeader }
 
     private var repositoryWatch: RepositoryWatch {
-        RepositoryWatch(worktreePaths: store.projects.flatMap(\.worktrees).map(\.path), isVisible: isRunning)
+        RepositoryWatch(worktreePaths: store.projects.flatMap(\.worktrees).map(\.path), isVisible: isRunning,
+                        hasSessions: store.sessions.hasSessions)
     }
 
     private var watchedWorktreesDirectories: [URL] {
@@ -63,7 +64,7 @@ struct WorkspaceMonitors: ViewModifier {
         guard watch.isVisible else { return }
         let repositories = await GitRepository.repositories(containing: watch.worktreePaths)
         let metadata = Array(Set(repositories.map(\.commonDirectory.path)))
-        for await _ in FileEvents.changes(in: metadata, latency: .milliseconds(300), every: .seconds(2)) {
+        for await _ in FileEvents.changes(in: metadata, latency: .milliseconds(300), every: watch.hasSessions ? .seconds(2) : nil) {
             await store.sessions.refreshRepositories(worktreePaths: watch.worktreePaths)
         }
     }
