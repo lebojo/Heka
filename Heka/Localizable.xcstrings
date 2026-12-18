@@ -2828,6 +2828,17 @@
         }
       }
     },
+    "Claude has questions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude a des questions"
+          }
+        }
+      }
+    },
     "Clean" : {
       "localizations" : {
         "fr" : {
@@ -12123,6 +12134,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sélectionnez des commentaires avec leur case à cocher ou par ⌘-clic, puis envoyez-les à un agent"
+          }
+        }
+      }
+    },
+    "Send Answers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer les réponses"
           }
         }
       }
