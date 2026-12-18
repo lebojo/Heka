@@ -243,10 +243,12 @@ enum GitHubAPITests {
                     && map(404)?.errorDescription?.contains("can’t see it") == true, "404 means not found or no access")
         try require(map(500, [:], #"{"message":"Server Error"}"#) == .server(status: 500, message: "Server Error")
                     && map(502, [:], "<html>")?.errorDescription?.contains("502") == true, "Server errors show the status")
-        let errors: [[String: Any]] = [["type": "NOT_FOUND", "message": "Could not resolve"]]
+        let errors: [[String: Any]] = [["type": "NOT_FOUND", "path": ["repository"], "message": "Could not resolve"]]
         try require(GitHubAPIError.graphQL(errors: errors, headers: [:], host: "github.com") == .notFound(host: "github.com")
                     && GitHubAPIError.graphQL(errors: [["message": "A"], ["message": "B"]], headers: [:], host: "github.com") == .graphQL(message: "A B"),
                     "GraphQL errors map by type, else show every message")
+        try require(GitHubAPIError.graphQL(errors: [["type": "NOT_FOUND", "path": ["addPullRequestReviewThreadReply"], "message": "Could not resolve to a node"]], headers: [:], host: "github.com")
+                    == .graphQL(message: "Could not resolve to a node"), "A missing node is not reported as a missing repository")
         try require(GitHubAPIError.unexpectedReply.errorDescription?.contains("expected format") == true && GitHubAPIError.noRemote.errorDescription?.contains("no GitHub remote") == true,
                     "Reply and remote messages")
         let workItems = GitHubAPIError.rateLimited(resetsAt: Date().addingTimeInterval(120)).workItemError(isDefaultHost: true)

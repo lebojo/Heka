@@ -100,8 +100,8 @@ actor GitHubAPI {
         if joined == nil { lookups[key] = lookup }
         defer { if joined == nil { lookups[key] = nil } }
         let token = try await lookup.value
-        try Task.checkCancellation()
         tokens[key] = (token, .now)
+        try Task.checkCancellation()
         return token
     }
 
@@ -219,13 +219,16 @@ actor GitHubAPI {
         URL(string: repository.url)?.host()?.lowercased() ?? defaultHost
     }
 
+    static func apiHost(of address: RemoteWebAddress) -> String {
+        address.host.lowercased() == "ssh.github.com" ? defaultHost : address.host
+    }
+
     @concurrent static func repository(at path: String) async throws -> Repository {
         let configuration = try await GitFilterGuard.shared.configuration(at: path)
         guard let address = configuration.remotes.primaryURL.flatMap(RemoteWebAddress.init(remoteURL:)) else { throw GitHubAPIError.noRemote }
         let segments = address.path.split(separator: "/")
         guard segments.count >= 2 else { throw GitHubAPIError.noRemote }
-        let host = address.host.lowercased() == "ssh.github.com" ? defaultHost : address.host
-        return Repository(host: host, owner: String(segments[0]), name: String(segments[1]))
+        return Repository(host: apiHost(of: address), owner: String(segments[0]), name: String(segments[1]))
     }
 
     private static func authorized(_ request: URLRequest, token: String) -> URLRequest {

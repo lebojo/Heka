@@ -33,7 +33,7 @@ enum ForgeWorkItems {
             case .gitlab: return try await gitlab(at: path, repository: address.path)
             }
         } catch let error as GitHubAPIError {
-            throw error.workItemError(isDefaultHost: address.host.lowercased() == GitHubAPI.defaultHost)
+            throw error.workItemError(isDefaultHost: GitHubAPI.apiHost(of: address).lowercased() == GitHubAPI.defaultHost)
         } catch let error as ReadCommandError {
             if let mapped = WorkItemError.forge(error.message, source: hosting == .github ? .github : .gitlab) { throw mapped }
             throw error
@@ -44,7 +44,7 @@ enum ForgeWorkItems {
         let scope = "repo:\(address.path) is:open"
         let data = try await api.graphQL(githubQuery, variables: ["assigned": .string("\(scope) assignee:@me"), "created": .string("\(scope) author:@me"),
                                                                   "review": .string("\(scope) is:pr review-requested:@me")],
-                                         host: address.host, at: path, timeout: WorkItemHTTP.timeout, limit: outputLimit)
+                                         host: GitHubAPI.apiHost(of: address), at: path, timeout: WorkItemHTTP.timeout, limit: outputLimit)
         return try WorkItemHTTP.decode(GitHubWorkItems.self, from: data).page(repository: address.path)
     }
 

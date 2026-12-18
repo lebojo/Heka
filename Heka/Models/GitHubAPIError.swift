@@ -87,7 +87,7 @@ enum GitHubAPIError: LocalizedError, Equatable, Sendable {
     static func graphQL(errors: [[String: Any]], headers: [String: String], host: String, now: Date = .now) -> GitHubAPIError {
         let types = errors.compactMap { $0["type"] as? String }
         if types.contains("RATE_LIMITED") { return .rateLimited(resetsAt: resetDate(headers, now: now)) }
-        if types.contains("NOT_FOUND") { return .notFound(host: host) }
+        if errors.contains(where: { $0["type"] as? String == "NOT_FOUND" && ($0["path"] as? [Any])?.first as? String == "repository" }) { return .notFound(host: host) }
         let messages = errors.compactMap { $0["message"] as? String }
         if types.contains("FORBIDDEN"), messages.contains(where: { $0.contains("SAML") }) { return .ssoRequired(url: nil) }
         return .graphQL(message: messages.isEmpty ? String(localized: "no details were given.") : messages.joined(separator: " "))
