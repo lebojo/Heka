@@ -38,7 +38,7 @@ struct ScrollFollow: Equatable, Sendable {
         let isResized = previous.map(new.isResized) ?? true
         let scrolledUp = previous.map { new.isScrolledUp(from: $0) } ?? false
         if isUserScrolling || scrolledUp {
-            pause(seeing: itemIDs())
+            pause(seeing: itemIDs)
             return false
         }
         return isFollowing && isResized
@@ -53,9 +53,9 @@ struct ScrollFollow: Equatable, Sendable {
         isFollowing ? 0 : itemIDs.count { !seenItemIDs.contains($0) }
     }
 
-    private mutating func pause(seeing itemIDs: [String]) {
+    private mutating func pause(seeing itemIDs: () -> [String]) {
         guard isFollowing else { return }
         isFollowing = false
-        seenItemIDs = Set(itemIDs)
+        seenItemIDs = Set(itemIDs())
     }
 }

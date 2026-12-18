@@ -535,6 +535,9 @@ extension TerminalSession {
         guard native == nil, !hasExited else { throw WorkspaceError(message: String(localized: "An agent is already running in this terminal.")) }
         let session = AgentRuntimeSession(agent: agent, runtime: runtime, directory: directory ?? path)
         session.changed = { [weak self] session in self?.nativeChanged(session) }
+        nativeFlush?.cancel()
+        nativeFlush = nil
+        nativeGate = ChangeGate()
         native = session
         journalMonitor.attach(nil)
         nativeChanged(session)
