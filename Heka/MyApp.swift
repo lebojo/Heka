@@ -286,6 +286,7 @@ struct HekaApplication: App {
                 .environment(environmentStore)
                 .environment(environments)
                 .environment(slide)
+                .environment(installedAgents)
         }
     }
 
