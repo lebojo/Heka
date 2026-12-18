@@ -5,7 +5,6 @@ struct SessionTranscriptList: View {
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var scrollPhase = ScrollPhase.idle
     @State private var expansion = SessionTranscriptExpansion()
-    @State private var items: [SessionTranscriptItem] = []
 
     let messages: [SessionMessage]
     let pending: [PendingChatMessage]
@@ -23,10 +22,6 @@ struct SessionTranscriptList: View {
 
     private var itemIDs: [String] { messages.map(\.id) + approvals.map(\.id) }
 
-    private var questionsAskedInCards: Set<String> {
-        Set(approvals.compactMap { $0.kind == .question ? $0.toolCallID.map { "tool:\($0)" } : nil })
-    }
-
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.xxl) {
@@ -35,11 +30,7 @@ struct SessionTranscriptList: View {
                                            systemImage: "bubble.left.and.bubble.right",
                                            description: emptyDescription)
                 }
-                ForEach(items) { item in
-                    if !questionsAskedInCards.contains(item.id) {
-                        SessionTranscriptRow(item: item, agent: source.agent)
-                    }
-                }
+                SessionTranscriptItems(messages: messages, approvals: approvals, agent: source.agent)
                 ForEach(approvals) { approval in
                     SessionApprovalCard(approval: approval, isEnabled: canRespond)
                 }
@@ -62,14 +53,13 @@ struct SessionTranscriptList: View {
             }
         }
         .onChange(of: messages, initial: true) { old, new in
-            items = SessionTranscriptItem.items(from: new)
             if !new.isEmpty && Set(old.map(\.id)).isDisjoint(with: new.map(\.id)) { landOnLatest() }
         }
         .onChange(of: pending.count) { old, new in
             if new > old { jumpToLatest() }
         }
         .overlay(alignment: .bottom) {
-            SessionJumpToLatestSlot(isVisible: !follow.isFollowing, unseenCount: follow.unseenCount(of: itemIDs)) { jumpToLatest() }
+            SessionJumpToLatestSlot(isVisible: !follow.isFollowing, unseenCount: follow.isFollowing ? 0 : follow.unseenCount(of: itemIDs)) { jumpToLatest() }
         }
         .environment(expansion)
     }

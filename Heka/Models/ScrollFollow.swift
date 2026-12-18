@@ -28,7 +28,7 @@ struct ScrollFollow: Equatable, Sendable {
     private(set) var metrics: Metrics?
     private var seenItemIDs: Set<String> = []
 
-    mutating func observe(_ new: Metrics, isUserScrolling: Bool, itemIDs: [String] = []) -> Bool {
+    mutating func observe(_ new: Metrics, isUserScrolling: Bool, itemIDs: @autoclosure () -> [String] = []) -> Bool {
         let previous = metrics
         metrics = new
         if new.isAtBottom {
@@ -38,7 +38,7 @@ struct ScrollFollow: Equatable, Sendable {
         let isResized = previous.map(new.isResized) ?? true
         let scrolledUp = previous.map { new.isScrolledUp(from: $0) } ?? false
         if isUserScrolling || scrolledUp {
-            pause(seeing: itemIDs)
+            pause(seeing: itemIDs())
             return false
         }
         return isFollowing && isResized
