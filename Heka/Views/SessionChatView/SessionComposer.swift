@@ -70,7 +70,7 @@ struct SessionComposer: View {
                 .autocorrectionDisabled()
                 .commandInputTraits()
                 .submitsChatMessage(perform: submit)
-                .lineLimit(3...8).textFieldStyle(.plain)
+                .lineLimit(1...8).textFieldStyle(.plain)
                 .focused($isFocused)
                 .acceptsDictation(terminal: chat.terminal, text: Bindable(drafts)[terminal: chat.terminal].text, selection: $selection,
                                   isFocused: $isFocused)
