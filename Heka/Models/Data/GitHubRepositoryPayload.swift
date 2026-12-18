@@ -100,7 +100,7 @@ struct GitHubRepositoryPayload: Decodable, Sendable {
     nameWithOwner url description owner { login } \
     pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) @include(if: $withPullRequest) { nodes { ...pullRequest } } \
     parent @include(if: $withPullRequest) { nameWithOwner url description \
-    pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { ...pullRequest } } } } } \
+    pullRequests(headRefName: $branch, first: 30, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { ...pullRequest } } } } } \
     fragment pullRequest on PullRequest { number title url state isDraft headRefName headRefOid baseRefName reviewDecision isCrossRepository \
     headRepositoryOwner { login } \
     commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename \
