@@ -9,6 +9,8 @@ enum UsageService {
         return configuration
     }())
 
+    @TaskLocal static var startsServers = true
+
     @concurrent static func fetch(_ provider: UsageProvider, accountDirectory: String? = nil) async throws -> ProviderUsage? {
         switch provider {
         case .claude: try await fetchClaude(directory: accountDirectory)
@@ -51,8 +53,14 @@ enum UsageService {
 
     private static func fetchOpenCode() async throws -> ProviderUsage? {
         let server = OpenCodeRuntimeServer.shared
+        let query = [URLQueryItem(name: "limit", value: "50")]
+        guard startsServers else {
+            guard let sessions = try await server.requestIfRunning("GET", "/api/session", query: query) else { throw UsageNotRefreshed() }
+            let limits = try? await server.requestIfRunning("GET", "/api/experimental/usage/limits")
+            return try ProviderUsage.openCode(sessions: try sessions.data(), limits: try? limits?.data())
+        }
         do {
-            let sessions = try await server.request("GET", "/api/session", query: [URLQueryItem(name: "limit", value: "50")])
+            let sessions = try await server.request("GET", "/api/session", query: query)
             let limits = try? await server.request("GET", "/api/experimental/usage/limits")
             await server.releaseWhenIdle()
             return try ProviderUsage.openCode(sessions: try sessions.data(), limits: try? limits?.data())

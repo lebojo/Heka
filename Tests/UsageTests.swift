@@ -138,6 +138,25 @@ enum UsageTests {
         try require(installed.connectedProviders.isEmpty, "An uninstalled agent leaves the usage bar")
         print("PASS usage follows installed agents")
 
+        let started = Recorder(), skipped = Recorder()
+        let quiet = UsageStore(providers: []) { provider in
+            guard UsageService.startsServers else {
+                await skipped.append(provider)
+                throw UsageNotRefreshed()
+            }
+            await started.append(provider)
+            return codex
+        }
+        await quiet.setInstalled([.openCode])
+        let watching = Task { await quiet.monitor(interval: .seconds(60)) }
+        try await Task.sleep(for: .milliseconds(50))
+        watching.cancel()
+        await watching.value
+        let startedValues = await started.values, skippedValues = await skipped.values
+        try require(startedValues == [.openCode] && skippedValues == [.openCode] && quiet.state(for: .openCode) == .loaded(codex),
+                    "The periodic refresh starts no server and keeps the last usage when none runs")
+        print("PASS usage periodic refresh stays quiet")
+
         try copilot(now: now)
         try openCode(now: now)
     }

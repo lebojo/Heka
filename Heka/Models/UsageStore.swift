@@ -128,7 +128,7 @@ import Observation
 
     func monitor(interval: Duration = .seconds(300)) async {
         while !Task.isCancelled {
-            await refresh(minimumAge: 60)
+            await UsageService.$startsServers.withValue(false) { await refresh(minimumAge: 60) }
             do { try await Task.sleep(for: interval) } catch { break }
         }
     }
@@ -160,7 +160,7 @@ import Observation
         case .success(let usage?): states[provider] = .loaded(usage)
         case .success(nil): states[provider] = .signedOut
         case .failure(let error):
-            guard !(error is CancellationError), (error as? URLError)?.code != .cancelled else { return }
+            guard !(error is CancellationError), !(error is UsageNotRefreshed), (error as? URLError)?.code != .cancelled else { return }
             states[provider] = .failed(error.localizedDescription, last: state(for: provider).usage)
         }
     }

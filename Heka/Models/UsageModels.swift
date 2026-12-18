@@ -242,6 +242,8 @@ struct ProviderUsage: Equatable, Sendable {
     }
 }
 
+struct UsageNotRefreshed: Error {}
+
 enum UsageState: Equatable, Sendable {
     case loading
     case signedOut
