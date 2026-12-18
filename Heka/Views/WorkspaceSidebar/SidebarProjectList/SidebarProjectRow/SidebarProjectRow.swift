@@ -4,8 +4,6 @@ struct SidebarProjectRow: View {
     @Environment(\.agentLaunch) private var agentLaunch
     @Environment(SidebarStore.self) private var store
 
-    @State private var content = SidebarProjectContent()
-
     let project: Project
     let query: String
     let showAll: Bool
@@ -15,6 +13,7 @@ struct SidebarProjectRow: View {
     }
 
     var body: some View {
+        let content = SidebarProjectInput(project: project, query: query, showAll: showAll).content()
         DisclosureGroup(isExpanded: isExpanded) {
             ForEach(content.primary) { worktree in
                 SidebarTerminalList(worktreeID: worktree.id, query: content.showsEverything ? "" : query)
@@ -37,9 +36,6 @@ struct SidebarProjectRow: View {
             #endif
         } label: {
             SidebarProjectLabel(project: project)
-        }
-        .onChange(of: SidebarProjectInput(project: project, query: query, showAll: showAll), initial: true) { _, input in
-            content = input.content()
         }
     }
 }
