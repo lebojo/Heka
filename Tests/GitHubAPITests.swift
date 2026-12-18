@@ -1,0 +1,304 @@
+import Foundation
+import Synchronization
+
+final class FakeGitHub: Sendable {
+    struct Reply: Sendable {
+        var status = 200
+        var headers: [String: String] = [:]
+        var body = Data()
+        var failure: URLError.Code?
+
+        init(status: Int = 200, headers: [String: String] = [:], body: String = "", failure: URLError.Code? = nil) {
+            self.status = status
+            self.headers = headers
+            self.body = Data(body.utf8)
+            self.failure = failure
+        }
+    }
+
+    private let received = Mutex<[URLRequest]>([])
+    private let handler: @Sendable (URLRequest, Int) -> Reply
+
+    init(_ handler: @escaping @Sendable (URLRequest, Int) -> Reply) {
+        self.handler = handler
+    }
+
+    var requests: [URLRequest] { received.withLock { $0 } }
+
+    func transport() -> GitHubAPI.Transport {
+        { [self] request in
+            let index = received.withLock { requests -> Int in
+                requests.append(request)
+                return requests.count - 1
+            }
+            let reply = handler(request, index)
+            if let failure = reply.failure { throw URLError(failure) }
+            return (reply.body, HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: "HTTP/1.1", headerFields: reply.headers)!)
+        }
+    }
+}
+
+extension URLRequest {
+    var jsonBody: [String: Any] { (httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]) ?? [:] }
+    var variables: [String: Any] { jsonBody["variables"] as? [String: Any] ?? [:] }
+    var query: String { jsonBody["query"] as? String ?? "" }
+}
+
+enum GitHubAPITests {
+    static func fixture(_ name: String) throws -> Data {
+        try Data(contentsOf: URL(fileURLWithPath: "Tests/fixtures/github/\(name)"))
+    }
+
+    static func fakeGH(in root: URL, name: String = "fake-gh-token") throws -> (executable: URL, calls: URL) {
+        let executable = root.appendingPathComponent(name)
+        let script = #"""
+        #!/usr/bin/python3
+        import sys,json,pathlib
+        args=sys.argv[1:]
+        calls=pathlib.Path(__file__).with_suffix('.calls')
+        with open(calls,'a') as f: f.write(json.dumps(args)+'\n')
+        count=len(calls.read_text().splitlines())
+        if args[:2] != ['auth','token']: sys.exit(2)
+        host=args[3]
+        if host == 'signedout.example.com':
+            print('no oauth token found for ' + host,file=sys.stderr);sys.exit(1)
+        if host == 'broken.example.com':
+            print('keychain is locked',file=sys.stderr);sys.exit(1)
+        print('token-%d' % count)
+        """#
+        try script.write(to: executable, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+        return (executable, executable.appendingPathExtension("calls"))
+    }
+
+    static func makeAPI(_ fake: FakeGitHub, gh: URL?) -> GitHubAPI {
+        GitHubAPI(transport: fake.transport(), executable: { _ in gh })
+    }
+
+    static func calls(_ url: URL) -> [[String]] {
+        ((try? String(contentsOf: url, encoding: .utf8)) ?? "").split(separator: "\n").compactMap { try? JSONDecoder().decode([String].self, from: Data($0.utf8)) }
+    }
+
+    static func run(root: URL) async throws {
+        let directory = root.appendingPathComponent("github-api", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try requests()
+        try await tokens(root: directory)
+        try await retries(root: directory)
+        try await failures(root: directory)
+        try errorMapping()
+        try redirects()
+        try await mapping(root: directory)
+    }
+
+    private static func link(_ host: String, _ endpoint: String, _ query: [URLQueryItem] = []) -> String? {
+        try? GitHubAPI.url(host: host, endpoint: endpoint, query: query).absoluteString
+    }
+
+    private static func requests() throws {
+        let require = CoreTests.require
+        try require(link("github.com", "graphql") == "https://api.github.com/graphql"
+                    && link("GitHub.com", "repos/o/r/actions/runs", [URLQueryItem(name: "head_sha", value: "abc")])
+                    == "https://api.github.com/repos/o/r/actions/runs?head_sha=abc", "github.com goes to api.github.com")
+        try require(link("ghe.example.com", "graphql") == "https://ghe.example.com/api/graphql"
+                    && link("ghe.example.com", "repos/o/r/issues/events") == "https://ghe.example.com/api/v3/repos/o/r/issues/events",
+                    "Enterprise hosts use /api/v3 and /api/graphql")
+        try require(link("octo.ghe.com", "graphql") == "https://api.octo.ghe.com/graphql", "ghe.com tenants use their api. host")
+        for host in ["", "-evil.com", "a b.com", "evil.com/path", "evil.com:8080@x", "ex\u{e9}.com", ".x"] {
+            try require((try? GitHubAPI.url(host: host, endpoint: "graphql")) == nil, "Host “\(host)” is refused")
+        }
+        let graphQL = try GitHubAPI.graphQLRequest("query { a }", variables: ["n": .int(42), "s": .string("x"), "b": .bool(true)], host: "github.com", token: "secret", timeout: 20)
+        try require(graphQL.httpMethod == "POST" && graphQL.value(forHTTPHeaderField: "Authorization") == "Bearer secret"
+                    && graphQL.value(forHTTPHeaderField: "User-Agent") == "Heka" && graphQL.value(forHTTPHeaderField: "Content-Type") == "application/json"
+                    && graphQL.timeoutInterval == 20 && graphQL.url?.scheme == "https", "GraphQL request carries the token, agent and JSON")
+        let variables = graphQL.variables
+        try require(graphQL.query == "query { a }" && variables["n"] as? Int == 42 && variables["s"] as? String == "x" && variables["b"] as? Bool == true,
+                    "GraphQL variables keep their JSON types")
+        let rest = try GitHubAPI.restRequest("repos/o/r/issues/events", query: [], host: "github.com", token: "secret", timeout: 30)
+        try require(rest.httpMethod == "GET" && rest.httpBody == nil && rest.value(forHTTPHeaderField: "Accept") == "application/vnd.github+json"
+                    && rest.value(forHTTPHeaderField: "X-GitHub-Api-Version") == "2022-11-28", "REST request is a plain GET")
+        try require(GitHubAPI.host(of: RemoteRepository(nameWithOwner: "a/b", url: "https://GHE.example.com/a/b", description: nil)) == "ghe.example.com"
+                    && GitHubAPI.host(of: RemoteRepository(nameWithOwner: "a/b", url: "not a url", description: nil)) == "github.com", "Host of a repository")
+        print("PASS GitHub API request building")
+    }
+
+    private static func tokens(root: URL) async throws {
+        let require = CoreTests.require
+        let (gh, callsURL) = try fakeGH(in: root)
+        let path = root.path
+        let fake = FakeGitHub { _, _ in .init(body: "{}") }
+        let api = makeAPI(fake, gh: gh)
+        let first = try await api.token(host: "github.com", at: path)
+        let second = try await api.token(host: "GitHub.com", at: path)
+        try require(first == "token-1" && second == "token-1" && calls(callsURL) == [["auth", "token", "--hostname", "github.com"]], "A token is read once per host and kept in memory")
+        let enterprise = try await api.token(host: "ghe.example.com", at: path)
+        try require(enterprise == "token-2" && calls(callsURL).last == ["auth", "token", "--hostname", "ghe.example.com"], "Each host has its own token")
+        let renewed = try await api.token(host: "github.com", at: path, refreshing: true)
+        try require(renewed == "token-3", "A refresh reads the token again")
+        let concurrent = GitHubAPI(transport: fake.transport(), executable: { _ in gh })
+        let before = calls(callsURL).count
+        let all = try await withThrowingTaskGroup(of: String.self) { group in
+            for _ in 0..<8 { group.addTask { try await concurrent.token(host: "parallel.example.com", at: path) } }
+            return try await group.reduce(into: []) { $0.append($1) }
+        }
+        try require(Set(all).count == 1 && calls(callsURL).count == before + 1, "Simultaneous requests share one gh call")
+        do { _ = try await api.token(host: "signedout.example.com", at: path); throw WorkspaceError(message: "FAIL: signed out host") }
+        catch let error as GitHubAPIError {
+            try require(error == .notSignedIn(host: "signedout.example.com")
+                        && error.errorDescription?.contains("gh auth login --hostname signedout.example.com") == true, "gh without a token means not signed in, with the host to log in to")
+        }
+        do { _ = try await api.token(host: "broken.example.com", at: path); throw WorkspaceError(message: "FAIL: broken gh") }
+        catch let error as ReadCommandError { try require(error.message.contains("keychain is locked"), "Other gh failures show gh's own message") }
+        let missing = GitHubAPI(transport: fake.transport(), executable: { _ in nil })
+        do { _ = try await missing.token(host: "github.com", at: path); throw WorkspaceError(message: "FAIL: missing gh") }
+        catch let error as GitHubAPIError { try require(error == .cliMissing && error.errorDescription?.contains("Install gh") == true, "Missing gh has its own message") }
+        do { _ = try await api.token(host: "bad host", at: path); throw WorkspaceError(message: "FAIL: invalid host") }
+        catch let error as GitHubAPIError { try require(error == .invalidHost("bad host"), "An invalid host never reaches gh") }
+        try require(calls(callsURL).allSatisfy { !$0.contains("bad host") }, "gh was not called for an invalid host")
+        print("PASS GitHub token lookup and cache")
+    }
+
+    private static func retries(root: URL) async throws {
+        let require = CoreTests.require
+        let (gh, _) = try fakeGH(in: root, name: "fake-gh-retry")
+        let expired = FakeGitHub { request, _ in
+            request.value(forHTTPHeaderField: "Authorization") == "Bearer token-1" ? .init(status: 401, body: #"{"message":"Bad credentials"}"#) : .init(body: #"{"ok":true}"#)
+        }
+        let renewed = makeAPI(expired, gh: gh)
+        let data = try await renewed.rest("user", host: "github.com", at: root.path)
+        try require(String(decoding: data, as: UTF8.self) == #"{"ok":true}"# && expired.requests.map { $0.value(forHTTPHeaderField: "Authorization") } == ["Bearer token-1", "Bearer token-2"],
+                    "A 401 drops the cached token, reads it again and retries once")
+        _ = try await renewed.rest("user", host: "github.com", at: root.path)
+        try require(expired.requests.count == 3 && expired.requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer token-2", "The renewed token is cached")
+        let (gh2, _) = try fakeGH(in: root, name: "fake-gh-revoked")
+        let revoked = FakeGitHub { _, _ in .init(status: 401, body: #"{"message":"Bad credentials"}"#) }
+        do { _ = try await makeAPI(revoked, gh: gh2).rest("user", host: "ghe.example.com", at: root.path); throw WorkspaceError(message: "FAIL: revoked token") }
+        catch let error as GitHubAPIError {
+            try require(error == .tokenRejected(host: "ghe.example.com") && revoked.requests.count == 2
+                        && error.errorDescription?.contains("gh auth login --hostname ghe.example.com") == true && error.errorDescription?.contains("token-") == false,
+                        "A second 401 reports the rejected sign-in after one retry, without the token")
+        }
+        print("PASS GitHub 401 retry")
+    }
+
+    private static func failures(root: URL) async throws {
+        let require = CoreTests.require
+        let (gh, _) = try fakeGH(in: root, name: "fake-gh-failures")
+        func failure(_ reply: FakeGitHub.Reply) async -> (any Error)? {
+            do { _ = try await makeAPI(FakeGitHub { _, _ in reply }, gh: gh).graphQL("query { a }", host: "github.com", at: root.path); return nil }
+            catch { return error }
+        }
+        let offline = await failure(.init(failure: .notConnectedToInternet)) as? GitHubAPIError
+        let timeout = await failure(.init(failure: .timedOut)) as? GitHubAPIError
+        let tls = await failure(.init(failure: .secureConnectionFailed)) as? GitHubAPIError
+        try require(offline == .offline(host: "github.com") && timeout == .timedOut(host: "github.com") && offline?.errorDescription?.contains("Internet") == true
+                    && timeout?.errorDescription?.contains("in time") == true, "Offline and timeout have their own messages")
+        if case .unreachable(let host, _)? = tls { try require(host == "github.com", "Other network failures name the host") } else { throw WorkspaceError(message: "FAIL: tls failure") }
+        let cancelled = await failure(.init(failure: .cancelled))
+        try require(cancelled is CancellationError, "A cancelled request reports nothing")
+        let graphQL = await failure(.init(body: #"{"data":null,"errors":[{"type":"FORBIDDEN","message":"Resource protected by organization SAML enforcement."}]}"#)) as? GitHubAPIError
+        try require(graphQL == .graphQL(message: "Resource protected by organization SAML enforcement.")
+                    && graphQL?.errorDescription?.contains("SAML enforcement") == true, "GraphQL errors show GitHub's message")
+        let notFound = await failure(.init(body: String(decoding: try fixture("graphql-not-found.json"), as: UTF8.self))) as? GitHubAPIError
+        try require(notFound == .notFound(host: "github.com"), "A GraphQL NOT_FOUND is a missing repository")
+        let limited = await failure(.init(headers: ["X-RateLimit-Reset": "4000000"], body: #"{"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded"}]}"#)) as? GitHubAPIError
+        try require(limited == .rateLimited(resetsAt: Date(timeIntervalSince1970: 4_000_000)), "A GraphQL rate limit reads the reset time")
+        let capped = FakeGitHub { _, _ in .init(body: String(repeating: "x", count: 100)) }
+        do { _ = try await makeAPI(capped, gh: gh).graphQL("query { a }", host: "github.com", at: root.path, limit: 10); throw WorkspaceError(message: "FAIL: size cap") }
+        catch let error as GitHubAPIError { try require(error == .tooLarge, "A reply over the cap is refused") }
+        let redirected = await failure(.init(status: 301, headers: ["Location": "https://elsewhere.example.com/graphql"], body: #"{"message":"Moved Permanently"}"#)) as? GitHubAPIError
+        try require(redirected == .server(status: 301, message: "Moved Permanently"), "A refused redirect is reported, not followed")
+        print("PASS GitHub request failures")
+    }
+
+    private static func errorMapping() throws {
+        let require = CoreTests.require
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func map(_ status: Int, _ headers: [String: String] = [:], _ body: String = "{}", host: String = "github.com") -> GitHubAPIError? {
+            GitHubAPIError.response(status: status, headers: headers, body: Data(body.utf8), host: host, now: now)
+        }
+        try require(map(200) == nil && map(204) == nil, "Success is not an error")
+        try require(map(401) == .tokenRejected(host: "github.com"), "401 is a rejected token")
+        let sso = map(403, ["x-github-sso": "required; url=https://github.com/orgs/acme/sso?authorization_request=ABC"])
+        try require(sso == .ssoRequired(url: "https://github.com/orgs/acme/sso?authorization_request=ABC")
+                    && sso?.errorDescription?.contains("https://github.com/orgs/acme/sso?authorization_request=ABC") == true, "403 with X-GitHub-SSO asks to authorize the token, with the link")
+        try require(map(403, ["x-github-sso": "required"]) == .ssoRequired(url: nil) && map(403, ["x-github-sso": "required; url=http://insecure.example.com"]) == .ssoRequired(url: nil),
+                    "SSO without a safe link still explains what to do")
+        try require(map(403, ["x-ratelimit-remaining": "0", "x-ratelimit-reset": "1000600"]) == .rateLimited(resetsAt: Date(timeIntervalSince1970: 1_000_600)),
+                    "A primary rate limit says when it resets")
+        try require(map(403, ["retry-after": "60"], #"{"message":"You have exceeded a secondary rate limit."}"#) == .rateLimited(resetsAt: now.addingTimeInterval(60))
+                    && map(429, [:]) == .rateLimited(resetsAt: nil)
+                    && map(403, [:], #"{"message":"API rate limit exceeded for user ID 1."}"#) == .rateLimited(resetsAt: nil), "Secondary limits use Retry-After")
+        try require(map(429, ["retry-after": "30"])?.errorDescription?.contains("resets at") == true && map(429)?.errorDescription?.contains("few minutes") == true, "Rate limit messages")
+        try require(map(403, [:], #"{"message":"Resource not accessible by personal access token"}"#) == .forbidden(message: "Resource not accessible by personal access token")
+                    && map(403)?.errorDescription?.contains("refused access") == true, "A plain 403 shows GitHub's reason")
+        try require(map(404, host: "ghe.example.com") == .notFound(host: "ghe.example.com")
+                    && map(404)?.errorDescription?.contains("can’t see it") == true, "404 means not found or no access")
+        try require(map(500, [:], #"{"message":"Server Error"}"#) == .server(status: 500, message: "Server Error")
+                    && map(502, [:], "<html>")?.errorDescription?.contains("502") == true, "Server errors show the status")
+        let errors: [[String: Any]] = [["type": "NOT_FOUND", "message": "Could not resolve"]]
+        try require(GitHubAPIError.graphQL(errors: errors, headers: [:], host: "github.com") == .notFound(host: "github.com")
+                    && GitHubAPIError.graphQL(errors: [["message": "A"], ["message": "B"]], headers: [:], host: "github.com") == .graphQL(message: "A B"),
+                    "GraphQL errors map by type, else show every message")
+        try require(GitHubAPIError.unexpectedReply.errorDescription?.contains("expected format") == true && GitHubAPIError.noRemote.errorDescription?.contains("no GitHub remote") == true,
+                    "Reply and remote messages")
+        let workItems = GitHubAPIError.rateLimited(resetsAt: Date().addingTimeInterval(120)).workItemError(isDefaultHost: true)
+        if case .rateLimited(let delay?) = workItems { try require(delay > 100 && delay <= 120, "Work items get the delay until the reset") } else { throw WorkspaceError(message: "FAIL: work item rate limit") }
+        try require(GitHubAPIError.notSignedIn(host: "github.com").workItemError(isDefaultHost: true) == .signedOut(.github)
+                    && GitHubAPIError.notFound(host: "github.com").workItemError(isDefaultHost: true) == .notFound(.github)
+                    && GitHubAPIError.offline(host: "github.com").workItemError(isDefaultHost: true) == .offline
+                    && GitHubAPIError.timedOut(host: "github.com").workItemError(isDefaultHost: true) == .timedOut
+                    && GitHubAPIError.tokenRejected(host: "github.com").workItemError(isDefaultHost: true) == .failed(GitHubAPIError.tokenRejected(host: "github.com").errorDescription ?? "")
+                    && GitHubAPIError.notSignedIn(host: "ghe.example.com").workItemError(isDefaultHost: false) != .signedOut(.github), "Work items keep their existing error cases")
+        print("PASS GitHub error messages")
+    }
+
+    private static func redirects() throws {
+        let require = CoreTests.require
+        let origin = URL(string: "https://api.github.com/graphql")
+        func target(_ url: String) -> URLRequest? { GitHubAPI.redirect(URLRequest(url: URL(string: url)!), from: origin) }
+        try require(target("https://api.github.com/repositories/1/actions") != nil, "A redirect on the same host is followed")
+        try require(target("https://evil.example.com/steal") == nil && target("https://api.github.com.evil.example.com/x") == nil
+                    && target("http://api.github.com/graphql") == nil, "A redirect to another host or to HTTP is refused")
+        try require(GitHubAPI.redirect(URLRequest(url: URL(string: "https://api.github.com/x")!), from: nil) == nil, "A redirect with no known origin is refused")
+        print("PASS GitHub redirects stay on the same host")
+    }
+
+    private static func mapping(root: URL) async throws {
+        let require = CoreTests.require
+        let payload = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: try fixture("repository-pull-request.json"))
+        let pr = payload.changeRequest
+        try require(payload.repository == RemoteRepository(nameWithOwner: "lebojo/Heka", url: "https://github.com/lebojo/Heka",
+                                                           description: "Native macOS app to organize projects, Git worktrees and coding agents in real terminals (SwiftUI + SwiftTerm)"),
+                    "Map the repository")
+        try require(pr?.number == 44 && pr?.state == "MERGED" && pr?.headRefOid == "2c3594eb7e37ff9ae29d4379d59b49517d4a0300" && pr?.baseRefName == "main" && pr?.reviewDecision == nil
+                    && pr?.statusCheckRollup?.map(\.title) == ["Build", "Release build"] && pr?.statusCheckRollup?.map(\.workflowName) == ["CI", "CI"]
+                    && pr?.statusCheckRollup?.first?.result == "SUCCESS" && pr?.statusCheckRollup?.first?.duration == .seconds(1_240)
+                    && pr?.statusCheckRollup?.first?.url == "https://github.com/lebojo/Heka/actions/runs/45716009008/job/139562105184", "Map the pull request and its checks like gh did")
+        let mixed = """
+        {"data":{"repository":{"nameWithOwner":"a/b","url":"https://github.com/a/b","description":null,"pullRequests":{"nodes":[
+        {"number":3,"title":"Fork","url":"u3","state":"OPEN","isDraft":false,"headRefName":"f","headRefOid":"1","baseRefName":"main","reviewDecision":null,"isCrossRepository":true,"commits":{"nodes":[]}},
+        {"number":2,"title":"Closed","url":"u2","state":"CLOSED","isDraft":false,"headRefName":"f","headRefOid":"2","baseRefName":"main","reviewDecision":null,"isCrossRepository":false,"commits":{"nodes":[]}},
+        {"number":1,"title":"Open","url":"u1","state":"OPEN","isDraft":true,"headRefName":"f","headRefOid":"3","baseRefName":"main","reviewDecision":"APPROVED","isCrossRepository":false,
+         "commits":{"nodes":[{"commit":{"statusCheckRollup":{"contexts":{"nodes":[{"__typename":"StatusContext","context":"ci/legacy","state":"PENDING","targetUrl":"https://ci.example.com/1"},null,
+         {"__typename":"CheckRun","name":"Lint","status":"IN_PROGRESS","conclusion":null,"detailsUrl":"d","startedAt":"2026-11-30T10:00:00Z","completedAt":null,"checkSuite":null}]}}}}]}}]}}}}
+        """
+        let chosen = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: Data(mixed.utf8)).changeRequest
+        try require(chosen?.number == 1 && chosen?.isDraft == true && chosen?.reviewDecision == "APPROVED" && chosen?.statusCheckRollup?.map(\.result) == ["PENDING", "IN_PROGRESS"]
+                    && chosen?.statusCheckRollup?.first?.title == "ci/legacy" && chosen?.statusCheckRollup?.first?.url == "https://ci.example.com/1",
+                    "Prefer the open pull request of the same repository; read legacy statuses and running checks")
+        let none = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: Data(#"{"data":{"repository":{"nameWithOwner":"a/b","url":"u","description":null}}}"#.utf8))
+        try require(none.changeRequest == nil && none.repository?.nameWithOwner == "a/b", "No pull request is a valid empty answer")
+        let missing = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: Data(#"{"data":{"repository":null}}"#.utf8))
+        try require(missing.repository == nil, "A missing repository decodes as nil")
+        let runs = try GitHubWorkflowRuns.runs(from: try fixture("workflow-runs.json"))
+        try require(runs.count == 1 && runs[0].databaseId == 45716009008 && runs[0].displayTitle == "Resolve all open issues (#28–#43)" && runs[0].workflowName == "CI"
+                    && runs[0].status == "completed" && runs[0].conclusion == "success" && runs[0].headSha == "2c3594eb7e37ff9ae29d4379d59b49517d4a0300"
+                    && runs[0].url == "https://github.com/lebojo/Heka/actions/runs/45716009008" && runs[0].duration == .seconds(1_244), "Map workflow runs like gh run list did")
+        let running = try GitHubWorkflowRuns.runs(from: Data(#"{"workflow_runs":[{"id":1,"display_title":null,"name":null,"status":"in_progress","conclusion":null,"head_sha":"a","html_url":"u","run_started_at":null,"updated_at":null}]}"#.utf8))
+        try require(running.first?.result == "in_progress" && running.first?.duration == nil, "A running workflow has no conclusion yet")
+        let page = try WorkItemHTTP.decode(GitHubWorkItems.self, from: try fixture("work-items.json")).page(repository: "lebojo/Heka")
+        try require(page.items.count >= 3 && page.items.allSatisfy { $0.source == .github } && page.isTruncated, "Decode a real work items answer")
+        print("PASS GitHub response mapping on captured replies")
+    }
+}

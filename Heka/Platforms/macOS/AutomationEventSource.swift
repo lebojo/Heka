@@ -3,7 +3,14 @@ import UserNotifications
 
 enum AutomationEventSource {
     static let maximumEvents = 50
-    static let slimIssueEvents = "[.[] | select(.event == \"labeled\") | {id, event, label: {name: .label.name}, created_at, issue: {number: .issue.number, title: .issue.title, html_url: .issue.html_url, pull_request: .issue.pull_request}}]"
+    static let openPullRequestsQuery = """
+    query($owner: String!, $name: String!, $limit: Int!) { repository(owner: $owner, name: $name) { \
+    pullRequests(states: OPEN, first: $limit, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { number title url createdAt } } } }
+    """
+    static let ownBranchesQuery = """
+    query($owner: String!, $name: String!, $mine: String!, $limit: Int!) { repository(owner: $owner, name: $name) { defaultBranchRef { name } } \
+    search(query: $mine, type: ISSUE, first: $limit) { nodes { ... on PullRequest { headRefName } } } }
+    """
 
     @concurrent static func fetch(repository path: String, trigger: AutomationTrigger) async throws -> [AutomationOccurrence] {
         switch await InspectorService.hosting(at: path) {
@@ -12,23 +19,30 @@ enum AutomationEventSource {
         }
     }
 
-    private static func gitHub(_ path: String, _ trigger: AutomationTrigger) async throws -> [AutomationOccurrence] {
-        guard let gh = GitInvoker.executable(named: "gh", at: path) else {
-            throw ReadCommandError(message: String(localized: GitHosting.github.missingCLIMessage))
+    private static func gitHub(_ path: String, _ trigger: AutomationTrigger, api: GitHubAPI = .shared) async throws -> [AutomationOccurrence] {
+        let repository = try await GitHubAPI.repository(at: path)
+        let limit = maximumEvents
+        func graphQL(_ query: String, _ variables: [String: GitHubAPI.Variable]) async throws -> Data {
+            try await api.graphQL(query, variables: ["owner": .string(repository.owner), "name": .string(repository.name), "limit": .int(limit)].merging(variables) { $1 },
+                                  host: repository.host, at: path, timeout: 30)
         }
-        func read(_ arguments: [String]) async throws -> Data { try await GitInvoker.read(gh, arguments, at: path, timeout: 30) }
-        let limit = String(maximumEvents)
+        func rest(_ endpoint: String, _ query: [URLQueryItem]) async throws -> Data {
+            try await api.rest("repos/\(repository.owner)/\(repository.name)/" + endpoint, query: query, host: repository.host, at: path, timeout: 30)
+        }
         switch trigger {
         case .changeRequestOpened:
-            return try AutomationEventParser.gitHubPullRequests(await read(["pr", "list", "--state", "open", "--limit", limit, "--json", "number,title,url,createdAt"]))
+            let data = try await graphQL(openPullRequestsQuery, [:])
+            return try AutomationEventParser.gitHubPullRequests(AutomationEventParser.nodes(in: data, at: ["data", "repository", "pullRequests", "nodes"]))
         case .issueLabeled(let label):
-            return try AutomationEventParser.gitHubLabeledIssues(await read(["api", "repos/{owner}/{repo}/issues/events?per_page=100", "--jq", Self.slimIssueEvents]), label: label)
+            return try AutomationEventParser.gitHubLabeledIssues(await rest("issues/events", [URLQueryItem(name: "per_page", value: "100")]), label: label)
         case .checkFailed:
-            let fallback = try AutomationEventParser.gitHubDefaultBranch(await read(["repo", "view", "--json", "defaultBranchRef"]))
-            var branches = try AutomationEventParser.gitHubHeads(await read(["pr", "list", "--author", "@me", "--state", "open", "--limit", limit, "--json", "headRefName"]))
+            async let own = graphQL(ownBranchesQuery, ["mine": .string("repo:\(repository.owner)/\(repository.name) is:pr is:open author:@me")])
+            async let failed = rest("actions/runs", [URLQueryItem(name: "status", value: "failure"), URLQueryItem(name: "per_page", value: String(limit))])
+            let ownData = try await own
+            let fallback = try AutomationEventParser.gitHubDefaultBranch(AutomationEventParser.nodes(in: ownData, at: ["data", "repository"]))
+            var branches = try AutomationEventParser.gitHubHeads(AutomationEventParser.nodes(in: ownData, at: ["data", "search", "nodes"]))
             if let fallback { branches.insert(fallback) }
-            return try AutomationEventParser.gitHubFailedRuns(await read(["run", "list", "--status", "failure", "--limit", limit, "--json",
-                                                                         "databaseId,displayTitle,workflowName,url,createdAt,headBranch"]), branches: branches)
+            return try AutomationEventParser.gitHubFailedRuns(await failed, branches: branches)
         case .interval, .daily, .weekly:
             return []
         }

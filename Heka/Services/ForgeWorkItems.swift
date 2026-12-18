@@ -32,21 +32,19 @@ enum ForgeWorkItems {
             case .github: return try await github(at: path, address: address)
             case .gitlab: return try await gitlab(at: path, repository: address.path)
             }
+        } catch let error as GitHubAPIError {
+            throw error.workItemError(isDefaultHost: address.host.lowercased() == GitHubAPI.defaultHost)
         } catch let error as ReadCommandError {
             if let mapped = WorkItemError.forge(error.message, source: hosting == .github ? .github : .gitlab) { throw mapped }
             throw error
         }
     }
 
-    @concurrent static func github(at path: String, address: RemoteWebAddress, executable override: URL? = nil) async throws -> WorkItemPage {
-        guard let gh = GitInvoker.executable(named: "gh", at: path, override: override) else {
-            throw WorkItemError.failed(String(localized: GitHosting.github.missingCLIMessage))
-        }
+    @concurrent static func github(at path: String, address: RemoteWebAddress, api: GitHubAPI = .shared) async throws -> WorkItemPage {
         let scope = "repo:\(address.path) is:open"
-        let data = try await GitInvoker.read(gh, ["api", "graphql", "--hostname", address.host, "-f", "query=\(githubQuery)",
-                                                  "-f", "assigned=\(scope) assignee:@me", "-f", "created=\(scope) author:@me",
-                                                  "-f", "review=\(scope) is:pr review-requested:@me"],
-                                             at: path, timeout: WorkItemHTTP.timeout, limit: outputLimit)
+        let data = try await api.graphQL(githubQuery, variables: ["assigned": .string("\(scope) assignee:@me"), "created": .string("\(scope) author:@me"),
+                                                                  "review": .string("\(scope) is:pr review-requested:@me")],
+                                         host: address.host, at: path, timeout: WorkItemHTTP.timeout, limit: outputLimit)
         return try WorkItemHTTP.decode(GitHubWorkItems.self, from: data).page(repository: address.path)
     }
 
@@ -75,6 +73,19 @@ enum ForgeWorkItems {
         var seen: Set<String> = []
         let items = lists.joined().compactMap { $0.workItem(repository: repository) }.filter { seen.insert($0.id).inserted }
         return WorkItemPage(items: items, isTruncated: lists.contains { $0.count >= pageSize })
+    }
+}
+
+extension GitHubAPIError {
+    func workItemError(isDefaultHost: Bool) -> WorkItemError {
+        switch self {
+        case .notSignedIn where isDefaultHost: .signedOut(.github)
+        case .notFound: .notFound(.github)
+        case .rateLimited(let date): .rateLimited(retryAfter: date.map { max(0, $0.timeIntervalSinceNow) })
+        case .offline: .offline
+        case .timedOut: .timedOut
+        default: .failed(errorDescription ?? "")
+        }
     }
 }
 #endif

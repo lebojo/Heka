@@ -1,0 +1,129 @@
+import Foundation
+
+struct GitHubRepositoryPayload: Decodable, Sendable {
+    struct Workflow: Decodable, Sendable {
+        let name: String?
+    }
+
+    struct WorkflowRun: Decodable, Sendable {
+        let workflow: Workflow?
+    }
+
+    struct CheckSuite: Decodable, Sendable {
+        let workflowRun: WorkflowRun?
+    }
+
+    struct Context: Decodable, Sendable {
+        let name: String?
+        let context: String?
+        let status: String?
+        let conclusion: String?
+        let state: String?
+        let detailsUrl: String?
+        let targetUrl: String?
+        let startedAt: String?
+        let completedAt: String?
+        let checkSuite: CheckSuite?
+
+        var check: RemoteCheck {
+            RemoteCheck(name: name, context: context, status: status, conclusion: conclusion, state: state, detailsUrl: detailsUrl,
+                        targetUrl: targetUrl, startedAt: startedAt, completedAt: completedAt, workflowName: checkSuite?.workflowRun?.workflow?.name)
+        }
+    }
+
+    struct Nodes<Node: Decodable & Sendable>: Decodable, Sendable {
+        let nodes: [Node?]
+    }
+
+    struct Rollup: Decodable, Sendable {
+        let contexts: Nodes<Context>
+    }
+
+    struct Commit: Decodable, Sendable {
+        let statusCheckRollup: Rollup?
+    }
+
+    struct CommitNode: Decodable, Sendable {
+        let commit: Commit
+    }
+
+    struct PullRequest: Decodable, Sendable {
+        let number: Int
+        let title: String
+        let url: String
+        let state: String
+        let isDraft: Bool
+        let headRefName: String
+        let headRefOid: String
+        let baseRefName: String
+        let reviewDecision: String?
+        let isCrossRepository: Bool
+        let commits: Nodes<CommitNode>
+
+        var changeRequest: ChangeRequest {
+            let contexts = commits.nodes.last??.commit.statusCheckRollup?.contexts.nodes ?? []
+            return ChangeRequest(number: number, title: title, url: url, state: state, isDraft: isDraft, headRefName: headRefName,
+                                 headRefOid: headRefOid, baseRefName: baseRefName, reviewDecision: reviewDecision,
+                                 statusCheckRollup: RemoteCheck.numbered(contexts.compactMap { $0?.check }))
+        }
+    }
+
+    struct Repository: Decodable, Sendable {
+        let nameWithOwner: String
+        let url: String
+        let description: String?
+        let pullRequests: Nodes<PullRequest>?
+    }
+
+    struct Payload: Decodable, Sendable {
+        let repository: Repository?
+    }
+
+    let data: Payload
+
+    static let query = """
+    query($owner: String!, $name: String!, $branch: String!, $withPullRequest: Boolean!) { repository(owner: $owner, name: $name) { \
+    nameWithOwner url description \
+    pullRequests(headRefName: $branch, first: 10, orderBy: {field: CREATED_AT, direction: DESC}) @include(if: $withPullRequest) { nodes { \
+    number title url state isDraft headRefName headRefOid baseRefName reviewDecision isCrossRepository \
+    commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes { __typename \
+    ... on CheckRun { name status conclusion detailsUrl startedAt completedAt checkSuite { workflowRun { workflow { name } } } } \
+    ... on StatusContext { context state targetUrl } } } } } } } } } } }
+    """
+
+    var repository: RemoteRepository? {
+        data.repository.map { RemoteRepository(nameWithOwner: $0.nameWithOwner, url: $0.url, description: $0.description) }
+    }
+
+    var changeRequest: ChangeRequest? {
+        let candidates = data.repository?.pullRequests?.nodes.compactMap { $0 }.filter { !$0.isCrossRepository } ?? []
+        return (candidates.first { $0.state == "OPEN" } ?? candidates.first)?.changeRequest
+    }
+}
+
+struct GitHubWorkflowRuns: Decodable, Sendable {
+    struct Run: Decodable, Sendable {
+        let id: Int
+        let displayTitle: String?
+        let name: String?
+        let status: String?
+        let conclusion: String?
+        let headSha: String
+        let htmlUrl: String
+        let runStartedAt: String?
+        let updatedAt: String?
+
+        var pipelineRun: PipelineRun {
+            PipelineRun(databaseId: id, displayTitle: displayTitle ?? "", workflowName: name ?? "", status: status ?? "", conclusion: conclusion ?? "",
+                        headSha: headSha, url: htmlUrl, startedAt: runStartedAt, updatedAt: updatedAt)
+        }
+    }
+
+    let workflowRuns: [Run]
+
+    static func runs(from data: Data) throws -> [PipelineRun] {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(GitHubWorkflowRuns.self, from: data).workflowRuns.map(\.pipelineRun)
+    }
+}

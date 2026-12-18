@@ -213,41 +213,49 @@ enum InspectorTests {
         try require(preview.contains("128 KB") && preview.count < 132_000, "Bound large text previews")
         print("PASS lazy explorer boundaries and bounded text preview")
 
-        let fake = root.appendingPathComponent("fake-gh")
-        let script = #"""
-        #!/usr/bin/python3
-        import sys,json,pathlib
-        args=sys.argv[1:]
-        with open(pathlib.Path(__file__).with_suffix('.calls'),'a') as f: f.write(json.dumps(args)+'\n')
-        if args[:2] == ['repo','view']:
-            print(json.dumps({'nameWithOwner':'fixture/app','url':'https://github.com/fixture/app','description':'Fixture'}))
-        elif args[:2] == ['pr','view']:
-            if args[2] == 'none':
-                print('no pull requests found for branch "none"',file=sys.stderr);sys.exit(1)
-            if args[2] == 'offline':
-                print('error connecting to api.github.com',file=sys.stderr);sys.exit(1)
-            print(json.dumps({'number':42,'title':'A test PR','url':'https://github.com/fixture/app/pull/42','state':'OPEN','isDraft':False,'headRefName':args[2],'headRefOid':'remote-sha','baseRefName':'main','reviewDecision':'','statusCheckRollup':[{'name':'Build','status':'COMPLETED','conclusion':'SUCCESS','detailsUrl':'https://github.com/fixture/app/actions/runs/1'},{'context':'External','state':'PENDING','targetUrl':''}]}))
-        elif args[:2] == ['run','list']:
-            print(json.dumps([{'databaseId':1,'displayTitle':'CI','workflowName':'Build','status':'completed','conclusion':'success','headSha':args[args.index('--commit')+1],'url':'https://github.com/fixture/app/actions/runs/1','startedAt':'2026-11-30T10:00:00Z','updatedAt':'2026-11-30T10:01:30Z'}]))
-        elif args[:2] == ['api','graphql']:
-            comment=lambda i,a,b: {'id':i,'author':a and {'login':a},'body':b,'createdAt':'2026-11-30T10:00:00Z','url':'https://github.com/fixture/app/pull/42#'+i}
-            print(json.dumps({'data':{'repository':{'pullRequest':{'reviewThreads':{'nodes':[
-                {'id':'T1','isResolved':True,'isOutdated':False,'path':'a.swift','line':3,'originalLine':3,'diffSide':'RIGHT','comments':{'nodes':[comment('C1','ana','Fixed?')]}},
-                None,
-                {'id':'T2','isResolved':False,'isOutdated':True,'path':'b.swift','line':None,'originalLine':7,'diffSide':'LEFT','comments':{'nodes':[comment('C2','bob','Why remove this?'),comment('C3',None,'Unused')]}},
-                {'id':'T3','isResolved':False,'isOutdated':False,'path':'c.swift','line':1,'originalLine':1,'diffSide':'RIGHT','comments':{'nodes':[]}}]}}}}}))
-        else: sys.exit(2)
-        """#
-        try script.write(to: fake, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path)
-        let remote = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "feature/test", isDetached: false), headSHA: "local-sha", executable: fake)
+        _ = try await GitService.run(["remote", "add", "origin", "git@github.com:fixture/app.git"], at: repository.path)
+        let (fakeGH, ghCalls) = try GitHubAPITests.fakeGH(in: root, name: "fake-gh-inspector")
+        let comment = { (id: String, author: String?, body: String) in
+            #"{"id":"\#(id)","author":\#(author.map { #"{"login":"\#($0)"}"# } ?? "null"),"body":"\#(body)","createdAt":"2026-11-30T10:00:00Z","url":"https://github.com/fixture/app/pull/42#\#(id)"}"#
+        }
+        let repoNode = #"{"nameWithOwner":"fixture/app","url":"https://github.com/fixture/app","description":"Fixture""#
+        let pullRequest = #"{"number":42,"title":"A test PR","url":"https://github.com/fixture/app/pull/42","state":"OPEN","isDraft":false,"headRefName":"feature/test","headRefOid":"remote-sha","baseRefName":"main","reviewDecision":null,"isCrossRepository":false,"commits":{"nodes":[{"commit":{"statusCheckRollup":{"contexts":{"nodes":[{"__typename":"CheckRun","name":"Build","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"https://example.com/1","startedAt":"2026-11-30T10:00:00Z","completedAt":"2026-11-30T10:00:42Z","checkSuite":{"workflowRun":{"workflow":{"name":"CI"}}}},{"__typename":"StatusContext","context":"legacy/ci","state":"PENDING","targetUrl":"https://example.com/2"}]}}}}]}}"#
+        let threads = """
+        {"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[
+        {"id":"T1","isResolved":true,"isOutdated":false,"path":"a.swift","line":3,"originalLine":3,"diffSide":"RIGHT","comments":{"nodes":[\(comment("C1", "ana", "Fixed?"))]}},
+        null,
+        {"id":"T2","isResolved":false,"isOutdated":true,"path":"b.swift","line":null,"originalLine":7,"diffSide":"LEFT","comments":{"nodes":[\(comment("C2", "bob", "Why remove this?")),\(comment("C3", nil, "Unused"))]}},
+        {"id":"T3","isResolved":false,"isOutdated":false,"path":"c.swift","line":1,"originalLine":1,"diffSide":"RIGHT","comments":{"nodes":[]}}]}}}}}
+        """
+        let github = FakeGitHub { request, _ in
+            let components = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+            if components?.path == "/graphql", request.query.contains("withPullRequest") {
+                if request.variables["withPullRequest"] as? Bool == false { return .init(body: #"{"data":{"repository":\#(repoNode)}}}"#) }
+                switch request.variables["branch"] as? String {
+                case "offline": return .init(failure: .notConnectedToInternet)
+                case "none": return .init(body: #"{"data":{"repository":\#(repoNode),"pullRequests":{"nodes":[]}}}}"#)
+                default: return .init(body: #"{"data":{"repository":\#(repoNode),"pullRequests":{"nodes":[\#(pullRequest)]}}}}"#)
+                }
+            }
+            if components?.path == "/graphql" { return .init(body: threads) }
+            let sha = components?.queryItems?.first { $0.name == "head_sha" }?.value ?? ""
+            return .init(body: #"{"total_count":1,"workflow_runs":[{"id":1,"display_title":"CI","name":"Build","status":"completed","conclusion":"success","head_sha":"\#(sha)","html_url":"https://github.com/fixture/app/actions/runs/1","run_started_at":"2026-11-30T10:00:00Z","updated_at":"2026-11-30T10:01:30Z"}]}"#)
+        }
+        let api = GitHubAPITests.makeAPI(github, gh: fakeGH)
+        let remote = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "feature/test", isDetached: false), headSHA: "local-sha", api: api)
         try require(remote.changeRequest?.number == 42 && remote.changeRequest?.statusCheckRollup?.count == 2 && remote.runs.first?.headSha == "local-sha", "Decode PR checks, legacy status contexts and commit-filtered runs")
-        let noPR = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "none", isDetached: false), headSHA: nil, executable: fake)
-        try require(noPR.changeRequest == nil && noPR.changeRequestError == nil, "No PR is a valid empty state")
-        let offline = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "offline", isDetached: false), headSHA: nil, executable: fake)
-        try require(offline.changeRequestError?.contains("connecting") == true, "Network failure is not reported as no PR")
-        let calls = try String(contentsOf: fake.withExtension("calls"), encoding: .utf8)
-        try require(calls.contains("--commit") && calls.contains("local-sha"), "gh Actions query filters current commit")
+        let requests = github.requests
+        try require(requests.count == 3 && requests.allSatisfy { $0.url?.host() == "api.github.com" && $0.value(forHTTPHeaderField: "Authorization") == "Bearer token-1" }
+                    && requests.filter { $0.query.contains("withPullRequest") }.count == 1 && requests.contains { $0.url?.query?.contains("head_sha=local-sha") == true }
+                    && GitHubAPITests.calls(ghCalls).count == 1, "Repository, pull request and checks come in one request; runs and threads in two more; gh only gives the token")
+        let noPR = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "none", isDetached: false), headSHA: nil, api: api)
+        try require(noPR.changeRequest == nil && noPR.changeRequestError == nil && noPR.runs.isEmpty && noPR.reviewThreads == nil, "No PR is a valid empty state")
+        let detached = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "HEAD", isDetached: true), headSHA: nil, api: api)
+        try require(detached.changeRequest == nil && github.requests.last?.variables["withPullRequest"] as? Bool == false, "A detached HEAD asks no pull request")
+        do {
+            _ = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "offline", isDetached: false), headSHA: nil, api: api)
+            throw WorkspaceError(message: "FAIL: offline accepted")
+        } catch let error as GitHubAPIError { try require(error == .offline(host: "github.com"), "Network failure is not reported as no PR") }
         try require(remote.reviewThreads?.map(\.id) == ["T2", "T1"] && remote.reviewsError == nil && remote.runs.first?.duration == .seconds(90),
                     "Fetch the pull request's review threads, unresolved first, and the run durations")
         let outdated = remote.reviewThreads?.first
@@ -255,9 +263,20 @@ enum InspectorTests {
                     && outdated?.latest?.body == "Unused" && outdated?.location == "b.swift:7", "Map outdated threads to their original line and side")
         try require(remote.reviewThreads?.allSatisfy { $0.anchor == ReviewAnchor(remoteHead: "remote-sha", localHead: "local-sha") } == true,
                     "Review threads remember the pull request head and the local HEAD they were fetched for")
-        try require(noPR.reviewThreads == nil && offline.reviewThreads == nil && !calls.contains("--hostname"),
-                    "Review threads are only fetched for a pull request, on github.com without a hostname")
-        print("PASS gh JSON decoding, commit filtering, no PR and network failures")
+        try require(noPR.reviewThreads == nil, "Review threads are only fetched for a pull request")
+        let failingRuns = GitHubAPITests.makeAPI(FakeGitHub { request, _ in
+            request.url?.path == "/graphql" && request.query.contains("withPullRequest")
+                ? .init(body: #"{"data":{"repository":\#(repoNode),"pullRequests":{"nodes":[\#(pullRequest)]}}}}"#) : .init(status: 500, body: #"{"message":"Server Error"}"#)
+        }, gh: fakeGH)
+        let partial = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "feature/test", isDetached: false), headSHA: "local-sha", api: failingRuns)
+        try require(partial.changeRequest?.number == 42 && partial.checksError?.contains("500") == true && partial.reviewsError?.contains("500") == true && partial.runs.isEmpty,
+                    "A failing runs or threads request is shown next to the pull request instead of hiding it")
+        _ = try await GitService.run(["remote", "remove", "origin"], at: repository.path)
+        do {
+            _ = try await InspectorService.github(at: repository.path, branch: nil, headSHA: nil, api: api)
+            throw WorkspaceError(message: "FAIL: no remote")
+        } catch let error as GitHubAPIError { try require(error == .noRemote, "A project with no remote says so") }
+        print("PASS GitHub API snapshot: one request for repository, pull request and checks, plus runs and threads")
 
         let hosts = ["git@gitlab.com:group/app.git", "https://gitlab.example.org/group/app", "ssh://git@gitlab.internal:2222/app.git",
                      "git@gitlab.com:app.git", "file://gitlab.internal/srv/app.git",

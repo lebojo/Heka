@@ -1,0 +1,192 @@
+{
+ "data": {
+  "assigned": {
+   "issueCount": 63,
+   "nodes": [
+    {
+     "__typename": "Issue",
+     "number": 72,
+     "title": "Sidebar: show the project name at the Work in Progress project divider",
+     "url": "https://github.com/lebojo/Heka/issues/72",
+     "body": "## Summary\n\nIn the sidebar **Work in Progress** page, terminals from different projects are stacked in one flat list; a `Divider` is drawn where a new project starts, but the group it opens is anonymous — you can't tell at a glance which project each block of terminals belongs to. Show the **project name at the divider** (as a small group label where the project boundary is).\n\n## Context\n\n- `SidebarWorkInProgressList` renders `WorkInProgressRow`s: status headers (\"Running\", \"Waiting\"…) then terminal rows.\n- `WorkInProgressGroup.rows` (`Heka/Models/WorkInProgress.swift:23-27`) already computes the boundary: `.terminal(item, startsProject: true)` when the previous item's `projectID` differs. `SidebarWorkInProgressRow` (`Heka/Views/WorkspaceSidebar/SidebarWorkInProgressList/SidebarWorkInProgressRow/SidebarWorkInProgressRow.swift:13`) renders that as a bare `Divider()`.\n- Each row's subtitle (`SidebarWorkInProgressItemRow`) already shows `item.location` = \"project · worktree\", so the information exists but is buried per-row and repeated.\n\n## Proposal\n\n- Carry the project name through the row model: replace `startsProject: Bool` with the project name (e.g. `startsProject projectName: String?`, nil mid-group) — `WorkInProgressGroup.rows` already knows it (`WorkInProgressItem.projectName`).\n- `SidebarWorkInProgressRow`: where the divider is drawn today, render divider + project name as a compact label (caption style, consistent with the status headers; project icon like `SidebarProjectLabel` if it fits).\n- Avoid duplication: once a group is labeled, stop repeating the project prefix in the rows underneath — the row subtitle becomes the worktree/terminal context only (keep `item.location` for `.help()` and accessibility values).\n\n## Acceptance criteria\n\n- [ ] In Work in Progress, each project boundary shows the project name next to the divider.\n- [ ] Terminals of the same project are visually grouped under one label; the project name is not repeated on every row.\n- [ ] Status groups (Running / Waiting / …) unchanged; a project spanning two status groups is labeled in both.\n- [ ] Filtering by search keeps labels consistent (filtered groups still label their project).\n- [ ] macOS sidebar and the iOS mobile sidebar (same component) both render correctly.\n\n*Version: 0.15.0*\n",
+     "labels": {
+      "nodes": [
+       {
+        "name": "enhancement"
+       },
+       {
+        "name": "sidebar"
+       }
+      ]
+     }
+    },
+    {
+     "__typename": "Issue",
+     "number": 71,
+     "title": "Settings: switch the section tabs to a NavigationSplitView sidebar",
+     "url": "https://github.com/lebojo/Heka/issues/71",
+     "body": "## Summary\n\nReplace the top tab bar in Settings with a `NavigationSplitView` (sidebar like macOS System Settings): the list of sections on the left, the selected pane on the right. We now have 7 sections and the top bar is getting crowded.\n\n## Context\n\n- `SettingsView` (`Heka/Views/SettingsView/SettingsView.swift`) is a `TabView` with top tabs: General, Display, Agents, Environments (conditional), Prompts, Shortcuts, Mobile Control — presented in the macOS `Settings` scene (`MyApp.swift`).\n- Window is a fixed 580 pt wide (`Dimension.Settings.width`), too narrow once a sidebar is added.\n\n## Proposal\n\n- `NavigationSplitView` with a sidebar listing the sections (same titles and SF Symbols as today) and the current pane as detail — System Settings look.\n- Panes themselves unchanged; only the navigation chrome moves.\n- Keep behavior:\n  - Selection persisted via `@AppStorage` (`SettingsTab.storageKey`) — reopening Settings restores the last section.\n  - Environments stays hidden when `!environments.isFeatureVisible`, and a stale stored selection falls back to General (the current custom `selection` binding logic).\n- Sizing: widen the Settings window in `Dimension.Settings` (e.g. ~720–760 default width) and review `minHeight`/`idealHeight`; sidebar a reasonable fixed/narrow width (no column resize needed — `navigationSplitViewColumnWidth`).\n\n## Acceptance criteria\n\n- [ ] Settings shows a sidebar (section list) + detail pane, no top tab bar.\n- [ ] All 7 sections reachable; Environments hidden when the feature is not visible.\n- [ ] Last selected section restored on reopen; stale \"Environments\" selection falls back to General.\n- [ ] Panes render correctly at the new width (no clipped rows; the Display theme cards, Shortcuts table and Mobile Control pairing code still fit).\n- [ ] `String(localized:)` unchanged for section titles (reusing existing keys).\n\n*Version: 0.15.0*\n",
+     "labels": {
+      "nodes": [
+       {
+        "name": "enhancement"
+       },
+       {
+        "name": "ui"
+       },
+       {
+        "name": "settings"
+       }
+      ]
+     }
+    },
+    {
+     "__typename": "Issue",
+     "number": 70,
+     "title": "Chat mode: Relaunch with SDK — mark as experimental and land on the latest messages without scrolling through history",
+     "url": "https://github.com/lebojo/Heka/issues/70",
+     "body": "## Summary\n\nTwo polish items on the \"Relaunch with SDK\" flow:\n\n1. The button should say it's **experimental**.\n2. After relaunching, the transcript visibly scrolls through the whole history while the native runtime replays it. It should land directly on the latest messages, with no visible traversal.\n\n## Proposal\n\n**1. Experimental marker** — `RuntimeRelaunchBar.swift:26`: label the button \"Relaunch with SDK (experimental)\" (localized, and mention it in the help/accessibility text). The native runtimes are still experimental (cf. Settings → Agents).\n\n**2. No visible history scroll** — today, resuming on the native runtime streams history events into `transcript.messages`; `SessionTranscriptList` (`Heka/Views/SessionChatView/SessionTranscriptList.swift`) follows every batch (`defaultScrollAnchor(.bottom)` + `ScrollFollow` + animated `jumpToLatest`), so the user watches the chat fast-scroll through all past messages.\n\nGoal: when the transcript is populated in bulk (relaunch with SDK, or first open of an existing native conversation), the first painted frame should already show the latest messages, and older messages should fill in above **without moving the viewport** — i.e. the user's \"load the last message first\" suggestion.\n\n- Preferred shape: ingest history newest-first (last message painted first), or equivalently land unanimated on the bottom-most item on bulk load before follow resumes.\n- Make sure the traversal isn't animated: programmatic follow during a bulk load must not run `withAnimation` (see `jumpToLatest`, line 70) — an animated traversal also materializes every row of the `LazyVStack`, defeating lazy loading.\n- Keep the list lazy (`ScrollView` + `LazyVStack` is already per-row lazy): only visible rows should render during and after the load.\n- Normal behavior must not regress: follow-to-bottom on new messages while following, \"Jump to latest\" + unseen count when the user scrolled up.\n\n## Acceptance criteria\n\n- [ ] \"Relaunch with SDK\" button, tooltip and accessibility label mention \"(experimental)\".\n- [ ] After \"Relaunch with SDK\", the latest messages are visible immediately — no visible scrolling through history.\n- [ ] Bulk-loaded history does not render every row (lazy rendering preserved).\n- [ ] Follow behavior and \"Jump to latest\" unchanged for live messages.\n- [ ] The subagent transcript (shares `SessionTranscriptList`) unaffected or improved.\n\n*Version: 0.15.0*\n",
+     "labels": {
+      "nodes": [
+       {
+        "name": "enhancement"
+       },
+       {
+        "name": "chat"
+       },
+       {
+        "name": "agents"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "created": {
+   "issueCount": 9,
+   "nodes": [
+    {
+     "__typename": "PullRequest",
+     "number": 44,
+     "title": "Resolve all open issues (#28–#43)",
+     "url": "https://github.com/lebojo/Heka/pull/44",
+     "body": "Integrates the work on every open issue, one branch per issue merged together, with the conflicts between them resolved.\n\n## Chat mode\n- **#28** The composer field empties as soon as a message is sent; a failed send puts the message back before anything typed meanwhile (root cause: the draft was only cleared after the async send, and only if the field was unchanged).\n- **#29** A sent message shows immediately as a greyed, breathing \"Sending…\" bubble until the real message appears in the transcript (Reduce Motion respected, \"Not in the conversation yet\" after 15 s idle).\n- **#30** Pastes of ≥ 10 lines or ≥ 2,000 characters collapse into a `[Pasted ~N lines]` chip; clicking it previews the content in a fenced block; it expands on send.\n- **#31** Chat theme setting: System (default, current behaviour), Light, Dark, OLED (pure black).\n- **#32** Quote into the composer, with a popover (snippet + optional comment) and a removable quote card; sent as a Markdown blockquote / fenced block. Textual 0.5.0 keeps its selection internal, so this quotes whole messages (context menu + a hover \"Quote\" button on assistant replies) rather than a selection.\n- **#37** The focused composer contour uses the agent's beam color.\n- **#39** Copilot: the model it runs is read from its journal, shown and changeable from a menu (`/model <id>`); no more dead Model/Effort menus.\n- **#40** Built-in slash command lists refreshed from the installed agents (Claude 2.1.330, Copilot 1.0.112, Codex 0.165, OpenCode 1.19.6); custom command discovery for Copilot and OpenCode.\n- **#41** Composer buttons: Interrupt only while the agent works, bordered capsules that dim natively when disabled, Interrupt and Send prominent.\n\n## Rest of the app\n- **#33** Floating terminal panes follow the Session Mode setting (chat transcript or agent shortcut bar), through a view shared with docked panes (`LocalSessionContent`).\n- **#34** ⌘1…⌘9 select floating terminal tabs, remappable in Settings → Shortcuts.\n- **#36** Git diff highlights the changed segments within paired lines, with a toolbar toggle.\n- **#38** Border beam \"Multicolor\" mode cycling through the agent colors.\n- **#42** Drop folders from Finder onto the sidebar to import them.\n- **#43** Setup Check offers \"Install with Homebrew\" for `gh`; the onboarding comes back once on Setup Check after a major.minor update.\n\n## Integration notes\n- `ChatDraft` / `ChatDrafts` now combine #28 (take on send, restore on failure), #30 (pastes) and #32 (quotes): a failed send restores text, images, pastes and quotes; the prompt expands pastes and puts quotes first. The #30 and #32 tests were adapted to `take`/`restore`.\n- `beamColor(for:)` stays internal (#38 had made it private, #37 uses it).\n\n## Testing\n- macOS and iOS Simulator Debug builds succeed; `swift Scripts/lint-views.swift` is clean; `Tests/run.sh` passes (138 PASS).\n- Not yet exercised by hand in the running app: Finder drop (#42), themes and diff colors in light/dark (#31, #36), paste cursor/undo (#30), the Copilot `/model` switch (#39, Copilot not signed in here), the Homebrew install (#43).\n- Two process-timing tests (`RefreshTests` cancelled-command lock, `CoreTests` Claude session lookup) can fail under heavy load; rerun before suspecting a regression.\n\nFixes #28\nFixes #29\nFixes #30\nFixes #31\nFixes #32\nFixes #33\nFixes #34\nFixes #36\nFixes #37\nFixes #38\nFixes #39\nFixes #40\nFixes #41\nFixes #42\nFixes #43\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+     "isDraft": false,
+     "headRefName": "feature/open-issues",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 35,
+     "title": "Keep the agent skill description within the 1024-character limit",
+     "url": "https://github.com/lebojo/Heka/pull/35",
+     "body": "Copilot CLI refuses to load the `heka` skill: `Skill description must be at most 1024 characters` (it was 1040).\n\n- Shortens the description in `skills/heka/SKILL.md` to 851 characters, keeping every use case and command.\n- Bumps `metadata.version` to 19 so the app offers the update.\n- Adds a check in `SettingsTests.runAgentSkill` that the repository skill description fits the limit.\n\nNote: `Tests/run.sh` already fails on `main` on my machine (`core.worktree` scan and `safe.bareRepository=explicit`), unrelated to this change. The new check was validated in isolation (passes on this branch, fails on `main`).",
+     "isDraft": false,
+     "headRefName": "fix/skill-description-length",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 15,
+     "title": "Make the README a showcase",
+     "url": "https://github.com/lebojo/Heka/pull/15",
+     "body": "- Hero: icon, tagline, Download for macOS and TestFlight for iOS links, and a Mac + iPhone composite image\n- Site screenshots, the `heka` CLI pitch and an \\\"Also in your pocket\\\" section\n- Short Usage; the detailed guide moved to `docs/GUIDE.md`, build/tests/contributing to `docs/DEVELOPMENT.md`\n- Social preview image in `Site/social/social-preview.png` (to upload in Settings → Social preview), with its HTML sources\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+     "isDraft": false,
+     "headRefName": "readme-showcase",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 14,
+     "title": "Fix Copilot task_complete rendering in chat",
+     "url": "https://github.com/lebojo/Heka/pull/14",
+     "body": "Copilot can deliver its final answer through the `task_complete` tool. Heka previously rendered that summary as a tool block and then replaced it with the execution acknowledgement. Render `arguments.summary` as an assistant message, preserving Markdown and a stable ID across the tool request and execution start. Ignore completion acknowledgements, including oversized results, so they cannot overwrite or reclassify the reply.\n\nRegression coverage includes request-only and start-only journals, repeated completion events, missing or blank summaries, remote encoding, and ordinary bash failures. The new regression was confirmed to fail against the original decoder.\n\nValidation: `./Tests/run.sh`, `swift Scripts/lint-views.swift`, `git diff --check`, and a macOS Debug build with code signing disabled all passed.\n\nFixes #13",
+     "isDraft": false,
+     "headRefName": "fix/copilot-task-complete",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 9,
+     "title": "Swipe pour retirer projets et terminaux",
+     "url": "https://github.com/lebojo/Heka/pull/9",
+     "body": "## Résumé\n- Swipe trailing sur les rows projet (« Retirer ») et terminal (« Fermer »), comme celui des worktrees.\n- Un seul `RemovalButton` partagé par les menus contextuels et les swipes des trois rows ; la suppression passe par `WorkspaceStore.remove(_:)`.\n- Projet occupé : bouton désactivé, et une alerte s'affiche si la suppression est refusée au moment de confirmer (avant, rien ne se passait).\n- Case « Ne plus me demander » dans la confirmation pour les projets et les terminaux, réactivable dans le nouvel onglet Réglages > Général. La suppression d'un worktree demande toujours confirmation.\n\n## Tests\n- `Tests/run.sh` : nouveaux tests pour le refus sur projet occupé et pour `RemovalConfirmations`.\n- Build et `Scripts/lint-views.swift` OK. Pas encore testé à la main dans l'app.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+     "isDraft": false,
+     "headRefName": "lebojo/feat-swipe-list",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 8,
+     "title": "Split terminals, worktree groups, GitLab inspector and Copilot launch fix",
+     "url": "https://github.com/lebojo/Heka/pull/8",
+     "body": "Fixes #4, fixes #5, fixes #6, fixes #7.\n\n## #4 · Copilot won't launch\nAgent commands ran in `zsh -l -c`, a **non-interactive** login shell: `~/.zshrc` was never read. The Copilot CLI installs through npm (`#!/usr/bin/env node` launcher), so any `node`/`copilot` on a PATH set in `~/.zshrc` (nvm, bun, npm prefix…) was invisible, while Claude and Codex in `~/.local/bin` (set in `~/.zprofile`) worked.\n- Commands now run in `zsh -l -i -c 'exec \"$@\"'`: same environment as a regular terminal, arguments still passed verbatim (checked by the integration tests).\n- SwiftTerm reports the raw `waitpid` status; it is now decoded, and exit 127 shows \"Commande introuvable… vérifie qu'elle est installée et dans le PATH de ton shell\" instead of \"Session terminée (32512)\".\n- Checked against Copilot CLI 1.0.105: `--allow-all` and `--resume` are valid flags.\n\n## #5 · Worktree groups\n- `WorktreeGroup` (id, name) on `Project`, `groupID` on `Worktree`.\n- Worktree context menu → **Groupe** (no group / existing groups / new group…), drag & drop a worktree onto a group, project context menu → **Nouveau groupe de worktrees…**\n- Group context menu: rename, dissolve (worktrees are kept). Filtering by a group name reveals its worktrees.\n\n## #6 · GitLab\n- Hosting is detected from the `origin` remote (or the first remote): host containing `gitlab` → GitLab, else GitHub.\n- GitLab goes through `glab api` (`projects/:id`, merge requests by source branch preferring the open one, jobs of the MR head pipeline, pipelines of the local HEAD SHA). Works for self-hosted instances supported by glab.\n- Inspector models renamed provider-neutral (`RemoteSnapshot`, `ChangeRequest`, `PipelineRun`, `RemoteCheck`…); labels adapt (Merge request / `!iid` / Pipelines).\n- Verified live with a downloaded glab 1.126 on `gitlab-org/cli` (MR from a fork + 13 jobs, commit pipelines); the jobs endpoint uses the pipeline's own `project_id` so fork MRs work.\n\n## #7 · Split view\n- `TerminalLayout` tree (`terminal` / `split(axis, children)`) persisted per worktree. Split panes are regular terminals of the worktree (sidebar, `agentui list`, rename…).\n- Header buttons + **⌘D** (split right) and **⇧⌘D** (split down). Splitting along the same axis appends a pane instead of nesting.\n- Clicking a pane focuses it (selection, inspector context, first responder); × or ⌘W closes the pane and focuses its neighbour; a single remaining pane takes the whole space.\n\n## Compatibility\n`Project` and `Worktree` decode new fields with `decodeIfPresent`, so existing `workspace.json` files load unchanged (tested).\n\n## Tests\n- `Tests/run.sh`: all pass, new tests for split layouts, worktree groups, legacy decoding, hosting detection and glab decoding (fake glab: open MR preference, jobs → checks, no MR, network error, branch encoding).\n- `swift Scripts/lint-views.swift`: clean. Debug build: OK.\n- `Tests/integration.py`: all scenarios pass. In 1 run out of 3, the final `debug.stop` timed out after the \"⌘W closes window\" scenario (the 2 other runs and the run on `main` passed); looks flaky, worth keeping an eye on.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+     "isDraft": false,
+     "headRefName": "lebojo/fix-issue",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 3,
+     "title": "Swift 6, @concurrent and security hardening",
+     "url": "https://github.com/lebojo/Heka/pull/3",
+     "body": "## Résumé\n\nRevue sécurité et performance de toute l'app, avec un objectif : que le main actor ne fasse jamais d'I/O, de parsing ou d'attente de process, pour que l'UI ne lag jamais. Chaque choix est expliqué dans un commentaire sur la ligne concernée.\n\nRéférences utilisées :\n- [SE-0461 (`nonisolated(nonsending)` / `@concurrent`)](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md)\n- skill [swiftui-specialist](https://github.com/Infomaniak/skills/tree/main/swiftui-specialist) (structure, data flow, bindings)\n- note CSA [GitSpawn](https://labs.cloudsecurityalliance.org/research/csa-research-note-gitspawn-ai-coding-agent-rce-20260903-csa/) sur `core.fsmonitor`\n\n### Sécurité\n- **Un dépôt ne peut plus exécuter de programme pendant les lectures automatiques de Git.** L'inspecteur lance `git status` toutes les 5 s. Avant ce correctif, un dépôt reçu en archive pouvait faire exécuter n'importe quel programme rien qu'en étant ouvert. J'ai reproduit trois vecteurs, chacun couvert par un test qui échoue si on retire sa protection :\n  - `core.fsmonitor`, désactivé pour tous les process Git, y compris ceux lancés par `gh` ;\n  - les filtres `filter.<driver>.clean` / `.process` déclarés par le dépôt, désactivés pour `status` et `diff` (ceux de la config globale, comme Git LFS, restent actifs) ;\n  - les filtres d'un sous-module, bloqués avec `--ignore-submodules=dirty`.\n- **`GIT_CONFIG_COUNT` hérité** : une valeur négative ou invalide ne peut plus annuler ce durcissement.\n- **Mailbox du bridge** : les requêtes sont lues sans suivre les symlinks, sans bloquer sur une FIFO, avec une taille maximale et hors main actor. Avant, un `Data(contentsOf:)` sur le main actor pouvait geler l'UI.\n- **IDs de session** : la validation se fait là où la commande de reprise est construite. Une conversation dont l'ID pourrait être lu comme une option (`--dangerously-skip-permissions`…) reste affichée, mais son bouton « Reprendre » est désactivé.\n- Fichiers stdout et stderr temporaires en `0600` (le token Claude transite par stdout).\n\n### Concurrence / fluidité\n- **Mode de langage Swift 6** (data-race safety vérifiée à la compilation). Les tests sont compilés avec les mêmes options qu'Approachable Concurrency.\n- **`Task.detached` → fonctions `@concurrent`**, sur les fonctions qui font vraiment de l'I/O ou du parsing (pas sur les simples wrappers) : avec `NonisolatedNonsendingByDefault` (activé par `SWIFT_APPROACHABLE_CONCURRENCY`), une fonction `async` non isolée **reste sur l'acteur de l'appelant**. `InspectorService.localGit` parsait donc `git status` sur le main actor toutes les 5 s. Avec `@concurrent`, ce travail sort explicitement du main actor, et l'annulation ainsi que la priorité sont propagées (un `Task.detached` les perd).\n- **Attente des process sans bloquer de thread** : `waitid` bloquait un thread du pool coopératif pendant toute la durée de chaque commande (jusqu'à 90 s). C'est maintenant une `DispatchSource` process et une continuation, donc aucun thread n'est bloqué.\n- **Priorités** : les boucles de polling (Git, `gh`, conversations, usage) tournent en `.task(priority: .utility)`. Les actions qu'on attend (aperçu, ouverture de dossier) restent en `userInitiated`.\n- **CLI `agentui`** : la boucle d'attente qui vérifiait la réponse toutes les 50 ms est remplacée par un watcher kqueue sur le dossier. La réponse est lue dès qu'elle arrive. L'app et la CLI partagent le même `DirectoryWatcher`.\n\n### Rafraîchissement sur événements au lieu de polling\nMême approche qu'[Orca](https://github.com/stablyai/orca) (`worktree-git-common-narrow-watch.ts`, `window-visibility-interval.ts`) : des watchers natifs, avec le polling seulement en secours.\n- **`FileEvents`** expose FSEvents sous forme d'`AsyncStream` (événements regroupés, seul le plus récent est gardé). Si aucun watcher ne peut démarrer, il repasse sur un intervalle.\n- **Onglets Git/Checks** : `git status` ne tourne que quand un fichier du worktree ou des métadonnées Git change. Rien ne tourne quand le dépôt ne bouge pas (avant : 3 process toutes les 5 s). GitHub se rafraîchit sur changement de HEAD et toutes les 60 s.\n- **`git config`** n'est relancé que si un fichier de config, un fichier inclus (même s'il n'existe pas encore) ou `HEAD` change. Le cache se base sur `stat`, sans lancer de process.\n- **Branche des terminaux** : détectée dès que Git l'écrit. Le dossier courant reste lu toutes les 2 s, mais c'est un appel système, pas un process.\n- **Onglet Agents** : suit les dossiers de sessions des agents. `claude agents` est mis en cache 10 s.\n- **Pause** de tout rafraîchissement de fond quand la fenêtre est cachée ou entièrement recouverte.\n- ⌘R sur le bouton Actualiser.\n\n### SwiftUI\n- `TerminalContext` ne contient plus que les champs lus par les vues. Il est mis en cache dans `WorkspaceStore.selectedContext` (Equatable), donc `ContentView` et l'inspecteur ne se ré-évaluent plus à chaque modification de `projects`.\n- L'inspecteur et le détail terminal sont découpés en `View` séparées avec des entrées réduites. Le spinner (qui change toutes les 5 s) et le chemin courant ne ré-évaluent plus que leur propre petite vue.\n- L'état d'aperçu passe dans un `@Observable` lu depuis l'environnement, au lieu d'une closure passée à travers toute l'arborescence de l'explorateur. Le chargement passe par un `.task(id:)` structuré : il est annulé, avec son process `git diff`, quand on change de worktree.\n- Les bindings `Binding(get:set:)` sont remplacés par des bindings KeyPath (`$x.isPresent`).\n\n## Volontairement non modifié\n- Le `Task.detached` de `WorkspaceStore.createWorktree` (récupération après échec) est gardé : il doit tourner même quand la tâche parente est annulée.\n- Le token Claude est toujours lu via `/usr/bin/security`. `SecItemCopyMatching` déclencherait une demande d'accès au trousseau, parce que l'ACL de l'item fait confiance à `security`.\n- `selectedContext` est réassigné à chaque modification de `projects`. Le setter généré par `@Observable` ignore déjà une valeur `Equatable` identique, et la recherche porte sur quelques dizaines de terminaux : ajouter un `if` ferait double emploi.\n- Le bridge permet à tout process qui tourne dans un terminal AgentUI de créer des terminaux. C'est la fonctionnalité voulue et ça ne donne pas plus de droits que le shell en a déjà.\n- `TextPreviewSheet` affiche jusqu'à 128 Ko dans un seul `Text`. Le passer en vue paresseuse ferait perdre la sélection sur plusieurs lignes, c'est à arbitrer séparément.\n\n## Tests\n- `./Tests/run.sh` : 33 PASS, 8 passages consécutifs sans échec. Nouveaux scénarios : fsmonitor, filtres et sous-modules ; mailbox ; chargement des aperçus ; FSEvents ; aucun auto-déclenchement à l'arrêt ; cache de `git config`. Pour chacune des trois protections Git, le test échoue quand on la retire seule.\n- `AGENTUI_SKIP_WINDOW_TESTS=1 python3 Tests/integration.py` : tous les scénarios passent (bridge, CLI, PTY, worktrees, annulation, persistance).\n- Builds Debug et Release sans aucun warning. `swift Scripts/lint-views.swift` passe. Chaque commit compile et passe les tests seul.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n\n",
+     "isDraft": false,
+     "headRefName": "perf/concurrency-security-review",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 2,
+     "title": "Fix Buy Me a Coffee link in FUNDING.yml",
+     "url": "https://github.com/lebojo/Heka/pull/2",
+     "body": "Updated Buy Me a Coffee link format in FUNDING.yml",
+     "isDraft": false,
+     "headRefName": "lebojo-patch-1",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 1,
+     "title": "Add a design system and a view member-order linter",
+     "url": "https://github.com/lebojo/Heka/pull/1",
+     "body": "## Summary\n\n**Design system** (`18a951b`)\n- New `AgentUI/Design/` folder with namespace enums: `Spacing`, `Radius`, `Typography`, `Palette`, `IconSize`, `Stroke`, `Motion`, `Dimension`.\n- All views migrated: no hardcoded paddings, spacings, fonts, colors or sizes left (opacities stay local).\n- Spacing snaps to a `2 / 4 / 6 / 8 / 12 / 16 / 24` scale (nearest value, ties go to the smaller one). Visible effects: 14 pt horizontal margins become 12, the filter radius goes from 7 to 6, and the usage bar keeps the same vertical padding when collapsed or expanded.\n- `Palette` aliases the system semantic colors; the branch badge colors move to the asset catalog (`BranchForeground`, `BranchBackground`) with light/dark variants, so `BranchBadge` no longer reads `colorScheme`.\n- `DESIGN.md` updated accordingly.\n\n**fix: Format** (`45130ea`)\n- `Scripts/lint-views.swift` enforces the SwiftUI view member order; it runs in CI and the rule is documented in `AGENTS.md`.\n- Views reordered to satisfy the linter.\n- Also includes the sidebar refactor that was pending locally: `SidebarProjectList` is extracted from `WorkspaceSidebar`, and filtering is computed directly instead of via `@State` + `onChange`.\n\n## Test plan\n- [x] `xcodebuild` Debug build succeeds on each commit\n- [x] `swift Scripts/lint-views.swift AgentUI` passes\n- [ ] Visual check of the sidebar, detail, inspector, usage sheet and editor sheets in light and dark mode\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+     "isDraft": false,
+     "headRefName": "design-system",
+     "isCrossRepository": false,
+     "labels": {
+      "nodes": []
+     }
+    }
+   ]
+  },
+  "review": {
+   "issueCount": 0,
+   "nodes": []
+  }
+ }
+}

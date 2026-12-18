@@ -263,48 +263,41 @@ enum InspectorService {
                               changeRequestError: changeRequestError, checksError: checksError, reviewThreads: reviewThreads, reviewsError: reviewsError)
     }
 
-    @concurrent static func github(at path: String, branch: GitBranch?, headSHA: String?, executable override: URL? = nil) async throws -> RemoteSnapshot {
-        guard let gh = GitInvoker.executable(named: "gh", at: path, override: override) else {
-            throw ReadCommandError(message: String(localized: GitHosting.github.missingCLIMessage))
-        }
-        let decoder = JSONDecoder()
-        let repoData = try await GitInvoker.read(gh, ["repo", "view", "--json", "nameWithOwner,url,description"], at: path)
-        let repository = try decoder.decode(RemoteRepository.self, from: repoData)
-        var pr: ChangeRequest?
-        var prError: String?
-        if let branch, !branch.isDetached {
-            do {
-                let data = try await GitInvoker.read(gh, ["pr", "view", branch.name, "--repo", repository.url,
-                    "--json", "number,title,url,state,isDraft,headRefName,headRefOid,baseRefName,reviewDecision,statusCheckRollup"], at: path)
-                pr = try decoder.decode(ChangeRequest.self, from: data)
-            } catch is CancellationError { throw CancellationError() }
-            catch {
-                if !error.localizedDescription.lowercased().contains("no pull requests found") {
-                    prError = error.localizedDescription
-                }
-            }
-        }
-        var runs: [PipelineRun] = []
-        var checksError: String?
-        if let headSHA {
-            do {
-                let data = try await GitInvoker.read(gh, ["run", "list", "--repo", repository.url, "--commit", headSHA, "--limit", "10",
-                    "--json", "databaseId,displayTitle,workflowName,status,conclusion,headSha,url,startedAt,updatedAt"], at: path)
-                runs = try decoder.decode([PipelineRun].self, from: data)
-            } catch is CancellationError { throw CancellationError() }
-            catch { checksError = error.localizedDescription }
-        }
-        var reviewThreads: [ReviewThread]?
-        var reviewsError: String?
-        if let pr {
-            do {
-                reviewThreads = try await ReviewService.githubThreads(number: pr.number, repository: repository, at: path, executable: gh)
-                    .map { $0.anchored(at: pr.headRefOid, localHead: headSHA) }
-            }
-            catch is CancellationError { throw CancellationError() }
-            catch { reviewsError = error.localizedDescription }
-        }
-        return RemoteSnapshot(repository: repository, changeRequest: pr, runs: runs, changeRequestError: prError, checksError: checksError,
+    @concurrent static func github(at path: String, branch: GitBranch?, headSHA: String?, api: GitHubAPI = .shared) async throws -> RemoteSnapshot {
+        let address = try await GitHubAPI.repository(at: path)
+        let branchName = branch.flatMap { $0.isDetached ? nil : $0.name }
+        let data = try await api.graphQL(GitHubRepositoryPayload.query, variables: [
+            "owner": .string(address.owner), "name": .string(address.name), "branch": .string(branchName ?? ""), "withPullRequest": .bool(branchName != nil),
+        ], host: address.host, at: path)
+        let payload = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: data)
+        guard let repository = payload.repository else { throw GitHubAPIError.notFound(host: address.host) }
+        let pr = payload.changeRequest
+        async let loadedRuns = githubRuns(of: address, commit: headSHA, at: path, api: api)
+        async let loadedThreads = githubThreads(of: pr, in: repository, localHead: headSHA, at: path, api: api)
+        let (runs, checksError) = try await loadedRuns
+        let (reviewThreads, reviewsError) = try await loadedThreads
+        return RemoteSnapshot(repository: repository, changeRequest: pr, runs: runs, changeRequestError: nil, checksError: checksError,
                               reviewThreads: reviewThreads, reviewsError: reviewsError)
+    }
+
+    private static func githubRuns(of address: GitHubAPI.Repository, commit: String?, at path: String, api: GitHubAPI) async throws -> ([PipelineRun], String?) {
+        guard let commit else { return ([], nil) }
+        do {
+            let data = try await api.rest("repos/\(address.owner)/\(address.name)/actions/runs",
+                                          query: [URLQueryItem(name: "head_sha", value: commit), URLQueryItem(name: "per_page", value: "10")],
+                                          host: address.host, at: path)
+            return (try GitHubWorkflowRuns.runs(from: data), nil)
+        } catch is CancellationError { throw CancellationError() }
+        catch { return ([], error.localizedDescription) }
+    }
+
+    private static func githubThreads(of pr: ChangeRequest?, in repository: RemoteRepository, localHead: String?, at path: String,
+                                      api: GitHubAPI) async throws -> ([ReviewThread]?, String?) {
+        guard let pr else { return (nil, nil) }
+        do {
+            let threads = try await ReviewService.githubThreads(number: pr.number, repository: repository, at: path, api: api)
+            return (threads.map { $0.anchored(at: pr.headRefOid, localHead: localHead) }, nil)
+        } catch is CancellationError { throw CancellationError() }
+        catch { return (nil, error.localizedDescription) }
     }
 }

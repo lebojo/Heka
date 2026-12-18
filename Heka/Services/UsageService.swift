@@ -95,11 +95,7 @@ enum UsageService {
         if let token = ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"].lazy.compactMap({ environment[$0] }).first(where: { !$0.isEmpty }) {
             return token
         }
-        guard let gh = ReadCommand.executable("gh"),
-              let data = try? await ReadCommand.run(gh, ["auth", "token", "--hostname", "github.com"],
-                                                    at: FileManager.default.homeDirectoryForCurrentUser.path, timeout: 10, limit: 4_096) else { return nil }
-        let token = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        return token.isEmpty ? nil : token
+        return try? await GitHubAPI.shared.token(host: GitHubAPI.defaultHost, at: FileManager.default.homeDirectoryForCurrentUser.path, refreshing: true)
     }
 
     private static func copilotRecords(since date: Date) -> [CopilotUsageRecord] {

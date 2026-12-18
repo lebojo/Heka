@@ -521,9 +521,9 @@ private actor Counter {
 
     static func parsers() throws {
         let runs = Data("""
-        [{"databaseId":9007199254740993,"displayTitle":"Fix","workflowName":"CI","url":"https://github.com/o/r/actions/runs/1","createdAt":"2026-12-16T09:00:00Z","headBranch":"main"},
-         {"databaseId":2,"displayTitle":"Other","workflowName":"CI","url":"javascript:alert(1)","createdAt":"2026-12-16T09:00:00Z","headBranch":"someone-else"},
-         {"databaseId":3,"displayTitle":"Mine","workflowName":"CI","url":"javascript:alert(1)","createdAt":"2026-12-16T09:01:00Z","headBranch":"feature"}]
+        {"workflow_runs":[{"id":9007199254740993,"display_title":"Fix","name":"CI","html_url":"https://github.com/o/r/actions/runs/1","created_at":"2026-12-16T09:00:00Z","head_branch":"main"},
+         {"id":2,"display_title":"Other","name":"CI","html_url":"javascript:alert(1)","created_at":"2026-12-16T09:00:00Z","head_branch":"someone-else"},
+         {"id":3,"display_title":"Mine","name":null,"html_url":"javascript:alert(1)","created_at":"2026-12-16T09:01:00Z","head_branch":"feature"}]}
         """.utf8)
         let failed = try AutomationEventParser.gitHubFailedRuns(runs, branches: ["main", "feature"])
         try require(failed.map(\.id) == ["run:9007199254740993", "run:3"] && failed[1].url == nil, "Failed runs are filtered to the default branch and my PRs, unsafe links dropped")
@@ -535,6 +535,22 @@ private actor Counter {
         """.utf8)
         let labeled = try AutomationEventParser.gitHubLabeledIssues(events, label: "bug")
         try require(labeled.map(\.id) == ["labeled:11"] && labeled[0].url == "https://github.com/o/r/issues/4", "A label added to an existing issue fires; pull requests, other labels and other events do not")
+        func fixture(_ name: String) throws -> Data { try Data(contentsOf: URL(fileURLWithPath: "Tests/fixtures/github/\(name)")) }
+        let pullRequests = try AutomationEventParser.gitHubPullRequests(AutomationEventParser.nodes(in: try fixture("open-pull-requests.json"), at: ["data", "repository", "pullRequests", "nodes"]))
+        try require(pullRequests.count == 3 && pullRequests[0].id.hasPrefix("pr:") && pullRequests[0].url?.hasPrefix("https://github.com/lebojo/Heka/pull/") == true,
+                    "Extract the GraphQL nodes of pull requests for the parser")
+        for keys in [["data", "nothing"], ["data", "repository", "pullRequests", "nodes", "x"]] {
+            try require((try? AutomationEventParser.nodes(in: try fixture("open-pull-requests.json"), at: keys)) == nil, "A missing key is an unexpected reply")
+        }
+        try require((try? AutomationEventParser.nodes(in: Data(#"{"data":{"repository":null}}"#.utf8), at: ["data", "repository"])) == nil, "A null repository is an unexpected reply")
+        let labeledFixture = try AutomationEventParser.gitHubLabeledIssues(try fixture("issue-events.json"), label: "sidebar")
+        try require(labeledFixture.map(\.id) == ["labeled:39308124433"], "Read labeled issues from the raw events endpoint")
+        let own = try fixture("own-branches.json")
+        let fallback = try AutomationEventParser.gitHubDefaultBranch(AutomationEventParser.nodes(in: own, at: ["data", "repository"]))
+        let heads = try AutomationEventParser.gitHubHeads(AutomationEventParser.nodes(in: own, at: ["data", "search", "nodes"]))
+        try require(fallback == "main" && heads.contains("feature/open-issues") && heads.count == 9, "Read the default branch and my pull request branches from one query")
+        let realRuns = try AutomationEventParser.gitHubFailedRuns(try fixture("failed-runs.json"), branches: ["main"])
+        try require(realRuns.map(\.id) == ["run:47334167968", "run:46539014308"] && realRuns[0].url?.hasPrefix("https://github.com/") == true, "Read failed runs from the REST answer")
         let merge = try AutomationEventParser.gitLabMergeRequests(Data(#"[{"iid":5,"title":"T","web_url":"https://gitlab.com/a/b/-/merge_requests/5","created_at":"2026-12-16T09:00:00.123Z"}]"#.utf8))
         try require(merge.first?.id == "mr:5" && merge.first?.date != nil, "GitLab dates with fractional seconds are read")
         let branch = try AutomationEventParser.gitHubDefaultBranch(Data(#"{"defaultBranchRef":{"name":"trunk"}}"#.utf8))

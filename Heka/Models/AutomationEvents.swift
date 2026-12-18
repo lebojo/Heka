@@ -39,10 +39,11 @@ enum AutomationEventParser {
     }
 
     static func gitHubFailedRuns(_ data: Data, branches: Set<String>) throws -> [AutomationOccurrence] {
-        try items(data).filter { branches.contains($0["headBranch"] as? String ?? "") }.compactMap { item in
-            let branch = item["headBranch"] as? String ?? ""
-            let name = [item["workflowName"] as? String, item["displayTitle"] as? String].compactMap { $0 }.joined(separator: " – ")
-            return occurrence(item, kind: "run", number: "databaseId", title: nil, url: "url", date: "createdAt",
+        guard let runs = try object(data)["workflow_runs"] as? [[String: Any]] else { throw unexpected }
+        return runs.filter { branches.contains($0["head_branch"] as? String ?? "") }.compactMap { item in
+            let branch = item["head_branch"] as? String ?? ""
+            let name = [item["name"] as? String, item["display_title"] as? String].compactMap { $0 }.joined(separator: " – ")
+            return occurrence(item, kind: "run", number: "id", title: nil, url: "html_url", date: "created_at",
                               prefix: String(localized: "Check failed on \(branch)") + (name.isEmpty ? "" : ": " + name))
         }
     }
@@ -69,6 +70,16 @@ enum AutomationEventParser {
 
     static func gitLabSources(_ data: Data) throws -> Set<String> {
         Set(try items(data).compactMap { $0["source_branch"] as? String })
+    }
+
+    static func nodes(in data: Data, at keys: [String]) throws -> Data {
+        var value = try JSONSerialization.jsonObject(with: data)
+        for key in keys {
+            guard let next = (value as? [String: Any])?[key] else { throw unexpected }
+            value = next
+        }
+        guard JSONSerialization.isValidJSONObject(value) else { throw unexpected }
+        return try JSONSerialization.data(withJSONObject: value)
     }
 
     private static func object(_ data: Data) throws -> [String: Any] {

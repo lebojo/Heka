@@ -235,6 +235,17 @@
         }
       }
     },
+    "“%@” isn’t a valid GitHub address." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas une adresse GitHub valide."
+          }
+        }
+      }
+    },
     "“%@” isn’t a web address. Type a host such as localhost:3000 or example.com, or a full http:// or https:// URL. The browser pane doesn’t search the web." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -458,6 +469,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’a pas répondu à temps. Vérifiez votre réseau et que l’hôte est allumé."
+          }
+        }
+      }
+    },
+    "%@ didn’t answer in time. Refresh to try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas répondu à temps. Actualisez pour réessayer."
           }
         }
       }
@@ -752,6 +774,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ a refusé les identifiants. Vérifiez-les dans Réglages › Tâches."
+          }
+        }
+      }
+    },
+    "%@ refused the GitHub CLI’s sign-in; it may have expired or been revoked. Run “%@” in a terminal to sign in again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a refusé la connexion de la CLI GitHub ; elle a peut-être expiré ou été révoquée. Exécutez « %@ » dans un terminal pour vous reconnecter."
           }
         }
       }
@@ -2460,6 +2493,17 @@
         }
       }
     },
+    "Can’t reach %@. Check your Internet connection, then refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre %@. Vérifiez votre connexion Internet, puis actualisez."
+          }
+        }
+      }
+    },
     "Can’t Show This Image" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3441,6 +3485,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de préparer la correction"
+          }
+        }
+      }
+    },
+    "Couldn’t reach %@: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre %@ : %@"
           }
         }
       }
@@ -4778,6 +4833,105 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "git n’est pas installé sur cet hôte : les fonctions Git n’y marcheront pas."
+          }
+        }
+      }
+    },
+    "GitHub answered with an error (HTTP %lld): %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub a répondu par une erreur (HTTP %lld) : %@"
+          }
+        }
+      }
+    },
+    "GitHub answered with an error (HTTP %lld). Refresh to try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub a répondu par une erreur (HTTP %lld). Actualisez pour réessayer plus tard."
+          }
+        }
+      }
+    },
+    "GitHub refused access to this repository for your account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub a refusé à votre compte l’accès à ce dépôt."
+          }
+        }
+      }
+    },
+    "GitHub refused access: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub a refusé l’accès : %@"
+          }
+        }
+      }
+    },
+    "GitHub reported an error: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub a signalé une erreur : %@"
+          }
+        }
+      }
+    },
+    "GitHub’s rate limit is reached. It resets at %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La limite de requêtes de GitHub est atteinte. Elle se réinitialise à %@."
+          }
+        }
+      }
+    },
+    "GitHub’s rate limit is reached. Try again in a few minutes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La limite de requêtes de GitHub est atteinte. Réessayez dans quelques minutes."
+          }
+        }
+      }
+    },
+    "GitHub’s reply is too large to read." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse de GitHub est trop volumineuse pour être lue."
+          }
+        }
+      }
+    },
+    "GitHub’s reply wasn’t in the expected format. Update gh, then try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse de GitHub n’a pas le format attendu. Mettez à jour gh, puis réessayez."
           }
         }
       }
@@ -9085,6 +9239,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune description."
+          }
+        }
+      }
+    },
+    "no details were given." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun détail n’a été donné."
           }
         }
       }
@@ -16350,6 +16515,28 @@
         }
       }
     },
+    "This organization requires single sign-on for your GitHub CLI token. Authorize the token for the organization in your GitHub settings, then refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette organisation exige l’authentification unique pour le jeton de votre CLI GitHub. Autorisez le jeton pour l’organisation dans vos réglages GitHub, puis actualisez."
+          }
+        }
+      }
+    },
+    "This organization requires single sign-on for your GitHub CLI token. Open %@ to authorize it, then refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette organisation exige l’authentification unique pour le jeton de votre CLI GitHub. Ouvrez %@ pour l’autoriser, puis actualisez."
+          }
+        }
+      }
+    },
     "This pane type needs a newer version of Heka" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16389,6 +16576,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce projet n’a pas de dépôt distant GitHub ou GitLab."
+          }
+        }
+      }
+    },
+    "This project has no GitHub remote." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce projet n’a pas de remote GitHub."
           }
         }
       }
@@ -17915,6 +18113,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu seras déconnecté des sites ouverts dans les panneaux navigateur. Les pages ouvertes gardent ce qu’elles ont déjà chargé jusqu’à leur rechargement."
+          }
+        }
+      }
+    },
+    "You’re not signed in to %@. Run “%@” in a terminal, then refresh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous n’êtes pas connecté à %@. Exécutez « %@ » dans un terminal, puis actualisez."
           }
         }
       }

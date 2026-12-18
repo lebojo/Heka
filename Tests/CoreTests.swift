@@ -689,6 +689,7 @@ import Foundation
         try await InspectorTests.run(root: root, repository: repository, unborn: unborn)
         try await ReviewTests.run(root: root)
         try await WorkItemTests.run()
+        try await GitHubAPITests.run(root: root)
         try await ReviewFeedbackTests.run()
         try await RegressionTests.run(root: root)
         try await RefreshTests.run(root: root)
