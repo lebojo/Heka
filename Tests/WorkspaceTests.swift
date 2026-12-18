@@ -1,0 +1,213 @@
+import Foundation
+
+enum WorkspaceTests {
+    static func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
+        guard condition() else { throw NSError(domain: "WorkspaceTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "FAIL: " + message]) }
+    }
+
+    static func models() throws {
+        let local = HekaEnvironment(localNamed: "Work", symbol: .briefcase, tint: .blue)
+        let container = HekaEnvironment(containerNamed: "Box")
+        try require(local.isLocal && local.runsOnThisMac && !local.isContainer && local.container == nil, "A local workspace runs on This Mac without a container")
+        try require(local.executionID == HekaEnvironment.mainID && container.executionID == container.id && !container.runsOnThisMac,
+                    "A local workspace routes as This Mac, a container as itself")
+        try require(HekaEnvironment(localNamed: "Plain").displaySymbol == .briefcase && HekaEnvironment.main.executionID == HekaEnvironment.mainID,
+                    "A workspace without a symbol gets the briefcase")
+
+        let configuration = EnvironmentConfiguration(environments: [local, container])
+        let decoded = try JSONDecoder().decode(EnvironmentConfiguration.self, from: JSONEncoder().encode(configuration))
+        try require(decoded.environments == [local, container], "The local kind survives a save and a load")
+
+        let legacy = #"{"version":1,"environments":[{"id":"\#(UUID().uuidString)","name":"Old","kind":{"type":"host"}}]}"#
+        try require((try? JSONDecoder().decode(EnvironmentConfiguration.self, from: Data(legacy.utf8)))?.environments.first?.kind == .host,
+                    "A file written before the local kind still loads")
+        let unknown = #"{"version":1,"environments":[{"id":"\#(UUID().uuidString)","name":"Far","kind":{"type":"ssh"}}]}"#
+        try require((try? JSONDecoder().decode(EnvironmentConfiguration.self, from: Data(unknown.utf8))) == nil,
+                    "A kind this version does not know fails to load, so the file is preserved read-only like any unknown value")
+
+        let summary = EnvironmentSummary(environment: local, state: .running, activeAgents: 1)
+        let summaryData = try JSONEncoder().encode(summary)
+        let roundTripped = try JSONDecoder().decode(EnvironmentSummary.self, from: summaryData)
+        try require(roundTripped.isLocal, "The summary carries the local flag")
+        var object = try JSONSerialization.jsonObject(with: summaryData) as? [String: Any] ?? [:]
+        object["isLocal"] = nil
+        let oldSummary = try JSONDecoder().decode(EnvironmentSummary.self, from: JSONSerialization.data(withJSONObject: object))
+        try require(!oldSummary.isLocal, "A summary from an older Mac decodes without the flag")
+
+        let url = URL(fileURLWithPath: "/tmp/workspace-model")
+        let project = Project(url: url, environmentID: nil, workspaceID: local.id)
+        let encoded = try JSONEncoder().encode(project)
+        let reloaded = try JSONDecoder().decode(Project.self, from: encoded)
+        try require(reloaded.workspaceID == local.id && reloaded.workspace == local.id && reloaded.environment == HekaEnvironment.mainID,
+                    "A project of a local workspace keeps This Mac as its environment")
+        var stripped = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
+        stripped["workspaceID"] = nil
+        let older = try JSONDecoder().decode(Project.self, from: JSONSerialization.data(withJSONObject: stripped))
+        try require(older.workspace == HekaEnvironment.mainID, "A project saved by an older Heka falls back to This Mac")
+        try require(Project(url: url, workspaceID: HekaEnvironment.mainID).workspaceID == nil
+                    && Project(url: url, environmentID: container.id, workspaceID: container.id).workspaceID == nil, "A redundant workspace id is dropped")
+        let context = TerminalContext(project: reloaded, worktree: reloaded.worktrees[0], terminal: reloaded.worktrees[0].terminals.first ?? TerminalRecord(name: "T"))
+        try require(context.environmentID == HekaEnvironment.mainID && context.workspaceID == local.id, "A terminal context knows its workspace and routes as This Mac")
+
+        let state = Workspace(folders: [ProjectFolder(name: "F", workspaceID: local.id), ProjectFolder(name: "G")], projects: [reloaded, Project(url: url)])
+        try require(state.projects(in: local.id).count == 1 && state.projects(in: HekaEnvironment.mainID).count == 1
+                    && state.folders(in: local.id).map(\.name) == ["F"] && state.folders.destinations(in: local.id).map(\.title) == ["F"],
+                    "Projects and folders are listed by workspace")
+        print("PASS workspace models")
+    }
+
+    static func paging() throws {
+        let width: CGFloat = 300
+        func target(_ offset: CGFloat, _ velocity: CGFloat, index: Int = 1, count: Int = 3) -> Int {
+            WorkspacePaging.target(index: index, count: count, offset: offset, velocity: velocity, width: width)
+        }
+        try require(target(0, 0) == 1 && target(0, 900) == 1, "Without travel, nothing changes")
+        try require(target(-120, 0) == 2 && target(120, 0) == 0, "Past 30% of the width the swipe commits in its direction")
+        try require(target(-60, 0) == 1 && target(60, 0) == 1, "A short, slow swipe springs back")
+        try require(target(-40, -700) == 2 && target(40, 700) == 0, "A flick commits even over a short distance")
+        try require(target(-40, 700) == 1 && target(-200, 700) == 1, "A swipe released against its direction springs back")
+        try require(target(-200, -10) == 2 && target(-200, 100) == 2, "A slow release past the threshold commits")
+        try require(target(-200, 0, index: 2) == 2 && target(200, 0, index: 0) == 0, "The ends never commit past the last workspace")
+        try require(target(-200, 0, index: 0, count: 1) == 0, "A single workspace never changes")
+        try require(WorkspacePaging.target(index: 1, count: 3, offset: -200, velocity: 0, width: 0) == 1, "An unmeasured sidebar never commits")
+
+        var vertical = WorkspacePaging.Swipe()
+        try require(vertical.add(dx: 1, dy: 1) == 0 && vertical.axis == .undecided, "A tiny movement leaves the axis open")
+        try require(vertical.add(dx: 1, dy: 8) == 0 && vertical.axis == .vertical, "A vertical gesture locks to vertical")
+        try require(vertical.add(dx: 50, dy: 1) == 0 && vertical.axis == .vertical, "A locked vertical gesture never turns horizontal")
+        var horizontal = WorkspacePaging.Swipe()
+        try require(horizontal.add(dx: 2, dy: 0) == 0, "Nothing moves before the lock")
+        try require(horizontal.add(dx: 6, dy: 1) == 8 && horizontal.axis == .horizontal, "A horizontal lock carries the travel so far")
+        try require(horizontal.add(dx: -3, dy: 20) == -3 && horizontal.travel == 5, "A locked horizontal gesture ignores vertical drift")
+
+        try require(WorkspacePaging.displayed(120, width: width, canGoBack: true, canGoForward: false) == 120
+                    && WorkspacePaging.displayed(-9000, width: width, canGoBack: false, canGoForward: true) == -width,
+                    "Between workspaces the content follows the fingers up to one width")
+        let resisted = WorkspacePaging.displayed(120, width: width, canGoBack: false, canGoForward: true)
+        try require(resisted > 0 && resisted < 120 && WorkspacePaging.displayed(240, width: width, canGoBack: false, canGoForward: true) > resisted
+                    && WorkspacePaging.displayed(9000, width: width, canGoBack: false, canGoForward: true) < width
+                    && WorkspacePaging.displayed(-120, width: width, canGoBack: true, canGoForward: false) < 0,
+                    "At an end the content rubber-bands and never leaves the sidebar")
+        try require(WorkspacePaging.neighbour(of: 1, offset: 5, count: 3) == 0 && WorkspacePaging.neighbour(of: 1, offset: -5, count: 3) == 2
+                    && WorkspacePaging.neighbour(of: 0, offset: 5, count: 3) == nil && WorkspacePaging.neighbour(of: 2, offset: -5, count: 3) == nil
+                    && WorkspacePaging.neighbour(of: 1, offset: 0, count: 3) == nil, "Only an existing neighbour is revealed")
+
+        let folder = ProjectFolder(name: "Clients")
+        var project = Project(url: URL(fileURLWithPath: "/tmp/peek-a"))
+        project.folderID = folder.id
+        let rows = SidebarFilterInput(folders: [folder], projects: [project, Project(url: URL(fileURLWithPath: "/tmp/peek-b"))], query: "").filtered().peekRows
+        try require(rows.map(\.name) == ["Clients", "peek-a", "peek-b"] && rows.map(\.depth) == [0, 1, 0], "The preview lists folders then projects")
+        let many = (0..<500).map { Project(url: URL(fileURLWithPath: "/tmp/peek-\($0)")) }
+        let started = ContinuousClock.now
+        var checksum = 0
+        for _ in 0..<20 { checksum += SidebarFilterInput(folders: [], projects: many, query: "").filtered().peekRows.count }
+        let preview = started.duration(to: .now)
+        try require(checksum == 20 * SidebarFilterResult.peekLimit && preview < .seconds(1), "The preview is capped and cheap: \(preview)")
+
+        let benchmark = ContinuousClock.now
+        var sum: CGFloat = 0
+        for step in 0..<200_000 {
+            let offset = CGFloat(step % 600) - 300
+            sum += WorkspacePaging.displayed(offset, width: width, canGoBack: true, canGoForward: step % 2 == 0)
+            sum += CGFloat(WorkspacePaging.target(index: 1, count: 3, offset: offset, velocity: offset * 3, width: width))
+        }
+        let elapsed = benchmark.duration(to: .now)
+        try require(sum.isFinite && elapsed < .milliseconds(500), "Paging maths stays far below a frame: \(elapsed)")
+        print("PASS workspace paging (200k decisions in \(elapsed), 20 previews of 500 projects in \(preview))")
+    }
+
+    @MainActor static func store(root: URL) async throws {
+        let fm = FileManager.default
+        let support = root.appendingPathComponent("workspace-support")
+        let mainFolder = support.appendingPathComponent("main-app"), workFolder = support.appendingPathComponent("work-app")
+        for folder in [mainFolder, workFolder] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let work = HekaEnvironment(localNamed: "Work")
+        let box = HekaEnvironment(containerNamed: "Box")
+        let store = WorkspaceStore(fileURL: root.appendingPathComponent("workspaces.json"), applicationDirectory: support,
+                                   routing: EnvironmentRouting(applicationDirectory: support))
+        store.executionEnvironment = { $0 == work.id ? HekaEnvironment.mainID : $0 }
+
+        let main = try store.addProject(mainFolder)
+        try require(main.workspaceID == nil && main.environmentID == nil, "A project added on This Mac has no workspace")
+        store.switchEnvironment(to: work.id)
+        try require(store.activeExecutionID == HekaEnvironment.mainID && store.stampedEnvironmentID == nil && store.activeEnvironmentHome == nil,
+                    "A local workspace executes on This Mac")
+        try require(store.visibleProjects.isEmpty, "A new workspace starts empty")
+        let project = try store.addProject(workFolder)
+        try require(project.workspaceID == work.id && project.environmentID == nil && store.visibleProjects.map(\.id) == [project.id],
+                    "A project added in a workspace belongs to it and stays on This Mac")
+        let folderID = store.addFolder("Clients")
+        try require(store.folders.first { $0.id == folderID }?.workspaceID == work.id && store.visibleFolders.map(\.id) == [folderID],
+                    "A folder added in a workspace belongs to it")
+        let stray = try? store.addProject(mainFolder)
+        try require(stray == nil, "A project of another workspace is not adopted silently")
+        do { _ = try store.addProject(mainFolder) } catch {
+            try require(error.localizedDescription.contains("already in the workspace"), "The refusal names the workspace: \(error.localizedDescription)")
+        }
+
+        store.switchEnvironment(to: HekaEnvironment.mainID)
+        try require(store.visibleProjects.map(\.id) == [main.id], "Switching back shows only This Mac")
+        try require(store.movableWorkspaces(for: main.id, among: [.main, work, box]).map(\.id) == [work.id],
+                    "A project can move to the other workspaces on This Mac, never to a container")
+        try store.moveProject(main.id, toWorkspace: work)
+        try require(store.visibleProjects.isEmpty && store.projects(inEnvironment: work.id).count == 2, "A moved project leaves the current workspace")
+        try require(store.projects.first { $0.id == main.id }?.folderID == nil, "A moved project leaves its folder")
+        try store.moveProject(main.id, toWorkspace: .main)
+        try require(store.visibleProjects.map(\.id) == [main.id], "A project moves back to This Mac")
+        store.dissolveWorkspace(work.id)
+        try require(store.projects.filter { $0.workspaceID != nil }.isEmpty && store.folders.allSatisfy { $0.workspaceID == nil },
+                    "Deleting a workspace moves its projects and folders back to This Mac")
+        try require(store.visibleProjects.count == 2, "The dissolved workspace's projects show on This Mac")
+
+        var boxed = Project(url: root.appendingPathComponent("boxed"), environmentID: box.id)
+        boxed.worktrees[0].terminals = [TerminalRecord(name: "T")]
+        let lost = Project(url: root.appendingPathComponent("lost"), workspaceID: UUID())
+        let seeded = root.appendingPathComponent("workspaces-seeded.json")
+        try WorkspaceDisk.save(Workspace(projects: [boxed, lost]), to: seeded)
+        let second = WorkspaceStore(fileURL: seeded, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
+        do { try second.moveProject(boxed.id, toWorkspace: work); throw NSError(domain: "WorkspaceTests", code: 2) }
+        catch let error as WorkspaceError { try require(error.message.contains("container"), "A container project can't move: \(error.message)") }
+        try require(second.projects.first { $0.id == lost.id }?.workspaceID != nil, "A project of a missing workspace is kept until told what exists")
+        second.releaseUnknownWorkspaces(known: [work.id])
+        try require(second.projects.first { $0.id == lost.id }?.workspaceID == nil, "A project pointing at a missing workspace returns to This Mac")
+
+        let mainProject = Project(url: root.appendingPathComponent("slide-main"), terminals: [TerminalRecord(name: "M1"), TerminalRecord(name: "M2")])
+        let workProject = Project(url: root.appendingPathComponent("slide-work"), terminals: [TerminalRecord(name: "W1")], workspaceID: work.id)
+        let slideFile = root.appendingPathComponent("workspaces-slide.json")
+        try WorkspaceDisk.save(Workspace(projects: [mainProject, workProject], selection: mainProject.worktrees[0].terminals[0].id), to: slideFile)
+        let slid = WorkspaceStore(fileURL: slideFile, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
+        slid.executionEnvironment = { $0 == work.id ? HekaEnvironment.mainID : $0 }
+        let winA = slid.makeWindow(for: WindowSeed()), winB = slid.makeWindow(for: WindowSeed()), empty = slid.makeWindow(for: WindowSeed())
+        for window in [winA, winB, empty] { slid.register(window, for: WindowSeed()) }
+        winA.selection.id = mainProject.worktrees[0].terminals[0].id
+        winB.selection.id = mainProject.worktrees[0].terminals[1].id
+        empty.selection.id = nil
+        let layouts = slid.projects.flatMap(\.worktrees).map(\.layouts)
+        slid.switchEnvironment(to: work.id)
+        let target = workProject.worktrees[0].terminals[0].id
+        try require(winA.selection.id == target && winB.selection.id == target && empty.selection.id == nil,
+                    "A switch moves every window out of the old workspace to the new one's winA terminal and leaves an empty window empty")
+        try require(winA.selectedContext?.workspaceID == work.id && winB.selectedContext?.workspaceID == work.id, "No window stays on a terminal of another workspace")
+        winB.selection.id = mainProject.worktrees[0].terminals[1].id
+        slid.switchEnvironment(to: work.id)
+        try require(winB.selection.id == mainProject.worktrees[0].terminals[1].id, "Committing the same switch again, as each window's pager does, changes nothing")
+        winB.selection.id = target
+        try require(slid.projects.flatMap(\.worktrees).map(\.layouts) == layouts, "A switch never rebuilds a layout, so unsaved pane edits are never discarded")
+        slid.switchEnvironment(to: HekaEnvironment.mainID)
+        try require(winA.selectedContext?.workspaceID == HekaEnvironment.mainID && winB.selectedContext?.workspaceID == HekaEnvironment.mainID, "Switching back moves the windows back")
+
+        var many: [Project] = []
+        var ids: [UUID] = []
+        for workspace in 0..<5 {
+            let id = UUID()
+            ids.append(id)
+            for index in 0..<20 { many.append(Project(url: URL(fileURLWithPath: "/tmp/bench-\(workspace)-\(index)"), workspaceID: id)) }
+        }
+        let started = ContinuousClock.now
+        var total = 0
+        for round in 0..<200 { total += Workspace(projects: many).projects(in: ids[round % 5]).count }
+        let elapsed = started.duration(to: .now)
+        try require(total == 4000 && elapsed < .milliseconds(200), "Filtering 100 projects by workspace stays cheap: \(elapsed)")
+        print("PASS workspaces in the store (200 filters of 100 projects in \(elapsed))")
+    }
+}

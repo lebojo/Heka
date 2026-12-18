@@ -12,18 +12,25 @@ struct OnboardingPresenter: ViewModifier {
     @State private var pendingUpdates = ""
     @State private var wasDismissed = false
 
+    let window: WindowState
+
+    private var isEnabled: Bool { window.isLeader }
+
     func body(content: Content) -> some View {
         content
             .sheet(item: $presentedStep, onDismiss: dismissed) { step in
                 OnboardingView(step: step)
             }
-            .onAppear(perform: presentOnLaunch)
-            .task(presentUpdates)
+            .onChange(of: isEnabled, initial: true) {
+                presentReplay()
+                presentOnLaunch()
+            }
+            .task(id: isEnabled) { await presentUpdates() }
             .onChange(of: isReplayRequested, initial: true) { presentReplay() }
     }
 
     private func presentOnLaunch() {
-        guard presentedStep == nil else { return }
+        guard isEnabled, presentedStep == nil else { return }
         let launch = OnboardingLaunch(isCompleted: isCompleted, completedRelease: completedRelease,
                                       currentRelease: OnboardingLaunch.currentRelease,
                                       isWorkspaceEmpty: store.projects.isEmpty && store.folders.isEmpty)
@@ -35,6 +42,7 @@ struct OnboardingPresenter: ViewModifier {
     }
 
     private func presentUpdates() async {
+        guard isEnabled else { return }
         let components = OnboardingComponentsCheck()
         await components.refresh()
         guard let reminder = OnboardingLaunch.updateReminder(pending: components.pendingUpdates, acknowledged: acknowledgedUpdates) else { return }
@@ -44,9 +52,10 @@ struct OnboardingPresenter: ViewModifier {
     }
 
     private func presentReplay() {
-        guard isReplayRequested else { return }
+        guard isEnabled, isReplayRequested else { return }
         isReplayRequested = false
         presentedStep = .welcome
+        window.focusWindow?()
     }
 
     private func dismissed() {

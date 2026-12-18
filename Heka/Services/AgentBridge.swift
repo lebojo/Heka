@@ -5,7 +5,8 @@ import AppKit
     static let concurrentRequestLimit = 32
 
     let directory: URL
-    private let store: WorkspaceStore
+    let store: WorkspaceStore
+    var automations: AutomationEngine?
     private var watcher: FileSystemWatcher?
     private var active: Set<UUID> = []
     private var delivered: Set<UUID> = []
@@ -82,7 +83,7 @@ import AppKit
             guard request.id == id else { throw WorkspaceError(message: String(localized: "Invalid request ID.")) }
             callerProcessID = request.callerProcessID
             try request.validate()
-            response = try await reply(to: request, scope: .host)
+            response = try await reply(to: request, scope: hostScope(for: request.callerTerminalID, workspace: request.callerWorkspaceID))
         } catch { response = BridgeResponse(ok: false, message: error.localizedDescription) }
         removeExpiredResponses()
         guard delivered.remove(id) == nil, Self.isRunning(callerProcessID) else {
@@ -98,6 +99,12 @@ import AppKit
         var request = request
         if scope.context(store.context(for: request.callerTerminalID)) == nil { request.callerTerminalID = nil }
         var response = scope.presented(try await execute(request, scope: scope))
+        if CoordinationCommand.actions.contains(request.action), store.coordination.hasUnsavedChanges {
+            do { try await store.coordination.flush() } catch {
+                response.ok = false
+                response.message = String(localized: "The command was carried out, but Heka couldn’t save it: \(error.localizedDescription) Use Retry in the app instead of running the command again.")
+            }
+        }
         guard !Self.leavesWorkspaceUnchanged(request.action) else { return response }
         do { try await store.flushPersistence() } catch {
             response.ok = false
@@ -158,13 +165,19 @@ import AppKit
             return try await DevelopmentCapture.execute(request, store: store)
         }
         #endif
-        if request.action == "list" { return BridgeResponse(ok: true, workspace: scope.workspace(store.state)) }
+        if request.action == "list" { return BridgeResponse(ok: true, workspace: scope.workspace(store.state).withoutPanes) }
+        if CoordinationCommand.actions.contains(request.action) { return try await CoordinationService(store: store, sendNotice: CoordinationService.typingNotices(in: store)).execute(request, scope: scope) }
         switch request.action {
         case "terminal.send": return try await sendInput(request, scope: scope)
         case "terminal.read": return try await readOutput(request, scope: scope)
         case "terminal.wait": return try await waitForTerminal(request, scope: scope)
         default: break
         }
+        if request.action.hasPrefix("browser.") {
+            if let refusal = scope.browserRefusal { throw WorkspaceError(message: refusal) }
+            return try await executeBrowser(request, scope: scope)
+        }
+        if request.action.hasPrefix("automation.") { return try await automation(request, scope: scope) }
         guard !store.isReadOnly else { throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals.")) }
         if request.action == "project.add", let path = request.path {
             if scope.isHost, store.routing.isEnvironmentPath(path) {
@@ -182,23 +195,30 @@ import AppKit
               let project = projects(in: scope).first(where: { $0.id == projectID }) else {
             throw WorkspaceError(message: String(localized: "Project not found. Use --project UUID, or run the command from a Heka terminal or from the folder of a project open in Heka."))
         }
-        if request.action == "agent.create" { return try await createAgent(request, in: project) }
+        if request.action == "agent.create" {
+            let response = try await createAgent(request, in: project)
+            if let id = response.terminalID { CoordinationService(store: store, sendNotice: CoordinationService.typingNotices(in: store)).adopt(id, by: request.callerTerminalID) }
+            return response
+        }
         let context: TerminalContext
         switch request.action {
         case "terminal.create":
             guard let worktreeID = request.worktreeID ?? project.worktrees.first?.id, project.worktrees.contains(where: { $0.id == worktreeID }) else {
                 throw WorkspaceError(message: String(localized: "Worktree not found. Get its UUID with heka list."))
             }
+            try store.sessions.requireUsableAccount(forCommand: request.command, in: project.environment)
             context = try store.addTerminal(projectID: projectID, worktreeID: worktreeID, command: request.command, select: false)
             if let name = request.name { store.rename(context.terminal.id, to: name) }
         case "worktree.create":
             guard let branch = request.branch else { throw WorkspaceError(message: String(localized: "A branch name is required: --branch feature/my-task.")) }
             if let reference = request.group { _ = try targetGroup(reference, in: project, scope: scope) }
+            try store.sessions.requireUsableAccount(forCommand: request.command, in: project.environment)
             context = try await store.createWorktree(projectID: projectID, branch: branch, command: request.command, select: false)
             if let name = request.name { store.rename(context.terminal.id, to: name) }
         default:
             throw WorkspaceError(message: String(localized: "Unknown command: \(request.action)"))
         }
+        CoordinationService(store: store, sendNotice: CoordinationService.typingNotices(in: store)).adopt(context.terminal.id, by: request.callerTerminalID)
         var response = BridgeResponse(ok: true, projectID: context.project.id, worktreeID: context.worktree.id,
                                       terminalID: context.terminal.id, path: context.worktree.path)
         if let reference = request.group {
@@ -210,6 +230,56 @@ import AppKit
         return response
     }
 
+    private func automation(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
+        guard let engine = automations else { throw WorkspaceError(message: String(localized: "Automations aren’t available yet. Try again in a moment.")) }
+        let command = request.automation ?? AutomationCommand()
+        let visible = projects(in: scope).map(\.id)
+        let automationStore = engine.store
+        switch request.action {
+        case "automation.list":
+            let listed = automationStore.automations.filter { visible.contains($0.projectID) }
+            return BridgeResponse(ok: true, automations: listed.map(engine.info(of:)))
+        case "automation.create":
+            let location = location(of: request.directory, scope: scope)
+            let projectID = request.projectID ?? request.worktreeID.flatMap { project(containing: $0, scope: scope)?.id } ?? location?.projectID
+            let draft = try engine.automation(from: command, prompt: request.text, projectID: projectID, base: nil, createdBy: creator(of: request, scope: scope))
+            let added = try await automationStore.committing { try automationStore.add(draft, projects: visible) }
+            engine.rearm()
+            return BridgeResponse(ok: true, projectID: added.projectID, automationID: added.id, automations: [engine.info(of: added)])
+        case "automation.update":
+            let current = try engine.find(command.reference, visibleProjects: visible)
+            let draft = try engine.automation(from: command, prompt: request.text, projectID: request.projectID, base: current)
+            let updated = try await automationStore.committing { try automationStore.update(draft, projects: visible) }
+            engine.rearm()
+            return BridgeResponse(ok: true, projectID: updated.projectID, automationID: updated.id, automations: [engine.info(of: updated)])
+        case "automation.delete":
+            let current = try engine.find(command.reference, visibleProjects: visible)
+            try await automationStore.committing { try automationStore.remove(current.id) }
+            engine.rearm()
+            return BridgeResponse(ok: true, message: String(localized: "The automation “\(current.name)” and its history were deleted."), automationID: current.id)
+        case "automation.run":
+            let current = try engine.find(command.reference, visibleProjects: visible)
+            let run = await engine.run(current)
+            var response = BridgeResponse(ok: run.outcome != .failed && run.outcome != .skipped, message: run.error, projectID: run.projectID, worktreeID: run.worktreeID,
+                                          terminalID: run.terminalID, automationID: current.id, runs: [AutomationRunInfo(run)])
+            response.branch = run.branch
+            return response
+        case "automation.history":
+            let current = try engine.find(command.reference, visibleProjects: visible)
+            let runs = automationStore.history(of: current.id).suffix(command.limit ?? AutomationCommand.defaultHistoryCount).reversed()
+            return BridgeResponse(ok: true, automationID: current.id, runs: runs.map(AutomationRunInfo.init))
+        default:
+            throw WorkspaceError(message: String(localized: "Unknown command: \(request.action)"))
+        }
+    }
+
+    private func creator(of request: BridgeRequest, scope: BridgeScope) -> String {
+        guard let terminal = scope.context(store.context(for: request.callerTerminalID))?.terminal else { return String(localized: "The heka command line") }
+        let agent = store.sessions.runningAgents[terminal.id]?.title
+        return agent.map { String(localized: "The heka command line, from the \($0) agent in the terminal “\(terminal.name)”") }
+            ?? String(localized: "The heka command line, from the terminal “\(terminal.name)”")
+    }
+
     private func createAgent(_ request: BridgeRequest, in project: Project) async throws -> BridgeResponse {
         guard let agent = request.agent else { throw WorkspaceError(message: String(localized: "Specify the agent: --agent claude, codex, copilot or opencode.")) }
         guard let worktreeID = request.worktreeID ?? project.worktrees.first?.id else {
@@ -218,7 +288,12 @@ import AppKit
         if project.environment != HekaEnvironment.mainID, !AgentRuntimes.environmentAgents.contains(agent) {
             throw WorkspaceError(message: String(localized: "\(agent.title) can’t run with the SDK inside an environment yet."))
         }
+        _ = try store.sessions.launchAccount(for: agent, in: project.environment)
         guard let runtime = store.sessions.nativeRuntime(for: agent, in: project.environment) else {
+            if store.sessions.activeAccount(agent, project.environment) != nil,
+               store.sessions.nativeRuntime(for: agent, in: project.environment, accountDirectory: nil) != nil {
+                throw WorkspaceError(message: String(localized: "The native runtime of \(agent.title) only runs with the default account. Make it the active account in Settings → Agents → Accounts, or use heka terminal create -- \(agent.rawValue)."))
+            }
             throw WorkspaceError(message: String(localized: "The native runtime is off for \(agent.title). Turn it on in Settings → Agents → Native Runtime, or use heka terminal create -- \(agent.rawValue)."))
         }
         let context = try store.addTerminal(projectID: project.id, worktreeID: worktreeID, name: request.name ?? agent.title, select: false)
@@ -231,7 +306,7 @@ import AppKit
         }
         var response = BridgeResponse(ok: true, projectID: context.project.id, worktreeID: context.worktree.id,
                                       terminalID: context.terminal.id, path: context.worktree.path)
-        response.agent = agent
+        response.agent = .integrated(agent)
         response.sessionID = store.sessions.session(context.terminal.id)?.native?.sessionID
         return response
     }
@@ -392,7 +467,7 @@ import AppKit
     }
 
     private static func leavesWorkspaceUnchanged(_ action: String) -> Bool {
-        ["list", "terminal.send", "terminal.read", "terminal.wait"].contains(action) || action.hasPrefix("debug.")
+        ["list", "terminal.send", "terminal.read", "terminal.wait", "browser.list", "browser.reload", "browser.read", "browser.screenshot", "browser.eval"].contains(action) || CoordinationCommand.actions.contains(action) || action.hasPrefix("debug.") || (action.hasPrefix("automation.") && action != "automation.run")
     }
 
     private func sendInput(_ request: BridgeRequest, scope: BridgeScope) async throws -> BridgeResponse {
@@ -440,6 +515,9 @@ import AppKit
         let closesCaller = id == request.callerTerminalID
         if !closesCaller, request.force != true, response.status == AgentStatus.working.identifier {
             throw WorkspaceError(message: String(localized: "The agent in this terminal is working. Wait for it with heka terminal wait, or run again with --force to stop it."))
+        }
+        if let title = store.dirtyPaneTitles(losing: id).first {
+            throw WorkspaceError(message: String(localized: "The pane “\(title)” beside this terminal has unsaved changes. Save or close it in Heka first."))
         }
         response.running = false
         response.removed = true
@@ -499,7 +577,7 @@ import AppKit
         let session = store.sessions.session(id)
         var response = BridgeResponse(ok: true, projectID: context?.project.id, worktreeID: context?.worktree.id, terminalID: id,
                                       path: context?.worktree.path, running: session.map { !$0.hasExited } ?? false,
-                                      exitCode: session?.exitCode, agent: session?.agentKind, status: session?.agentStatus?.identifier)
+                                      exitCode: session?.exitCode, agent: session?.terminalAgent, status: session?.agentStatus?.identifier)
         if let native = session?.native { response.describe(native.transcript) }
         return response
     }
@@ -523,10 +601,11 @@ import AppKit
         environmentPolling = Task { [weak self] in
             var ticks = 0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
+                let isIdle = self?.environmentWatchers.isEmpty ?? true
+                try? await Task.sleep(for: isIdle ? .seconds(5) : .milliseconds(500))
                 guard let self else { return }
                 ticks += 1
-                if ticks % 4 == 0 { self.syncEnvironments() }
+                if isIdle || ticks % 4 == 0 { self.syncEnvironments() }
                 for id in self.environmentWatchers.keys { self.drainEnvironment(id) }
             }
         }
@@ -596,6 +675,15 @@ import AppKit
         catch { store.errorMessage = String(localized: "Couldn’t reply to heka: \(error.localizedDescription)") }
     }
 
+    private func hostScope(for terminalID: UUID?, workspace: UUID?) -> BridgeScope {
+        guard let context = store.context(for: terminalID) else {
+            guard let workspace, workspace != HekaEnvironment.mainID, store.executionID(of: workspace) == HekaEnvironment.mainID else { return .host }
+            return .workspace(workspace)
+        }
+        guard context.environmentID == HekaEnvironment.mainID else { return .host }
+        return .workspace(context.workspaceID)
+    }
+
     private func containerScope(for environmentID: UUID) -> BridgeScope {
         let pathMap = store.routing.target(for: environmentID)?.pathMap
             ?? EnvironmentPathMap(hostHome: EnvironmentDisk.home(for: environmentID).path)
@@ -608,7 +696,7 @@ import AppKit
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
     }
 
-    private func resolvingContext(of request: BridgeRequest, location: (projectID: UUID, worktreeID: UUID)?, scope: BridgeScope) -> BridgeRequest {
+    func resolvingContext(of request: BridgeRequest, location: (projectID: UUID, worktreeID: UUID)?, scope: BridgeScope) -> BridgeRequest {
         guard request.projectID == nil else { return request }
         var request = request
         if let worktreeID = request.worktreeID {
@@ -620,15 +708,15 @@ import AppKit
         return request
     }
 
-    private func location(of directory: String?, scope: BridgeScope) -> (projectID: UUID, worktreeID: UUID)? {
+    func location(of directory: String?, scope: BridgeScope) -> (projectID: UUID, worktreeID: UUID)? {
         directory.flatMap { scope.workspace(store.state).location(containing: WorkspacePath.canonical(URL(fileURLWithPath: $0))) }
     }
 
-    private func projects(in scope: BridgeScope) -> [Project] {
+    func projects(in scope: BridgeScope) -> [Project] {
         scope.projects(in: store.projects)
     }
 
-    private func project(containing worktreeID: UUID, scope: BridgeScope) -> Project? {
+    func project(containing worktreeID: UUID, scope: BridgeScope) -> Project? {
         projects(in: scope).first { $0.worktrees.contains { $0.id == worktreeID } }
     }
 }

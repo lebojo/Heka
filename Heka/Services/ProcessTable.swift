@@ -22,9 +22,12 @@ protocol ProcessTable: Sendable {
     func processGroup(of pid: Int32) -> Int32?
     func foregroundGroup(ofTerminalOf pid: Int32) -> Int32?
     func isRunning(_ pid: Int32) -> Bool
+    func executablePath(of pid: Int32) -> String?
 }
 
 extension ProcessTable {
+    func executablePath(of pid: Int32) -> String? { nil }
+
     func arguments(of pid: Int32) -> [String] {
         commandLine(of: pid, includingEnvironment: false).arguments
     }
@@ -52,6 +55,12 @@ struct HostProcessTable: ProcessTable {
         let bytes = proc_listpids(UInt32(PROC_PPID_ONLY), UInt32(pid), &buffer, Int32(buffer.count * MemoryLayout<Int32>.size))
         guard bytes > 0 else { return [] }
         return buffer.prefix(Int(bytes) / MemoryLayout<Int32>.size).filter { $0 > 0 }
+    }
+
+    func executablePath(of pid: Int32) -> String? {
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        return String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
     }
 
     func name(of pid: Int32) -> String? {

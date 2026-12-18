@@ -21,6 +21,11 @@ enum Dimension {
         #endif
     }
 
+    enum Dictation {
+        static let width: CGFloat = 520
+        static let progressWidth: CGFloat = 120
+    }
+
     enum PanelInput {
         static let minWidth: CGFloat = 380
         static let editorMinHeight: CGFloat = 160
@@ -41,8 +46,8 @@ enum Dimension {
     }
 
     enum Sidebar {
-        static let minWidth: CGFloat = 240
-        static let idealWidth: CGFloat = 285
+        static let minWidth: CGFloat = 320
+        static let idealWidth: CGFloat = 330
         static let maxWidth: CGFloat = 420
     }
 
@@ -69,11 +74,24 @@ enum Dimension {
 
     enum Sheet {
         static let width: CGFloat = 440
+        static let projectListMaxHeight: CGFloat = 180
     }
 
     enum ReviewFixSheet {
         static let width: CGFloat = 560
         static let promptHeight: CGFloat = 260
+    }
+
+    enum TaskSheet {
+        static let width: CGFloat = 560
+        static let promptHeight: CGFloat = 200
+        static let popoverWidth: CGFloat = 420
+        static let popoverHeight: CGFloat = 320
+    }
+
+    enum CoordinationSheet {
+        static let width: CGFloat = 560
+        static let height: CGFloat = 520
     }
 
     enum ImportSheet {
@@ -100,6 +118,7 @@ enum Dimension {
     enum Settings {
         static let width: CGFloat = 760
         static let sidebarWidth: CGFloat = 180
+        static let accountMessageWidth: CGFloat = 280
         static let minHeight: CGFloat = 460
         static let idealHeight: CGFloat = 640
         static let themeCardMinWidth: CGFloat = 112
@@ -115,6 +134,12 @@ enum Dimension {
         static let idealHeight: CGFloat = 640
         static let markerWidth: CGFloat = 14
         static let reviewMaxHeight: CGFloat = 180
+    }
+
+    enum JumpPalette {
+        static let width: CGFloat = 560
+        static let resultsMaxHeight: CGFloat = 360
+        static let topInset: CGFloat = 72
     }
 
     enum FloatingTerminal {

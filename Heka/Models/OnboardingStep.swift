@@ -1,7 +1,7 @@
 import Foundation
 
 enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
-    case welcome, concepts, setup, project
+    case welcome, concepts, setup, preferences, project
 
     var id: Int { rawValue }
 

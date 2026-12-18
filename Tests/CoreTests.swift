@@ -22,12 +22,30 @@ import Foundation
         try require(children.map(\.lastPathComponent) == ["API", "Frontend"], "Import only immediate visible directories, excluding app packages and files")
         print("PASS folder import")
 
+        try BrowserTests.addresses()
+        try BrowserTests.selections()
+        try BrowserTests.failures()
+        try BrowserTests.coding()
+        try BrowserTests.commands()
+        try BrowserTests.benchmark()
+
+        try AgentCatalogTests.run()
+        try await CoordinationTests.run(in: root.appendingPathComponent("coordination-tests", isDirectory: true))
+
         try await EnvironmentTerminalTests.run(in: root.appendingPathComponent("environment-terminals", isDirectory: true))
 
         let terminalEnvironment = LoginShell.terminalEnvironment(inheriting: ["PATH": "/bin", "CLAUDECODE": "1", "CLAUDE_CODE_CHILD_SESSION": "1", "CLAUDE_PID": "4",
                                                                     "CLAUDE_CONFIG_DIR": "/c", "HEKA_TERMINAL_ID": "x", "HEKA_INSTANCE": "/i", "HEKA_STATE_DIRECTORY": "/s"])
         try require(terminalEnvironment == ["PATH": "/bin", "CLAUDE_CONFIG_DIR": "/c", "HEKA_STATE_DIRECTORY": "/s"], "Terminals drop the agent session variables inherited by Heka")
         print("PASS inherited terminal environment")
+
+        var gate = ChangeGate<[String]>()
+        try require(gate.isUrgent(["idle"]), "The first value is flushed at once")
+        try require(!gate.isUrgent(["idle"]), "A repeated value is coalesced")
+        try require(gate.isUrgent(["running"]) && gate.isUrgent(["approval"]), "Every state change is flushed at once and in order")
+        try require(!gate.isUrgent(["approval"]), "Deltas within a state are coalesced after a transition")
+        try require(gate.isUrgent(["idle"]), "The end of a turn is flushed at once")
+        print("PASS native change coalescing gate")
 
         try require(LoginShell.session(running: [], keepingShell: false, shell: "/opt/homebrew/bin/fish")
                     == LoginShell.Invocation(executable: "/opt/homebrew/bin/fish", arguments: ["-l"]), "A plain terminal starts the user's shell as a login shell")
@@ -211,6 +229,22 @@ import Foundation
         try require(floating.tabs.map(\.layout) == [.terminal(first.id)] && floating.focusedID == first.id, "Closing a tab falls back to the last used one")
         floating.close(first.id)
         try require(floating.isEmpty && floating.focusedID == nil && floating.panes.isEmpty, "Closing the last pane empties the floating terminal")
+        let automationProject = UUID()
+        let created = try AgentCLI.parse(["automation", "create", "--name", "Nightly", "--project", automationProject.uuidString, "--daily", "03:00", "--catch-up", "--branch", "auto/<name>-<date>", "--", "Bump", "deps"],
+                                         environment: [:], currentDirectory: "/one")
+        try require(created.action == "automation.create" && created.projectID == automationProject && created.text == "Bump deps" && created.automation?.catchesUp == true
+                    && created.automation?.usesWorktree == true && created.automation?.daily == "03:00", "automation create parses its options and prompt")
+        for bad in [["automation", "create", "--name", "A", "--daily", "03:00"],
+                    ["automation", "create", "--name", "A", "--daily", "03:00", "--every", "5m", "--", "x"], ["automation", "run"], ["automation", "history", "--automation", "A", "--limit", "0"],
+                    ["automation", "create", "--name", "A", "--daily", "03:00", "--skip-permissions", "--", "x"], ["automation", "update", "--automation", "A", "--skip-permissions"],
+                    ["automation", "list", "--name", "A"], ["automation", "delete", "--automation", "A", "--bogus", "1"]] {
+            try require((try? AgentCLI.parse(bad, environment: [:], currentDirectory: "/one")) == nil,
+                        "automation rejects invalid arguments: \(bad)")
+        }
+        let automationHistory = try AgentCLI.parse(["automation", "history", "--automation", "Nightly", "--limit", "5"], environment: [:], currentDirectory: "/one")
+        try require(automationHistory.automation?.reference == "Nightly" && automationHistory.automation?.limit == 5, "automation history parses its reference and limit")
+        let updated = try AgentCLI.parse(["automation", "update", "--automation", "Nightly", "--name", "B"], environment: ["HEKA_PROJECT_ID": UUID().uuidString], currentDirectory: "/one")
+        try require(updated.projectID == nil, "automation update keeps its project unless --project is given")
         print("PASS floating terminal tabs, splits and focus")
 
         let projectID = UUID(), worktreeID = UUID()
@@ -662,13 +696,19 @@ import Foundation
         print("PASS recursive repository import, gitfiles, symlink deduplication and backward compatibility")
         try await InspectorTests.run(root: root, repository: repository, unborn: unborn)
         try await ReviewTests.run(root: root)
+        try await WorkItemTests.run()
+        try await GitHubAPITests.run(root: root)
+        try await ReviewFeedbackTests.run()
         try await RegressionTests.run(root: root)
         try await RefreshTests.run(root: root)
         try await UsageTests.run()
+        try await AccountTests.run()
         try SettingsTests.run()
         try ContainerCLITests.run()
         try ShortcutTests.run()
+        try JumpTests.run()
         try await AppUpdateTests.run()
+        try AgentAttentionTests.run()
         print("All core tests passed.")
     }
 

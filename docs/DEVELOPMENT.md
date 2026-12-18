@@ -57,6 +57,27 @@ Heka/
 └── Heka.xcodeproj
 ```
 
+## Panes
+
+A worktree's `layouts` (persisted in `workspace.json`) are trees of `TerminalLayout` (`Heka/Models/TerminalLayout.swift`): `.split(axis, children)` nodes and leaves, a leaf being either `.terminal(id)` (a real terminal of the worktree, in the sidebar, unchanged encoding) or `.pane(LayoutPane)` (a view of the worktree with no terminal behind it, no sidebar row). A `LayoutPane` is an `id` and a `PaneContent` (`.diff`, `.file`, `.unsupported`). It is encoded as `{"id", "kind", "version", "payload"}`; `.unsupported` keeps the kind, version and raw payload of anything this version cannot read (unknown kind, newer version, malformed payload) and writes it back unchanged.
+
+Splitting, dragging, closing and persistence only deal with leaves, so they do not change for a new kind. To add one (the browser pane is the worked example: `BrowserPane`, `BrowserPaneView/`, `Heka/Platforms/macOS/Browser*.swift`):
+
+1. Add a payload struct and a `case` to `PaneContent`, and a `kind` and `version` in `LayoutPane`'s `init(from:)` and `encode(to:)`; add `title`, `systemImage` and `path` in `Heka/Extensions/PaneContent+Presentation.swift`.
+2. Add the view to the `switch` of `LayoutPaneView` (`Heka/Views/TerminalDetail/LayoutPaneView/`), which provides the title bar, drag handle, close button, focus and the drop zone. Do the work in `.task` so it stops when the pane is not on screen.
+3. Add an entry point that calls `WorkspaceStore.openPane(_:in:)` (it reuses a pane showing the same content), and for drags `WorkspaceStore.beginDragging(_:in:)`; see `PaneTarget` and `OpenInSplitButton`.
+4. Extend the tests in `Tests/PaneTests.swift`.
+
+The browser pane keeps WebKit out of everything shared: `WebAddress`, `DesignSelection` and `BrowserFailure` are plain Foundation types (tested by `Tests/BrowserTests.swift`), `BrowserPage` owns the `WKWebView` and creates it only in `show(address:)`, `BrowserPages` is the registry used by the pane view and by `AgentBridge+Browser.swift`. Files named `Browser*.swift` and `DesignSelection*.swift` are excluded from the iOS target.
+
+Rules: a layout holding no terminal is dropped (`Worktree.layouts(removing:)`), the layouts sent to the iPhone and to `heka list` go through `withoutPanes`, the diff and file panes reuse the inspector's preview views (`environment(\.isPaneEmbedded)` hides their Close button and sheet sizing), and `focusedPane` is the focused non-terminal leaf (cleared when a terminal is selected).
+
+## Windows
+
+`WorkspaceStore` holds the shared data. Each workspace window owns a `WindowState` (`Heka/Models/WindowState.swift`): its selection (a `WindowSelection`, shared with the sidebar through the environment, which also carries the sidebar reveal), subagent, resolved `TerminalContext` and focused pane. `store.activeWindow` is the key window (set by `WindowAccessor` on `didBecomeKey`); the store's `selection`, `selectedContext`, `focusedPane` and the actions that select something apply to it, so store code and tests do not change. Views of a window read their own `WindowState` or `WindowSelection` from the environment, never `store.selection`. A fallback `WindowState` keeps the selection when no window is open.
+
+`DisplayOwnership` (pure, tested) decides which window displays which layout (key: the layout's id): the first window showing a layout owns it, `claim` is Show Here, and releasing a layout hands it to the next window waiting for it in opening order. `WindowTerminalDetail` shows `SharedElsewhereView` for the others. Per-window work that must run once (monitors, agent detection) is gated on `WindowState.isLeader`, the first open window, and `store.hasVisibleWindow` (replaces the former app-wide visibility). Windows come from `WindowGroup(for: WindowSeed.self)`.
+
 ## Tests
 
 ```sh
@@ -88,3 +109,8 @@ Every pull request and every push to `main` triggers the [CI](../.github/workflo
 2. Check the build and `./Tests/run.sh` locally.
 3. Open a pull request; it can be merged once CI is green and conversations are resolved.
 
+## Workspaces
+
+A workspace is a `HekaEnvironment` of kind `.local` (`runsOnThisMac`): it routes like This Mac (`executionID == mainID`) but is a separate sidebar scope. `Project` and `ProjectFolder` carry two ids: `environment` (execution: routing, paths, runtimes, Git) and `workspace` (`workspaceID ?? environment`: sidebar, selection, Work in Progress, `heka`/remote scope). Scoping code uses `.workspace`; routing code keeps `.environment`. `WorkspaceStore.activeEnvironmentID` is the active workspace; `executionID(of:)` maps it to its execution environment (wired from `EnvironmentSynchronization`). The active workspace stays app-wide: the selection is per window, the workspace is not, because the project list, collapsed set, floating terminal and persistence all hang on one active id; windows slide together through `WorkspaceSlide`.
+
+The slide: `SidebarSwipeMonitor` (AppKit local scroll-wheel monitor, installed only with two or more workspaces) locks the axis with `WorkspacePaging.Swipe` and feeds `SidebarPager`, which offsets the current content and a lightweight preview (`WorkspacePeek`) of the neighbour, then commits once through `environments.activeEnvironmentID` and `store.switchEnvironment`. SwiftUI scroll paging was rejected: it would instantiate every workspace's sidebar and nest a horizontal scroll view around the vertical lists.

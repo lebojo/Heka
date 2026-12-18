@@ -3,6 +3,7 @@ import SwiftUI
 struct UsageSignInButton: View {
     @Environment(WorkspaceStore.self) private var workspace
     @Environment(UsageStore.self) private var usage
+    @Environment(AgentAccountStore.self) private var accounts
     @Environment(\.dismiss) private var dismiss
 
     let provider: UsageProvider
@@ -22,7 +23,11 @@ struct UsageSignInButton: View {
 
     private func signIn() {
         do {
-            try workspace.addTerminalInCurrentContext(name: String(localized: "\(provider.title) Sign-In"), command: provider.signInCommand)
+            if let account = accounts.active(for: provider.agent) {
+                try workspace.signIn(account, using: accounts)
+            } else {
+                try workspace.addTerminalInCurrentContext(name: String(localized: "\(provider.title) Sign-In"), command: provider.signInCommand)
+            }
             usage.watchSignIn(provider)
             dismiss()
         } catch {

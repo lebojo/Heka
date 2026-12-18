@@ -8,10 +8,13 @@ struct ProjectFolder: Identifiable, Codable, Equatable, Sendable {
     var symbol: SidebarSymbol? = nil
     var tint: SidebarTint? = nil
     var environmentID: UUID? = nil
+    var workspaceID: UUID? = nil
 
     var appearance: SidebarAppearance { SidebarAppearance(kind: .folder, symbol: symbol, tint: tint) }
 
     var environment: UUID { environmentID ?? HekaEnvironment.mainID }
+
+    var workspace: UUID { workspaceID ?? environment }
 }
 
 extension ProjectFolder {
@@ -24,6 +27,7 @@ extension ProjectFolder {
         symbol = try? container.decodeIfPresent(SidebarSymbol.self, forKey: .symbol)
         tint = try? container.decodeIfPresent(SidebarTint.self, forKey: .tint)
         environmentID = try container.decodeIfPresent(UUID.self, forKey: .environmentID)
+        workspaceID = try? container.decodeIfPresent(UUID.self, forKey: .workspaceID)
     }
 }
 
@@ -63,15 +67,33 @@ struct Worktree: Identifiable, Codable, Equatable, Sendable {
 
     var displayName: String { isPrimary ? String(localized: "Main") : name }
 
-    func layout(containing terminalID: UUID) -> TerminalLayout? {
-        layouts.first { $0.contains(terminalID) }
+    func layout(containing leafID: UUID) -> TerminalLayout? {
+        layouts.first { $0.contains(leafID) }
     }
 
-    func layouts(moving terminalID: UUID, beside target: UUID, edge: DropEdge) -> [TerminalLayout] {
+    func hasLeaf(_ id: UUID) -> Bool {
+        terminals.contains { $0.id == id } || layout(containing: id) != nil
+    }
+
+    func layouts(moving id: UUID, beside target: UUID, edge: DropEdge) -> [TerminalLayout] {
+        layouts(moving: layouts.lazy.compactMap { $0.leaf(id) }.first ?? .terminal(id), beside: target, edge: edge)
+    }
+
+    func layouts(moving leaf: TerminalLayout, beside target: UUID, edge: DropEdge) -> [TerminalLayout] {
         let targetLayout = layout(containing: target)
-        let moved = (targetLayout ?? .terminal(target)).moving(terminalID, beside: target, edge: edge)
-        let placed = layouts.compactMap { $0.contains(target) ? moved : $0.removing(terminalID) }
-        return (targetLayout == nil ? placed + [moved] : placed).filter(\.isSplit)
+        let moved = (targetLayout ?? .terminal(target)).moving(leaf, beside: target, edge: edge)
+        let placed = layouts.compactMap { $0.contains(target) ? moved : $0.removing(leaf.id) }
+        return (targetLayout == nil ? placed + [moved] : placed).filter(\.isGroup)
+    }
+
+    func layouts(removing id: UUID) -> [TerminalLayout] {
+        layouts.compactMap { $0.removing(id) }.filter(\.isGroup)
+    }
+
+    var withoutPanes: Worktree {
+        var copy = self
+        copy.layouts = layouts.compactMap(\.withoutPanes).filter(\.isSplit)
+        return copy
     }
 }
 
@@ -98,10 +120,13 @@ struct Project: Identifiable, Codable, Equatable, Sendable {
     var tint: SidebarTint? = nil
     var worktreeGroups: [WorktreeGroup] = []
     var environmentID: UUID? = nil
+    var workspaceID: UUID? = nil
 
     var appearance: SidebarAppearance { SidebarAppearance(kind: .project, symbol: symbol, tint: tint) }
 
     var environment: UUID { environmentID ?? HekaEnvironment.mainID }
+
+    var workspace: UUID { workspaceID ?? environment }
 
     func worktrees(in groupID: UUID?) -> [Worktree] {
         worktrees.filter { !$0.isPrimary && $0.groupID == groupID }
@@ -130,13 +155,14 @@ struct Project: Identifiable, Codable, Equatable, Sendable {
         return usable.first(where: \.isPrimary) ?? usable.first
     }
 
-    init(url: URL, folderID: UUID? = nil, terminals: [TerminalRecord] = [], environmentID: UUID? = nil) {
+    init(url: URL, folderID: UUID? = nil, terminals: [TerminalRecord] = [], environmentID: UUID? = nil, workspaceID: UUID? = nil) {
         let path = WorkspacePath.canonical(url)
         self.name = url.lastPathComponent
         self.path = path
         self.folderID = folderID
         self.worktrees = [Worktree(name: "Main", path: path, isPrimary: true, terminals: terminals)]
         self.environmentID = environmentID == HekaEnvironment.mainID ? nil : environmentID
+        self.workspaceID = workspaceID == HekaEnvironment.mainID || workspaceID == environmentID ? nil : workspaceID
     }
 
     init(from decoder: Decoder) throws {
@@ -150,6 +176,7 @@ struct Project: Identifiable, Codable, Equatable, Sendable {
         tint = try? container.decodeIfPresent(SidebarTint.self, forKey: .tint)
         worktreeGroups = try container.decodeIfPresent([WorktreeGroup].self, forKey: .worktreeGroups) ?? []
         environmentID = try container.decodeIfPresent(UUID.self, forKey: .environmentID)
+        workspaceID = try? container.decodeIfPresent(UUID.self, forKey: .workspaceID)
     }
 }
 
@@ -173,9 +200,10 @@ struct Workspace: Codable, Equatable, Sendable {
     var selection: UUID?
     var collapsed: Set<UUID> = []
     var environmentViews: [UUID: EnvironmentView] = [:]
+    var recentTerminals: [UUID] = []
 
     private enum CodingKeys: String, CodingKey {
-        case version, folders, projects, selection, collapsed, environmentViews
+        case version, folders, projects, selection, collapsed, environmentViews, recentTerminals
     }
 }
 
@@ -188,6 +216,7 @@ extension Workspace {
         selection = try? container.decodeIfPresent(UUID.self, forKey: .selection)
         collapsed = (try? container.decodeIfPresent(Set<UUID>.self, forKey: .collapsed)) ?? []
         environmentViews = ((try? container.decodeIfPresent([String: EnvironmentView].self, forKey: .environmentViews)) ?? [:]).keyedByUUID
+        recentTerminals = Array(((try? container.decodeIfPresent([UUID].self, forKey: .recentTerminals)) ?? []).prefix(Self.recentTerminalLimit))
     }
 
     func encode(to encoder: Encoder) throws {
@@ -198,14 +227,31 @@ extension Workspace {
         try container.encodeIfPresent(selection, forKey: .selection)
         try container.encode(collapsed, forKey: .collapsed)
         if !environmentViews.isEmpty { try container.encode(environmentViews.keyedByUUIDString, forKey: .environmentViews) }
+        if !recentTerminals.isEmpty { try container.encode(recentTerminals, forKey: .recentTerminals) }
     }
 
-    func projects(in environmentID: UUID) -> [Project] {
-        projects.filter { $0.environment == environmentID }
+    static let recentTerminalLimit = 20
+
+    static func recentTerminals(_ recent: [UUID], using terminalID: UUID) -> [UUID] {
+        Array(([terminalID] + recent.filter { $0 != terminalID }).prefix(recentTerminalLimit))
     }
 
-    func folders(in environmentID: UUID) -> [ProjectFolder] {
-        folders.filter { $0.environment == environmentID }
+    func projects(in workspaceID: UUID) -> [Project] {
+        projects.filter { $0.workspace == workspaceID }
+    }
+
+    func folders(in workspaceID: UUID) -> [ProjectFolder] {
+        folders.filter { $0.workspace == workspaceID }
+    }
+}
+
+extension Workspace {
+    var withoutPanes: Workspace {
+        var copy = self
+        for project in copy.projects.indices {
+            copy.projects[project].worktrees = copy.projects[project].worktrees.map(\.withoutPanes)
+        }
+        return copy
     }
 }
 
@@ -262,8 +308,8 @@ extension [ProjectFolder] {
         return result
     }
 
-    func destinations(excluding excludedID: UUID? = nil, in environmentID: UUID = HekaEnvironment.mainID) -> [FolderDestination] {
-        let scoped = filter { $0.environment == environmentID }
+    func destinations(excluding excludedID: UUID? = nil, in workspaceID: UUID = HekaEnvironment.mainID) -> [FolderDestination] {
+        let scoped = filter { $0.workspace == workspaceID }
         let excluded = excludedID.map(scoped.subtree) ?? []
         func walk(_ parentID: UUID?, prefix: String) -> [FolderDestination] {
             scoped.children(of: parentID).filter { !excluded.contains($0.id) }.flatMap { folder in
@@ -292,6 +338,7 @@ struct TerminalContext: Equatable, Sendable {
     let worktree: WorktreeInfo
     let terminal: TerminalRecord
     let environmentID: UUID
+    let workspaceID: UUID
 
     var isInMainEnvironment: Bool { environmentID == HekaEnvironment.mainID }
 
@@ -300,6 +347,7 @@ struct TerminalContext: Equatable, Sendable {
         self.worktree = WorktreeInfo(id: worktree.id, name: worktree.displayName, path: worktree.path, isPrimary: worktree.isPrimary)
         self.terminal = terminal
         environmentID = project.environment
+        workspaceID = project.workspace
     }
 
     init?(terminalID: UUID?, in projects: [Project]) {

@@ -18,6 +18,42 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - Microphone Usage Description",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka listens to the microphone only while you dictate, to type what you say into the chat or a terminal. Audio is transcribed on this Mac and never leaves it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka écoute le microphone uniquement pendant la dictée, pour saisir ce que vous dites dans le chat ou un terminal. L’audio est transcrit sur ce Mac et ne le quitte jamais."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Privacy - Speech Recognition Usage Description",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On macOS versions before 26, Heka uses on-device speech recognition to turn what you say into text while you dictate. Audio never leaves this Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant macOS 26, Heka utilise la reconnaissance vocale sur l’appareil pour transformer ce que vous dites en texte pendant la dictée. L’audio ne quitte jamais ce Mac."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

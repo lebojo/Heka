@@ -26,7 +26,7 @@ struct ContainerRequest: Decodable, Sendable {
             request.id = id
             request.callerProcessID = nil
             request.directory = scope.hostDirectory(forContainer: directory)
-            if ["terminal.send", "agent.create"].contains(request.action), request.text == nil, AgentCLI.readsStandardInput(argv) {
+            if AgentCLI.takesStandardInput(request.action), request.text == nil, AgentCLI.readsStandardInput(argv) {
                 request.text = AgentCLI.withoutFinalLineBreak(stdin ?? "")
             }
             if request.action == "project.add", let path = request.path { request.path = try scope.projectPath(path) }

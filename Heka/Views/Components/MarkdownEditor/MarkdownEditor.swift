@@ -4,6 +4,7 @@ struct MarkdownEditor: View {
     @Binding var text: String
 
     let mode: MarkdownEditorMode
+    var images: MarkdownImageScope?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -14,7 +15,7 @@ struct MarkdownEditor: View {
                 Divider()
             }
             if mode.showsPreview {
-                MarkdownPreview(text: text)
+                MarkdownPreview(text: text, images: images)
             }
         }
         .background(Color.surface)

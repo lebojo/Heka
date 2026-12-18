@@ -126,6 +126,17 @@ actor OpenCodeRuntimeServer {
         }
     }
 
+    func requestIfRunning(_ method: String, _ path: String, query: [URLQueryItem] = []) async throws -> RuntimeJSON? {
+        guard let endpoint = await runningEndpoint() else { return nil }
+        return try await send(method, path, query: query, body: nil, to: endpoint)
+    }
+
+    private func runningEndpoint() async -> Endpoint? {
+        if let endpoint, process?.isRunning == true { return endpoint }
+        if let connecting { return try? await connecting.value }
+        return await sharedService()
+    }
+
     func stop() async {
         for continuation in subscribers.values { continuation.finish() }
         subscribers = [:]

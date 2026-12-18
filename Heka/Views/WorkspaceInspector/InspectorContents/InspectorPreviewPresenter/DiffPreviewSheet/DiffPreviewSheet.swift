@@ -6,11 +6,24 @@ struct DiffPreviewSheet: View {
     @AppStorage("diffContent") private var content: DiffContent = .diff
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPaneEmbedded) private var isPaneEmbedded
+    #if os(macOS)
+    @Environment(DiffNotes.self) private var notes: DiffNotes?
+    @Environment(\.inspectedWorktree) private var worktree
+    #endif
 
     let preview: DiffPreview
+    let source: any InspectorSource
 
     private var diff: GitDiff { preview.diff }
     private var showsRendered: Bool { preview.rendering.isSupported && content == .rendered }
+    private var noteWorktree: InspectedWorktree? {
+        #if os(macOS)
+        notes != nil && source.canWriteRepository && !showsRendered && preview.review == nil ? worktree : nil
+        #else
+        nil
+        #endif
+    }
     private var focus: DiffFocus? {
         guard let review = preview.review, let line = review.focusLine else { return nil }
         return diff.focus(on: line, side: review.side)
@@ -47,7 +60,12 @@ struct DiffPreviewSheet: View {
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
                 }
-                Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
+                #if os(macOS)
+                if let notes, let noteWorktree {
+                    DiffNotesToolbar(notes: notes, worktree: noteWorktree, preview: preview, source: source)
+                }
+                #endif
+                if !isPaneEmbedded { Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) }
             }.padding()
             Divider()
             if let review = preview.review {
@@ -67,7 +85,8 @@ struct DiffPreviewSheet: View {
                                 Section {
                                     DiffSectionRows(section: section, layout: layout, digits: diff.lineNumberDigits,
                                                     highlightsChanges: highlightsChanges,
-                                                    focus: focus.flatMap { $0.section == section.kind ? $0.target(in: layout) : nil })
+                                                    focus: focus.flatMap { $0.section == section.kind ? $0.target(in: layout) : nil },
+                                                    site: noteWorktree.map { DiffNoteSite(worktree: $0, path: diff.path, kind: section.kind) })
                                 } header: {
                                     DiffSectionHeader(section: section)
                                 }

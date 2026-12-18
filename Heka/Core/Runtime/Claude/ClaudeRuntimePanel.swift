@@ -169,6 +169,15 @@ extension ClaudeRuntimeMessage {
         }
     }
 
+    static func mcpReadResource(server: String, uri: String) -> RuntimeJSON {
+        ["subtype": "mcp_read_resource", "serverName": .string(server), "uri": .string(uri)]
+    }
+
+    static func mcpCall(tool: String, arguments: RuntimeJSON) -> RuntimeJSON {
+        ["subtype": "mcp_call", "tool": .string(tool), "arguments": arguments,
+         "check_permissions": true, "result_not_for_model": true, "soft_error_result": true]
+    }
+
     static let mcpStatus: RuntimeJSON = ["subtype": "mcp_status"]
     static let fullContextUsage: RuntimeJSON = ["subtype": "get_context_usage"]
     static let contextSummary: RuntimeJSON = ["subtype": "get_context_usage", "detail": "summary"]

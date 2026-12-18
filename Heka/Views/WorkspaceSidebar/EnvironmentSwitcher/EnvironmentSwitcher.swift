@@ -7,31 +7,28 @@ struct EnvironmentSwitcher: View {
     @Environment(\.openSettings) private var openSettings
     @Environment(EnvironmentStore.self) private var environments
 
-    @State private var isCreating = false
+    @State private var creating: NewEnvironmentKind?
 
     var body: some View {
-        if environments.isFeatureVisible {
-            Menu {
-                EnvironmentSwitcherItems()
-                Divider()
-                Button("New Environment…", systemImage: "plus") { isCreating = true }
-                    .disabled(!environments.canCreateEnvironment)
-                Button("Manage Environments…", systemImage: "slider.horizontal.3") {
-                    settingsTab = .environments
-                    openSettings()
-                }
-            } label: {
-                EnvironmentSwitcherLabel(environment: environments.activeEnvironment)
+        Menu {
+            EnvironmentSwitcherItems()
+            Divider()
+            NewEnvironmentItems(creating: $creating)
+            Button("Manage Workspaces…", systemImage: "slider.horizontal.3") {
+                settingsTab = .environments
+                openSettings()
             }
-            .menuStyle(.button)
-            .buttonStyle(.borderless)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help("Switch environment")
-            .accessibilityLabel("Switch environment")
-            .accessibilityValue(environments.activeEnvironment.name)
-            .sheet(isPresented: $isCreating) { EnvironmentEditor() }
+        } label: {
+            EnvironmentSwitcherLabel(environment: environments.activeEnvironment)
         }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Switch workspace")
+        .accessibilityLabel("Switch workspace")
+        .accessibilityValue(environments.activeEnvironment.name)
+        .sheet(item: $creating) { NewEnvironmentSheet(kind: $0) }
     }
 }
 #endif

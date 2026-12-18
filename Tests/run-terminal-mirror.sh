@@ -19,11 +19,18 @@ xcrun swiftc -parse-as-library -I "$mac_build" \
   Tests/TerminalMirrorTests.swift "$mac_build/SwiftTerm.o" -o "$fixture/mirror-tests"
 "$fixture/mirror-tests"
 xcrun swiftc -parse-as-library -swift-version 6 -I "$mac_build" \
-  Heka/Platforms/macOS/SharedProcessTerminalView.swift Heka/Platforms/macOS/ActivityTerminalView.swift Heka/Core/Session/TerminalContentSource.swift \
+  Heka/Platforms/macOS/SharedProcessTerminalView.swift Heka/Platforms/macOS/ActivityTerminalView.swift Heka/Services/TerminalScrollback.swift Heka/Core/Session/TerminalContentSource.swift \
   "Heka/Extensions/TerminalView+Appearance.swift" "Heka/Extensions/TerminalColor+Color.swift" "Heka/Extensions/String+BracketedPaste.swift" "Heka/Extensions/Collection+TerminalReport.swift" \
   Heka/Models/TerminalAppearance.swift Heka/Models/TerminalTheme.swift Heka/Models/TerminalLink.swift Heka/Models/Data/TerminalGridSize.swift \
   Tests/TerminalProcessTests.swift "$mac_build/SwiftTerm.o" -o "$fixture/process-tests"
 "$fixture/process-tests"
+xcrun swiftc -parse-as-library -swift-version 6 -I "$mac_build" \
+  Heka/Platforms/macOS/SharedProcessTerminalView.swift Heka/Platforms/macOS/ActivityTerminalView.swift Heka/Platforms/macOS/TerminalScrollbackCapture.swift \
+  Heka/Services/TerminalScrollback.swift Heka/Services/TerminalScrollbackStore.swift Heka/Core/Session/TerminalContentSource.swift \
+  "Heka/Extensions/TerminalView+Appearance.swift" "Heka/Extensions/TerminalColor+Color.swift" "Heka/Extensions/String+BracketedPaste.swift" "Heka/Extensions/Collection+TerminalReport.swift" \
+  Heka/Models/TerminalAppearance.swift Heka/Models/TerminalTheme.swift Heka/Models/TerminalLink.swift Heka/Models/Data/TerminalGridSize.swift \
+  Tests/ScrollbackCaptureTests.swift "$mac_build/SwiftTerm.o" -o "$fixture/scrollback-tests"
+"$fixture/scrollback-tests"
 app="$fixture/MobileTerminalTests.app"
 mkdir -p "$app"
 cat > "$app/Info.plist" <<'PLIST'
@@ -40,7 +47,7 @@ cat > "$app/Info.plist" <<'PLIST'
 PLIST
 sdk="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 SDKROOT="$sdk" xcrun swiftc -parse-as-library -target arm64-apple-ios18.0-simulator -sdk "$sdk" -I "$ios_build" \
-  Heka/Models/Data/SessionMessage.swift Heka/Models/Data/AgentOptions.swift Heka/Models/Data/CopilotModel.swift Heka/Models/Data/RemoteTerminalSnapshot.swift Heka/Models/Data/TerminalGridSize.swift \
+  Heka/Models/Data/SessionMessage.swift Heka/Models/Data/AgentOptions.swift Heka/Models/Data/CopilotModel.swift Heka/Models/Data/RemoteTerminalSnapshot.swift Heka/Models/Data/RemoteCapabilities.swift Heka/Models/Data/TerminalGridSize.swift \
   Heka/Models/Data/AgentApproval.swift Heka/Models/Data/TerminalPrompt.swift Heka/Models/Data/AgentPanel.swift Heka/Models/Data/NativeAgentOptions.swift Heka/Models/Data/AgentTurn.swift Heka/Models/AgentStatus.swift \
   Heka/Models/TerminalAppearance.swift Heka/Models/TerminalTheme.swift \
   Heka/Platforms/iOS/MobileTerminalView.swift Heka/Platforms/iOS/MobileMirrorTerminalView.swift Heka/Views/MobileWorkspaceView/MobileSessionDetail/MobileSessionContent/MobileTerminalViewport/MobileTerminalViewport.swift Heka/Views/MobileWorkspaceView/MobileSessionDetail/MobileSessionContent/MobileTerminalViewport/MobileTerminalCanvas.swift Heka/Platforms/iOS/MobileTerminalScrollView.swift Tests/MobileTerminalTests.swift \

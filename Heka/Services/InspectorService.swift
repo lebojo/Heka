@@ -20,30 +20,43 @@ enum InspectorService {
         try await textContent(url).previewText
     }
 
+    static let previewLimit = 131_072
+    static let editableLimit = 4_194_304
+
     @concurrent static func writeTextFile(_ text: String, to url: URL, replacing expected: String?) async throws {
         let target = url.resolvingSymlinksInPath()
         guard try target.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw ReadCommandError(message: String(localized: "This file can’t be saved. Use the Finder to open it."))
         }
         if let expected {
-            let current = try await textContent(target)
+            let current = try await textContent(target, limit: editableLimit)
             guard !current.isTruncated, current.text == expected else { throw TextFileWriteError.changedOnDisk }
         }
         let handle = try FileHandle(forUpdating: target)
         defer { try? handle.close() }
-        let keepsByteOrderMark = try handle.read(upToCount: Data.utf8ByteOrderMark.count)?.startsWithUTF8ByteOrderMark == true
-        try handle.truncate(atOffset: 0)
-        try handle.write(contentsOf: (keepsByteOrderMark ? Data.utf8ByteOrderMark : Data()) + Data(text.utf8))
+        let original = try handle.readToEnd() ?? Data()
+        let keepsByteOrderMark = original.startsWithUTF8ByteOrderMark
+        let output = (keepsByteOrderMark ? Data.utf8ByteOrderMark : Data()) + Data(text.utf8)
+        do {
+            try handle.seek(toOffset: 0)
+            try handle.write(contentsOf: output)
+            try handle.truncate(atOffset: UInt64(output.count))
+        } catch {
+            try? handle.seek(toOffset: 0)
+            try? handle.write(contentsOf: original)
+            try? handle.truncate(atOffset: UInt64(original.count))
+            throw error
+        }
     }
 
-    @concurrent static func textContent(_ url: URL) async throws -> TextContent {
+    @concurrent static func textContent(_ url: URL, limit: Int = previewLimit) async throws -> TextContent {
         let values = try url.resourceValues(forKeys: [.isRegularFileKey])
         guard values.isRegularFile == true else { throw ReadCommandError(message: String(localized: "This file can’t be previewed. Use the Finder to open it.")) }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        let data = try handle.read(upToCount: 131_073) ?? Data()
-        var prefix = Data(data.prefix(131_072))
-        if data.count > 131_072 {
+        let data = try handle.read(upToCount: limit + 1) ?? Data()
+        var prefix = Data(data.prefix(limit))
+        if data.count > limit {
             var start = prefix.count - 1
             while start > 0 && prefix[start] & 0xC0 == 0x80 { start -= 1 }
             let lead = prefix[start]
@@ -53,7 +66,7 @@ enum InspectorService {
         guard !data.contains(0), let text = String(data: prefix, encoding: .utf8) else {
             throw ReadCommandError(message: String(localized: "This file isn’t UTF-8 text. Open it in its app."))
         }
-        return TextContent(text: text, isTruncated: data.count > 131_072)
+        return TextContent(text: text, isTruncated: data.count > limit)
     }
 
     @concurrent static func localGit(at path: String, changesIn paths: [String]? = nil) async throws -> LocalGitSnapshot {
@@ -250,48 +263,44 @@ enum InspectorService {
                               changeRequestError: changeRequestError, checksError: checksError, reviewThreads: reviewThreads, reviewsError: reviewsError)
     }
 
-    @concurrent static func github(at path: String, branch: GitBranch?, headSHA: String?, executable override: URL? = nil) async throws -> RemoteSnapshot {
-        guard let gh = GitInvoker.executable(named: "gh", at: path, override: override) else {
-            throw ReadCommandError(message: String(localized: GitHosting.github.missingCLIMessage))
-        }
-        let decoder = JSONDecoder()
-        let repoData = try await GitInvoker.read(gh, ["repo", "view", "--json", "nameWithOwner,url,description"], at: path)
-        let repository = try decoder.decode(RemoteRepository.self, from: repoData)
-        var pr: ChangeRequest?
-        var prError: String?
-        if let branch, !branch.isDetached {
-            do {
-                let data = try await GitInvoker.read(gh, ["pr", "view", branch.name, "--repo", repository.url,
-                    "--json", "number,title,url,state,isDraft,headRefName,headRefOid,baseRefName,reviewDecision,statusCheckRollup"], at: path)
-                pr = try decoder.decode(ChangeRequest.self, from: data)
-            } catch is CancellationError { throw CancellationError() }
-            catch {
-                if !error.localizedDescription.lowercased().contains("no pull requests found") {
-                    prError = error.localizedDescription
-                }
-            }
-        }
-        var runs: [PipelineRun] = []
-        var checksError: String?
-        if let headSHA {
-            do {
-                let data = try await GitInvoker.read(gh, ["run", "list", "--repo", repository.url, "--commit", headSHA, "--limit", "10",
-                    "--json", "databaseId,displayTitle,workflowName,status,conclusion,headSha,url,startedAt,updatedAt"], at: path)
-                runs = try decoder.decode([PipelineRun].self, from: data)
-            } catch is CancellationError { throw CancellationError() }
-            catch { checksError = error.localizedDescription }
-        }
-        var reviewThreads: [ReviewThread]?
-        var reviewsError: String?
-        if let pr {
-            do {
-                reviewThreads = try await ReviewService.githubThreads(number: pr.number, repository: repository, at: path, executable: gh)
-                    .map { $0.anchored(at: pr.headRefOid, localHead: headSHA) }
-            }
-            catch is CancellationError { throw CancellationError() }
-            catch { reviewsError = error.localizedDescription }
-        }
-        return RemoteSnapshot(repository: repository, changeRequest: pr, runs: runs, changeRequestError: prError, checksError: checksError,
+    @concurrent static func github(at path: String, branch: GitBranch?, headSHA: String?, api: GitHubAPI = .shared) async throws -> RemoteSnapshot {
+        let address = try await GitHubAPI.repository(at: path)
+        let branchName = branch.flatMap { $0.isDetached ? nil : $0.name }
+        let (data, partialError) = try await api.graphQL(GitHubRepositoryPayload.query, variables: [
+            "owner": .string(address.owner), "name": .string(address.name), "branch": .string(branchName ?? ""), "withPullRequest": .bool(branchName != nil),
+        ], host: address.host, at: path, keeping: "repository")
+        let payload = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: data)
+        guard let repository = payload.repository else { throw GitHubAPIError.notFound(host: address.host) }
+        let pr = payload.changeRequest
+        let parts = repository.nameWithOwner.split(separator: "/", maxSplits: 1).map(String.init)
+        let owning = parts.count == 2 ? GitHubAPI.Repository(host: address.host, owner: parts[0], name: parts[1]) : address
+        async let loadedRuns = githubRuns(of: owning, commit: headSHA, at: path, api: api)
+        async let loadedThreads = githubThreads(of: pr, in: repository, localHead: headSHA, at: path, api: api)
+        let (runs, checksError) = try await loadedRuns
+        let (reviewThreads, reviewsError) = try await loadedThreads
+        return RemoteSnapshot(repository: repository, changeRequest: pr, runs: runs, changeRequestError: pr == nil ? partialError?.localizedDescription : nil,
+                              checksError: checksError,
                               reviewThreads: reviewThreads, reviewsError: reviewsError)
+    }
+
+    private static func githubRuns(of address: GitHubAPI.Repository, commit: String?, at path: String, api: GitHubAPI) async throws -> ([PipelineRun], String?) {
+        guard let commit else { return ([], nil) }
+        do {
+            let data = try await api.rest("repos/\(address.owner)/\(address.name)/actions/runs",
+                                          query: [URLQueryItem(name: "head_sha", value: commit), URLQueryItem(name: "per_page", value: "10")],
+                                          host: address.host, at: path)
+            return (try GitHubWorkflowRuns.runs(from: data), nil)
+        } catch is CancellationError { throw CancellationError() }
+        catch { return ([], error.localizedDescription) }
+    }
+
+    private static func githubThreads(of pr: ChangeRequest?, in repository: RemoteRepository, localHead: String?, at path: String,
+                                      api: GitHubAPI) async throws -> ([ReviewThread]?, String?) {
+        guard let pr else { return (nil, nil) }
+        do {
+            let threads = try await ReviewService.githubThreads(number: pr.number, repository: repository, at: path, api: api)
+            return (threads.map { $0.anchored(at: pr.headRefOid, localHead: localHead) }, nil)
+        } catch is CancellationError { throw CancellationError() }
+        catch { return (nil, error.localizedDescription) }
     }
 }

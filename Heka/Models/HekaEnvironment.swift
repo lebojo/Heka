@@ -4,13 +4,15 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
     enum Kind: Codable, Equatable, Hashable, Sendable {
         case host
         case container(ContainerSpec)
+        case local
+        case ssh(SSHSpec)
 
         private enum CodingKeys: String, CodingKey {
-            case type, container
+            case type, container, ssh
         }
 
         private enum KindType: String, Codable {
-            case host, container
+            case host, container, local, ssh
         }
 
         init(from decoder: Decoder) throws {
@@ -18,6 +20,8 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
             switch try values.decode(KindType.self, forKey: .type) {
             case .host: self = .host
             case .container: self = .container(try values.decode(ContainerSpec.self, forKey: .container))
+            case .local: self = .local
+            case .ssh: self = .ssh(try values.decode(SSHSpec.self, forKey: .ssh))
             }
         }
 
@@ -29,6 +33,11 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
             case .container(let spec):
                 try values.encode(KindType.container, forKey: .type)
                 try values.encode(spec, forKey: .container)
+            case .local:
+                try values.encode(KindType.local, forKey: .type)
+            case .ssh(let spec):
+                try values.encode(KindType.ssh, forKey: .type)
+                try values.encode(spec, forKey: .ssh)
             }
         }
     }
@@ -54,10 +63,32 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
 
     var isContainer: Bool { container != nil }
 
-    var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : .laptop) }
+    var isLocal: Bool { kind == .local }
+
+    var runsOnThisMac: Bool {
+        switch kind {
+        case .host, .local: true
+        case .container, .ssh: false
+        }
+    }
+
+    var executionID: UUID { runsOnThisMac ? Self.mainID : id }
+
+    var ssh: SSHSpec? {
+        guard case .ssh(let spec) = kind else { return nil }
+        return spec
+    }
+
+    var isSSH: Bool { ssh != nil }
+
+    var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : isSSH ? .server : isLocal ? .briefcase : .laptop) }
 }
 
 extension HekaEnvironment {
+    init(localNamed name: String, id: UUID = UUID(), symbol: SidebarSymbol? = nil, tint: SidebarTint? = nil) {
+        self.init(id: id, name: name, symbol: symbol, tint: tint, kind: .local)
+    }
+
     init(containerNamed name: String, id: UUID = UUID(), image: String = ContainerSpec.defaultImage,
          symbol: SidebarSymbol? = nil, tint: SidebarTint? = nil) {
         self.init(id: id, name: name, symbol: symbol, tint: tint, kind: .container(ContainerSpec(environmentID: id, image: image)))
@@ -108,6 +139,26 @@ extension ContainerSpec {
         forwardsSSHAgent = (try? values.decodeIfPresent(Bool.self, forKey: .forwardsSSHAgent)) ?? false
         skipsPermissions = try? values.decodeIfPresent(Bool.self, forKey: .skipsPermissions)
     }
+}
+
+struct SSHSpec: Codable, Equatable, Hashable, Sendable {
+    static let defaultPort = 22
+
+    var destination: String
+    var port: Int? = nil
+
+    init(destination: String, port: Int? = nil) {
+        self.destination = destination
+        self.port = port
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        destination = try values.decode(String.self, forKey: .destination)
+        port = try? values.decodeIfPresent(Int.self, forKey: .port)
+    }
+
+    var displayName: String { port.map { "\(destination):\($0)" } ?? destination }
 }
 
 enum SharedVolumeAccess: String, Codable, CaseIterable, Sendable {
@@ -181,6 +232,8 @@ struct EnvironmentSummary: Identifiable, Codable, Equatable, Hashable, Sendable 
     var symbol: SidebarSymbol?
     var tint: SidebarTint?
     var isContainer: Bool
+    var isLocal = false
+    var isSSH = false
     var state: EnvironmentState
     var activeAgents: Int
 }
@@ -188,7 +241,7 @@ struct EnvironmentSummary: Identifiable, Codable, Equatable, Hashable, Sendable 
 extension EnvironmentSummary {
     init(environment: HekaEnvironment, state: EnvironmentState, activeAgents: Int = 0) {
         self.init(id: environment.id, name: environment.name, symbol: environment.symbol, tint: environment.tint,
-                  isContainer: environment.isContainer, state: state, activeAgents: activeAgents)
+                  isContainer: environment.isContainer, isLocal: environment.isLocal, isSSH: environment.isSSH, state: state, activeAgents: activeAgents)
     }
 
     init(from decoder: Decoder) throws {
@@ -198,6 +251,8 @@ extension EnvironmentSummary {
         symbol = try? values.decodeIfPresent(SidebarSymbol.self, forKey: .symbol)
         tint = try? values.decodeIfPresent(SidebarTint.self, forKey: .tint)
         isContainer = (try? values.decodeIfPresent(Bool.self, forKey: .isContainer)) ?? false
+        isLocal = (try? values.decodeIfPresent(Bool.self, forKey: .isLocal)) ?? false
+        isSSH = (try? values.decodeIfPresent(Bool.self, forKey: .isSSH)) ?? false
         state = (try? values.decodeIfPresent(EnvironmentState.self, forKey: .state)) ?? .stopped
         activeAgents = (try? values.decodeIfPresent(Int.self, forKey: .activeAgents)) ?? 0
     }

@@ -1,4 +1,3 @@
-#if os(macOS)
 import SwiftUI
 
 struct ChangeRequestMenu: View {
@@ -65,6 +64,7 @@ struct ChangeRequestMenu: View {
                         Button(askAgentTitle, systemImage: "sparkles") {
                             source.runAgent(.changeRequest(baseBranch: model.local?.hostedName(of: base) ?? base.hostedName), name: terminalName, in: worktree)
                         }
+                        .disabled(source.isRunningAgent)
                     }
                     if let url = model.local?.newChangeRequestURL(into: base) {
                         Button("Open in Browser", systemImage: "safari") { openURL(url) }
@@ -78,4 +78,3 @@ struct ChangeRequestMenu: View {
         }
     }
 }
-#endif

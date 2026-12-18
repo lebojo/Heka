@@ -4,7 +4,6 @@ import Foundation
     var folders: [ProjectFolder] { get }
     var projects: [Project] { get }
     var activeEnvironmentID: UUID { get }
-    var selection: UUID? { get set }
     var workInProgress: [WorkInProgressGroup] { get }
     var workInProgressRows: [WorkInProgressRow] { get }
 
@@ -13,6 +12,7 @@ import Foundation
     func setExpanded(_ id: UUID, _ expanded: Bool)
     func terminalBlocks(in worktreeID: UUID, matching query: String) -> [SidebarTerminalBlock]
     func terminalSummary(_ id: UUID) -> TerminalSummary?
+    func coordinationAttention(_ id: UUID) -> Int
     func branch(at path: String) -> GitBranch?
     func openTerminal(projectID: UUID, worktreeID: UUID, launch: AgentLaunch)
     func wakeProject(_ id: UUID)
@@ -23,6 +23,10 @@ import Foundation
     func removeWorktreeGroup(_ id: UUID)
     func useAutomaticName(_ terminalID: UUID)
     func remove(_ removal: Removal, branch: BranchRemoval)
+}
+
+extension SidebarModel {
+    func coordinationAttention(_ id: UUID) -> Int { 0 }
 }
 
 #if os(macOS)

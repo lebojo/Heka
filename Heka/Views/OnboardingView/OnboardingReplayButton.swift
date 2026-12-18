@@ -5,9 +5,11 @@ struct OnboardingReplayButton: View {
 
     @Environment(\.openWindow) private var openWindow
 
+    let store: WorkspaceStore
+
     var body: some View {
         Button("Show Welcome Tour") {
-            openWindow(id: "workspace")
+            if store.windows.isEmpty { openWindow(value: WindowSeed()) }
             isReplayRequested = true
         }
     }

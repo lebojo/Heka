@@ -11,6 +11,10 @@ struct SidebarTerminalMenu: View {
         if terminal.hasCustomName {
             Button("Use Conversation Name", systemImage: "bubble.left") { store.useAutomaticName(terminal.id) }
         }
+        #if os(macOS)
+        OpenInNewWindowButton(title: "Open Terminal in New Window", terminalID: terminal.id)
+        Button("Coordination…", systemImage: "point.3.connected.trianglepath.dotted") { presentation.coordinationTerminal = terminal.id }
+        #endif
         Divider()
         RemovalButton(removal: .terminal(terminal.id), placement: .menu)
     }

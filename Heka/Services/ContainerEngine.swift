@@ -127,7 +127,7 @@ extension ContainerEngine {
         guard data.count <= limit || overflow != .stop else {
             throw ReadCommandError(message: String(localized: "The output exceeds the display limit. Open this content in your editor."))
         }
-        return CommandRunner.Output(data: Data(data.prefix(limit)), isTruncated: data.count > limit)
+        return CommandRunner.Output(data: Data(overflow == .tail ? data.suffix(limit) : data.prefix(limit)), isTruncated: data.count > limit)
     }
 
     func execArguments(_ exec: ContainerExec) throws -> [String] {

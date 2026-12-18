@@ -2,6 +2,7 @@ import SwiftUI
 
 struct UsageSheet: View {
     @Environment(UsageStore.self) private var usage
+    @Environment(AgentAccountStore.self) private var accounts
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -11,7 +12,7 @@ struct UsageSheet: View {
                     Text("Agent Usage").font(.sheetTitle)
                     Spacer()
                     if usage.isRefreshing { ProgressView().controlSize(.small) }
-                    Button { Task { await usage.refresh() } } label: { Image(systemName: "arrow.clockwise") }
+                    Button { Task { await refresh() } } label: { Image(systemName: "arrow.clockwise") }
                         .disabled(usage.isRefreshing)
                         .help("Refresh")
                         .accessibilityLabel("Refresh Usage")
@@ -37,6 +38,19 @@ struct UsageSheet: View {
             }
             .padding(Spacing.xxl)
             .frame(width: Dimension.Sheet.width)
+        }
+        .task(id: accounts.activeIDs) { await refreshAccounts(minimumAge: 300) }
+    }
+
+    private func refresh() async {
+        async let accounts: Void = refreshAccounts(minimumAge: 0)
+        await usage.refresh()
+        await accounts
+    }
+
+    private func refreshAccounts(minimumAge: TimeInterval) async {
+        for provider in usage.providers where provider.agent.accountVariable != nil {
+            await usage.refreshAccounts(of: provider, minimumAge: minimumAge)
         }
     }
 }

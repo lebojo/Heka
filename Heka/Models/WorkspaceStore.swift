@@ -1,6 +1,14 @@
 import AppKit
 import Observation
 
+struct PendingReveal {
+    let workspace: UUID
+    let target: JumpTarget
+    let revealingOnly: Bool
+    var requestedAt = Date.now
+    static let lifetime: TimeInterval = 5
+}
+
 struct ForgottenWorktree: Sendable {
     let worktree: Worktree
     let index: Int
@@ -11,27 +19,27 @@ struct ForgottenWorktree: Sendable {
     private(set) var folders: [ProjectFolder] = []
     private(set) var projects: [Project] = [] {
         didSet {
-            updateSelectedContext()
+            refreshWindows()
             updateTerminalBlocks(previous: oldValue)
             if !WorkInProgress.listsSameTerminals(oldValue, projects) { updateWorkInProgress() }
+            pruneCoordination()
         }
     }
     var collapsed: Set<UUID> = []
     var environmentViews: [UUID: EnvironmentView] = [:]
     var activeEnvironmentID = HekaEnvironment.mainID
-    var revealRequest: SidebarReveal?
-    var highlightedBlockID: UUID?
+    var windows: [WindowState] = []
+    var activeWindow: WindowState!
+    var displayOwnership = DisplayOwnership()
+    @ObservationIgnored private(set) var fallbackWindowState: WindowState!
     var selection: UUID? {
-        didSet {
-            let persisted = selectedSubagent?.terminalID ?? oldValue
-            selectedSubagent = sessions.subagent(selection)
-            updateSelectedContext()
-            if oldValue != selection, persisted != persistedSelection { save() }
-        }
+        get { activeWindow.selection.id }
+        set { activeWindow.selection.id = newValue }
     }
-    private(set) var selectedContext: TerminalContext?
-    private(set) var selectedSubagent: SubagentSelection?
-    var persistedSelection: UUID? { selectedSubagent?.terminalID ?? selection }
+    @ObservationIgnored private(set) var recentTerminals: [UUID] = []
+    var selectedContext: TerminalContext? { activeWindow.selectedContext }
+    var selectedSubagent: SubagentSelection? { activeWindow.selectedSubagent }
+    var persistedSelection: UUID? { activeWindow.persistedSelection }
     var state: Workspace {
         var views = environmentViews
         var mainView = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
@@ -40,7 +48,8 @@ struct ForgottenWorktree: Sendable {
             views[activeEnvironmentID] = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
         }
         views[HekaEnvironment.mainID] = nil
-        return Workspace(folders: folders, projects: projects, selection: mainView.selection, collapsed: mainView.collapsed, environmentViews: views)
+        return Workspace(folders: folders, projects: projects, selection: mainView.selection, collapsed: mainView.collapsed,
+                         environmentViews: views, recentTerminals: recentTerminals)
     }
     private(set) var persistenceError: String?
     private(set) var hasUnsavedChanges = false
@@ -48,13 +57,25 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored private var persistedRevision: UInt64 = 0
     @ObservationIgnored private var failedRevision: UInt64 = 0
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
-    @ObservationIgnored private var restoring = false
+    @ObservationIgnored private(set) var restoring = false
+    @ObservationIgnored var staleRepairPending = false
     private var removingWorktrees: Set<UUID> = []
+    @ObservationIgnored private var terminalsBeingForgotten: Set<UUID> = []
     @ObservationIgnored private var recentResumes: [String: (terminal: UUID, at: ContinuousClock.Instant)] = [:]
     @ObservationIgnored private var restoredSessions = false
     @ObservationIgnored private(set) var isTerminating = false
     @ObservationIgnored private(set) var draggedTerminal: UUID?
     private var draggedTerminalWorktree: UUID?
+    private var isDraggingPane = false
+    @ObservationIgnored private var draggedPane: (pane: LayoutPane, worktreeID: UUID)?
+    var focusedPane: UUID? {
+        get { activeWindow.focusedPane }
+        set { activeWindow.focusedPane = newValue }
+    }
+    @ObservationIgnored private var dragExpiry: Task<Void, Never>?
+    var discardRequest: DiscardRequest?
+    let paneEdits = PaneEditBuffers()
+    var focusedLayoutPane: UUID? { activeWindow.focusedLayoutPane }
     private let writer: WorkspaceWriter
     var errorMessage: String?
     var unmergedRemoval: UnmergedRemoval?
@@ -66,14 +87,20 @@ struct ForgottenWorktree: Sendable {
     private var terminalBlocksByWorktree: [UUID: [SidebarTerminalBlock]] = [:]
     @ObservationIgnored private var orphanScan: UInt64 = 0
     private(set) var isImporting = false
-    var canImport: Bool { !isReadOnly && !isImporting }
+    var canImport: Bool { !isReadOnly && !isImporting && !isSSHEnvironment(activeExecutionID) }
     var pendingImport: RepositoryImport?
     @ObservationIgnored private var queuedImports: [RepositoryImport] = []
     let sessions = TerminalSessions()
+    let coordination: CoordinationStore
     private let fileURL: URL
     let applicationDirectory: URL
     let routing: EnvironmentRouting
     @ObservationIgnored var environmentName: @MainActor (UUID) -> String? = { _ in nil }
+    @ObservationIgnored var executionEnvironment: @MainActor (UUID) -> UUID = { $0 }
+    @ObservationIgnored var agentsObserved: @MainActor () -> Void = {}
+    @ObservationIgnored var showWorkspace: (@MainActor (UUID) -> Void)?
+    @ObservationIgnored private var pendingReveal: PendingReveal?
+    @ObservationIgnored var isSSHEnvironment: @MainActor (UUID) -> Bool = { _ in false }
     private var canSave = true
 
     init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"),
@@ -82,11 +109,16 @@ struct ForgottenWorktree: Sendable {
         self.applicationDirectory = applicationDirectory
         self.routing = routing
         writer = WorkspaceWriter(fileURL: fileURL)
+        coordination = CoordinationStore(directory: fileURL.deletingLastPathComponent())
+        let fallback = WindowState(store: self)
+        fallbackWindowState = fallback
+        activeWindow = fallback
         do { restore(try WorkspaceDisk.load(from: fileURL)) }
         catch {
             canSave = false
             errorMessage = String(localized: "Couldn’t read the organization. The original file was preserved: \(fileURL.path)\n\(error.localizedDescription)")
         }
+        if errorMessage == nil { errorMessage = coordination.loadNotice }
         sessions.delegate = self
     }
 
@@ -102,11 +134,7 @@ struct ForgottenWorktree: Sendable {
         } catch { errorMessage = String(localized: "The organization is still unreadable. The original file is kept: \(fileURL.path)\n\(error.localizedDescription)") }
     }
 
-    var terminalCount: Int { visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).count }
-
-    private func updateSelectedContext() {
-        selectedContext = context(for: persistedSelection)
-    }
+    var terminalCount: Int { visibleProjects.reduce(0) { $0 + $1.worktrees.reduce(0) { $0 + $1.terminals.count } } }
 
     func updateWorkInProgress() {
         let groups = WorkInProgress.groups(in: visibleProjects, statuses: sessions.agentStatuses, agents: sessions.runningAgents)
@@ -130,17 +158,11 @@ struct ForgottenWorktree: Sendable {
     }
 
     private func refreshSelectedSubagent() {
-        guard let current = selectedSubagent else { return }
-        guard let latest = sessions.subagent(current.subagent.id) else {
-            selection = current.terminalID
-            return
-        }
-        if latest != current { selectedSubagent = latest }
+        everyWindow.forEach { $0.refreshSubagent() }
     }
 
     func leaveSubagent() {
-        guard let current = selectedSubagent else { return }
-        selection = current.terminalID
+        activeWindow.leaveSubagent()
     }
 
     func context(for terminalID: UUID?) -> TerminalContext? {
@@ -175,7 +197,13 @@ struct ForgottenWorktree: Sendable {
             save()
         }
         let blocks = selectedContext.flatMap { terminalBlocksByWorktree[$0.worktree.id] } ?? []
-        revealRequest = SidebarReveal(blockID: blocks.first { $0.contains(terminalID) }?.id ?? terminalID)
+        activeWindow.selection.revealRequest = SidebarReveal(blockID: blocks.first { $0.contains(terminalID) }?.id ?? terminalID)
+    }
+
+    var displayedTerminals: Set<UUID> {
+        guard let context = selectedContext else { return [] }
+        let block = terminalBlocksByWorktree[context.worktree.id]?.first { $0.contains(context.terminal.id) }
+        return Set(block?.terminalIDs ?? [context.terminal.id])
     }
 
     func existingFolderID(_ id: UUID?) -> UUID? {
@@ -185,8 +213,10 @@ struct ForgottenWorktree: Sendable {
     @discardableResult func addFolder(_ name: String, parentID: UUID? = nil, in environmentID: UUID? = nil) -> UUID {
         let environmentID = environmentID ?? activeEnvironmentID
         let parentID = folderID(parentID, in: environmentID)
+        let execution = executionID(of: environmentID)
         let folder = ProjectFolder(name: name.trimmingCharacters(in: .whitespacesAndNewlines), parentID: parentID,
-                                   environmentID: environmentID == HekaEnvironment.mainID ? nil : environmentID)
+                                   environmentID: execution == HekaEnvironment.mainID ? nil : execution,
+                                   workspaceID: environmentID == execution || environmentID == HekaEnvironment.mainID ? nil : environmentID)
         folders.append(folder)
         if let parentID { revealFolder(parentID) }
         save()
@@ -248,11 +278,15 @@ struct ForgottenWorktree: Sendable {
             throw WorkspaceError(message: String(localized: "This folder is no longer accessible: \(canonical.path)"))
         }
         if let index = projects.firstIndex(where: { $0.path == canonical.path }) {
+            guard projects[index].workspace == expected else {
+                let name = environmentName(projects[index].workspace) ?? String(localized: "another workspace")
+                throw WorkspaceError(message: String(localized: "“\(projects[index].name)” is already in the workspace “\(name)”. Move it from its context menu with Move to Workspace."))
+            }
             if let folderID { projects[index].folderID = folderID }
             save()
             return projects[index]
         }
-        let project = Project(url: canonical, folderID: folderID, environmentID: environmentID)
+        let project = Project(url: canonical, folderID: folderID, environmentID: environmentID, workspaceID: expected)
         projects.append(project)
         save()
         Task(priority: .utility) { await refreshWorktrees(project.id) }
@@ -388,15 +422,15 @@ struct ForgottenWorktree: Sendable {
 
     private func importRootFolder(for plan: RepositoryImport) -> UUID {
         if let target = plan.targetFolderID, folders.contains(where: { $0.id == target }) { return target }
-        if let folder = folders.first(where: { $0.sourcePath == plan.tree.path }) { return folder.id }
-        let folder = ProjectFolder(name: plan.destinationName, sourcePath: plan.tree.path, environmentID: stampedEnvironmentID)
+        if let folder = folders.first(where: { $0.sourcePath == plan.tree.path && $0.workspace == activeEnvironmentID }) { return folder.id }
+        let folder = ProjectFolder(name: plan.destinationName, sourcePath: plan.tree.path, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
         folders.append(folder)
         return folder.id
     }
 
     private func importedFolder(named name: String, path: String, parentID: UUID) -> UUID {
-        guard let index = folders.firstIndex(where: { $0.sourcePath == path }) else {
-            let folder = ProjectFolder(name: name, sourcePath: path, parentID: parentID, environmentID: stampedEnvironmentID)
+        guard let index = folders.firstIndex(where: { $0.sourcePath == path && $0.workspace == activeEnvironmentID }) else {
+            let folder = ProjectFolder(name: name, sourcePath: path, parentID: parentID, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
             folders.append(folder)
             return folder.id
         }
@@ -429,11 +463,11 @@ struct ForgottenWorktree: Sendable {
     }
 
     private func placeRepository(_ path: String, in folderID: UUID, added: inout [UUID]) {
-        guard environmentID(forPath: path) == activeEnvironmentID else { return }
+        guard environmentID(forPath: path) == activeExecutionID else { return }
         if let index = projects.firstIndex(where: { $0.path == path }) {
-            projects[index].folderID = folderID
+            if projects[index].workspace == activeEnvironmentID { projects[index].folderID = folderID }
         } else {
-            let project = Project(url: URL(fileURLWithPath: path), folderID: folderID, environmentID: stampedEnvironmentID)
+            let project = Project(url: URL(fileURLWithPath: path), folderID: folderID, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
             projects.append(project)
             added.append(project.id)
         }
@@ -442,7 +476,7 @@ struct ForgottenWorktree: Sendable {
     func moveProject(_ id: UUID, to folderID: UUID?) {
         guard existingFolderID(folderID) == folderID,
               let index = projects.firstIndex(where: { $0.id == id }), projects[index].folderID != folderID,
-              folderID.map({ folderID in folders.first { $0.id == folderID }?.environment == projects[index].environment }) ?? true else { return }
+              folderID.map({ folderID in folders.first { $0.id == folderID }?.workspace == projects[index].workspace }) ?? true else { return }
         var project = projects[index]
         project.folderID = folderID
         projects = projects.removingAndAppending(at: index, project)
@@ -557,12 +591,61 @@ struct ForgottenWorktree: Sendable {
 
     func forgetEnvironmentLayout(_ id: UUID) {
         guard id != HekaEnvironment.mainID else { return }
-        let folderIDs = Set(folders.filter { $0.environment == id }.map(\.id))
+        let folderIDs = Set(folders.filter { $0.workspace == id }.map(\.id))
         guard !folderIDs.isEmpty || environmentViews[id] != nil else { return }
         folders.removeAll { folderIDs.contains($0.id) }
         collapsed.subtract(folderIDs)
         environmentViews[id] = nil
         save()
+    }
+
+    func moveProject(_ id: UUID, toWorkspace target: HekaEnvironment) throws {
+        guard let index = projects.firstIndex(where: { $0.id == id }) else {
+            throw WorkspaceError(message: String(localized: "This project no longer exists."))
+        }
+        guard target.runsOnThisMac, projects[index].environment == HekaEnvironment.mainID else {
+            throw WorkspaceError(message: String(localized: "Only projects on This Mac can move between workspaces. A container environment keeps its own projects."))
+        }
+        guard !busyProjects.contains(id) else {
+            throw WorkspaceError(message: String(localized: "A Git operation is in progress in this project. Try again when it’s finished."))
+        }
+        guard projects[index].workspace != target.id else { return }
+        var project = projects[index]
+        project.workspaceID = target.isMain ? nil : target.id
+        project.folderID = nil
+        projects = projects.removingAndAppending(at: index, project)
+        repairSelection()
+        updateWorkInProgress()
+        save()
+    }
+
+    func dissolveWorkspace(_ id: UUID) {
+        guard id != HekaEnvironment.mainID else { return }
+        for index in projects.indices where projects[index].workspaceID == id {
+            projects[index].workspaceID = nil
+        }
+        for index in folders.indices where folders[index].workspaceID == id { folders[index].workspaceID = nil }
+        environmentViews[id] = nil
+        updateWorkInProgress()
+        save()
+    }
+
+    func releaseUnknownWorkspaces(known: Set<UUID>) {
+        var changed = false
+        for index in projects.indices {
+            guard let id = projects[index].workspaceID, !known.contains(id) else { continue }
+            projects[index].workspaceID = nil
+            changed = true
+        }
+        for index in folders.indices {
+            guard let id = folders[index].workspaceID, !known.contains(id) else { continue }
+            folders[index].workspaceID = nil
+            changed = true
+        }
+        if changed {
+            updateWorkInProgress()
+            save()
+        }
     }
 
     func deletableBranch(for removal: Removal) async -> String? {
@@ -573,13 +656,22 @@ struct ForgottenWorktree: Sendable {
         return await GitBranchProtection.report(at: worktree.path, in: project.path).branch.deletableName
     }
 
-    func remove(_ removal: Removal, branch: BranchRemoval = .keep) {
+    func remove(_ removal: Removal, branch: BranchRemoval) {
+        remove(removal, branch: branch, discardingEdits: false)
+    }
+
+    func remove(_ removal: Removal, branch: BranchRemoval, discardingEdits: Bool) {
         guard !isBusy(removal) else {
             errorMessage = Self.busyRemovalMessage
             return
         }
+        let titles = discardingEdits ? [] : dirtyPaneTitles(losing: removal).map(\.title)
+        if !titles.isEmpty {
+            discardRequest = DiscardRequest(windowID: activeWindow.id, titles: titles, action: .remove(removal, branch))
+            return
+        }
         Task {
-            do { try await performRemoval(removal, branch: branch) }
+            do { try await performRemoval(removal, branch: branch, discardingEdits: true) }
             catch let error as UnmergedBranchError { unmergedRemoval = UnmergedRemoval(removal: removal, error: error) }
             catch { errorMessage = error.localizedDescription }
         }
@@ -589,13 +681,35 @@ struct ForgottenWorktree: Sendable {
         removal.projectID.map(busyProjects.contains) ?? false
     }
 
+    func dirtyPaneTitles(losing removal: Removal) -> [(title: String, worktree: String)] {
+        guard !paneEdits.isEmpty else { return [] }
+        let worktrees: [Worktree]
+        switch removal {
+        case .project(let id): worktrees = projects.first { $0.id == id }?.worktrees ?? []
+        case .worktree(let projectID, let worktreeID, _): worktrees = projects.first { $0.id == projectID }?.worktrees.filter { $0.id == worktreeID } ?? []
+        case .terminal, .orphanWorktree: worktrees = []
+        }
+        return worktrees.flatMap { worktree in
+            worktree.layouts.flatMap(\.panes).filter { paneEdits.isDirty($0.id) }.map { ($0.content.title, worktree.displayName) }
+        }
+    }
+
+    static func unsavedPaneError(_ dirty: (title: String, worktree: String)) -> WorkspaceError {
+        WorkspaceError(message: String(localized: "The pane “\(dirty.title)” of the worktree “\(dirty.worktree)” has unsaved changes. Save or close it in Heka first."))
+    }
+
     func performRemoval(_ removal: Removal, branch: BranchRemoval) async throws {
+        try await performRemoval(removal, branch: branch, discardingEdits: false)
+    }
+
+    func performRemoval(_ removal: Removal, branch: BranchRemoval, discardingEdits: Bool) async throws {
         guard !isBusy(removal) else { throw WorkspaceError(message: Self.busyRemovalMessage) }
+        if !discardingEdits, let dirty = dirtyPaneTitles(losing: removal).first { throw Self.unsavedPaneError(dirty) }
         switch removal {
         case .project(let id): removeProject(id)
-        case .terminal(let id): closeTerminal(id)
+        case .terminal(let id): requestCloseTerminal(id)
         case .worktree(let projectID, let worktreeID, _):
-            let cleanup = try await deleteWorktree(projectID: projectID, worktreeID: worktreeID, branch: branch)
+            let cleanup = try await deleteWorktree(projectID: projectID, worktreeID: worktreeID, branch: branch, discardingEdits: discardingEdits)
             if let failure = cleanup.failure { throw WorkspaceError(message: failure) }
         case .orphanWorktree(let path, _): trashOrphanWorktree(at: path)
         }
@@ -615,7 +729,7 @@ struct ForgottenWorktree: Sendable {
         let terminal = TerminalRecord(name: trimmed.isEmpty ? TerminalRecord.defaultName : trimmed)
         projects[p].worktrees[w].terminals.append(terminal)
         reveal(projectID: projectID, worktreeID: worktreeID)
-        if select, projects[p].environment == activeEnvironmentID { selection = terminal.id }
+        if select, projects[p].workspace == activeEnvironmentID { selection = terminal.id }
         save()
         let context = context(for: terminal.id)!
         sessions.start(context, command: command)
@@ -655,34 +769,333 @@ struct ForgottenWorktree: Sendable {
         worktree(containing: terminalID)?.layout(containing: terminalID) ?? .terminal(terminalID)
     }
 
-    func beginDragging(_ terminalID: UUID) {
-        draggedTerminal = terminalID
-        draggedTerminalWorktree = worktree(containing: terminalID)?.id
+    func beginDragging(_ leafID: UUID) {
+        let worktree = worktree(holding: leafID)
+        dragExpiry?.cancel()
+        draggedPane = nil
+        draggedTerminal = leafID
+        isDraggingPane = worktree?.terminals.contains { $0.id == leafID } == false
+        draggedTerminalWorktree = worktree?.id
+    }
+
+    func beginDragging(_ content: PaneContent, in worktreeID: UUID) -> UUID {
+        let pane = LayoutPane(content: content)
+        draggedPane = (pane, worktreeID)
+        draggedTerminal = pane.id
+        isDraggingPane = true
+        draggedTerminalWorktree = worktreeID
+        dragExpiry?.cancel()
+        dragExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(120)) } catch { return }
+            self?.endDragging()
+        }
+        return pane.id
     }
 
     func endDragging() {
+        dragExpiry?.cancel()
         draggedTerminal = nil
         draggedTerminalWorktree = nil
+        isDraggingPane = false
+        draggedPane = nil
     }
 
     func acceptsTerminalInsert(in worktreeID: UUID) -> Bool {
-        !isReadOnly && (draggedTerminalWorktree ?? worktreeID) == worktreeID
+        !isReadOnly && !isDraggingPane && (draggedTerminalWorktree ?? worktreeID) == worktreeID
     }
 
     func canMoveTerminal(_ id: UUID, beside target: UUID) -> Bool {
-        guard !isReadOnly, id != target, let worktree = worktree(containing: id) else { return false }
-        return worktree.terminals.contains { $0.id == target }
+        guard !isReadOnly, id != target else { return false }
+        if let draggedPane, draggedPane.pane.id == id { return worktree(draggedPane.worktreeID)?.hasLeaf(target) == true }
+        return worktree(holding: id)?.hasLeaf(target) == true
     }
 
-    @discardableResult func moveTerminal(_ id: UUID, beside target: UUID, edge: DropEdge) -> Bool {
-        guard canMoveTerminal(id, beside: target), let worktree = worktree(containing: id) else { return false }
-        let layouts = worktree.layouts(moving: id, beside: target, edge: edge)
-        if layouts != worktree.layouts {
-            updateWorktree(worktree.id) { $0.layouts = layouts }
-            save()
+    @discardableResult func moveTerminal(_ id: UUID, beside target: UUID, edge: DropEdge, discardingEdits: Bool = false) -> Bool {
+        guard canMoveTerminal(id, beside: target) else { return false }
+        if let dragged = draggedPane, dragged.pane.id == id {
+            draggedPane = nil
+            return place(dragged.pane, beside: target, edge: edge, in: dragged.worktreeID)
         }
-        selection = id
+        guard let worktree = worktree(holding: id) else { return false }
+        let layouts = worktree.layouts(moving: id, beside: target, edge: edge)
+        if !discardingEdits, requestDiscard(of: worktree.layouts, replacedBy: layouts, action: .moveTerminal(id, target, edge)) { return false }
+        apply(layouts, to: worktree)
+        show(id, in: worktree.id)
         return true
+    }
+
+    @discardableResult func openPane(_ content: PaneContent, in worktreeID: UUID, reveal: Bool = true) -> Bool {
+        guard !isReadOnly, let worktree = worktree(worktreeID) else { return false }
+        guard let terminal = anchorTerminal(in: worktree) else {
+            errorMessage = String(localized: "Open a terminal in this worktree first: a pane is shown beside a terminal.")
+            return false
+        }
+        if let existing = worktree.layout(containing: terminal)?.panes.first(where: { $0.content == content }) {
+            if reveal { show(existing.id, in: worktreeID) }
+            return true
+        }
+        let target = focusedLayoutPane.flatMap { worktree.layout(containing: terminal)?.contains($0) == true ? $0 : nil } ?? terminal
+        return place(LayoutPane(content: content), beside: target, edge: .trailing, in: worktreeID, reveal: reveal)
+    }
+
+    @discardableResult func openBrowser(_ url: String = "", in worktreeID: UUID, reveal: Bool = true) -> UUID? {
+        let content = PaneContent.browser(BrowserPane(url: WebAddress.persistable(url)))
+        guard openPane(content, in: worktreeID, reveal: reveal), let worktree = worktree(worktreeID) else { return nil }
+        let anchor = anchorTerminal(in: worktree).flatMap { worktree.layout(containing: $0) }
+        return (anchor ?? worktree.layouts.first)?.panes.first { $0.content == content }?.id
+    }
+
+    private func anchorTerminal(in worktree: Worktree) -> UUID? {
+        let selected = selectedContext.flatMap { $0.worktree.id == worktree.id ? $0.terminal.id : nil }
+        return selected ?? worktree.terminals.first?.id
+    }
+
+    func setBrowserURL(_ address: String, ofPane id: UUID) {
+        let url = WebAddress.persistable(address)
+        guard !isReadOnly, let worktree = worktree(holding: id), case .browser(var browser)? = worktree.layout(containing: id)?.pane(id)?.content,
+              browser.url != url else { return }
+        browser.url = url
+        apply(worktree.layouts.map { $0.replacingPane(id, with: .browser(browser)) }, to: worktree)
+    }
+
+    func requestOpenFile(_ path: String, inPane id: UUID) {
+        guard !isReadOnly, let title = pane(id)?.content.title else { return }
+        if paneEdits.isDirty(id) {
+            discardRequest = DiscardRequest(windowID: activeWindow.id, titles: [title], action: .openFile(id, path))
+        } else {
+            openFile(path, inPane: id)
+        }
+    }
+
+    func openFile(_ path: String, inPane id: UUID) {
+        guard !isReadOnly, let worktree = worktree(holding: id), case .file? = worktree.layout(containing: id)?.pane(id)?.content else { return }
+        paneEdits.clear(id)
+        apply(worktree.layouts.map { $0.replacingPane(id, with: .file(FilePane(path: path))) }, to: worktree)
+    }
+
+    func closePane(_ id: UUID) {
+        guard !isReadOnly, let worktree = worktree(holding: id), worktree.layout(containing: id)?.pane(id) != nil else { return }
+        if focusedPane == id { focusedPane = nil }
+        apply(worktree.layouts(removing: id), to: worktree)
+    }
+
+    func requestClosePane(_ id: UUID) {
+        guard !isReadOnly else { return }
+        if paneEdits.isDirty(id), let title = pane(id)?.content.title {
+            discardRequest = DiscardRequest(windowID: activeWindow.id, titles: [title], action: .closePane(id))
+        } else {
+            closePane(id)
+        }
+    }
+
+    func requestCloseTerminal(_ id: UUID) {
+        if let worktree = worktree(containing: id), requestDiscard(of: worktree.layouts, replacedBy: worktree.layouts(removing: id), action: .closeTerminal(id)) { return }
+        closeTerminal(id)
+    }
+
+    func dirtyPaneTitles(losing terminalID: UUID) -> [String] {
+        guard let worktree = worktree(containing: terminalID) else { return [] }
+        return dirtyTitles(of: worktree.layouts, replacedBy: worktree.layouts(removing: terminalID))
+    }
+
+    func confirmDiscard() {
+        guard let request = discardRequest else { return }
+        discardRequest = nil
+        switch request.action {
+        case .closePane(let id): closePane(id)
+        case .openFile(let id, let path): openFile(path, inPane: id)
+        case .closeTerminal(let id): closeTerminal(id)
+        case .moveTerminal(let id, let target, let edge): moveTerminal(id, beside: target, edge: edge, discardingEdits: true)
+        case .remove(let removal, let branch): remove(removal, branch: branch, discardingEdits: true)
+        }
+    }
+
+    private func requestDiscard(of old: [TerminalLayout], replacedBy new: [TerminalLayout], action: DiscardRequest.Action) -> Bool {
+        let titles = dirtyTitles(of: old, replacedBy: new)
+        guard !titles.isEmpty else { return false }
+        discardRequest = DiscardRequest(windowID: activeWindow.id, titles: titles, action: action)
+        return true
+    }
+
+    private func dirtyTitles(of old: [TerminalLayout], replacedBy new: [TerminalLayout]) -> [String] {
+        guard !paneEdits.isEmpty else { return [] }
+        let kept = Set(new.flatMap(\.panes).map(\.id))
+        return old.flatMap(\.panes).filter { !kept.contains($0.id) && paneEdits.isDirty($0.id) }.map(\.content.title)
+    }
+
+    func pane(_ id: UUID) -> LayoutPane? {
+        if let dragged = draggedPane, dragged.pane.id == id { return dragged.pane }
+        return worktree(holding: id)?.layout(containing: id)?.pane(id)
+    }
+
+    func worktreePath(_ worktreeID: UUID) -> String? {
+        worktree(worktreeID)?.path
+    }
+
+    func focusPane(_ id: UUID?) {
+        activeWindow.focusPane(id)
+    }
+
+    private func place(_ pane: LayoutPane, beside target: UUID, edge: DropEdge, in worktreeID: UUID, reveal: Bool = true) -> Bool {
+        guard let worktree = worktree(worktreeID), worktree.hasLeaf(target) else { return false }
+        let existing = worktree.layout(containing: target)?.panes.first { $0.content == pane.content }
+        let placed = LayoutPane(id: existing?.id ?? pane.id, content: pane.content)
+        guard placed.id != target else {
+            if reveal { show(placed.id, in: worktreeID) }
+            return true
+        }
+        let layouts = worktree.layouts(moving: .pane(placed), beside: target, edge: edge)
+        apply(layouts, to: worktree)
+        if reveal { show(placed.id, in: worktreeID) }
+        return true
+    }
+
+    private func apply(_ layouts: [TerminalLayout], to worktree: Worktree) {
+        guard layouts != worktree.layouts else { return }
+        updateWorktree(worktree.id) { $0.layouts = layouts }
+        save()
+    }
+
+    private func show(_ leafID: UUID, in worktreeID: UUID) {
+        guard let worktree = worktree(worktreeID) else { return }
+        if worktree.terminals.contains(where: { $0.id == leafID }) {
+            selection = leafID
+            focusPane(nil)
+            return
+        }
+        guard let layout = worktree.layout(containing: leafID) else { return }
+        if selectedSubagent != nil || selection.map(layout.contains) != true { selection = layout.firstTerminalID }
+        focusPane(leafID)
+    }
+
+    private func worktree(_ id: UUID) -> Worktree? {
+        projects.lazy.flatMap(\.worktrees).first { $0.id == id }
+    }
+
+    private func worktree(holding leafID: UUID) -> Worktree? {
+        projects.lazy.flatMap(\.worktrees).first { $0.hasLeaf(leafID) }
+    }
+
+    var isRevealPending: Bool {
+        guard let pendingReveal else { return false }
+        return Date.now.timeIntervalSince(pendingReveal.requestedAt) < PendingReveal.lifetime
+    }
+
+    func reveal(_ target: JumpTarget, revealingOnly: Bool = false) throws {
+        guard let workspace = try workspace(of: target) else { return }
+        guard workspace != activeEnvironmentID else {
+            try place(target, revealingOnly: revealingOnly)
+            return
+        }
+        guard workspace == HekaEnvironment.mainID || environmentName(workspace) != nil else {
+            throw WorkspaceError(message: String(localized: "Heka can’t switch to this item’s workspace because it no longer exists. Check Settings → Workspaces."))
+        }
+        pendingReveal = PendingReveal(workspace: workspace, target: target, revealingOnly: revealingOnly)
+        if let showWorkspace { showWorkspace(workspace) } else { switchEnvironment(to: workspace) }
+    }
+
+    func applyPendingReveal(afterSwitchingTo workspace: UUID) {
+        guard let pending = pendingReveal else { return }
+        pendingReveal = nil
+        guard pending.workspace == workspace, Date.now.timeIntervalSince(pending.requestedAt) < PendingReveal.lifetime else { return }
+        do { try place(pending.target, revealingOnly: pending.revealingOnly) }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    private func workspace(of target: JumpTarget) throws -> UUID? {
+        switch target {
+        case .environment(let id): return id
+        case .command, .settings, .toggleInspector, .showTasks, .showCoordination: return nil
+        case .folder(let id): return try found(folders.first { $0.id == id }?.workspace)
+        case .project(let id): return try found(projects.first { $0.id == id }?.workspace)
+        case .worktreeGroup(let projectID, _), .worktree(let projectID, _): return try found(projects.first { $0.id == projectID }?.workspace)
+        case .terminal(let id): return try found(context(for: id)?.workspaceID)
+        case .pane(let id): return try found(projects.first { $0.worktrees.contains { $0.hasLeaf(id) } }?.workspace)
+        }
+    }
+
+    private func found(_ workspace: UUID?) throws -> UUID {
+        guard let workspace else { throw Self.jumpTargetMissing }
+        return workspace
+    }
+
+    private func place(_ target: JumpTarget, revealingOnly: Bool) throws {
+        switch target {
+        case .environment, .command, .settings, .toggleInspector, .showTasks, .showCoordination:
+            return
+        case .folder(let id):
+            guard folders.contains(where: { $0.id == id }) else { throw Self.jumpTargetMissing }
+            revealFolder(id)
+            activeWindow.selection.revealRequest = SidebarReveal(blockID: id)
+        case .project(let id):
+            guard let project = projects.first(where: { $0.id == id }) else { throw Self.jumpTargetMissing }
+            if revealingOnly {
+                if let folderID = project.folderID { revealFolder(folderID) }
+                activeWindow.selection.revealRequest = SidebarReveal(blockID: id)
+            } else {
+                try openFirstTerminal(inProject: id)
+            }
+        case .worktreeGroup(let projectID, let groupID):
+            guard let project = projects.first(where: { $0.id == projectID }),
+                  project.worktreeGroups.contains(where: { $0.id == groupID }) else { throw Self.jumpTargetMissing }
+            collapsed.subtract([projectID, groupID])
+            if let folderID = project.folderID { revealFolder(folderID) }
+            activeWindow.selection.revealRequest = SidebarReveal(blockID: groupID)
+        case .worktree(let projectID, let worktreeID):
+            guard let project = projects.first(where: { $0.id == projectID }),
+                  let worktree = project.worktrees.first(where: { $0.id == worktreeID }),
+                  !removingWorktrees.contains(worktreeID) else { throw Self.jumpTargetMissing }
+            reveal(projectID: projectID, worktreeID: worktreeID)
+            if revealingOnly {
+                activeWindow.selection.revealRequest = SidebarReveal(blockID: worktreeID)
+            } else if let terminal = worktree.terminals.first(where: { $0.id == selectedContext?.terminal.id }) ?? worktree.terminals.first {
+                display(terminal.id, in: worktree)
+            } else {
+                guard !isReadOnly else {
+                    throw WorkspaceError(message: String(localized: "The saved organization is unreadable. Fix it, then use Retry in the app before creating terminals."))
+                }
+                try addTerminal(projectID: projectID, worktreeID: worktreeID)
+            }
+        case .terminal(let id):
+            guard let context = context(for: id), let worktree = worktree(containing: id) else { throw Self.jumpTargetMissing }
+            reveal(projectID: context.project.id, worktreeID: context.worktree.id)
+            if revealingOnly {
+                activeWindow.selection.revealRequest = SidebarReveal(blockID: terminalBlocksByWorktree[context.worktree.id]?.first { $0.contains(id) }?.id ?? id)
+            } else {
+                display(id, in: worktree)
+            }
+        case .pane(let id):
+            guard let worktree = worktree(holding: id), let projectID = projects.first(where: { $0.worktrees.contains { $0.id == worktree.id } })?.id else {
+                throw Self.jumpTargetMissing
+            }
+            reveal(projectID: projectID, worktreeID: worktree.id)
+            if revealingOnly {
+                activeWindow.selection.revealRequest = SidebarReveal(blockID: worktree.id)
+            } else {
+                display(id, in: worktree)
+            }
+        }
+        save()
+    }
+
+    private func display(_ leafID: UUID, in worktree: Worktree) {
+        let layout = worktree.layout(containing: leafID) ?? .terminal(leafID)
+        let isTerminal = worktree.terminals.contains { $0.id == leafID }
+        let owner = displayOwnership.owner(of: layout.id).flatMap { id in windows.first { $0.id == id } }
+        let window = owner ?? activeWindow!
+        let terminal = isTerminal ? leafID : layout.firstTerminalID
+        if window.selection.id != terminal || window.selectedSubagent != nil { window.selection.id = terminal }
+        if !isTerminal { window.focusPane(leafID) }
+        if window !== activeWindow { window.focusWindow?() }
+    }
+
+    private static var jumpTargetMissing: WorkspaceError {
+        WorkspaceError(message: String(localized: "This item no longer exists. It was closed or removed while the palette was open. Pick another result."))
+    }
+
+    func recordRecentTerminal(of window: WindowState) {
+        guard !restoring, let used = window.selectedContext?.terminal.id else { return }
+        recentTerminals = Workspace.recentTerminals(recentTerminals, using: used)
     }
 
     func worktree(containing terminalID: UUID) -> Worktree? {
@@ -705,18 +1118,19 @@ struct ForgottenWorktree: Sendable {
         let neighbour = worktree(containing: id)?.layout(containing: id)?.neighbour(of: id)
         sessions.close(id)
         collapsed.remove(id)
+        recentTerminals.removeAll { $0 == id }
         if let worktreeID = worktree(containing: id)?.id {
             updateWorktree(worktreeID) { worktree in
                 worktree.terminals.removeAll { $0.id == id }
-                worktree.layouts = worktree.layouts.compactMap { $0.removing(id) }.filter(\.isSplit)
+                worktree.layouts = worktree.layouts(removing: id)
             }
         }
-        if selection == id || selectedSubagent?.terminalID == id {
-            let project = projects.first { $0.id == previous?.project.id }
-            selection = neighbour
-                ?? project?.worktrees.first(where: { $0.id == previous?.worktree.id })?.terminals.first?.id
-                ?? project?.worktrees.flatMap(\.terminals).first?.id
-        }
+        let project = projects.first { $0.id == previous?.project.id }
+        let replacement = neighbour
+            ?? project?.worktrees.first(where: { $0.id == previous?.worktree.id })?.terminals.first?.id
+            ?? project?.worktrees.flatMap(\.terminals).first?.id
+        for window in windows where window !== activeWindow && window.persistedSelection == id { window.selection.id = replacement }
+        if selection == id || selectedSubagent?.terminalID == id { selection = replacement }
         save()
     }
 
@@ -771,7 +1185,7 @@ struct ForgottenWorktree: Sendable {
         projects[index].worktrees.append(worktree)
         reveal(projectID: projectID, worktreeID: worktree.id)
         let terminal = worktree.terminals[0]
-        if select, project.environment == activeEnvironmentID { selection = terminal.id }
+        if select, project.workspace == activeEnvironmentID { selection = terminal.id }
         save()
         let context = context(for: terminal.id)!
         sessions.start(context, command: command)
@@ -791,7 +1205,7 @@ struct ForgottenWorktree: Sendable {
         try await GitService.fetchRemotes(project: project)
     }
 
-    @discardableResult func deleteWorktree(projectID: UUID, worktreeID: UUID, branch removal: BranchRemoval = .keep,
+    @discardableResult func deleteWorktree(projectID: UUID, worktreeID: UUID, branch removal: BranchRemoval = .keep, discardingEdits: Bool = false,
                                            beforeClosingTerminals: () async -> Void = {}) async throws -> BranchCleanup {
         guard !busyProjects.contains(projectID) else { throw WorkspaceError(message: String(localized: "A Git operation is already in progress on this project.")) }
         guard let project = projects.first(where: { $0.id == projectID }),
@@ -799,6 +1213,9 @@ struct ForgottenWorktree: Sendable {
             throw WorkspaceError(message: String(localized: "Worktree not found."))
         }
         guard !worktree.isPrimary else { throw WorkspaceError(message: String(localized: "The project’s main folder can’t be deleted.")) }
+        if !discardingEdits, let dirty = dirtyPaneTitles(losing: .worktree(projectID: projectID, worktreeID: worktreeID, name: worktree.displayName)).first {
+            throw Self.unsavedPaneError(dirty)
+        }
         try await GitInvoker.prepare(at: project.path)
         busyProjects.insert(projectID)
         removingWorktrees.insert(worktreeID)
@@ -814,11 +1231,16 @@ struct ForgottenWorktree: Sendable {
         await beforeClosingTerminals()
         let started = worktree.terminals.filter { sessions.isRunning($0.id) }
         for terminal in started { sessions.close(terminal.id) }
+        let forgottenTerminals = Set(worktree.terminals.map(\.id))
+        terminalsBeingForgotten.formUnion(forgottenTerminals)
         let forgotten = forgetWorktree(worktreeID, of: projectID)
         do {
             try await GitService.removeWorktree(project: project, path: worktree.path)
+            terminalsBeingForgotten.subtract(forgottenTerminals)
+            pruneCoordination()
         } catch {
             if let forgotten { restoreWorktree(forgotten, of: projectID) }
+            terminalsBeingForgotten.subtract(forgottenTerminals)
             for context in started.compactMap({ context(for: $0.id) }) { sessions.start(context) }
             throw error
         }
@@ -841,8 +1263,8 @@ struct ForgottenWorktree: Sendable {
         projects[p].worktrees.remove(at: w)
         if selectedContext == nil {
             selection = projects[p].worktrees.flatMap(\.terminals).first?.id
-            repairSelection()
         }
+        repairSelection()
         save()
         return forgotten
     }
@@ -1092,8 +1514,10 @@ struct ForgottenWorktree: Sendable {
     }
 
     func repairSelection() {
-        guard selectedContext?.environmentID != activeEnvironmentID else { return }
-        selection = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
+        let first = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
+        for window in everyWindow where window.selectedContext?.workspaceID != activeEnvironmentID && (window.selection.id != nil || window === activeWindow) {
+            window.selection.id = first
+        }
     }
 
     private func restore(_ snapshot: Workspace) {
@@ -1105,6 +1529,7 @@ struct ForgottenWorktree: Sendable {
             return project
         }
         environmentViews = snapshot.environmentViews
+        recentTerminals = snapshot.recentTerminals
         var view = EnvironmentView(selection: snapshot.selection, collapsed: snapshot.collapsed)
         if activeEnvironmentID != HekaEnvironment.mainID {
             environmentViews[HekaEnvironment.mainID] = view
@@ -1113,10 +1538,12 @@ struct ForgottenWorktree: Sendable {
         collapsed = view.collapsed
         selection = view.selection
         restoring = false
+        repairStaleSelections()
     }
 
     func save() {
         guard canSave, !restoring else { return }
+        paneEdits.prune(keeping: Set(projects.flatMap(\.worktrees).flatMap(\.layouts).flatMap(\.panes).map(\.id)))
         revision += 1
         hasUnsavedChanges = true
         pendingSave?.cancel()
@@ -1136,7 +1563,16 @@ struct ForgottenWorktree: Sendable {
     func flushPersistence() async throws {
         pendingSave?.cancel()
         pendingSave = nil
+        do { try await coordination.flush() } catch {
+            try await persistSnapshot()
+            throw error
+        }
         try await persistSnapshot()
+    }
+
+    private func pruneCoordination() {
+        guard !coordination.state.isEmpty else { return }
+        coordination.prune(keeping: Set(projects.lazy.flatMap(\.worktrees).flatMap(\.terminals).map(\.id)).union(terminalsBeingForgotten))
     }
 
     private func persistSnapshot() async throws {
@@ -1160,9 +1596,11 @@ struct ForgottenWorktree: Sendable {
 extension WorkspaceStore: TerminalSessionsDelegate {
     func terminalSessionsDidChangeAgents() {
         updateWorkInProgress()
+        agentsObserved()
     }
 
     func terminalSessionsDidRefreshAgents() {
         recordAgentSessions()
+        agentsObserved()
     }
 }

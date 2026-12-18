@@ -46,6 +46,7 @@ private final class ProgressLog: Sendable {
         try await configuration()
         try await disk(in: root.appendingPathComponent("disk", isDirectory: true))
         try await store(in: root.appendingPathComponent("store", isDirectory: true))
+        try await localWorkspaces(in: root.appendingPathComponent("local", isDirectory: true))
         try await fakeEngine()
         try await cliEngine(in: root.appendingPathComponent("cli", isDirectory: true))
         try await routing(in: root.appendingPathComponent("routing", isDirectory: true))
@@ -462,6 +463,63 @@ private final class ProgressLog: Sendable {
                           "A folder swapped for a link to the Mac is never moved")
         try fm.removeItem(at: worktree.deletingLastPathComponent())
         print("PASS environment folders move out without following links")
+    }
+
+    @MainActor static func localWorkspaces(in directory: URL) async throws {
+        let suite = "heka-local-workspace-tests-\(UUID())"
+        guard let defaults = UserDefaults(suiteName: suite) else { throw WorkspaceError(message: "FAIL: no defaults suite") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let file = EnvironmentDisk.fileURL(in: directory)
+        let store = EnvironmentStore(fileURL: file, defaults: defaults)
+        let work = HekaEnvironment(localNamed: "Work", symbol: .briefcase, tint: .green)
+        let personal = HekaEnvironment(localNamed: "Personal")
+        let box = HekaEnvironment(containerNamed: "Box")
+        try store.add(work)
+        try store.add(box)
+        try store.add(personal)
+        try expect(store.state(of: work.id) == .running && store.executionID(of: work.id) == HekaEnvironment.mainID
+                    && store.executionID(of: box.id) == box.id && store.executionID(of: UUID()) != HekaEnvironment.mainID,
+                   "A local workspace is always running and executes as This Mac")
+        try expect(store.pathMap(for: work.id).isIdentity && store.home(for: work.id) == FileManager.default.homeDirectoryForCurrentUser,
+                   "A local workspace has This Mac's paths and home")
+        try expect(store.localWorkspaces.map(\.id) == [work.id, personal.id] && !store.volumeEnvironments.contains(where: \.isLocal),
+                   "Shared volumes never list a local workspace")
+        try expect(fails { try store.add(HekaEnvironment(localNamed: "WORK")) } && fails { try store.add(HekaEnvironment(localNamed: "This Mac")) },
+                   "Workspace names are unique, This Mac included")
+        let summaries = store.summaries
+        try expect(summaries.map(\.id) == [HekaEnvironment.mainID, work.id, box.id, personal.id] && summaries[1].isLocal && !summaries[2].isLocal,
+                   "Workspaces keep their order in the summaries")
+
+        try store.move(personal.id, by: -2)
+        try expect(store.allEnvironments.map(\.id) == [HekaEnvironment.mainID, personal.id, work.id, box.id], "A workspace moves up")
+        try store.move(personal.id, by: 10)
+        try expect(store.allEnvironments.map(\.id) == [HekaEnvironment.mainID, work.id, box.id, personal.id], "A move stops at the end")
+        try store.move(work.id, by: -5)
+        try expect(store.environments.map(\.id) == [work.id, box.id, personal.id] && fails { try store.move(UUID(), by: 1) },
+                   "A move stops at the start and refuses an unknown workspace")
+
+        store.activeEnvironmentID = personal.id
+        try await store.flushPersistence()
+        let reloaded = EnvironmentStore(fileURL: file, defaults: defaults)
+        try expect(reloaded.environments == store.environments && reloaded.activeEnvironmentID == personal.id,
+                   "Local workspaces, their order and the active one survive a relaunch")
+        try store.remove(personal.id)
+        try expect(store.activeEnvironmentID == HekaEnvironment.mainID && store.environment(personal.id) == nil, "Deleting the active workspace returns to This Mac")
+
+        try await store.flushPersistence()
+        let original = try Data(contentsOf: file)
+        var object = try JSONSerialization.jsonObject(with: original) as? [String: Any] ?? [:]
+        var listed = object["environments"] as? [[String: Any]] ?? []
+        listed.append(["id": UUID().uuidString, "name": "Far", "kind": ["type": "ssh"]])
+        object["environments"] = listed
+        let future = try JSONSerialization.data(withJSONObject: object)
+        try future.write(to: file)
+        let older = EnvironmentStore(fileURL: file, defaults: defaults)
+        try expect(older.isReadOnly && older.loadError != nil && fails { try older.add(HekaEnvironment(localNamed: "New")) },
+                   "A file with a kind this version does not know opens read-only with an explanation")
+        try await older.flushPersistence()
+        try expect(try Data(contentsOf: file) == future, "A file with an unknown kind is never overwritten")
+        print("PASS local workspaces in the environment store")
     }
 
     @MainActor static func store(in directory: URL) async throws {

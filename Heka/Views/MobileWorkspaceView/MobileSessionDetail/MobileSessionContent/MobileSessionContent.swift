@@ -22,7 +22,8 @@ struct MobileSessionContent: View {
                 .id(session.identity)
                 .disabled(!store.isConnected || session.hasExited)
             if mode == .chat, store.isConnected, !session.hasExited, !store.installedAgents.isEmpty {
-                AgentShortcutBar(agents: store.installedAgents) { agent in
+                AgentShortcutBar(agents: store.installedAgents.map(TerminalAgent.integrated), resumable: []) { agent, _ in
+                    guard let agent = agent.integrated else { return }
                     isLaunching = true
                     Task {
                         await store.launch(agent, in: context)

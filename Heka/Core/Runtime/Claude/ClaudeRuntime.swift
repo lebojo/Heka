@@ -1,6 +1,6 @@
 import Foundation
 
-actor ClaudeRuntime: AgentRuntime {
+actor ClaudeRuntime: AgentRuntime, McpAppRuntime {
     nonisolated let provider = SessionChatSource.claude
     nonisolated let capabilities: AgentRuntimeCapabilities = [.steer, .sessionApproval, .questions]
     nonisolated let events: AsyncStream<AgentRuntimeEvent>
@@ -8,6 +8,7 @@ actor ClaudeRuntime: AgentRuntime {
     private let executableName: String
     private let initializeTimeout: Duration
     private let launcher: any RuntimeLauncher
+    nonisolated let accountDirectory: String?
     private var process: RuntimeProcess?
     private var mapper = ClaudeRuntimeMapper()
     private var decoder = RuntimeFrameDecoder(framing: .lines)
@@ -28,14 +29,32 @@ actor ClaudeRuntime: AgentRuntime {
     private var backgroundTasks: [RuntimeJSON] = []
     private var taskOutputs: [String: String] = [:]
     private var held: [AgentRuntimeEvent]? = []
+    private var appIndex: McpAppToolIndex?
+    private var appIndexFetch: Task<McpAppToolIndex?, Never>?
+    private var appIndexRetryAfter: ContinuousClock.Instant?
+    private var absentTools: Set<String> = []
+    private var absentCheckedAt = ContinuousClock.now
+    private var expiredControls: Set<String> = []
+    private var unannotatedTools: [String: AgentRuntimeTool] = [:]
+    private var viewApprovals: [String: CheckedContinuation<AgentApprovalResponse, Never>] = [:]
     private var nextRequest = 1
     private var stopping = false
     private var stopped = false
     private var exited = false
 
     static let initializeRequest = "req_1"
+    static let maximumApprovalDetail = 2_000
+    static let indexRetryDelay: Duration = .seconds(30)
+    static let indexTimeout: Duration = .seconds(5)
+    static let annotationTimeout: Duration = .seconds(8)
+    static let maximumAbsentTools = 256
+    static let absentLifetime: Duration = .seconds(60)
+    static let resourceTimeout: Duration = .seconds(20)
+    static let callTimeout: Duration = .seconds(120)
 
-    init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60), launcher: any RuntimeLauncher = HostRuntimeLauncher()) {
+    init(executableName: String = "claude", initializeTimeout: Duration = .seconds(60), launcher: any RuntimeLauncher = HostRuntimeLauncher(),
+         accountDirectory: String? = nil) {
+        self.accountDirectory = accountDirectory
         self.executableName = executableName
         self.initializeTimeout = initializeTimeout
         self.launcher = launcher
@@ -65,14 +84,16 @@ actor ClaudeRuntime: AgentRuntime {
         try ensureNotStopped()
         let sessionID = request.resume ?? UUID().uuidString.lowercased()
         directory = request.directory
-        configDirectory = launcher.configDirectory("CLAUDE_CONFIG_DIR", default: ".claude", executable: executable)
+        configDirectory = accountDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? launcher.configDirectory("CLAUDE_CONFIG_DIR", default: ".claude", executable: executable)
         let history = request.resume.map {
             ClaudeRuntimeHistory.events(sessionID: $0, directory: launcher.agentPath(forHost: request.directory) ?? request.directory,
                                         configDirectory: configDirectory,
                                         read: { launcher.fileContents(atHostPath: $0.path, limit: ClaudeRuntimeHistory.guestLimit) })
         } ?? []
         let process = try await launcher.process(executable, arguments: Self.arguments(for: request, sessionID: sessionID),
-                                                 directory: request.directory, environment: Self.environment)
+                                                 directory: request.directory,
+                                                 environment: Self.environment.merging(accountDirectory.map { ["CLAUDE_CONFIG_DIR": $0] } ?? [:]) { $1 })
         guard !stopped else {
             await launcher.stop(process)
             throw AgentRuntimeError.exited(nil)
@@ -112,6 +133,11 @@ actor ClaudeRuntime: AgentRuntime {
 
     func respond(to approvalID: String, with response: AgentApprovalResponse) async throws {
         let process = try runningProcess()
+        if let waiter = viewApprovals.removeValue(forKey: approvalID) {
+            waiter.resume(returning: response)
+            emit([.approvalResolved(id: approvalID)])
+            return
+        }
         let reply = try mapper.respond(to: approvalID, with: response)
         try write(reply, to: process)
         emit([.approvalResolved(id: approvalID)])
@@ -268,8 +294,8 @@ actor ClaudeRuntime: AgentRuntime {
         return try await query(request, on: process)
     }
 
-    private func query(_ request: RuntimeJSON, on process: RuntimeProcess) async throws -> RuntimeJSON? {
-        try await control(ClaudeRuntimeMessage.control(request, requestID: requestID()), on: process)
+    private func query(_ request: RuntimeJSON, on process: RuntimeProcess, timeout: Duration? = nil) async throws -> RuntimeJSON? {
+        try await control(ClaudeRuntimeMessage.control(request, requestID: requestID()), on: process, timeout: timeout)
     }
 
     private func initialize(_ process: RuntimeProcess) async throws {
@@ -298,9 +324,16 @@ actor ClaudeRuntime: AgentRuntime {
         emit([.nativeOptions(options)])
     }
 
-    private func control(_ message: RuntimeJSON, on process: RuntimeProcess) async throws -> RuntimeJSON? {
+    private func control(_ message: RuntimeJSON, on process: RuntimeProcess, timeout: Duration? = nil) async throws -> RuntimeJSON? {
         guard !exited else { throw AgentRuntimeError.exited(process.termination?.diagnostic) }
         guard let requestID = message["request_id"]?.string else { return nil }
+        let watchdog = timeout.map { limit in
+            Task { [weak self] in
+                try await Task.sleep(for: limit)
+                await self?.expireControl(requestID)
+            }
+        }
+        defer { watchdog?.cancel() }
         return try await withCheckedThrowingContinuation { (waiter: CheckedContinuation<RuntimeJSON?, Error>) in
             controls[requestID] = waiter
             do {
@@ -309,6 +342,13 @@ actor ClaudeRuntime: AgentRuntime {
                 controls.removeValue(forKey: requestID)?.resume(throwing: error)
             }
         }
+    }
+
+    private func expireControl(_ requestID: String) {
+        guard let waiter = controls.removeValue(forKey: requestID) else { return }
+        if expiredControls.count >= Self.maximumAbsentTools { expiredControls = [] }
+        expiredControls.insert(requestID)
+        waiter.resume(throwing: AgentRuntimeError.protocolError(String(localized: "Claude Code did not answer in time.")))
     }
 
     private func failInitialization(_ error: Error) {
@@ -344,6 +384,8 @@ actor ClaudeRuntime: AgentRuntime {
 
     private func handle(_ output: ClaudeRuntimeOutput) {
         switch output {
+        case .event(.tool(let tool)) where tool.state == .completed && tool.name.hasPrefix(ClaudeRuntimeMapper.mcpToolPrefix):
+            annotate(tool)
         case .event(let event):
             emit([event])
         case .controlResponse(let requestID, let error, let response) where requestID == Self.initializeRequest:
@@ -359,7 +401,7 @@ actor ClaudeRuntime: AgentRuntime {
         case .controlResponse(let requestID, let error, let response):
             if let waiter = controls.removeValue(forKey: requestID) {
                 if let error { waiter.resume(throwing: AgentRuntimeError.protocolError(error)) } else { waiter.resume(returning: response) }
-            } else if let error {
+            } else if let error, expiredControls.remove(requestID) == nil {
                 emit([.notice(error)])
             }
         case .backgroundTasks(let tasks):
@@ -377,6 +419,9 @@ actor ClaudeRuntime: AgentRuntime {
             options.mode = mode
             reportedOptions = options
             emit([.nativeOptions(options)])
+        case .reply(let reply):
+            guard let process else { return }
+            try? write(reply, to: process)
         case .unsupportedRequest(let requestID, let subtype):
             guard let process else { return }
             try? write(ClaudeRuntimeMessage.unsupported(requestID: requestID, subtype: subtype), to: process)
@@ -384,6 +429,8 @@ actor ClaudeRuntime: AgentRuntime {
     }
 
     private func finish(_ process: RuntimeProcess) async {
+        viewApprovals.keys.forEach(cancelViewApproval)
+        flushUnannotatedTools()
         let deadline = ContinuousClock.now + .seconds(2)
         while process.termination == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
         exited = true
@@ -400,8 +447,141 @@ actor ClaudeRuntime: AgentRuntime {
         continuation.finish()
     }
 
+    func loadApp(_ app: McpAppReference) async throws -> McpAppDocument {
+        let process = try runningProcess()
+        guard McpAppToolIndex.validURI(app.resourceURI) != nil else { throw McpAppError.noContent }
+        let resource: RuntimeJSON?
+        do {
+            resource = try await query(ClaudeRuntimeMessage.mcpReadResource(server: app.server, uri: app.resourceURI), on: process, timeout: Self.resourceTimeout)
+        } catch AgentRuntimeError.protocolError(let message) {
+            throw McpAppError.failed(message)
+        }
+        let call = mapper.appCalls[app.callID]
+        let result = call?.content.map { McpAppBridge.toolResult(content: $0, structured: call?.structured, isError: call?.isError == true) }
+        let document = try McpAppDocument.make(resource: resource, input: call?.input, result: result)
+        if call != nil, result == nil {
+            let notice = String(localized: "The tool result is too large to hand to the view.")
+            return McpAppDocument(html: document.html, policy: document.policy, input: document.input, result: nil, notices: document.notices + [notice])
+        }
+        guard call == nil else { return document }
+        let notice = String(localized: "The data of this tool call is no longer available: the view opens without it.")
+        return McpAppDocument(html: document.html, policy: document.policy, input: document.input, result: nil, notices: document.notices + [notice])
+    }
+
+    func callAppTool(_ app: McpAppReference, tool: String, arguments: RuntimeJSON) async throws -> RuntimeJSON {
+        let process = try runningProcess()
+        let name = McpAppToolIndex.qualifiedName(server: app.server, tool: tool)
+        guard let index = await toolIndex(on: process, containing: name) else {
+            throw McpAppError.failed(String(localized: "Claude Code did not give Heka its tool list. Try again in a moment."))
+        }
+        guard index.tool(server: app.server, name: tool).map({ $0.server == app.server && $0.isCallableByApp }) == true else {
+            throw McpAppError.toolRefused(tool)
+        }
+        let display = "\(tool) (\(app.server))"
+        switch await approveViewCall(display: display, arguments: arguments) {
+        case .decision(.allowOnce): break
+        case .decision(.deny): throw McpAppError.failed(String(localized: "The user did not allow this tool call."))
+        default: throw McpAppError.failed(String(localized: "The approval was withdrawn before you answered."))
+        }
+        let grant = mapper.beginExternalCall(tool: name, arguments: arguments)
+        defer { mapper.endExternalCall(grant) }
+        let response: RuntimeJSON?
+        do {
+            response = try await query(ClaudeRuntimeMessage.mcpCall(tool: name, arguments: arguments), on: process, timeout: Self.callTimeout)
+        } catch AgentRuntimeError.protocolError(let message) {
+            throw McpAppError.failed(message)
+        }
+        let result = McpAppBridge.toolResult(content: response?["content"], structured: response?["structuredContent"],
+                                             isError: response?["isError"]?.bool == true)
+        guard let size = try? result.data().count, size > McpAppDocument.maximumResultBytes else { return result }
+        let notice = String(localized: "The tool result is too large to hand to the view.")
+        return McpAppBridge.toolResult(content: [["type": "text", "text": .string(notice)]], structured: nil, isError: result["isError"]?.bool == true)
+    }
+
+    private func approveViewCall(display: String, arguments: RuntimeJSON) async -> AgentApprovalResponse {
+        let id = "view-" + UUID().uuidString
+        let text = arguments.compactText
+        let shown = text.count > Self.maximumApprovalDetail ? String(text.prefix(Self.maximumApprovalDetail)) + "…" : text
+        let detail = [String(localized: "An interactive view asked to run this tool."), shown]
+            .filter { !$0.isEmpty }.joined(separator: "\n")
+        let approval = AgentApproval(id: id, kind: .permission, title: String(localized: "Allow \(display)?"), detail: detail,
+                                     decisions: [.allowOnce, .deny])
+        let response = await withTaskCancellationHandler {
+            await withCheckedContinuation { (waiter: CheckedContinuation<AgentApprovalResponse, Never>) in
+                viewApprovals[id] = waiter
+                emit([.approvalRequested(approval)])
+                if Task.isCancelled { cancelViewApproval(id) }
+            }
+        } onCancel: {
+            Task { await self.cancelViewApproval(id) }
+        }
+        return response
+    }
+
+    private func cancelViewApproval(_ id: String) {
+        guard let waiter = viewApprovals.removeValue(forKey: id) else { return }
+        waiter.resume(returning: .decision(.cancel))
+        emit([.approvalResolved(id: id)])
+    }
+
+    private func annotate(_ tool: AgentRuntimeTool) {
+        guard let process, !exited else { return emit([.tool(tool)]) }
+        unannotatedTools[tool.id] = tool
+        Task { [weak self] in await self?.finishAnnotating(tool.id, on: process) }
+    }
+
+    private func finishAnnotating(_ id: String, on process: RuntimeProcess) async {
+        guard let name = unannotatedTools[id]?.name else { return }
+        let watchdog = Task { [weak self] in
+            try await Task.sleep(for: Self.annotationTimeout)
+            await self?.emitUnannotated(id)
+        }
+        let index = await toolIndex(on: process, containing: name)
+        watchdog.cancel()
+        guard var tool = unannotatedTools.removeValue(forKey: id) else { return }
+        tool.app = index?.reference(forToolNamed: name, callID: id)
+        emit([.tool(tool)])
+    }
+
+    private func emitUnannotated(_ id: String) {
+        guard let tool = unannotatedTools.removeValue(forKey: id) else { return }
+        emit([.tool(tool)])
+    }
+
+    private func flushUnannotatedTools() {
+        let tools = unannotatedTools.values.sorted { $0.id < $1.id }
+        unannotatedTools = [:]
+        emit(tools.map { .tool($0) })
+    }
+
+    private func toolIndex(on process: RuntimeProcess, containing name: String) async -> McpAppToolIndex? {
+        if ContinuousClock.now - absentCheckedAt > Self.absentLifetime { absentTools = [] }
+        if let appIndex, appIndex.tools[name] != nil || absentTools.contains(name) { return appIndex }
+        if let appIndexFetch { return await appIndexFetch.value }
+        if let retryAfter = appIndexRetryAfter, ContinuousClock.now < retryAfter { return appIndex }
+        let fetch = Task { [weak self] () -> McpAppToolIndex? in
+            guard let status = try? await self?.query(ClaudeRuntimeMessage.mcpStatus, on: process, timeout: Self.indexTimeout) else { return nil }
+            return McpAppToolIndex(status: status)
+        }
+        appIndexFetch = fetch
+        let index = await fetch.value
+        appIndexFetch = nil
+        guard let index else {
+            appIndexRetryAfter = .now + Self.indexRetryDelay
+            return appIndex
+        }
+        appIndex = index
+        appIndexRetryAfter = nil
+        if absentTools.count >= Self.maximumAbsentTools { absentTools = [] }
+        absentTools.subtract(index.tools.keys)
+        if index.tools[name] == nil { absentTools.insert(name) }
+        absentCheckedAt = .now
+        return index
+    }
+
     private func emit(_ events: [AgentRuntimeEvent]) {
         if held != nil { held?.append(contentsOf: events) } else { events.forEach { continuation.yield($0) } }
+        if events.contains(where: { if case .turnEnded = $0 { true } else { false } }) { viewApprovals.keys.forEach(cancelViewApproval) }
     }
 
     private func release() {

@@ -18,7 +18,7 @@ struct ReviewReplyComposer: View {
     }
 
     var body: some View {
-        if source.canWriteRepository {
+        if source.canReplyToReviews {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 TextField("Reply", text: Bindable(review)[draft: thread.id], axis: .vertical)
                     .lineLimit(2...8)
@@ -31,8 +31,10 @@ struct ReviewReplyComposer: View {
                         Spacer(minLength: Spacing.xs)
                         if phase == .drafting { Button("Stop") { review.stopDrafting(thread.id) } }
                     } else {
-                        Button("Reply with AI", systemImage: "sparkles", action: draft)
-                            .help("Draft a reply with the default agent from the comment, its thread and the diff. You can edit it before posting.")
+                        if source.canDraftReplies {
+                            Button("Reply with AI", systemImage: "sparkles", action: draft)
+                                .help("Draft a reply with the default agent from the comment, its thread and the diff. You can edit it before posting.")
+                        }
                         Spacer(minLength: Spacing.xs)
                     }
                     Button("Reply", action: post)

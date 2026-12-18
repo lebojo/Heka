@@ -28,8 +28,11 @@ extension MobileWorkspaceStore: WorkspaceEditing {
     }
 
     func openWorktree(projectID: UUID, branch: String, remote: String?, launch: AgentLaunch) async throws {
-        let agent = launch.onNewWorktree ? launch.agent : nil
-        let id: UUID = try await busy(projectID) { try await call(.createWorktree(project: projectID, branch: branch, remote: remote, agent: agent)) }
+        let agent = launch.onNewWorktree ? launch.integratedAgent : nil
+        let generic = launch.onNewWorktree ? launch.generic?.id : nil
+        let id: UUID = try await busy(projectID) {
+            try await call(.createWorktree(project: projectID, branch: branch, remote: remote, agent: agent, genericAgent: generic))
+        }
         selection = id
     }
 

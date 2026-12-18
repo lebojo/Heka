@@ -4,6 +4,14 @@ enum UsageProvider: String, CaseIterable, Identifiable, Sendable {
     case claude, codex, copilot
     case openCode = "opencode"
     var id: String { rawValue }
+    init(_ agent: ConversationAgent) {
+        switch agent {
+        case .claude: self = .claude
+        case .codex: self = .codex
+        case .copilot: self = .copilot
+        case .openCode: self = .openCode
+        }
+    }
     var title: String { agent.title }
     var agent: ConversationAgent {
         switch self {
@@ -215,9 +223,12 @@ struct ProviderUsage: Equatable, Sendable {
     var gaps: [UsageGap] = []
     var tokenTotal: Int? = nil
     var tokenTotalSessions = 0
+    var accountLabel: String? = nil
 
     var session: UsageWindow? { windows.first { $0.kind.isSession } }
     var weekly: UsageWindow? { windows.first { $0.kind == .weekly } }
+    var isLimitReached: Bool { windows.contains { $0.usedPercent >= 100 } }
+    var hasRoom: Bool { !windows.isEmpty && !isLimitReached }
     var mostConstrained: UsageWindow? { windows.max { $0.usedPercent < $1.usedPercent } }
     var headline: UsageWindow? { session ?? mostConstrained }
 
@@ -230,6 +241,8 @@ struct ProviderUsage: Equatable, Sendable {
         }
     }
 }
+
+struct UsageNotRefreshed: Error {}
 
 enum UsageState: Equatable, Sendable {
     case loading

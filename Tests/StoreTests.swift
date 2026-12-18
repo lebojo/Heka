@@ -12,7 +12,7 @@ import Observation
     func subagent(_ id: UUID?) -> SubagentSelection? { nil }
     var branchesByPath: [String: GitBranch] = [:]
     var agentStatuses: [UUID: AgentStatus] = [:]
-    var runningAgents: [UUID: ConversationAgent] = [:]
+    var runningAgents: [UUID: TerminalAgent] = [:]
     var liveNativeConversationIDs: Set<String> = []
 
     func readBranches(of projects: [Project]) {
@@ -91,21 +91,21 @@ private final class ChangeFlag: @unchecked Sendable {
         store.selection = nil
         store.setExpanded(p1.id, false)
         store.revealSelectedTerminal()
-        try require(store.revealRequest == nil && !store.isExpanded(p1.id), "Revealing without a current terminal does nothing")
+        try require(store.activeWindow.selection.revealRequest == nil && !store.isExpanded(p1.id), "Revealing without a current terminal does nothing")
         store.selection = p1.worktrees[0].terminals[0].id
         store.setExpanded(p1.id, false)
         store.setExpanded(folder.id, false)
         store.revealSelectedTerminal()
-        let firstReveal = store.revealRequest
+        let firstReveal = store.activeWindow.selection.revealRequest
         store.revealSelectedTerminal()
         try require(store.isExpanded(p1.id) && store.isExpanded(folder.id) && store.selection == p1.worktrees[0].terminals[0].id
-                    && firstReveal?.blockID == p1.worktrees[0].terminals[0].id && firstReveal != store.revealRequest,
+                    && firstReveal?.blockID == p1.worktrees[0].terminals[0].id && firstReveal != store.activeWindow.selection.revealRequest,
                     "Revealing expands collapsed ancestors, keeps the selection and issues a new request each time")
         print("PASS granular observation, coalescing and explicit durable flush")
 
         store.busyProjects.insert(p2.id)
         try require(store.isBusy(.project(p2.id)) && !store.isBusy(.terminal(p2.worktrees[0].terminals[0].id)), "Only removals inside a busy project are blocked")
-        store.remove(.project(p2.id))
+        store.remove(.project(p2.id), branch: .keep)
         try require(store.projects.contains { $0.id == p2.id } && store.errorMessage != nil, "Removing a busy project is refused with an error")
         store.busyProjects.remove(p2.id)
         store.errorMessage = nil
@@ -704,6 +704,9 @@ private final class ChangeFlag: @unchecked Sendable {
         let lockedIndex = groupedProject().worktrees.firstIndex { $0.path == locked.path }
         try require(!groups.isExpanded(groupedProject().worktrees[lockedIndex!].id), "A discovered worktree starts collapsed")
         _ = try await GitService.run(["worktree", "lock", locked.path], at: gitRoot.path)
+        let lockedTerminal = try groups.addTerminal(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id, select: false).terminal.id
+        let otherTerminal = groupedProject().worktrees.flatMap(\.terminals).first { $0.id != lockedTerminal }!.id
+        groups.coordination.mutate { _ = try? $0.send(from: lockedTerminal, to: otherTerminal, kind: .done, text: "kept while deletion fails", thread: nil) }
         do {
             try await groups.deleteWorktree(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id)
             throw WorkspaceError(message: "FAIL: locked worktree deleted")
@@ -712,6 +715,8 @@ private final class ChangeFlag: @unchecked Sendable {
         } catch {
             try require(lockedIndex != nil && groupedProject().worktrees.firstIndex { $0.path == locked.path } == lockedIndex,
                         "A worktree that Git refuses to remove comes back at its place")
+            try require(groups.coordination.state.inbox(of: otherTerminal).contains { $0.text == "kept while deletion fails" },
+                        "Messages of a worktree whose deletion failed are not pruned")
         }
         _ = try await GitService.run(["worktree", "unlock", locked.path], at: gitRoot.path)
         try await groups.deleteWorktree(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id)
@@ -1000,6 +1005,47 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(switching.selection == nil && switching.selectedContext == nil, "Closing the last terminal never jumps to a hidden environment")
         print("PASS work in progress, orphans and selection stay in the active environment")
 
+        switching.setExpanded(macProject.id, false)
+        switching.setExpanded(macFolder, false)
+        try switching.reveal(.terminal(macTerminals[0]))
+        try require(switching.activeEnvironmentID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
+                        && switching.isExpanded(macProject.id) && switching.activeWindow.selection.revealRequest == nil && switching.recentTerminals.first == macTerminals[0],
+                    "Jumping to a terminal switches environment, expands its ancestors, selects it and records it as recent")
+        switching.environmentName = { _ in nil }
+        do { try switching.reveal(.project(workProject.id)); throw WorkspaceError(message: "FAIL: jumped into an unknown environment") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
+            try require(error.localizedDescription.contains("workspace") && switching.activeEnvironmentID == HekaEnvironment.mainID
+                            && switching.selection == macTerminals[0], "Jumping to an environment that no longer exists explains why and changes nothing")
+        }
+        switching.environmentName = { $0 == workID ? "Work" : nil }
+        try switching.reveal(.project(workProject.id))
+        let wokenTerminal = switching.selection
+        try require(switching.activeEnvironmentID == workID && switching.selectedContext?.project.id == workProject.id && wokenTerminal != nil,
+                    "Jumping to a project without a terminal opens one in it")
+        try switching.reveal(.terminal(macTerminals[1]), revealingOnly: true)
+        try require(switching.activeEnvironmentID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
+                        && switching.activeWindow.selection.revealRequest?.blockID == macTerminals[1], "Revealing a result scrolls to it without selecting it")
+        switching.setExpanded(macFolder, false)
+        try switching.reveal(.folder(macFolder))
+        try require(switching.isExpanded(macFolder) && switching.activeWindow.selection.revealRequest?.blockID == macFolder && switching.selection == macTerminals[0],
+                    "Jumping to a virtual folder expands and reveals it")
+        try switching.reveal(.worktree(projectID: workProject.id, worktreeID: workProject.worktrees[0].id))
+        try require(switching.activeEnvironmentID == workID && switching.selection == wokenTerminal, "Jumping to a worktree selects its terminal")
+        try switching.reveal(.environment(HekaEnvironment.mainID))
+        try require(switching.activeEnvironmentID == HekaEnvironment.mainID, "Jumping to an environment switches to it")
+        do { try switching.reveal(.terminal(UUID())); throw WorkspaceError(message: "FAIL: jumped to a missing terminal") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
+            try require(error.localizedDescription.contains("no longer exists"), "Jumping to a closed terminal says it no longer exists")
+        }
+        switching.closeTerminal(macTerminals[0])
+        try require(!switching.recentTerminals.contains(macTerminals[0]) && switching.recentTerminals.count <= Workspace.recentTerminalLimit,
+                    "A closed terminal leaves the recent list")
+        try await switching.flushPersistence()
+        let savedRecents = try WorkspaceDisk.load(from: environmentFile).recentTerminals
+        try require(savedRecents == switching.recentTerminals && !switching.recentTerminals.isEmpty,
+                    "Recent terminals are saved with the workspace")
+        switching.switchEnvironment(to: workID)
+        if let wokenTerminal { switching.closeTerminal(wokenTerminal) }
+        print("PASS Jump Anywhere switches environment, reveals, opens terminals and reports missing targets")
+
         let strayView = root.appendingPathComponent("stray-view.json")
         let strayProject = Project(url: workApp.appendingPathComponent("stray"), terminals: [TerminalRecord(name: "Terminal")], environmentID: workID)
         let macOnly = Project(url: macApp.appendingPathComponent("only"), terminals: [TerminalRecord(name: "Terminal")])
@@ -1020,5 +1066,19 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(ConversationAgent.codex.skipsPermissions(in: ["codex", "--yolo"]), "Codex yolo alias is detected")
         try require(!ConversationAgent.claude.skipsPermissions(in: ["claude", "--permission-mode", "plan"]), "Other permission modes are not a bypass")
         print("PASS permission bypass detection")
+
+        try PaneTests.layoutFormats()
+        try PaneTests.layoutOperations()
+        try PaneTests.benchmark()
+        try await PaneTests.store(root: root)
+        try WindowTests.ownership()
+        try WindowTests.seeds()
+        try await WindowTests.store(root: root)
+        try WindowTests.benchmark(root: root)
+        try await PaneTests.browser(root: root)
+        try WorkspaceTests.models()
+        try WorkspaceTests.paging()
+        try await WorkspaceTests.store(root: root)
+        try await CoordinationBridgeTests.run(root: root)
     }
 }

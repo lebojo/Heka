@@ -29,7 +29,7 @@ struct BorderBeamLayer: View {
     var body: some View {
         let flatColors = flatten(colors)
         GeometryReader { geometry in
-            TimelineView(.animation(minimumInterval: nil, paused: isPaused)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: isPaused)) { timeline in
                 Rectangle()
                     .fill(Color.white)
                     .colorEffect(shader(size: geometry.size, phase: phase(at: timeline.date), colors: flatColors))

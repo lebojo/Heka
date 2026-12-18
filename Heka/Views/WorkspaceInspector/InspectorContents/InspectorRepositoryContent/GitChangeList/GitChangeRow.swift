@@ -24,6 +24,10 @@ struct GitChangeRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).help("Show diff for \(change.path)")
+            .paneDragSource(scope.paneTarget(for: change))
+            if let target = scope.paneTarget(for: change) {
+                OpenInSplitButton(target: target).labelStyle(.iconOnly).buttonStyle(.borderless)
+            }
             if source.canWriteRepository, let action = scope.action(for: change) {
                 GitActionButton(action: action, root: root, source: source)
                     .labelStyle(.iconOnly).buttonStyle(.borderless)

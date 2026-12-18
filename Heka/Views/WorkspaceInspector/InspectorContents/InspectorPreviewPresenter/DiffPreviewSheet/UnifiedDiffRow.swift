@@ -4,6 +4,8 @@ struct UnifiedDiffRow: View {
     let line: GitDiffLine
     let changedRanges: [Range<Int>]
     let digits: Int
+    let section: GitDiffSection
+    let site: DiffNoteSite?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,8 +16,17 @@ struct UnifiedDiffRow: View {
                     DiffLineNumber(number: line.oldNumber, digits: digits)
                     DiffLineNumber(number: line.newNumber, digits: digits)
                     DiffCode(line: line, changedRanges: changedRanges)
-                }.background(line.kind.background)
+                }
+                .background(line.kind.background)
+                #if os(macOS)
+                .modifier(DiffNoteGutter(site: site, section: section, line: line))
+                #endif
             }
+            #if os(macOS)
+            if let site, let anchor = site.anchor(for: line) {
+                DiffNoteThread(site: site, anchors: [anchor])
+            }
+            #endif
         }
     }
 }

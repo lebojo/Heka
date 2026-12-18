@@ -2,7 +2,7 @@
 name: heka-orchestration
 description: Orchestrate work through Heka when a task is large or has mechanical parts. Use when HEKA_INSTANCE is set (you are in a Heka terminal) and you consider delegating, or the user asks to split, parallelize or delegate work. It says when to hand a well-scoped task (search, bulk edit, migration, doc update, test sweep) to a child agent on a cheaper model (`heka agent create --model`) and keep your own model for decisions, architecture and review; how to split a big task into independent streams, one worktree and one agent each, without collisions (`heka worktree create --branch --group`); how to start an agent in a new worktree with a standalone prompt (checklist: goal, files, constraints, verification, what to leave behind); how to keep talking to children, which stay visible in Chat for the user (`heka agent send`, `wait`, `read`); and when not to orchestrate. Commands and options are documented in the `heka` skill.
 metadata:
-  version: "1"
+  version: "2"
 ---
 
 # Orchestrating work with Heka
@@ -100,6 +100,16 @@ heka agent send --terminal "$CHILD" --enter -- "Two tests assert on the wrong er
 - Review each child's work with your own model: read the diff (`git log`, `git -C <path> diff main...`), run the verification yourself if it matters, and send precise follow-ups rather than redoing the work.
 - Several children: run `wait` on each in turn with a short `--timeout`, and handle whichever finished.
 - Close a child (`heka agent close`) once its work is collected and the user has no use for it. Ask before closing one the user talks to. Delete a worktree only once its branch is merged and the user agrees (see the `heka` skill).
+
+## Reporting back, questions and the task board
+
+Prefer messages to sleeping on `terminal wait` and scraping `read`. Messages, `ask` and the task board need a child that runs in a terminal (`heka terminal create` or `worktree create -- <agent> …`): a child started with `heka agent create` (native runtime) has no `HEKA_TERMINAL_ID`, so for it use `heka agent wait` and `read` instead. Put this in every child prompt: "When finished, run `heka message send --to parent --kind done -- "<summary>"`. If you are blocked or need a decision, run `heka ask -- "<question>"` (it waits for the answer) instead of guessing."
+
+- Wait for any child's report with `heka message wait --kind done --timeout 600`, or `--from <terminalID>` for one child; the report is in `received.text`. Answer a child's question: `heka message inbox --unread`, then `heka message reply --to <id> -- "<answer>"`. Add `--nudge` only to wake an idle child agent.
+- Plan the streams on the board: `heka task create --title … [--depends-on <id>] --assign <child terminalID>`, one task per stream, with dependencies where one waits for another. Give each child its task UUID in its prompt and ask it to `heka task update <id> --status running`, then `done --note "<summary>"`.
+- `heka task wait --all --any --timeout 600` returns when a stream finishes and lists the `unblocked` tasks: start those next, in a loop, until every task is done.
+- Put decisions that need the human (merge, release, a risky migration) behind `heka task create --title "Merge the API stream?" --gate` and `task wait` for it: the user approves or rejects in Heka, with a note you read in `tasks`.
+- Do not use `ask --to user` for what you can decide or find out yourself.
 
 ## When not to orchestrate
 

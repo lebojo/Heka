@@ -167,7 +167,9 @@ enum ReviewTests {
         let require = CoreTests.require
         var launch = AgentLaunch()
         launch.skipsPermissions = true
-        let request = AgentRequest.reviewFix(prompt: "Fix it", agent: .codex)
+        var chosen = launch
+        chosen.agent = .codex
+        let request = AgentRequest.reviewFix(prompt: "Fix it", launch: chosen)
         try require(request.prompt(from: AgentPrompts()) == "Fix it" && request.launch(from: launch).agent == .codex
                     && request.launch(from: launch).skipsPermissions && AgentRequest.commit.launch(from: launch) == launch,
                     "Sending review comments runs the chosen agent with the default launch options")
@@ -248,39 +250,57 @@ enum ReviewTests {
         import sys,json,pathlib
         args=sys.argv[1:]
         with open(pathlib.Path(__file__).with_suffix('.calls'),'a') as f: f.write(json.dumps(args)+'\n')
-        if args[:2] == ['api','graphql'] and any(a.startswith('query=mutation') for a in args):
-            print(json.dumps({'data':{'addPullRequestReviewThreadReply':{'comment':{'id':'C9'}}}}))
-        elif args[:2] == ['api','graphql']:
-            print(json.dumps({'data':{'repository':{'pullRequest':{'reviewThreads':{'nodes':[]}}}}}))
-        elif args[:3] == ['api','-X','POST']:
+        if args[:3] == ['api','-X','POST']:
             print(json.dumps({'id':9}))
         else: sys.exit(2)
         """#
         try script.write(to: fake, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path)
+        let (fakeGH, ghCalls) = try GitHubAPITests.fakeGH(in: root, name: "fake-review-gh")
+        let github = FakeGitHub { request, _ in
+            request.query.hasPrefix("mutation")
+                ? .init(body: #"{"data":{"addPullRequestReviewThreadReply":{"comment":{"id":"C9"}}}}"#)
+                : .init(body: #"{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[]}}}}}"#)
+        }
+        let api = GitHubAPITests.makeAPI(github, gh: fakeGH)
         let thread = ReviewThread(id: "PRRT_1", path: "a.swift", line: 3, comments: [])
         let repository = RemoteRepository(nameWithOwner: "fixture/app", url: "https://github.com/fixture/app", description: nil)
         let enterprise = RemoteRepository(nameWithOwner: "fixture/app", url: "https://ghe.example.com/fixture/app", description: nil)
-        let github = RemoteSnapshot(repository: repository, changeRequest: changeRequest(base: "main"), runs: [], changeRequestError: nil, checksError: nil)
+        let githubSnapshot = RemoteSnapshot(repository: repository, changeRequest: changeRequest(base: "main"), runs: [], changeRequestError: nil, checksError: nil)
         let gitlab = RemoteSnapshot(hosting: .gitlab, repository: repository, changeRequest: changeRequest(base: "main"), runs: [],
                                     changeRequestError: nil, checksError: nil)
-        try await ReviewService.reply("Thanks!\nDone", to: thread, in: github, at: root.path, executable: fake)
-        try await ReviewService.reply("Fixed", to: ReviewThread(id: "abc 1", path: nil, line: nil, comments: []), in: gitlab, at: root.path, executable: fake)
-        _ = try await ReviewService.githubThreads(number: 42, repository: enterprise, at: root.path, executable: fake)
+        try await ReviewService.reply("Thanks!\nDone", to: thread, in: githubSnapshot, at: root.path, api: api)
+        try await ReviewService.reply("Fixed", to: ReviewThread(id: "abc 1", path: nil, line: nil, comments: []), in: gitlab, at: root.path, executable: fake, api: api)
+        _ = try await ReviewService.githubThreads(number: 42, repository: enterprise, at: root.path, api: api)
         let calls = try String(contentsOf: fake.deletingPathExtension().appendingPathExtension("calls"), encoding: .utf8).split(separator: "\n")
             .map { try JSONDecoder().decode([String].self, from: Data($0.utf8)) }
-        try require(calls.count == 3 && calls[0].contains("thread=PRRT_1") && calls[0].contains("body=Thanks!\nDone")
-                    && calls[0].contains("query=" + GitHubReviewThreads.replyMutation) && !calls[0].contains("--hostname"),
-                    "Reply to a GitHub thread with the GraphQL mutation")
-        try require(calls[1] == ["api", "-X", "POST", "projects/:id/merge_requests/42/discussions/abc%201/notes", "-f", "body=Fixed"],
+        let requests = github.requests
+        try require(requests.count == 2 && requests[0].url?.absoluteString == "https://api.github.com/graphql" && requests[0].httpMethod == "POST"
+                    && requests[0].query == GitHubReviewThreads.replyMutation && requests[0].variables["thread"] as? String == "PRRT_1"
+                    && requests[0].variables["body"] as? String == "Thanks!\nDone", "Reply to a GitHub thread with the GraphQL mutation")
+        try require(calls == [["api", "-X", "POST", "projects/:id/merge_requests/42/discussions/abc%201/notes", "-f", "body=Fixed"]],
                     "Reply to a GitLab discussion with a new note")
-        try require(calls[2].contains("--hostname") && calls[2].contains("ghe.example.com") && calls[2].contains("number=42"),
-                    "Query GitHub Enterprise threads on their host")
+        try require(requests[1].url?.absoluteString == "https://ghe.example.com/api/graphql" && requests[1].variables["number"] as? Int == 42
+                    && requests[1].variables["owner"] as? String == "fixture" && requests[1].variables["name"] as? String == "app"
+                    && requests[1].variables["cursor"] == nil && GitHubAPITests.calls(ghCalls).map { $0[3] } == ["github.com", "ghe.example.com"],
+                    "Query GitHub Enterprise threads on their host, with that host's token")
+        let paged = FakeGitHub { _, index in
+            .init(body: index == 0
+                  ? #"{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":true,"endCursor":"C1"},"nodes":[]}}}}}"#
+                  : #"{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}}"#)
+        }
+        _ = try await ReviewService.githubThreads(number: 1, repository: repository, at: root.path, api: GitHubAPITests.makeAPI(paged, gh: fakeGH))
+        try require(paged.requests.count == 2 && paged.requests[1].variables["cursor"] as? String == "C1", "Review threads follow the cursor to the next page")
         let detached = RemoteSnapshot(repository: repository, changeRequest: nil, runs: [], changeRequestError: nil, checksError: nil)
         do {
-            try await ReviewService.reply("x", to: thread, in: detached, at: root.path, executable: fake)
+            try await ReviewService.reply("x", to: thread, in: detached, at: root.path, api: api)
             throw WorkspaceError(message: "FAIL: reply without a pull request")
         } catch is ReadCommandError {}
+        let refused = GitHubAPITests.makeAPI(FakeGitHub { _, _ in .init(status: 403, body: #"{"message":"Resource not accessible by personal access token"}"#) }, gh: fakeGH)
+        do {
+            try await ReviewService.reply("x", to: thread, in: githubSnapshot, at: root.path, api: refused)
+            throw WorkspaceError(message: "FAIL: refused reply")
+        } catch let error as GitHubAPIError { try require(error == .forbidden(message: "Resource not accessible by personal access token"), "A refused reply shows GitHub's reason") }
         print("PASS review replies on GitHub and GitLab")
     }
 

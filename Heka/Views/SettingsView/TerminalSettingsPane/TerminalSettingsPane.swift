@@ -26,6 +26,7 @@ struct TerminalSettingsPane: View {
                 Toggle("Blinking", isOn: $settings.terminal.cursorBlinks)
             }
             TerminalKeyboardSettingsSection()
+            TerminalScrollbackSettingsSection()
             Section {
                 TerminalPaletteEditor(appearance: $settings.terminal)
             } header: {

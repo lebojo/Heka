@@ -21,9 +21,9 @@ struct SidebarFilterInput: Equatable {
     var environmentID = HekaEnvironment.mainID
 
     func filtered() -> SidebarFilterResult {
-        let folders = folders.filter { $0.environment == environmentID }
+        let folders = folders.filter { $0.workspace == environmentID }
         let folderIDs = Set(folders.map(\.id))
-        let projects = projects.filter { $0.environment == environmentID }
+        let projects = projects.filter { $0.workspace == environmentID }
         func matches(_ value: String) -> Bool { query.isEmpty || value.localizedStandardContains(query) }
         func projectMatches(_ project: Project) -> Bool {
             matches(project.name) || project.worktreeGroups.contains { matches($0.name) }
@@ -43,5 +43,33 @@ struct SidebarFilterInput: Equatable {
         }
         let groups = folders.children(of: nil).compactMap { group($0, revealed: false) }
         return SidebarFilterResult(groups: groups, ungrouped: (byFolder[nil] ?? []).filter(projectMatches))
+    }
+}
+
+struct SidebarPeekRow: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    let appearance: SidebarAppearance
+    let depth: Int
+}
+
+extension SidebarFilterResult {
+    static let peekLimit = 60
+
+    var peekRows: [SidebarPeekRow] {
+        var rows: [SidebarPeekRow] = []
+        func add(_ group: Group, depth: Int) {
+            guard rows.count < Self.peekLimit else { return }
+            rows.append(SidebarPeekRow(id: group.folder.id, name: group.folder.name, appearance: group.folder.appearance, depth: depth))
+            group.subgroups.forEach { add($0, depth: depth + 1) }
+            for project in group.projects where rows.count < Self.peekLimit {
+                rows.append(SidebarPeekRow(id: project.id, name: project.name, appearance: project.appearance, depth: depth + 1))
+            }
+        }
+        groups.forEach { add($0, depth: 0) }
+        for project in ungrouped where rows.count < Self.peekLimit {
+            rows.append(SidebarPeekRow(id: project.id, name: project.name, appearance: project.appearance, depth: 0))
+        }
+        return rows
     }
 }

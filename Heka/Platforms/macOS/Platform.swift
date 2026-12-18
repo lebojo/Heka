@@ -8,6 +8,12 @@ import AppKit
     }
 }
 
+@MainActor enum PlatformSettings {
+    static var notificationsURL: URL? {
+        URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Bundle.main.bundleIdentifier ?? "")")
+    }
+}
+
 extension Color {
     static let systemTertiaryLabel = Color(nsColor: .tertiaryLabelColor)
     static let systemSurface = Color(nsColor: .textBackgroundColor)
@@ -23,6 +29,10 @@ extension View {
     func submitsChatMessage(perform submit: @escaping () -> Void) -> some View {
         onSubmit(submit)
             .onKeyPress(.return, phases: .down, action: insertsNewLineOnShiftReturn)
+    }
+
+    func paneDragSource(_ target: PaneTarget?) -> some View {
+        modifier(PaneTargetDragSource(target: target))
     }
 
     func previewSheetFrame(_ kind: PreviewSheetKind) -> some View {

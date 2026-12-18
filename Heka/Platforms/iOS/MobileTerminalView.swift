@@ -11,6 +11,8 @@ import Observation
     private(set) var turn: AgentTurn?
     private(set) var terminalPrompt: TerminalPrompt?
     private(set) var isReadOnly = false
+    private(set) var capabilities: RemoteCapabilities = []
+    private(set) var hasSnapshot = false
     private(set) var hasExited = false
     private(set) var exitCode: Int32?
     private(set) var canvasSize = CGSize.zero
@@ -42,6 +44,7 @@ import Observation
     }
 
     @discardableResult func apply(_ snapshot: RemoteTerminalSnapshot) -> Bool {
+        if !hasSnapshot { hasSnapshot = true }
         if hasExited != snapshot.hasExited { hasExited = snapshot.hasExited }
         if exitCode != snapshot.exitCode { exitCode = snapshot.exitCode }
         if chatSource != snapshot.chatSource { chatSource = snapshot.chatSource }
@@ -50,6 +53,8 @@ import Observation
         if turn != snapshot.turn { turn = snapshot.turn }
         if terminalPrompt != snapshot.terminalPrompt { terminalPrompt = snapshot.terminalPrompt }
         if isReadOnly != snapshot.isReadOnly { isReadOnly = snapshot.isReadOnly }
+        let capabilities = snapshot.capabilities ?? []
+        if self.capabilities != capabilities { self.capabilities = capabilities }
         guard (0...messages.count).contains(snapshot.transcriptDropped),
               (0...(messages.count - snapshot.transcriptDropped)).contains(snapshot.transcriptStart) else { return false }
         let changesTranscript = snapshot.transcriptDropped > 0 || snapshot.transcriptStart < messages.count - snapshot.transcriptDropped

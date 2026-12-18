@@ -25,10 +25,10 @@ struct TerminalDropDelegate: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         edge = nil
-        store.endDragging()
         let providers = info.itemProviders(for: [.hekaTerminal])
         let edge = DropEdge(location: info.location, in: geometry.size)
         Task {
+            defer { store.endDragging() }
             guard let dragged = await TerminalDragItem.terminalID(in: providers) else { return }
             store.moveTerminal(dragged, beside: terminalID, edge: edge)
         }

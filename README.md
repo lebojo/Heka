@@ -7,7 +7,7 @@
 <p align="center">
   <b>All your coding agents. One native window.</b><br>
   Projects, Git worktrees and agent terminals organized in one fast, native macOS app.<br>
-  Claude, Codex, Copilot, OpenCode: bring the ones you use.
+  Claude, Codex, Copilot, OpenCode and thirty more CLI agents: bring the ones you use.
 </p>
 
 <p align="center">
@@ -68,7 +68,7 @@ heka terminal read --terminal "$REVIEW" --reply
 
 > Heka is named after the [Egyptian god of magic](https://en.wikipedia.org/wiki/Heka_(god)), whose spoken word brought things into being. Here, the word is a command.
 
-Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) terminal. No WebView, no Electron. Layout inspired by [Orca](https://github.com/stablyai/orca).
+Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) terminal. No Electron, and no web view in the interface: the only web content is the page you open in a browser pane and the MCP App views you choose to open in Chat, which cost nothing until the first one is shown. Layout inspired by [Orca](https://github.com/stablyai/orca).
 
 ## Features
 
@@ -77,10 +77,21 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Git worktrees**: one branch per worktree, created in one click, each with its own terminals.
 - **Real terminals**: native PTY, the user's shell, and a branch badge that follows the working directory.
 - **Split terminals**: split the current terminal to the right or below, as many times as needed, or drag a terminal from the sidebar (or a pane by its title) onto an edge of another pane of the same worktree.
+- **MCP Apps in Chat**: an MCP tool that returns an interactive view shows a card in native Claude Code sessions; the view loads only when you open it, in a locked-down web view, and its tool calls go through your approvals.
+- **Browser pane**: open your dev server beside the terminals (⇧⌘B), with a Design Mode that sends the element you click, its selector, HTML and styles to your agent, and `heka browser` so agents can read, screenshot and drive it.
+- **Split anything**: put a file's diff or a file (Markdown included) beside the terminals, from the inspector's **Open in Split** or by dragging it onto a pane.
+- **Multiple windows**: give a project, a worktree or a terminal its own window (right-click, **Open in New Window**, or **File → New Window**), each with its own selection; a terminal is shown in one window at a time.
+- **Jump Anywhere**: ⌘K opens a fuzzy palette to reach any project, worktree or terminal across every environment.
 - **Worktree groups**: gather a project's worktrees under a named group in the sidebar.
-- **Inspector**: files, agents, Git changes, diffs, pull/merge request and GitHub Actions or GitLab pipeline checks.
-- **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal.
+- **Tasks** (Mac): your GitHub, GitLab, Linear and Jira work items in one page, with **Start Work…** creating a worktree and launching an agent on it.
+- **Review feedback**: leave notes on exact diff lines and send them, or a failing check with the end of its log, to an agent.
+- **Inspector**: files (with image, PDF, audio and video previews, and drag and drop of paths to agents), agents, Git changes, diffs, pull/merge request and GitHub Actions or GitLab pipeline checks.
+- **Dictation**: press a shortcut and talk; Heka types what you say into the chat or the focused terminal, with on-device speech recognition.
+- **`heka` CLI**: agents can create terminals and worktrees from inside their own terminal, then coordinate through messages, blocking questions and a task board with approval gates.
+- **Automations**: run a prompt on an agent on a schedule or when a pull request opens, a check fails or an issue gets a label.
+- **Notifications**: a system notification (and optional Dock badge) when an agent waits for you or finishes, opening its terminal on click.
 - **Agent usage**: remaining Claude and Codex plan limits, with reset countdowns, below the project list.
+- **Agent accounts**: several Claude Code or Codex accounts, switchable without logging out, with their own usage.
 - **Persistence**: your organization is restored on relaunch.
 
 ## Requirements
@@ -109,6 +120,7 @@ To build from source, see [DEVELOPMENT.md](docs/DEVELOPMENT.md).
 | --- | --- |
 | ⌘T | New terminal in the selected worktree |
 | ⌘D / ⇧⌘D | Split right / below |
+| ⇧⌘B | Open a browser pane |
 | ⌘W | Close the selected terminal |
 
 **On iPhone and iPad**: turn on **Settings → Mobile Control → Allow Access from the Local Network** on the Mac, then scan the QR code from the [Heka Mobile beta](https://testflight.apple.com/join/DsVPEUqk) to follow your sessions as a terminal or a chat. Traffic stays on your local network, encrypted. To reach the Mac from anywhere, run the small [heka-relay](relay/README.md) server on a VPS: it forwards the traffic without being able to read it.
@@ -117,7 +129,7 @@ Everything else (organization, inspector, agent usage, `heka` commands, companio
 
 ## Current limitations
 
-No scrollback restoration after quitting the app, semantic agent state tracking, or worktree merging or deletion yet.
+Quitting Heka stops every terminal process: after a relaunch the previous screen comes back as text, but running programs do not (only agent sessions of the supported agents resume). The content of full-screen programs such as vim is not restored. The iPhone and iPad companion needs Heka running on a Mac.
 
 ## License
 

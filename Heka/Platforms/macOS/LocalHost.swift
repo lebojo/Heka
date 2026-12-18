@@ -42,6 +42,8 @@ import SystemConfiguration
     @ObservationIgnored private var settings: SettingsStore?
     @ObservationIgnored private weak var environments: EnvironmentStore?
     @ObservationIgnored private var installedAgents: InstalledAgents?
+    @ObservationIgnored private var repositoryActions: RemoteRepositoryActions?
+    @ObservationIgnored private let actionLedger = RemoteActionLedger()
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var listenerStart: Task<Void, Never>?
     @ObservationIgnored private var listenerRetry: Task<Void, Never>?
@@ -105,12 +107,14 @@ import SystemConfiguration
         relay.run(isListening ? relayAccess?.route(to: identifier) : nil)
     }
 
-    func configure(store: WorkspaceStore, settings: SettingsStore, installedAgents: InstalledAgents, environments: EnvironmentStore) {
+    func configure(store: WorkspaceStore, settings: SettingsStore, installedAgents: InstalledAgents, environments: EnvironmentStore,
+                   gitActionQueues: GitActionQueues) {
         guard self.store == nil else { return }
         self.store = store
         self.environments = environments
         self.settings = settings
         self.installedAgents = installedAgents
+        repositoryActions = RemoteRepositoryActions(store: store, settings: settings, installedAgents: installedAgents, queues: gitActionQueues)
         sleepPreventer.configure(settings: settings)
         pathMonitor.pathUpdateHandler = { [weak self] _ in
             Task { @MainActor [weak self] in self?.refreshAddresses() }
@@ -404,7 +408,7 @@ import SystemConfiguration
                 _ = session?.hasExited
                 _ = session?.agent
                 _ = session?.native
-                _ = installedAgents?.agents
+                _ = installedAgents?.host
                 _ = settings?.agentLaunch
                 _ = store.sidebarActivity
             } onChange: { continuation.yield(()) }
@@ -420,7 +424,7 @@ import SystemConfiguration
                 try await RemoteChannel.push(RemoteEvent.workspace(workspace), on: connection)
                 previousWorkspace = workspace
             }
-            let agents = installedAgents?.agents ?? []
+            let agents = installedAgents?.host.agents ?? []
             if previousAgents != agents {
                 try await RemoteChannel.push(RemoteEvent.installedAgents(agents), on: connection)
                 previousAgents = agents
@@ -462,6 +466,7 @@ import SystemConfiguration
                 let screen = chat ? nil : session.screen()
                 var snapshot = session.snapshot(previousMessages: streamed.messages, chat: chat, screen: screen, previousScreen: streamed.screen)
                 snapshot.isReadOnly = !isWritable
+                snapshot.capabilities = .advertised(isWritable: isWritable)
                 let messages = session.transcript.messages
                 let source = session.transcript.source
                 let options = session.transcript.options
@@ -497,6 +502,7 @@ import SystemConfiguration
     private func handle(_ request: RemoteRequest, in environmentID: UUID) async throws -> RemoteReply {
         guard let store else { throw RemoteError(message: String(localized: "The Mac isn’t ready.")) }
         try requireVisible(request, in: environmentID)
+        if request.changesTheMac { try requireWritable() }
         switch request {
         case .watch, .streamInput, .resizeTerminal, .scoped: throw RemoteError(message: String(localized: "Invalid request."))
         case .workspace(let version, let environment):
@@ -614,11 +620,11 @@ import SystemConfiguration
         case .addWorktreeGroup(let name, let project, let worktree):
             try requireWritable()
             return try .success(store.addWorktreeGroup(try validatedName(name), projectID: project, moving: worktree))
-        case .createWorktree(let project, let branch, let remote, let agent):
+        case .createWorktree(let project, let branch, let remote, let agent, let generic):
             try requireWritable()
             let branch = try validatedName(branch)
             let remote = try await validatedRemote(remote, of: branch, in: project)
-            let launch = try launch(agent)
+            let launch = try launch(agent, generic: generic)
             let runtime = store.nativeRuntime(for: launch, on: .newWorktree, projectID: project)
             let created = try await Task {
                 try await store.createWorktree(projectID: project, branch: branch, remote: remote,
@@ -655,12 +661,40 @@ import SystemConfiguration
             try requireWritable()
             store.useAutomaticName(terminal)
             return try .success(true)
+        case .gitAction(let id, let key, let action):
+            try requireWritable()
+            let actions = try requiredActions()
+            return await actionLedger.run(key: key) {
+                try await actions.perform(action, terminal: id)
+                return try .success(true)
+            }
+        case .cancelGitActions(_, let key):
+            return try .success(actionLedger.cancel(key: key))
+        case .replyToReview(let id, let key, let thread, let body):
+            try requireWritable()
+            let actions = try requiredActions()
+            return await actionLedger.run(key: key) {
+                try await actions.reply(body, to: thread, terminal: id)
+                return try .success(true)
+            }
+        case .draftReply(let id, let prompt):
+            try requireWritable()
+            return try await .success(requiredActions().draftReply(prompt, terminal: id))
+        case .agentAction(let id, let key, let action):
+            try requireWritable()
+            let actions = try requiredActions()
+            return await actionLedger.run(key: key) { try await .success(actions.run(action, terminal: id)) }
+        case .fixOptions(let id, let threads):
+            return try await .success(requiredActions().fixOptions(threads: threads, terminal: id))
         case .deletableBranch(let removal):
             return try .success(await store.deletableBranch(for: removal))
         case .remove(.orphanWorktree, _), .remove(_, .force):
             throw RemoteError(message: String(localized: "Invalid request."))
         case .remove(let removal, let branch):
             try requireWritable()
+            if case .terminal(let id) = removal, let title = store.dirtyPaneTitles(losing: id).first {
+                throw RemoteError(message: String(localized: "The pane “\(title)” beside this terminal has unsaved changes. Save or close it in Heka first."))
+            }
             try await Task { try await store.performRemoval(removal, branch: branch) }.value
             return try .success(true)
         }
@@ -686,7 +720,7 @@ import SystemConfiguration
         guard let store else { return }
         let workspace = Workspace(folders: store.folders, projects: store.projects, selection: nil, collapsed: [])
         let hostPathEnvironment = { EnvironmentRouting.shared.owner(ofHostPath: $0) }
-        guard RemoteScope.permits(request, in: environmentID, workspace: workspace, environmentOfHostPath: hostPathEnvironment) else {
+        guard RemoteScope.permits(request, in: environmentID, workspace: workspace, execution: environments?.executionID(of: environmentID), environmentOfHostPath: hostPathEnvironment) else {
             throw RemoteError(message: String(localized: "This item belongs to another environment."))
         }
     }
@@ -710,14 +744,24 @@ import SystemConfiguration
         return remote
     }
 
-    private func launch(_ agent: ConversationAgent?) throws -> AgentLaunch {
+    private func launch(_ agent: ConversationAgent?, generic: String? = nil) throws -> AgentLaunch {
         var launch = settings?.agentLaunch ?? AgentLaunch()
-        launch.onNewWorktree = agent != nil
+        launch.onNewWorktree = agent != nil || generic != nil
+        if let generic {
+            guard let definition = installedAgents?.host.generic.first(where: { $0.id == generic }) else {
+                let name = AgentCatalog.definition(id: generic)?.name ?? settings?.customAgents.first { $0.id == generic }?.name
+                throw RemoteError(message: name.map { String(localized: "\($0) isn’t installed on the Mac.") }
+                                  ?? String(localized: "The Mac doesn’t know the agent “\(generic.prefix(GenericAgent.maximumIDLength))”."))
+            }
+            launch.generic = definition
+            return launch
+        }
         guard let agent else { return launch }
-        guard installedAgents?.agents.contains(agent) == true else {
+        guard installedAgents?.host.agents.contains(agent) == true else {
             throw RemoteError(message: String(localized: "\(agent.title) isn’t installed on the Mac."))
         }
         launch.agent = agent
+        launch.generic = nil
         return launch
     }
 
@@ -727,8 +771,13 @@ import SystemConfiguration
         return trimmed
     }
 
+    private func requiredActions() throws -> RemoteRepositoryActions {
+        guard let repositoryActions else { throw RemoteError(message: String(localized: "The Mac isn’t ready.")) }
+        return repositoryActions
+    }
+
     private func requireWritable() throws {
-        guard isWritable else { throw RemoteError(message: String(localized: "The Mac’s organization is read-only.")) }
+        guard isWritable else { throw RemoteError(message: String(localized: "The Mac is read-only, so it refused this action. Nothing was changed.")) }
     }
 
     private func context(_ id: UUID) throws -> TerminalContext {

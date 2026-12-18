@@ -43,9 +43,7 @@ struct BranchComparisonSection: View {
             } else if let comparison = currentComparison {
                 Text("\(comparison.commits) commits ahead of \(comparison.base.name)")
                     .font(.caption).foregroundStyle(Color.textSecondary)
-                #if os(macOS)
-                if comparison.commits > 0 { ChangeRequestMenu(base: comparison.base, source: source) }
-                #endif
+                if comparison.commits > 0, source.canRunAgents { ChangeRequestMenu(base: comparison.base, source: source) }
                 GitChangeList(root: root, scope: .branch(comparison.base), outline: comparisonOutline, omitted: comparison.omittedChanges, source: source)
             } else if base != nil || (branches == nil && branchesError == nil) {
                 ProgressView().controlSize(.small)

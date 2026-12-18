@@ -8,6 +8,12 @@ import Observation
         static let confirmations = "settings.confirmations"
         static let prompts = "settings.prompts"
         static let keepAwake = "settings.keepAwake"
+        static let notifications = "settings.notifications"
+        static let tasks = "settings.tasks"
+        static let customAgents = "settings.customAgents"
+        static let scrollback = "settings.scrollback"
+        static let automationRunLimit = "settings.automationRunLimit"
+        static let languageServers = "settings.languageServers"
     }
 
     var terminal: TerminalAppearance {
@@ -24,6 +30,24 @@ import Observation
     }
     var keepAwake: KeepAwakePolicy {
         didSet { if oldValue != keepAwake { save(keepAwake, forKey: Key.keepAwake) } }
+    }
+    var notifications: AgentNotificationSettings {
+        didSet { if oldValue != notifications { save(notifications, forKey: Key.notifications) } }
+    }
+    var tasks: TaskSettings {
+        didSet { if oldValue != tasks { save(tasks, forKey: Key.tasks) } }
+    }
+    var customAgents: [AgentDefinition] {
+        didSet { if oldValue != customAgents { save(customAgents, forKey: Key.customAgents) } }
+    }
+    var scrollback: ScrollbackRestoration {
+        didSet { if oldValue != scrollback { save(scrollback, forKey: Key.scrollback) } }
+    }
+    var automationRunLimit: AutomationRunLimit {
+        didSet { if oldValue != automationRunLimit { save(automationRunLimit, forKey: Key.automationRunLimit) } }
+    }
+    var languageServers: LanguageServerPermissions {
+        didSet { if oldValue != languageServers { save(languageServers, forKey: Key.languageServers) } }
     }
     var worktreesDirectory: URL {
         didSet { if oldValue != worktreesDirectory { saveWorktreesDirectory() } }
@@ -47,6 +71,14 @@ import Observation
         confirmations = Self.load(RemovalConfirmations.self, forKey: Key.confirmations, from: defaults) ?? RemovalConfirmations()
         prompts = Self.load(AgentPrompts.self, forKey: Key.prompts, from: defaults) ?? AgentPrompts()
         keepAwake = Self.load(KeepAwakePolicy.self, forKey: Key.keepAwake, from: defaults) ?? .standard
+        notifications = Self.load(AgentNotificationSettings.self, forKey: Key.notifications, from: defaults) ?? AgentNotificationSettings()
+        tasks = Self.load(TaskSettings.self, forKey: Key.tasks, from: defaults) ?? TaskSettings()
+        customAgents = (Self.load([AgentDefinition].self, forKey: Key.customAgents, from: defaults) ?? []).filter(\.isUsableCustomAgent)
+        scrollback = Self.load(ScrollbackRestoration.self, forKey: Key.scrollback, from: defaults) ?? ScrollbackRestoration()
+        var storedLimit = Self.load(AutomationRunLimit.self, forKey: Key.automationRunLimit, from: defaults) ?? AutomationRunLimit()
+        storedLimit.maximum = storedLimit.slots
+        automationRunLimit = storedLimit
+        languageServers = Self.load(LanguageServerPermissions.self, forKey: Key.languageServers, from: defaults) ?? LanguageServerPermissions()
         WorkspaceDisk.scanLegacyWorktreesDirectories(in: defaults)
         worktreesDirectory = WorkspaceDisk.storedWorktreesDirectory(in: defaults)
         scannedWorktreesDirectories = WorkspaceDisk.storedScannedWorktreesDirectories(in: defaults)

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SidebarWorkInProgressList: View {
     @Environment(SidebarStore.self) private var store
+    @Environment(WindowSelection.self) private var window
 
     let query: String
 
@@ -11,7 +12,7 @@ struct SidebarWorkInProgressList: View {
 
     var body: some View {
         let rows = rows
-        List(selection: Bindable(store).listSelection) {
+        List(selection: Bindable(window).listSelection) {
             ForEach(rows) { row in
                 SidebarWorkInProgressRow(row: row)
             }

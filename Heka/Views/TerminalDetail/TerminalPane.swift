@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct TerminalPane: View {
+    @Environment(WindowState.self) private var window
+
     let store: WorkspaceStore
     let context: TerminalContext
     let isFocused: Bool
@@ -14,7 +16,7 @@ struct TerminalPane: View {
             if isSplit {
                 TerminalPaneHeader(title: context.terminal.name,
                                    branch: store.sessions.branch(for: context.terminal.id, initialPath: context.worktree.path),
-                                   isFocused: isFocused) { store.closeTerminal(context.terminal.id) }
+                                   isFocused: isFocused) { store.requestCloseTerminal(context.terminal.id) }
                     .onTapGesture { select() }
                     .terminalDragSource(context.terminal.id)
                 Divider()
@@ -22,7 +24,7 @@ struct TerminalPane: View {
             if let session {
                 LocalSessionContent(session: session, isFocused: isFocused) { select() }
                 SessionEndedBar(session: session) {
-                    store.sessions.close(context.terminal.id)
+                    store.sessions.close(context.terminal.id, keepingRemoteSession: true)
                     store.startSession(for: context.terminal.id)
                 }
             } else if store.isRemovingWorktree(containing: context.terminal.id) {
@@ -36,6 +38,7 @@ struct TerminalPane: View {
     }
 
     private func select() {
-        if store.selection != context.terminal.id { store.selection = context.terminal.id }
+        window.focusPane(nil)
+        if window.selection.id != context.terminal.id { window.selection.id = context.terminal.id }
     }
 }

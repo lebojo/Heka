@@ -157,6 +157,6 @@ struct AgentRuntimeTranscript: Sendable {
         let output = tool.output.flatMap { ChatMessageLog.visibleText($0).isEmpty ? nil : $0 }
         let text = output ?? tool.detail ?? tool.summary
         return SessionMessage(id: "tool:\(tool.id)", kind: .tool, text: ChatMessageLog.bounded(text), title: tool.name,
-                              toolState: tool.state, detail: ChatMessageLog.bounded(tool.summary))
+                              toolState: tool.state, detail: ChatMessageLog.bounded(tool.summary), app: tool.app)
     }
 }

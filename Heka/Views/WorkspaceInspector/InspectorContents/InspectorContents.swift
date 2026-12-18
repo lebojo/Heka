@@ -30,9 +30,9 @@ struct InspectorContents: View {
             guard workspaceVisible, scenePhase != .background, tab == .git || tab == .checks else { return }
             let forceRemote = refresh != monitoredRefresh
             monitoredRefresh = refresh
-            let changes = await source.repositoryChanges(at: context.worktree.path)
+            let changes = RepositoryFeed.shared.changes(at: context.worktree.path, source: source)
             await model.monitor(path: context.worktree.path, forceRemote: forceRemote, changes: changes,
-                                readLocal: { [source] in try await source.localGit(at: $0) },
+                                readLocal: { [source] in try await RepositoryFeed.shared.snapshot(at: $0, source: source) },
                                 readRemote: { [source] in try await source.remote($0) })
         }
     }

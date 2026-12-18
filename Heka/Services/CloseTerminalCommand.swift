@@ -30,13 +30,15 @@ import AppKit
     private var canCloseTerminal: Bool {
         guard let window = NSApp.keyWindow, window.isWorkspace else { return false }
         return !floating.isKey && !store.isReadOnly && store.selectedContext != nil &&
+            store.displayOwnership.shownElsewhere(store.activeWindow.id) == nil &&
             NSApp.modalWindow == nil && window.attachedSheet == nil
     }
 
     @objc func close(_ sender: Any?) {
         if canCloseFloatingTerminal { floating.closeFocused() }
         else if canCloseTerminal, store.selectedSubagent != nil { store.leaveSubagent() }
-        else if canCloseTerminal, let id = store.selectedContext?.terminal.id { store.closeTerminal(id) }
+        else if canCloseTerminal, let pane = store.focusedLayoutPane { store.requestClosePane(pane) }
+        else if canCloseTerminal, let id = store.selectedContext?.terminal.id { store.requestCloseTerminal(id) }
         else { NSApp.keyWindow?.performClose(sender) }
     }
 
@@ -44,6 +46,7 @@ import AppKit
         menuItem.title = if canCloseFloatingTerminal { String(localized: "Close Terminal") }
             else if !canCloseTerminal { String(localized: "Close Window") }
             else if store.selectedSubagent != nil { String(localized: "Close Subagent") }
+            else if store.focusedLayoutPane != nil { String(localized: "Close Pane") }
             else { String(localized: "Close Terminal") }
         return NSApp.keyWindow != nil
     }
@@ -63,6 +66,6 @@ import AppKit
     }
 }
 
-private extension NSWindow {
-    var isWorkspace: Bool { identifier?.rawValue == "workspace" }
+extension NSWindow {
+    var isWorkspace: Bool { identifier?.rawValue.hasPrefix("workspace") == true }
 }

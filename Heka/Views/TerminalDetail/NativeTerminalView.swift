@@ -49,17 +49,11 @@ struct NativeTerminalView: NSViewRepresentable {
 
     private func takeFocus() {
         let terminal = session.view
-        let keyboardNavigation = Self.isKeyboardNavigation(in: NSApp.keyWindow)
+        let keyboardNavigation = NSApp.isNavigatingWithKeyboard
         DispatchQueue.main.async {
             guard !keyboardNavigation, let window = terminal.window else { return }
             window.makeFirstResponder(terminal)
         }
-    }
-
-    private static func isKeyboardNavigation(in window: NSWindow?) -> Bool {
-        guard let event = NSApp.currentEvent, event.type == .keyDown, !event.modifierFlags.contains(.command) else { return false }
-        let responder = window?.firstResponder
-        return responder is NSTableView || responder is NSText
     }
 
     final class Coordinator {

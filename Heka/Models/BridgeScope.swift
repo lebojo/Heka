@@ -3,13 +3,20 @@ import Foundation
 struct BridgeScope: Sendable {
     let environmentID: UUID
     let pathMap: EnvironmentPathMap
+    var isLocalWorkspace = false
 
     static let host = BridgeScope(environmentID: HekaEnvironment.mainID, pathMap: .identity)
 
-    var isHost: Bool { environmentID == HekaEnvironment.mainID }
+    static func workspace(_ id: UUID) -> BridgeScope { BridgeScope(environmentID: id, pathMap: .identity, isLocalWorkspace: true) }
+
+    var isHost: Bool { environmentID == HekaEnvironment.mainID || isLocalWorkspace }
+
+    var browserRefusal: String? {
+        isHost ? nil : String(localized: "The browser belongs to this Mac: agents in a container environment cannot use it.")
+    }
 
     func contains(_ project: Project) -> Bool {
-        project.environment == environmentID
+        project.workspace == environmentID
     }
 
     func projects(in projects: [Project]) -> [Project] {
@@ -17,7 +24,7 @@ struct BridgeScope: Sendable {
     }
 
     func context(_ context: TerminalContext?) -> TerminalContext? {
-        context.flatMap { $0.environmentID == environmentID ? $0 : nil }
+        context.flatMap { $0.workspaceID == environmentID ? $0 : nil }
     }
 
     func workspace(_ state: Workspace) -> Workspace {

@@ -9,6 +9,9 @@ struct RemoteChecks: View {
 
     var body: some View {
         RemoteSummary(model: model)
+            #if os(macOS)
+            .modifier(CheckFixPresenter(model: model, source: source))
+            #endif
         if let remote = model.remote {
             if let pr = remote.changeRequest, remote.reviewThreads != nil || remote.reviewsError != nil, let review = model.review {
                 Divider()
@@ -27,7 +30,14 @@ struct RemoteChecks: View {
                             .font(.caption).foregroundStyle(Color.textSecondary)
                     }
                     VStack(alignment: .leading, spacing: Spacing.xs) {
-                        ForEach(checks) { check in CheckRow(title: check.title, result: check.result, url: check.url, duration: check.duration) }
+                        ForEach(checks) { check in
+                            HStack(spacing: Spacing.s) {
+                                CheckRow(title: check.title, result: check.result, url: check.url, duration: check.duration)
+                                #if os(macOS)
+                                CheckFixButton(check: FailedCheck(check, commit: pr.headRefOid, in: remote), remote: remote, root: local.root, source: source)
+                                #endif
+                            }
+                        }
                     }
                 }
             }
@@ -43,8 +53,13 @@ struct RemoteChecks: View {
                 }
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     ForEach(remote.runs) { run in
-                        CheckRow(title: run.workflowName.isEmpty ? run.displayTitle : run.workflowName, result: run.result, url: run.url,
-                                 duration: run.duration)
+                        HStack(spacing: Spacing.s) {
+                            CheckRow(title: run.workflowName.isEmpty ? run.displayTitle : run.workflowName, result: run.result, url: run.url,
+                                     duration: run.duration)
+                            #if os(macOS)
+                            CheckFixButton(check: FailedCheck(run, in: remote), remote: remote, root: local.root, source: source)
+                            #endif
+                        }
                     }
                 }
             }

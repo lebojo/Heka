@@ -12,6 +12,7 @@ struct BridgeRequest: Codable, Sendable {
     var path: String?
     var directory: String?
     var callerTerminalID: UUID?
+    var callerWorkspaceID: UUID?
     var callerProcessID: Int32?
     var command: [String]
     var force: Bool?
@@ -31,11 +32,19 @@ struct BridgeRequest: Codable, Sendable {
     var model: String?
     var effort: String?
     var mode: String?
+    var url: String?
+    var paneID: UUID?
+    var automation: AutomationCommand?
+    var coordination: CoordinationRequest?
 
     static let longestResponseTimeout = TerminalWait.maximumTimeout + 30
 
     var responseTimeout: Double {
-        action == "terminal.wait" ? (timeoutSeconds ?? TerminalWait.defaultTimeout) + 30 : 120
+        switch action {
+        case "terminal.wait", "message.wait", "task.wait": (timeoutSeconds ?? TerminalWait.defaultTimeout) + 30
+        case "ask": (timeoutSeconds ?? CoordinationWait.askTimeout) + 30
+        default: 120
+        }
     }
 
     var branchRemoval: BranchRemoval {
@@ -105,7 +114,7 @@ struct BridgeResponse: Codable, Sendable {
     var output: String?
     var running: Bool?
     var exitCode: Int32?
-    var agent: ConversationAgent?
+    var agent: TerminalAgent?
     var status: String?
     var messages: [SessionMessage]?
     var native: Bool?
@@ -115,6 +124,31 @@ struct BridgeResponse: Codable, Sendable {
     var approval: String?
     var panel: String?
     var sessionID: String?
+    var browser: BrowserState?
+    var browsers: [BrowserState]?
+    var automationID: UUID?
+    var automations: [AutomationInfo]?
+    var runs: [AutomationRunInfo]?
+    var sent: CoordinationMessageReport?
+    var received: CoordinationMessageReport?
+    var inbox: [CoordinationMessageReport]?
+    var tasks: [CoordinationTask]?
+    var unblocked: [CoordinationTask]?
+    var tree: String?
+    var nudged: Bool?
+    var reason: String?
+}
+
+struct BrowserState: Codable, Equatable, Sendable {
+    var paneID: UUID
+    var worktreeID: UUID
+    var url: String
+    var title: String?
+    var isShown: Bool
+    var isLoading: Bool?
+    var failure: String?
+    var text: String?
+    var result: String?
 }
 
 extension BridgeResponse {

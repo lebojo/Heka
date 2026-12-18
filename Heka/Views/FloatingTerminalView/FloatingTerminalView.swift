@@ -20,6 +20,7 @@ struct FloatingTerminalView: View {
         }
         .background(Color.surface)
         .background { FloatingTerminalWindowReader() }
+        .overlay { DictationIndicator(inFloatingTerminal: true) }
         .previewSheetFrame(.floatingTerminal)
         .onAppear { floating.prepare() }
     }

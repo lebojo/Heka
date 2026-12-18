@@ -31,8 +31,9 @@ enum AgentStatus: Codable, Equatable, Sendable {
         }
     }
 
-    init(screen lines: [String], lastOutput: Date, now: Date = .now) {
-        if lines.contains(where: { line in Self.approvalPrompts.contains { line.contains($0) } }) {
+    init(screen lines: [String], lastOutput: Date, additionalPrompts: [String] = [], now: Date = .now) {
+        let prompts = additionalPrompts.isEmpty ? Self.approvalPrompts : Self.approvalPrompts + additionalPrompts
+        if lines.contains(where: { line in prompts.contains { line.contains($0) } }) {
             self = .waitingForInput
         } else if now.timeIntervalSince(lastOutput) < Self.outputActivityWindow {
             self = .working

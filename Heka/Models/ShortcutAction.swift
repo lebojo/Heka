@@ -25,8 +25,10 @@ enum ShortcutArea: String, CaseIterable, Identifiable, Sendable {
 enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case addProject
     case importFolder
+    case newWindow
     case newVirtualFolder
     case floatingTerminal
+    case dictate
     case environment1
     case environment2
     case environment3
@@ -37,9 +39,11 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case environment8
     case environment9
     case revealInSidebar
+    case jumpAnywhere
     case newTerminal
     case splitRight
     case splitDown
+    case openBrowser
     case previousTab
     case nextTab
     case selectTab1
@@ -66,9 +70,9 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
 
     var area: ShortcutArea {
         switch self {
-        case .addProject, .importFolder, .newVirtualFolder, .floatingTerminal, .revealInSidebar,
+        case .addProject, .importFolder, .newWindow, .newVirtualFolder, .floatingTerminal, .dictate, .revealInSidebar, .jumpAnywhere,
              .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9: .app
-        case .newTerminal, .splitRight, .splitDown, .previousTab, .nextTab,
+        case .newTerminal, .splitRight, .splitDown, .openBrowser, .previousTab, .nextTab,
              .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9: .terminal
         case .sendMessage: .chat
         case .refreshInspector: .inspector
@@ -79,14 +83,18 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .addProject: "Add Project…"
         case .importFolder: "Import Folder…"
+        case .newWindow: "New Window"
         case .newVirtualFolder: "New Virtual Folder…"
         case .floatingTerminal: "Floating Terminal"
+        case .dictate: "Dictate"
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
             "Switch to Environment \(environmentNumber)"
         case .revealInSidebar: "Reveal in Sidebar"
+        case .jumpAnywhere: "Jump Anywhere…"
         case .newTerminal: "New Terminal"
         case .splitRight: "Split Right"
         case .splitDown: "Split Down"
+        case .openBrowser: "Open Browser"
         case .previousTab: "Previous Tab"
         case .nextTab: "Next Tab"
         case .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9:
@@ -100,14 +108,18 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .addProject: KeyCombination("o")
         case .importFolder: KeyCombination("o", modifiers: [.command, .shift])
+        case .newWindow: KeyCombination("n")
         case .newVirtualFolder: KeyCombination("n", modifiers: [.command, .shift])
         case .floatingTerminal: KeyCombination("t", modifiers: [.command, .shift])
+        case .dictate: KeyCombination("m", modifiers: [.command, .shift])
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
             KeyCombination(Character(String(environmentNumber)), modifiers: [.command, .control])
         case .revealInSidebar: KeyCombination("j")
+        case .jumpAnywhere: KeyCombination("k")
         case .newTerminal: KeyCombination("t")
         case .splitRight: KeyCombination("d")
         case .splitDown: KeyCombination("d", modifiers: [.command, .shift])
+        case .openBrowser: KeyCombination("b", modifiers: [.command, .shift])
         case .previousTab: KeyCombination("[", modifiers: [.command, .shift])
         case .nextTab: KeyCombination("]", modifiers: [.command, .shift])
         case .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9:

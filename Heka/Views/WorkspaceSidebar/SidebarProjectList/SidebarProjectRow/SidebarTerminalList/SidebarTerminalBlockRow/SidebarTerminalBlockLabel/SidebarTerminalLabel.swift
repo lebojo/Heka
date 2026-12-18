@@ -3,6 +3,7 @@ import SwiftUI
 struct SidebarTerminalLabel: View {
     let name: String
     let summary: TerminalSummary?
+    let attention: Int
 
     var body: some View {
         HStack(spacing: Spacing.s) {
@@ -16,6 +17,12 @@ struct SidebarTerminalLabel: View {
                 }
             }
             Spacer(minLength: Spacing.xs)
+            if attention > 0 {
+                Label("\(attention)", systemImage: "bell.badge.fill")
+                    .font(Font.xs.weight(.medium)).foregroundStyle(Color.warning)
+                    .help("Waiting for your answer or decision")
+                    .accessibilityLabel("\(attention) waiting for you")
+            }
             if let status = summary?.status {
                 AgentStatusBadge(title: status.title, color: status.color)
             } else if let summary {

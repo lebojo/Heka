@@ -40,10 +40,12 @@ import Observation
     var conversationID: String? { sessionID.map { agent.rawValue + ":" + $0 } }
     var hasLostAttachedTerminal: Bool { capabilities.contains(.liveAttach) && transcript.hasExited && !isStopped }
 
+    var accountDirectory: String? { runtime.accountDirectory }
+
     var resume: AgentResume? {
         guard let sessionID, AgentConversation.isValidSessionID(sessionID) else { return nil }
         return AgentResume(agent: agent, sessionID: sessionID, skipsPermissions: skipsPermissions, isNative: true, model: model, effort: effort,
-                           mode: transcript.nativeOptions?.mode ?? mode, directory: directory)
+                           mode: transcript.nativeOptions?.mode ?? mode, directory: directory, accountDirectory: runtime.accountDirectory)
     }
 
     func start(resuming sessionID: String? = nil, prompt: String? = nil, skippingPermissions: Bool = false,

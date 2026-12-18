@@ -5,6 +5,8 @@ struct SplitDiffSide: View {
     let number: Int?
     let changedRanges: [Range<Int>]
     let digits: Int
+    let section: GitDiffSection
+    let site: DiffNoteSite?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -15,5 +17,8 @@ struct SplitDiffSide: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(line?.kind.background ?? Color.fill)
+        #if os(macOS)
+        .modifier(DiffNoteGutter(site: site, section: section, line: line))
+        #endif
     }
 }

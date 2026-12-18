@@ -5,6 +5,7 @@ struct UsageBar: View {
 
     @Environment(WorkspaceStore.self) private var workspace
     @Environment(UsageStore.self) private var usage
+    @Environment(AgentAccountStore.self) private var accounts
 
     @State private var showsDetails = false
 
@@ -54,7 +55,7 @@ struct UsageBar: View {
         }
         .glassBackground()
         .sheet(isPresented: $showsDetails) {
-            UsageSheet().environment(workspace).environment(usage)
+            UsageSheet().environment(workspace).environment(usage).environment(accounts)
         }
     }
 }

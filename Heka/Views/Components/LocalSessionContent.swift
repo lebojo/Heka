@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LocalSessionContent: View {
     @AppStorage("sessionDisplayMode") private var displayMode: SessionDisplayMode = .terminal
@@ -36,6 +37,7 @@ struct LocalSessionContent: View {
             if displayMode == .chat, session.hasChatAgent {
                 LocalSessionChat(session: session)
                     .environment(\.terminalSendWarning, sendWarning)
+                    .environment(\.isPaneFocused, isFocused)
                     .simultaneousGesture(TapGesture().onEnded { focus() })
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
                 if let relaunchableAgent {
@@ -48,21 +50,38 @@ struct LocalSessionContent: View {
                 NativeTerminalView(session: session, appearance: settings.terminal, isFocused: isFocused) { focus() }
                     .id(ObjectIdentifier(session))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onDrop(of: [.fileURL], delegate: TerminalPathDrop { typePaths(of: $0) })
                     .overlay(alignment: .topTrailing) { RemoteGridBadge(session: session) }
                     .task(id: session.native?.isLive) { await attachNativeTerminal() }
                 if let native = session.native, !session.attachesNativeTerminal, !session.hasExited {
                     RuntimeSessionBar(agent: native.agent, isBusy: native.turn.isBusy) { continueInTerminal() }
                 }
-                if displayMode == .chat, !session.hasExited, !installedAgents.agents.isEmpty {
-                    AgentShortcutBar(agents: installedAgents.agents) { agent in launch(agent) }
+                if displayMode == .chat, let generic = session.genericAgent {
+                    GenericAgentChatNotice(agent: generic.reference)
+                }
+                if displayMode == .chat, !session.hasExited, !installedAgents.launchable.isEmpty {
+                    AgentShortcutBar(agents: installedAgents.launchable, resumable: installedAgents.resumable) { agent, resuming in launch(agent, resuming: resuming) }
                         .disabled(session.isLaunchingAgent)
                 }
             }
         }
+        .environment(\.dropDestination, DropDestination(worktree: session.path, pathMap: session.agentPathMap))
         .onChange(of: session.nativeExitNotice, initial: true) { showNativeExit() }
         .alert("Couldn’t Complete the Operation", isPresented: $launchError.isPresent) {
             Button("OK") { launchError = nil }
         } message: { Text(launchError ?? "") }
+    }
+
+    private func typePaths(of urls: [URL]) {
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty, !session.hasExited else { return }
+        let dropped = DroppedPaths.shellArguments(for: files, pathMap: session.agentPathMap)
+        launchError = dropped.notice
+        guard !dropped.text.isEmpty else { return }
+        Task {
+            do { try await session.type(dropped.text, submitting: false, from: .local) }
+            catch { launchError = error.localizedDescription }
+        }
     }
 
     private func showNativeExit() {
@@ -97,11 +116,19 @@ struct LocalSessionContent: View {
         relaunchWithRuntime()
     }
 
-    private func launch(_ agent: ConversationAgent) {
+    private func launch(_ agent: TerminalAgent, resuming: Bool) {
         focus()
         Task {
-            do { try await session.launch(agent, skippingPermissions: settings.agentLaunch.skipsPermissions, from: .local) }
-            catch { launchError = error.localizedDescription }
+            do {
+                switch agent {
+                case .integrated(let agent): try await session.launch(agent, skippingPermissions: settings.agentLaunch.skipsPermissions, from: .local)
+                case .generic(let agent):
+                    guard let definition = installedAgents.definition(id: agent.id) else {
+                        throw WorkspaceError(message: String(localized: "\(agent.name) isn’t installed anymore. Check the Agents pane in Settings."))
+                    }
+                    try await session.launch(definition, resuming: resuming, from: .local)
+                }
+            } catch { launchError = error.localizedDescription }
         }
     }
 }

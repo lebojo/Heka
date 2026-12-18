@@ -15,6 +15,7 @@ import Observation
         didSet { if !isPresented { persist() } }
     }
     private(set) var environmentID = HekaEnvironment.mainID
+    private(set) var workspaceID = HekaEnvironment.mainID
     private let sessions: TerminalSessions
     @ObservationIgnored private var homePath = FloatingTerminalStore.hostHomePath
     @ObservationIgnored private weak var window: NSWindow?
@@ -26,19 +27,35 @@ import Observation
         state = Self.savedState(in: defaults, key: Self.mainStateKey)
     }
 
-    func activate(environmentID: UUID, home: String) {
-        guard environmentID != self.environmentID || home != homePath else { return }
+    func activate(workspaceID: UUID, environmentID: UUID, home: String) {
+        guard workspaceID != self.workspaceID || environmentID != self.environmentID || home != homePath else { return }
         persist()
+        self.workspaceID = workspaceID
         self.environmentID = environmentID
         homePath = home
-        state = Self.savedState(in: defaults, key: Self.stateKey(for: environmentID))
+        state = Self.savedState(in: defaults, key: Self.stateKey(for: workspaceID))
         if isPresented { prepare() }
     }
 
     func forgetEnvironment(_ id: UUID) {
         sessions.closeFloatingTerminals(in: id)
-        if environmentID == id {
+        forgetSavedState(of: id)
+    }
+
+    func terminalCount(ofWorkspace id: UUID) -> Int {
+        (workspaceID == id ? state : Self.savedState(in: defaults, key: Self.stateKey(for: id))).panes.count
+    }
+
+    func forgetWorkspace(_ id: UUID) {
+        let saved = workspaceID == id ? state : Self.savedState(in: defaults, key: Self.stateKey(for: id))
+        for pane in saved.panes { sessions.close(pane.id) }
+        forgetSavedState(of: id)
+    }
+
+    private func forgetSavedState(of id: UUID) {
+        if workspaceID == id {
             environmentID = HekaEnvironment.mainID
+            workspaceID = HekaEnvironment.mainID
             homePath = Self.hostHomePath
             state = Self.savedState(in: defaults, key: Self.mainStateKey)
             isPresented = false
@@ -69,7 +86,7 @@ import Observation
 
     func startSession(_ id: UUID) {
         guard let pane = state.pane(id) else { return }
-        sessions.start(TerminalContext(floating: FloatingTerminal.Pane(id: pane.id, path: existing(pane.path)), environmentID: environmentID))
+        sessions.start(TerminalContext(floating: FloatingTerminal.Pane(id: pane.id, path: existing(pane.path)), environmentID: environmentID, workspaceID: workspaceID))
     }
 
     func openTab() {
@@ -99,7 +116,7 @@ import Observation
     }
 
     func reopen(_ id: UUID) {
-        sessions.close(id)
+        sessions.close(id, keepingRemoteSession: true)
         startSession(id)
     }
 
@@ -119,10 +136,17 @@ import Observation
 
     func persist() {
         guard let data = try? JSONEncoder().encode(state) else { return }
-        defaults.set(data, forKey: Self.stateKey(for: environmentID))
+        defaults.set(data, forKey: Self.stateKey(for: workspaceID))
     }
 
     private static let hostHomePath = FileManager.default.homeDirectoryForCurrentUser.path
+
+    static func savedPaneIDs(in defaults: UserDefaults = .standard) -> Set<UUID> {
+        defaults.dictionaryRepresentation().filter { $0.key.hasPrefix(mainStateKey) }.values.reduce(into: Set<UUID>()) { ids, value in
+            guard let data = value as? Data, let state = try? JSONDecoder().decode(FloatingTerminal.self, from: data) else { return }
+            ids.formUnion(state.panes.map(\.id))
+        }
+    }
 
     private static func savedState(in defaults: UserDefaults, key: String) -> FloatingTerminal {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(FloatingTerminal.self, from: $0) } ?? FloatingTerminal()

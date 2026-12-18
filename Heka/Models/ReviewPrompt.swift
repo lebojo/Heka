@@ -10,6 +10,50 @@ enum ReviewPrompt {
         return ([template.trimmingCharacters(in: .whitespacesAndNewlines)] + sections).joined(separator: "\n\n")
     }
 
+    static func notes(_ notes: [DiffNote], template: String) -> String {
+        let sections = notes.enumerated().map { index, note in
+            "## \(index + 1). " + heading(of: note) + "\n\n" + note.quote.markdownFenced(language: "diff") + "\n\nNote:\n" + quoted(note.body)
+        }
+        return ([template.trimmingCharacters(in: .whitespacesAndNewlines)] + sections).joined(separator: "\n\n")
+    }
+
+    static func heading(of note: DiffNote) -> String {
+        let line = switch note.anchor.side {
+        case .new: "line \(note.anchor.line) of the new version"
+        case .old: "line \(note.anchor.line) of the old version (deleted line)"
+        }
+        let changes = switch note.anchor.section {
+        case .staged: "staged changes"
+        case .unstaged: "unstaged changes"
+        case .untracked: "new untracked file"
+        case .committed: "branch changes"
+        }
+        return "`\(note.anchor.path)`, \(line), \(changes)"
+            + (note.isOutdated ? " (outdated: this line is no longer in the diff, find the quoted code)" : "")
+    }
+
+    static func checks(_ checks: [FailedCheck], logs: [String: String], failures: [String: String], template: String) -> String {
+        let share = CheckLog.share(among: logs.count)
+        let sections = checks.enumerated().map { index, check in
+            var lines = ["## \(index + 1). \(check.name) (failed)", ""]
+            if let workflow = check.workflow { lines.append("- Workflow: \(workflow)") }
+            if let commit = check.commit { lines.append("- Commit: \(commit)") }
+            lines.append("- URL: \(check.url ?? "none")")
+            lines.append("")
+            if let log = logs[check.id] {
+                let tail = CheckLog.tail(log, limit: share)
+                lines.append(tail.isTruncated ? "End of the failing log (truncated: only its last \(tail.text.count) characters are shown):"
+                             : "Failing log:")
+                lines.append(tail.text.markdownFenced())
+            } else {
+                lines.append("The failing log isn’t included: " + (failures[check.id] ?? "it wasn’t fetched.")
+                             + " Read it yourself with `\(check.hosting.cli)` or from the URL.")
+            }
+            return lines.joined(separator: "\n")
+        }
+        return ([template.trimmingCharacters(in: .whitespacesAndNewlines)] + sections).joined(separator: "\n\n")
+    }
+
     static func reply(to thread: ReviewThread, diff: String?) -> String {
         var parts = ["""
         Draft a reply to the last comment of this code review thread. Ground it in the thread and in the diff below, \
@@ -34,7 +78,11 @@ enum ReviewPrompt {
     private static func transcript(of thread: ReviewThread) -> String {
         thread.comments.map { comment in
             "**@\(comment.author)**" + (comment.url.map { " (\($0))" } ?? "") + ":\n"
-                + comment.body.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map { "> " + $0 }.joined(separator: "\n")
+                + quoted(comment.body)
         }.joined(separator: "\n\n")
+    }
+
+    private static func quoted(_ text: String) -> String {
+        text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map { "> " + $0 }.joined(separator: "\n")
     }
 }

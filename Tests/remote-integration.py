@@ -337,6 +337,20 @@ try:
     assert rpc("workspace", version=PROTOCOL)["selection"] != new_id, "A terminal created from the phone does not take the Mac's selection"
     print("PASS shared Git diff and new remote terminal", flush=True)
 
+    key = str(uuid.uuid4()).upper()
+    stage = dict(terminal=terminal, key=key, action=dict(stage=dict(_0=["hello.txt"])))
+    assert rpc("gitAction", **stage) is True
+    assert rpc("gitAction", **stage) is True, "The same key is answered again without running the action twice"
+    staged = next(change for change in rpc("git", terminal=terminal)["changes"] if change["path"] == "hello.txt")
+    assert staged["indexStatus"] != " ", staged
+    try:
+        rpc("gitAction", terminal=terminal, key=str(uuid.uuid4()).upper(), action=dict(stage=dict(_0=["../../etc/passwd"])))
+        raise AssertionError("A path that Git does not report as changed was accepted")
+    except ValueError:
+        pass
+    assert rpc("gitAction", terminal=terminal, key=str(uuid.uuid4()).upper(), action=dict(unstage=dict(_0=["hello.txt"]))) is True
+    print("PASS remote Git actions run once per key and refuse paths Git does not report", flush=True)
+
     with watch(terminal) as sock:
         (repo / "pushed.txt").write_text("Change pushed to the phone\n")
         deadline = time.monotonic() + 10

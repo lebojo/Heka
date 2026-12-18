@@ -16,6 +16,12 @@ struct SidebarWorktreeLabel: View {
     private var branch: GitBranch? { store.branch(at: path) }
     private var worktreeRemoval: Removal { .worktree(projectID: projectID, worktreeID: worktreeID, name: displayName) }
 
+    #if os(macOS)
+    private var worktreeTerminalID: UUID? {
+        store.projects.first { $0.id == projectID }?.worktrees.first { $0.id == worktreeID }?.terminals.first?.id
+    }
+    #endif
+
     var body: some View {
         HStack(spacing: Spacing.s) {
             Image(systemName: "arrow.triangle.branch").foregroundStyle(Color.textSecondary)
@@ -35,6 +41,7 @@ struct SidebarWorktreeLabel: View {
         .contextMenu {
             Button("New Terminal", systemImage: "terminal") { openTerminal() }
             #if os(macOS)
+            OpenInNewWindowButton(title: "Open Worktree in New Window", terminalID: worktreeTerminalID)
             Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: path) }
             #endif
             Menu("Group", systemImage: "rectangle.stack") {

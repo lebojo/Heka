@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TerminalHeader: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(WorkspacePresentation.self) private var presentation
 
     let store: WorkspaceStore
     let context: TerminalContext
@@ -17,7 +18,13 @@ struct TerminalHeader: View {
             if let branch = store.sessions.branch(for: context.terminal.id, initialPath: context.worktree.path) {
                 BranchBadge(branch: branch).frame(maxWidth: Dimension.Badge.detailMaxWidth)
             }
+            TerminalAccountBadge(store: store, terminalID: context.terminal.id)
             Spacer()
+            if store.coordination.state.hasActivity(for: context.terminal.id) {
+                Button { presentation.coordinationTerminal = context.terminal.id } label: { Image(systemName: "point.3.connected.trianglepath.dotted") }
+                    .buttonStyle(.borderless).help("Messages and Tasks")
+                    .accessibilityLabel("Show messages and tasks")
+            }
             Button { split(.horizontal) } label: { Image(systemName: "rectangle.split.2x1") }
                 .buttonStyle(.borderless).help(Text("Split Right (\(ShortcutAction.splitRight.symbols))"))
                 .accessibilityLabel("Split terminal right")
@@ -26,6 +33,9 @@ struct TerminalHeader: View {
                 .buttonStyle(.borderless).help(Text("Split Down (\(ShortcutAction.splitDown.symbols))"))
                 .accessibilityLabel("Split terminal down")
                 .keyboardShortcut(.splitDown)
+            Button { openBrowser() } label: { Image(systemName: "globe") }
+                .buttonStyle(.borderless).help(Text("Open Browser (\(ShortcutAction.openBrowser.symbols))"))
+                .accessibilityLabel("Open browser pane")
             Button(action: addTerminal) { Label("Terminal", systemImage: "plus") }
                 .buttonStyle(.borderless).help("New terminal in this worktree")
                 .keyboardShortcut(.newTerminal)
@@ -34,12 +44,16 @@ struct TerminalHeader: View {
     }
 
     private func addTerminal() {
-        guard let current = store.selectedContext else { return }
+        let current = context
         store.openTerminal(projectID: current.project.id, worktreeID: current.worktree.id, launch: settings.agentLaunch)
     }
 
+    private func openBrowser() {
+        store.openBrowser(in: context.worktree.id)
+    }
+
     private func split(_ axis: SplitAxis) {
-        guard let current = store.selectedContext else { return }
+        let current = context
         let launch = settings.agentLaunch
         let runtime = store.nativeRuntime(for: launch, on: .newTerminal, projectID: current.project.id)
         do {

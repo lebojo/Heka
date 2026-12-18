@@ -533,7 +533,7 @@ struct RemoteRepository: Codable, Equatable, Sendable {
 
 struct RemoteCheck: Codable, Identifiable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
-        case name, context, status, conclusion, state, detailsUrl, targetUrl, startedAt, completedAt
+        case name, context, status, conclusion, state, detailsUrl, targetUrl, startedAt, completedAt, workflowName
     }
 
     let name: String?
@@ -545,6 +545,7 @@ struct RemoteCheck: Codable, Identifiable, Equatable, Sendable {
     let targetUrl: String?
     var startedAt: String?
     var completedAt: String?
+    var workflowName: String?
     var occurrence = 0
     var title: String { name ?? context ?? "Check" }
     var duration: Duration? { ForgeDate.duration(from: startedAt, to: completedAt) }
@@ -706,24 +707,29 @@ enum DiffRendering: Sendable {
     }
 }
 
+struct DiffOrigin: Equatable, Sendable {
+    let change: GitChange
+    let scope: GitChangeScope
+    let root: String
+}
+
 struct DiffPreview: Identifiable {
     let diff: GitDiff
     let rendering: DiffRendering
     var review: ReviewThread?
-
-    var id: UUID { diff.id }
+    var covered: Set<GitDiffSection.Kind> = []
+    var origin: DiffOrigin?
+    var id = UUID()
 }
 
 struct TextPreview: Identifiable {
     var id = UUID()
     let title: String
-    let lines: [TextPreviewLine]
+    let content: TextContent
     let url: URL?
 
-    init(title: String, text: String, url: URL?) {
-        self.title = title
-        self.url = url
-        lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated()
+    var lines: [TextPreviewLine] {
+        content.previewText.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated()
             .map { TextPreviewLine(number: $0.offset + 1, text: String($0.element)) }
     }
 }
@@ -744,10 +750,12 @@ struct ExplorerRequest: Equatable, Sendable {
 enum InspectorPreview: Identifiable {
     case file(TextPreview)
     case markdown(MarkdownFilePreview)
+    case rich(RichFilePreview)
     case diff(DiffPreview)
     var id: UUID {
         switch self {
         case .file(let preview): preview.id
+        case .rich(let preview): preview.id
         case .markdown(let preview): preview.id
         case .diff(let preview): preview.id
         }
@@ -783,6 +791,7 @@ struct GitLabPipeline: Decodable, Sendable {
 }
 
 struct GitLabJob: Decodable, Sendable {
+    var id: Int?
     let name: String
     let stage: String?
     let status: String
