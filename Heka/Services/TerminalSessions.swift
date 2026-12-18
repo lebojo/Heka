@@ -37,6 +37,8 @@ import OSLog
     @ObservationIgnored private var chatRelease: Task<Void, Never>?
     @ObservationIgnored private var transcriptRefresh: Task<Void, Never>?
     @ObservationIgnored private var promptRefresh: Task<Void, Never>?
+    @ObservationIgnored private var nativeFlush: Task<Void, Never>?
+    @ObservationIgnored private var nativeGate = ChangeGate<AgentTurn>()
     @ObservationIgnored private var pendingWrite: Task<Void, Error>?
     @ObservationIgnored private var containerTerminal: ContainerLaunch.Terminal?
     @ObservationIgnored private(set) var sshTerminal: SSHTerminalLaunch?
@@ -719,6 +721,22 @@ extension TerminalSession {
         if session.hasLostAttachedTerminal {
             Task { [weak self] in await self?.endNative(notice: session.transcript.exitError ?? String(localized: "The agent stopped.")) }
         }
+        if nativeGate.isUrgent(session.transcript.turn) || session.hasLostAttachedTerminal {
+            nativeFlush?.cancel()
+            flushNative(session)
+        } else if nativeFlush == nil {
+            nativeFlush = Task { [weak self, weak session] in
+                do { try await Task.sleep(for: .milliseconds(33)) } catch { return }
+                guard let self, let session else { return }
+                nativeFlush = nil
+                guard native === session, !session.isStopped else { return }
+                flushNative(session)
+            }
+        }
+    }
+
+    private func flushNative(_ session: AgentRuntimeSession) {
+        nativeFlush = nil
         let state = session.transcript
         transcript.useRuntime(session.source, messages: state.messages, turn: state.turn,
                               options: state.options.resolved(defaults: AgentOptionsReport()))

@@ -39,6 +39,14 @@ import Foundation
         try require(terminalEnvironment == ["PATH": "/bin", "CLAUDE_CONFIG_DIR": "/c", "HEKA_STATE_DIRECTORY": "/s"], "Terminals drop the agent session variables inherited by Heka")
         print("PASS inherited terminal environment")
 
+        var gate = ChangeGate<[String]>()
+        try require(gate.isUrgent(["idle"]), "The first value is flushed at once")
+        try require(!gate.isUrgent(["idle"]), "A repeated value is coalesced")
+        try require(gate.isUrgent(["running"]) && gate.isUrgent(["approval"]), "Every state change is flushed at once and in order")
+        try require(!gate.isUrgent(["approval"]), "Deltas within a state are coalesced after a transition")
+        try require(gate.isUrgent(["idle"]), "The end of a turn is flushed at once")
+        print("PASS native change coalescing gate")
+
         try require(LoginShell.session(running: [], keepingShell: false, shell: "/opt/homebrew/bin/fish")
                     == LoginShell.Invocation(executable: "/opt/homebrew/bin/fish", arguments: ["-l"]), "A plain terminal starts the user's shell as a login shell")
         try require(LoginShell.session(running: ["claude", "--resume", "x"], keepingShell: true, shell: "/bin/bash")
