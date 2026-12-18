@@ -33,6 +33,8 @@ struct WorkspaceWindow: View {
 
     private var monitorsInstalledAgents: Bool { store.hasVisibleWindow && window.isLeader }
 
+    private var monitorsContainers: Bool { monitorsInstalledAgents && environments.hasContainerEnvironments }
+
     var body: some View {
         ContentView(store: store, window: window, gitActionQueues: gitActionQueues)
             .onAppear(perform: appear)
@@ -50,7 +52,7 @@ struct WorkspaceWindow: View {
                 installedAgents.use(environment: environmentStore.environment(store.activeEnvironmentID) ?? .main)
                 await installedAgents.refresh()
             }
-            .task(id: monitorsInstalledAgents) { if monitorsInstalledAgents { await environments.monitorStates() } }
+            .task(id: monitorsContainers) { if monitorsContainers { await environments.monitorStates() } }
             .task(id: window.isLeader) { if window.isLeader { await environments.ssh.monitorWake() } }
             .task(id: window.isLeader ? settings.customAgents : nil) { if window.isLeader { installedAgents.setCustom(settings.customAgents) } }
             .task(id: window.isLeader ? installedAgents.host.agents : nil) {
