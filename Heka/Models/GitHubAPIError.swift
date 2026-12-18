@@ -1,6 +1,6 @@
 import Foundation
 
-enum GitHubAPIError: LocalizedError, Equatable, Sendable {
+enum GitHubAPIError: LocalizedError, RateLimitReset, Equatable, Sendable {
     case cliMissing
     case notSignedIn(host: String)
     case tokenRejected(host: String)
@@ -20,6 +20,10 @@ enum GitHubAPIError: LocalizedError, Equatable, Sendable {
 
     static func loginCommand(host: String) -> String {
         host == GitHubAPI.defaultHost ? "gh auth login" : "gh auth login --hostname \(host)"
+    }
+
+    var resetDate: Date? {
+        if case .rateLimited(let date) = self { date } else { nil }
     }
 
     var errorDescription: String? {

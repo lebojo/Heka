@@ -24,6 +24,8 @@ import Observation
     @ObservationIgnored private var remoteKey: String?
     @ObservationIgnored private var remoteDate: ContinuousClock.Instant?
     @ObservationIgnored private var remoteInterval: Duration = .seconds(60)
+    @ObservationIgnored private var remoteWait: Duration = .seconds(60)
+    @ObservationIgnored private var remoteBackoff = RemoteBackoff()
     @ObservationIgnored private var showsNextLocalLoad = true
 
     typealias LocalQuery = @Sendable (String) async throws -> LocalGitSnapshot
@@ -65,7 +67,7 @@ import Observation
     }
 
     private var remoteIsStale: Bool {
-        remoteDate.map { $0.duration(to: .now) >= remoteInterval } ?? true
+        remoteDate.map { $0.duration(to: .now) >= remoteWait } ?? true
     }
 
     func monitor(path: String, forceRemote: Bool = false, changes: AsyncStream<Void>, remoteInterval: Duration = .seconds(60),
@@ -73,16 +75,18 @@ import Observation
         let token = UUID()
         generation = token
         self.remoteInterval = remoteInterval
+        if remoteBackoff.failures == 0 { remoteWait = remoteInterval }
         if self.path != path {
             self.path = path
             local = nil; remote = nil; localError = nil; remoteError = nil
             changeTrees = GitChangeTrees()
             remoteKey = nil; remoteDate = nil
+            resetRemoteBackoff()
             lacksChangeRequest = false; comparisonBase = nil
         }
         localLoading = false; remoteLoading = false
         showsNextLocalLoad = true
-        if forceRemote { remoteKey = nil }
+        if forceRemote { remoteKey = nil; resetRemoteBackoff() }
         let (triggers, trigger) = AsyncStream.makeStream(of: RemoteTrigger.self, bufferingPolicy: .bufferingNewest(1))
         let (reloads, reload) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         reloadTrigger = reload
@@ -106,7 +110,7 @@ import Observation
     }
 
     func reload(remote: Bool = false) {
-        if remote { remoteKey = nil }
+        if remote { remoteKey = nil; resetRemoteBackoff() }
         reloadTrigger?.yield()
     }
 
@@ -147,6 +151,7 @@ import Observation
                 local = nil; remote = nil; remoteError = nil
                 changeTrees = GitChangeTrees()
                 remoteKey = nil; remoteDate = nil
+                resetRemoteBackoff()
                 lacksChangeRequest = false
                 localError = error.localizedDescription
             }
@@ -159,7 +164,7 @@ import Observation
         for await reason in triggers {
             guard !Task.isCancelled, generation == token else { break }
             guard let snapshot = local, let key = currentKey,
-                  reason == .periodic || key != remoteKey || remoteIsStale else { continue }
+                  key != remoteKey || remoteIsStale || (reason == .periodic && remoteBackoff.failures == 0) else { continue }
             if key != remoteKey { remoteLoading = true }
             do {
                 let result = try await readRemote(snapshot)
@@ -167,6 +172,7 @@ import Observation
                 if currentKey == key {
                     remote = result; remoteError = nil
                     remoteKey = key; remoteDate = .now
+                    resetRemoteBackoff()
                     lacksChangeRequest = result.changeRequest == nil
                 }
             } catch is CancellationError { break }
@@ -175,11 +181,17 @@ import Observation
                 if currentKey == key {
                     remote = nil; remoteError = error.localizedDescription
                     remoteKey = key; remoteDate = .now
+                    remoteWait = remoteBackoff.failed(interval: remoteInterval, error: error)
                     lacksChangeRequest = true
                 }
             }
             if remoteLoading { remoteLoading = false }
         }
         if generation == token { remoteLoading = false }
+    }
+
+    private func resetRemoteBackoff() {
+        remoteBackoff.reset()
+        remoteWait = remoteInterval
     }
 }

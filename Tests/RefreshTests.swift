@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 @MainActor enum RefreshTests {
     static func run(root: URL) async throws {
@@ -64,6 +65,7 @@ import Foundation
         monitoring.cancel()
         await monitoring.value
         print("PASS event-driven inspector refresh without self-triggering")
+        try await remoteBackoff()
 
         guard let found = GitRepository.containing(repository.path) else { throw WorkspaceError(message: "FAIL: The event repository is found") }
         try fm.createDirectory(at: found.gitDirectory.appendingPathComponent("info"), withIntermediateDirectories: true)
@@ -284,6 +286,72 @@ import Foundation
             try await Task.sleep(for: .milliseconds(10))
         }
         throw WorkspaceError(message: "FAIL: " + message)
+    }
+
+    private final class Calls: Sendable {
+        private let times = Mutex<[ContinuousClock.Instant]>([])
+        private let failing = Mutex<Bool>(true)
+        private let resetDate = Mutex<Date?>(nil)
+        var instants: [ContinuousClock.Instant] { times.withLock { $0 } }
+        func record() { times.withLock { $0.append(.now) } }
+        func setFailing(_ value: Bool) { failing.withLock { $0 = value } }
+        func setReset(_ date: Date?) { resetDate.withLock { $0 = date } }
+        var shouldFail: Bool { failing.withLock { $0 } }
+        var reset: Date? { resetDate.withLock { $0 } }
+    }
+
+    private struct Limited: RateLimitReset {
+        let resetDate: Date?
+    }
+
+    private static func remoteBackoff() async throws {
+        var backoff = RemoteBackoff()
+        let now = Date(timeIntervalSince1970: 1_000)
+        let waits = (0..<6).map { _ in backoff.failed(interval: .seconds(60), error: ReadCommandError(message: "x"), now: now) }
+        try CoreTests.require(waits == [.seconds(120), .seconds(240), .seconds(480), .seconds(600), .seconds(600), .seconds(600)], "The wait doubles up to ten minutes, got \(waits)")
+        let limited = backoff.failed(interval: .seconds(60), error: Limited(resetDate: now.addingTimeInterval(1_800)), now: now)
+        try CoreTests.require(limited == .seconds(1_800), "A rate limit waits until its reset")
+        backoff.reset()
+        try CoreTests.require(backoff.failed(interval: .seconds(60), error: Limited(resetDate: now.addingTimeInterval(5)), now: now) == .seconds(120), "A reset starts over and a near reset does not shorten the wait")
+
+        let calls = Calls()
+        let model = InspectorStore()
+        let (changes, fileEvent) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        fileEvent.yield()
+        let local = LocalGitSnapshot(root: "/backoff", branch: GitBranch(name: "main"), headSHA: "h", changes: [])
+        let monitoring = Task {
+            await model.monitor(path: "/backoff", changes: changes, remoteInterval: .milliseconds(30), readLocal: { _ in local }, readRemote: { _ in
+                calls.record()
+                if let reset = calls.reset { throw Limited(resetDate: reset) }
+                if calls.shouldFail { throw ReadCommandError(message: "offline") }
+                return RemoteSnapshot(repository: RemoteRepository(nameWithOwner: "fixture/app", url: "https://github.com/fixture/app", description: nil),
+                                      changeRequest: nil, runs: [], changeRequestError: nil, checksError: nil)
+            })
+        }
+        try await wait(until: { calls.instants.count >= 4 }, "The first failures are retried")
+        let gaps = zip(calls.instants, calls.instants.dropFirst()).map { $0.duration(to: $1) }
+        try CoreTests.require(gaps[1] >= .milliseconds(100) && gaps[2] >= .milliseconds(200) && gaps[2] > gaps[0],
+                              "Each failed refresh waits longer than the one before, got \(gaps)")
+        try CoreTests.require(model.remoteError == "offline", "The error stays visible while backing off")
+        let before = calls.instants.count
+        model.reload(remote: true)
+        try await wait(until: { calls.instants.count > before }, "A refresh the user asks for runs at once")
+        let asked = calls.instants.last
+        try CoreTests.require(asked.map { $0.duration(to: .now) < .milliseconds(100) } == true && calls.instants.count == before + 1, "It does not wait for the backoff")
+        calls.setFailing(false)
+        try await wait(until: { model.remoteError == nil && model.remote != nil }, "A success clears the error")
+        let recovered = calls.instants.count
+        try await Task.sleep(for: .milliseconds(400))
+        try CoreTests.require(calls.instants.count >= recovered + 4, "A success returns to the normal interval")
+        calls.setReset(Date().addingTimeInterval(0.6))
+        model.reload(remote: true)
+        try await wait(until: { model.remoteError != nil }, "A rate limit is reported")
+        let limitedAt = calls.instants.count
+        try await Task.sleep(for: .milliseconds(350))
+        try CoreTests.require(calls.instants.count == limitedAt, "Nothing is requested before the rate limit resets")
+        monitoring.cancel()
+        await monitoring.value
+        print("PASS inspector remote refresh backs off after failures and waits for a rate limit")
     }
 }
 
