@@ -21,21 +21,17 @@ struct WorkspaceInspector: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(previews)
         .modifier(InspectorPreviewPresenter(previews: previews, root: context?.worktree.path, source: source))
-        .safeAreaInset(edge: .top) {
-            Picker("Right Panel View", selection: $tab) {
-                ForEach(InspectorTab.allCases) { item in
-                    Label(item.title, systemImage: item.symbol)
-                        .labelStyle(.iconOnly)
-                        .help(item.title)
-                        .accessibilityLabel(item.title)
-                        .tag(item)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, Spacing.m)
-            .padding(.top, Spacing.xl)
-            .padding(.bottom, Spacing.s)
+        #if os(macOS)
+        .toolbar {
+            ToolbarItem { InspectorTabPicker(tab: $tab) }
         }
+        #else
+        .safeAreaInset(edge: .top) {
+            InspectorTabPicker(tab: $tab)
+                .padding(.horizontal, Spacing.m)
+                .padding(.top, Spacing.xl)
+                .padding(.bottom, Spacing.s)
+        }
+        #endif
     }
 }
