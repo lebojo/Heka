@@ -255,9 +255,14 @@ enum SSHStatus: Equatable, Sendable {
             throw SSHHostKeyError.unresolved(host)
         }
         if let file = resolved.unusableKnownHosts { throw SSHHostKeyError.unusableKnownHosts(host: host, file: file) }
+        if resolved.isProxied { throw SSHHostKeyError.proxied(host) }
+        for file in resolved.knownHostsFiles where FileManager.default.fileExists(atPath: file) {
+            let known = try await runner.run(["-F", resolved.entry, "-f", file], executable: SSHTransport.keyGen, timeout: 10, limit: 65_536)
+            if known.status == 0 { throw SSHFailure.hostKeyChanged(host: host) }
+        }
         let scan = try await runner.run(["-T", "8", "-p", String(resolved.port), "-t", "ed25519,ecdsa,rsa", "--", resolved.host],
                                         executable: SSHTransport.keyScan, timeout: SSHHostKeys.scanTimeout, limit: SSHHostKeys.scanLimit)
-        let keys = SSHHostKeys.parseScan(scan.text, host: resolved.host, port: resolved.port)
+        let keys = SSHHostKeys.parseScan(scan.text, entry: resolved.entry)
         guard !keys.isEmpty else { throw SSHHostKeyError.noKeys(host) }
         try Task.checkCancellation()
         set(.untrusted(SSHHostKeyChallenge(host: host, knownHostsEntries: keys.map(\.line), keys: keys, knownHostsPath: resolved.knownHostsPath)),

@@ -28,6 +28,7 @@ struct ProcessSSHRunner: SSHRunning {
 struct SSHTransport: Equatable, Sendable {
     static let executable = URL(fileURLWithPath: "/usr/bin/ssh")
     static let keyScan = URL(fileURLWithPath: "/usr/bin/ssh-keyscan")
+    static let keyGen = URL(fileURLWithPath: "/usr/bin/ssh-keygen")
     static let persistence = "10m"
     static let keepAliveInterval = 15
     static let connectTimeout = 10

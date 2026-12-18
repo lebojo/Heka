@@ -196,13 +196,22 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
     static func hostKeys(in folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let scan = "# box:22 SSH-2.0-OpenSSH_9.6\nbox ssh-ed25519 \(ed25519)\nbox ssh-ed25519 \(ed25519)\nbox evil;rm ssh-rsa AAAA\nbox ssh-rsa not*base64\n"
-        let keys = SSHHostKeys.parseScan(scan, host: "box", port: 22)
+        let keys = SSHHostKeys.parseScan(scan, entry: "box")
         try require(keys.count == 1 && keys[0].line == "box ssh-ed25519 \(ed25519)" && keys[0].fingerprint.hasPrefix("SHA256:") && !keys[0].fingerprint.contains("="),
                     "Only well-formed, distinct keys are kept: \(keys)")
-        try require(SSHHostKeys.parseScan(scan, host: "box", port: 2222)[0].line.hasPrefix("[box]:2222 "), "A custom port uses the bracketed form")
+        try require(SSHHostKeys.parseScan(scan, entry: SSHHostKeys.entry(host: "box", port: 2222))[0].line.hasPrefix("[box]:2222 "), "A custom port uses the bracketed form")
         let configuration = "user me\nhostname real.example\nport 2200\nuserknownhostsfile ~/.ssh/known_hosts ~/.ssh/known_hosts2\n"
         let resolved = SSHHostKeys.resolve(configuration: configuration, home: "/Users/me")
-        try require(resolved == SSHHostKeys.Resolved(host: "real.example", port: 2200, knownHostsPath: "/Users/me/.ssh/known_hosts"), "ssh -G output is resolved: \(String(describing: resolved))")
+        try require(resolved == SSHHostKeys.Resolved(host: "real.example", port: 2200, knownHostsPath: "/Users/me/.ssh/known_hosts",
+                                                     knownHostsFiles: ["/Users/me/.ssh/known_hosts", "/Users/me/.ssh/known_hosts2"]), "ssh -G output is resolved: \(String(describing: resolved))")
+        let aliased = SSHHostKeys.resolve(configuration: "hostname 10.0.0.5\nport 2200\nhostkeyalias box-prod\nglobalknownhostsfile /etc/ssh/ssh_known_hosts\n", home: "/h")
+        try require(aliased?.entry == "box-prod" && aliased?.isProxied == false && aliased?.knownHostsFiles == ["/h/.ssh/known_hosts", "/etc/ssh/ssh_known_hosts"]
+                    && SSHHostKeys.resolve(configuration: "hostname a\nport 2200\n", home: "/h")?.entry == "[a]:2200",
+                    "HostKeyAlias names the known_hosts entry, and every known hosts file is checked: \(String(describing: aliased))")
+        try require(SSHHostKeys.resolve(configuration: "hostname a\nproxyjump bastion\n", home: "/h")?.isProxied == true
+                    && SSHHostKeys.resolve(configuration: "hostname a\nproxycommand nc %h %p\n", home: "/h")?.isProxied == true
+                    && SSHHostKeys.resolve(configuration: "hostname a\nproxycommand none\n", home: "/h")?.isProxied == false
+                    && SSHHostKeys.resolve(configuration: "hostname a\nhostkeyalias -oX\n", home: "/h") == nil, "A proxied host is detected and an option-like alias refused")
         try require(SSHHostKeys.resolve(configuration: "hostname -oProxyCommand=x\nport 22\n", home: "/h") == nil, "A resolved host that looks like an option is refused")
         let tokens = SSHHostKeys.resolve(configuration: "hostname a\nuserknownhostsfile /tmp/%h\n", home: "/h")
         try require(tokens?.unusableKnownHosts == "/tmp/%h", "A token path is reported as unusable instead of silently using the default file: \(String(describing: tokens))")
@@ -230,6 +239,7 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
         let mode = OSAllocatedUnfairLock(initialState: "ok")
         let runner = FakeSSHRunner { call in
             if call.executable == "ssh-keyscan" { return result(0, "box ssh-ed25519 \(ed25519)\n") }
+            if call.executable == "ssh-keygen" { return result(((try? String(contentsOfFile: call.arguments[3], encoding: .utf8)) ?? "").contains("box ") ? 0 : 1) }
             if call.arguments.first == "-G" { return result(0, "hostname box\nport 22\nuserknownhostsfile \(knownHosts)\n") }
             if call.arguments.contains("-O") { return result(0) }
             switch mode.withLock({ $0 }) {
@@ -269,6 +279,11 @@ private let ed25519 = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okW
         try require(!FileManager.default.fileExists(atPath: knownHosts), "Nothing is trusted before the user accepts")
         try connections.trustHostKey(of: environment.id)
         try require(try String(contentsOfFile: knownHosts, encoding: .utf8).contains(ed25519), "Accepting writes the shown key")
+        let scansBefore = runner.calls.filter { $0.executable == "ssh-keyscan" }.count
+        do { try await connections.connect(environment) } catch let failure as SSHFailure {
+            try require(failure == .hostKeyChanged(host: "box"), "A failed verification for a host already in known_hosts is a changed key, not a new one")
+        }
+        try require(runner.calls.filter { $0.executable == "ssh-keyscan" }.count == scansBefore, "A known host never offers to trust another key")
         mode.withLock { $0 = "ok" }
         let facts = try await connections.connect(environment)
         try require(facts.hasTmux && connections.status(of: environment.id) == .connected(facts) && targets.target(for: environment.id)?.facts == facts, "Connecting registers the target")
