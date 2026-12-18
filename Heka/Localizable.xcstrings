@@ -4925,13 +4925,13 @@
         }
       }
     },
-    "GitHub’s reply wasn’t in the expected format. Update gh, then try again." : {
+    "GitHub’s reply wasn’t in the expected format. Try again later, or check for a Heka update." : {
       "extractionState" : "manual",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La réponse de GitHub n’a pas le format attendu. Mettez à jour gh, puis réessayez."
+            "value" : "La réponse de GitHub n’a pas le format attendu. Réessayez plus tard ou cherchez une mise à jour de Heka."
           }
         }
       }

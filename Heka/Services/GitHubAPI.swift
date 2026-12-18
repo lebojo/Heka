@@ -92,9 +92,10 @@ actor GitHubAPI {
         let key = Self.scope(of: path) + "|" + host.lowercased()
         if refreshing { tokens[key] = nil }
         if let token = tokens[key] { return token }
-        let lookup = lookups[key] ?? Task { [gh = executable(path)] in try await Self.readToken(host: host, at: path, gh: gh) }
-        lookups[key] = lookup
-        defer { lookups[key] = nil }
+        let joined = lookups[key]
+        let lookup = joined ?? Task { [gh = executable(path)] in try await Self.readToken(host: host, at: path, gh: gh) }
+        if joined == nil { lookups[key] = lookup }
+        defer { if joined == nil { lookups[key] = nil } }
         let token = try await lookup.value
         try Task.checkCancellation()
         tokens[key] = token
@@ -217,7 +218,7 @@ actor GitHubAPI {
 
     @concurrent static func repository(at path: String) async throws -> Repository {
         let configuration = try await GitFilterGuard.shared.configuration(at: path)
-        guard let address = configuration.remotes.forgeURL.flatMap(RemoteWebAddress.init(remoteURL:)) else { throw GitHubAPIError.noRemote }
+        guard let address = configuration.remotes.primaryURL.flatMap(RemoteWebAddress.init(remoteURL:)) else { throw GitHubAPIError.noRemote }
         let segments = address.path.split(separator: "/")
         guard segments.count >= 2 else { throw GitHubAPIError.noRemote }
         return Repository(host: address.host, owner: String(segments[0]), name: String(segments[1]))

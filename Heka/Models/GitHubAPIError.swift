@@ -63,7 +63,7 @@ enum GitHubAPIError: LocalizedError, Equatable, Sendable {
         case .tooLarge:
             String(localized: "GitHub’s reply is too large to read.")
         case .unexpectedReply:
-            String(localized: "GitHub’s reply wasn’t in the expected format. Update gh, then try again.")
+            String(localized: "GitHub’s reply wasn’t in the expected format. Try again later, or check for a Heka update.")
         }
     }
 
@@ -94,8 +94,7 @@ enum GitHubAPIError: LocalizedError, Equatable, Sendable {
 
     static func network(_ error: URLError, host: String) -> GitHubAPIError {
         switch error.code {
-        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff,
-             .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost: .offline(host: host)
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff: .offline(host: host)
         case .timedOut: .timedOut(host: host)
         default: .unreachable(host: host, reason: error.localizedDescription)
         }

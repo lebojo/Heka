@@ -79,7 +79,7 @@ enum ForgeWorkItems {
 extension GitHubAPIError {
     func workItemError(isDefaultHost: Bool) -> WorkItemError {
         switch self {
-        case .notSignedIn where isDefaultHost: .signedOut(.github)
+        case .notSignedIn where isDefaultHost, .tokenRejected where isDefaultHost: .signedOut(.github)
         case .notFound: .notFound(.github)
         case .rateLimited(let date): .rateLimited(retryAfter: date.map { max(0, $0.timeIntervalSinceNow) })
         case .offline: .offline

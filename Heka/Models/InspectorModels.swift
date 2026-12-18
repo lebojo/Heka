@@ -210,7 +210,6 @@ struct GitRemoteConfiguration: Equatable, Sendable {
 
     var primaryURL: String? { primaryRemote?.url }
     var primaryName: String? { primaryRemote?.name }
-    var forgeURL: String? { remotes.first { $0.name == "upstream" }?.url ?? primaryURL }
     var names: [String] { remotes.map(\.name) }
     var webAddresses: [String: RemoteWebAddress] {
         remotes.reduce(into: [:]) { addresses, remote in addresses[remote.name] = RemoteWebAddress(remoteURL: remote.url) }

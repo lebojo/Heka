@@ -191,9 +191,11 @@ enum GitHubAPITests {
         let offline = await failure(.init(failure: .notConnectedToInternet)) as? GitHubAPIError
         let timeout = await failure(.init(failure: .timedOut)) as? GitHubAPIError
         let tls = await failure(.init(failure: .secureConnectionFailed)) as? GitHubAPIError
+        let unknownHost = await failure(.init(failure: .cannotFindHost)) as? GitHubAPIError
         try require(offline == .offline(host: "github.com") && timeout == .timedOut(host: "github.com") && offline?.errorDescription?.contains("Internet") == true
                     && timeout?.errorDescription?.contains("in time") == true, "Offline and timeout have their own messages")
         if case .unreachable(let host, _)? = tls { try require(host == "github.com", "Other network failures name the host") } else { throw WorkspaceError(message: "FAIL: tls failure") }
+        if case .unreachable(let host, _)? = unknownHost { try require(host == "github.com", "An unknown host is not reported as being offline") } else { throw WorkspaceError(message: "FAIL: unknown host") }
         let cancelled = await failure(.init(failure: .cancelled))
         try require(cancelled is CancellationError, "A cancelled request reports nothing")
         let graphQL = await failure(.init(body: #"{"data":null,"errors":[{"type":"FORBIDDEN","message":"Resource protected by organization SAML enforcement."}]}"#)) as? GitHubAPIError
@@ -248,7 +250,8 @@ enum GitHubAPITests {
                     && GitHubAPIError.notFound(host: "github.com").workItemError(isDefaultHost: true) == .notFound(.github)
                     && GitHubAPIError.offline(host: "github.com").workItemError(isDefaultHost: true) == .offline
                     && GitHubAPIError.timedOut(host: "github.com").workItemError(isDefaultHost: true) == .timedOut
-                    && GitHubAPIError.tokenRejected(host: "github.com").workItemError(isDefaultHost: true) == .failed(GitHubAPIError.tokenRejected(host: "github.com").errorDescription ?? "")
+                    && GitHubAPIError.tokenRejected(host: "github.com").workItemError(isDefaultHost: true) == .signedOut(.github)
+                    && GitHubAPIError.cliMissing.workItemError(isDefaultHost: true) == .failed(GitHubAPIError.cliMissing.errorDescription ?? "")
                     && GitHubAPIError.notSignedIn(host: "ghe.example.com").workItemError(isDefaultHost: false) != .signedOut(.github), "Work items keep their existing error cases")
         print("PASS GitHub error messages")
     }
