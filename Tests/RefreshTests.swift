@@ -292,10 +292,13 @@ import Synchronization
         private let times = Mutex<[ContinuousClock.Instant]>([])
         private let failing = Mutex<Bool>(true)
         private let resetDate = Mutex<Date?>(nil)
+        private let head = Mutex<String>("h")
         var instants: [ContinuousClock.Instant] { times.withLock { $0 } }
         func record() { times.withLock { $0.append(.now) } }
         func setFailing(_ value: Bool) { failing.withLock { $0 = value } }
         func setReset(_ date: Date?) { resetDate.withLock { $0 = date } }
+        func setHead(_ value: String) { head.withLock { $0 = value } }
+        var currentHead: String { head.withLock { $0 } }
         var shouldFail: Bool { failing.withLock { $0 } }
         var reset: Date? { resetDate.withLock { $0 } }
     }
@@ -318,9 +321,8 @@ import Synchronization
         let model = InspectorStore()
         let (changes, fileEvent) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         fileEvent.yield()
-        let local = LocalGitSnapshot(root: "/backoff", branch: GitBranch(name: "main"), headSHA: "h", changes: [])
         let monitoring = Task {
-            await model.monitor(path: "/backoff", changes: changes, remoteInterval: .milliseconds(30), readLocal: { _ in local }, readRemote: { _ in
+            await model.monitor(path: "/backoff", changes: changes, remoteInterval: .milliseconds(30), readLocal: { _ in LocalGitSnapshot(root: "/backoff", branch: GitBranch(name: "main"), headSHA: calls.currentHead, changes: []) }, readRemote: { _ in
                 calls.record()
                 if let reset = calls.reset { throw Limited(resetDate: reset) }
                 if calls.shouldFail { throw ReadCommandError(message: "offline") }
@@ -333,6 +335,12 @@ import Synchronization
         try CoreTests.require(gaps[1] >= .milliseconds(100) && gaps[2] >= .milliseconds(200) && gaps[2] > gaps[0],
                               "Each failed refresh waits longer than the one before, got \(gaps)")
         try CoreTests.require(model.remoteError == "offline", "The error stays visible while backing off")
+        let beforeCommit = calls.instants.count
+        calls.setHead("second")
+        fileEvent.yield()
+        try await wait(until: { model.local?.headSHA == "second" }, "A new commit is read")
+        try await Task.sleep(for: .milliseconds(40))
+        try CoreTests.require(calls.instants.count == beforeCommit, "A new commit does not skip the backoff")
         let before = calls.instants.count
         model.reload(remote: true)
         try await wait(until: { calls.instants.count > before }, "A refresh the user asks for runs at once")

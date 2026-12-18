@@ -26,7 +26,7 @@ enum ForgeWorkItems {
     @concurrent static func page(at path: String) async throws -> WorkItemPage {
         let configuration = try await GitFilterGuard.shared.configuration(at: path)
         guard let url = configuration.remotes.primaryURL, let address = RemoteWebAddress(remoteURL: url) else { throw WorkItemError.noRemote }
-        let host = await GitHubAPI.host(of: address, remoteURL: url, at: path)
+        let host = address.hosting == .gitlab ? address.host : await GitHubAPI.host(of: address, remoteURL: url, at: path)
         guard let hosting = address.hosting ?? GitHosting(host: host) else { throw WorkItemError.noRemote }
         do {
             switch hosting {

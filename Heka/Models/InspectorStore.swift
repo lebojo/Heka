@@ -142,9 +142,12 @@ import Observation
                 local = snapshot
                 changeTrees = trees
                 localError = nil
-                if currentKey != oldKey { remoteDate = nil; remote = remote?.reanchored(localHead: snapshot.headSHA) }
-                if branchKey != oldBranchKey { remote = nil; remoteError = nil; lacksChangeRequest = false }
-                if currentKey != remoteKey || remoteIsStale { trigger.yield(.changed) }
+                if currentKey != oldKey {
+                    if remoteBackoff.failures == 0 || branchKey != oldBranchKey { remoteDate = nil }
+                    remote = remote?.reanchored(localHead: snapshot.headSHA)
+                }
+                if branchKey != oldBranchKey { remote = nil; remoteError = nil; lacksChangeRequest = false; resetRemoteBackoff() }
+                if (currentKey != remoteKey && (remoteBackoff.failures == 0 || remoteDate == nil)) || remoteIsStale { trigger.yield(.changed) }
             } catch is CancellationError { break }
             catch {
                 guard generation == token, !Task.isCancelled else { break }
@@ -164,7 +167,8 @@ import Observation
         for await reason in triggers {
             guard !Task.isCancelled, generation == token else { break }
             guard let snapshot = local, let key = currentKey,
-                  key != remoteKey || remoteIsStale || (reason == .periodic && remoteBackoff.failures == 0) else { continue }
+                  (key != remoteKey && (remoteBackoff.failures == 0 || remoteDate == nil)) || remoteIsStale
+                    || (reason == .periodic && remoteBackoff.failures == 0) else { continue }
             if key != remoteKey { remoteLoading = true }
             do {
                 let result = try await readRemote(snapshot)

@@ -46,7 +46,8 @@ actor GitHubAPI {
     private static let tokenTimeout: TimeInterval = 10
     private static let tokenLimit = 4_096
     private static let sshFailureLifetime: TimeInterval = 300
-    private static let resolvedSSHHosts = Mutex<[String: (host: String, expires: Date?)]>([:])
+    private static let sshSuccessLifetime: TimeInterval = 3_600
+    private static let resolvedSSHHosts = Mutex<[String: (host: String, expires: Date)]>([:])
     private static let errorsMarker = Data("\"errors\"".utf8)
 
     private static let session: URLSession = {
@@ -254,7 +255,7 @@ actor GitHubAPI {
 
     private static func sshHostname(_ alias: String, at path: String, ssh override: URL?) async -> String {
         let key = scope(of: path) + "|" + alias.lowercased()
-        if let known = resolvedSSHHosts.withLock({ $0[key] }), known.expires.map({ $0 > .now }) ?? true { return known.host }
+        if let known = resolvedSSHHosts.withLock({ $0[key] }), known.expires > .now { return known.host }
         guard isValid(host: alias), let ssh = override ?? GitInvoker.executable(named: "ssh", at: path) else { return alias }
         let resolved: String?
         do {
@@ -265,7 +266,7 @@ actor GitHubAPI {
         } catch {
             resolved = nil
         }
-        resolvedSSHHosts.withLock { $0[key] = (resolved ?? alias, resolved == nil ? Date.now.addingTimeInterval(sshFailureLifetime) : nil) }
+        resolvedSSHHosts.withLock { $0[key] = (resolved ?? alias, Date.now.addingTimeInterval(resolved == nil ? sshFailureLifetime : sshSuccessLifetime)) }
         return resolved ?? alias
     }
 
