@@ -64,7 +64,7 @@ struct AutomationTriggerEditor: View {
             EmptyView()
         }
         if !trigger.isSchedule {
-            Text("Heka asks GitHub (gh) or GitLab (glab) for new events every few minutes while Heka is open, and runs once per event.")
+            Text("Heka asks GitHub or GitLab for new events every few minutes while Heka is open, and runs once per event.")
                 .font(.caption).foregroundStyle(Color.textSecondary)
         } else {
             Text("Times use this Mac’s time zone.").font(.caption).foregroundStyle(Color.textSecondary)

@@ -4,6 +4,17 @@
     "" : {
       "localizations" : {}
     },
+    "\nheka automation list\nheka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--start-environment] [--disable] (-- PROMPT… | --stdin)\nheka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]\nheka automation run|history|delete --automation NAME|UUID [--limit N]\nAn automation sends a prompt to an agent on a schedule or when an event happens in the project’s repository (polled from GitHub’s API with the sign-in of gh, or through glab, every few minutes while Heka is open). It runs in a new worktree per run (the default; the branch template needs <date>) or in the project’s main folder. --every takes minutes or a number followed by m, h or d (5 minutes to 7 days); times use the Mac’s time zone. A run that would start while the previous one is still going is skipped and recorded. Without --catch-up, a run missed while the Mac slept or Heka was closed is skipped. An automation never skips permission prompts when an agent creates it: --skip-permissions is refused, and only the user can turn it on in the automation’s editor in Heka. automation run starts a run now and replies once it has launched; automation history lists the latest runs, newest first, with outcome, error, worktreeID and terminalID (use terminal read or wait on it). Replies include automationID, automations and runs." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nheka automation list\nheka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--start-environment] [--disable] (-- PROMPT… | --stdin)\nheka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]\nheka automation run|history|delete --automation NAME|UUID [--limit N]\nUne automatisation envoie un prompt à un agent selon un horaire ou quand un événement survient dans le dépôt du projet (interrogé via l’API de GitHub avec la connexion de gh, ou via glab, toutes les quelques minutes tant que Heka est ouvert). Elle s’exécute dans un nouveau worktree à chaque fois (par défaut ; le modèle de branche exige <date>) ou dans le dossier principal du projet. --every accepte des minutes ou un nombre suivi de m, h ou d (de 5 minutes à 7 jours) ; les heures suivent le fuseau horaire du Mac. Une exécution qui démarrerait alors que la précédente tourne encore est ignorée et enregistrée. Sans --catch-up, une exécution manquée pendant que le Mac dormait ou que Heka était fermé est ignorée. Une automatisation créée par un agent ne saute jamais les demandes d’autorisation : --skip-permissions est refusé, seul l’utilisateur peut l’activer dans l’éditeur de l’automatisation dans Heka. automation run lance une exécution maintenant et répond une fois l’agent lancé ; automation history liste les dernières exécutions, la plus récente d’abord, avec outcome, error, worktreeID et terminalID (utilisez terminal read ou wait dessus). Les réponses incluent automationID, automations et runs."
+          }
+        }
+      }
+    },
     "\nheka automation list\nheka automation create --name NAME [--project UUID] [--agent claude|codex|copilot|opencode] [--model MODEL] [--effort EFFORT] [--mode MODE] (--every 30m | --daily 03:00 | --weekly mon,fri@08:15 | --on pr-opened|check-failed|issue-label=LABEL) [--main-folder | --new-worktree [--branch auto/<name>-<date>]] [--catch-up] [--start-environment] [--disable] (-- PROMPT… | --stdin)\nheka automation update --automation NAME|UUID [any option of create, or --enable, --no-catch-up, --no-skip-permissions, --no-start-environment]\nheka automation run|history|delete --automation NAME|UUID [--limit N]\nAn automation sends a prompt to an agent on a schedule or when an event happens in the project’s repository (polled through gh or glab every few minutes while Heka is open). It runs in a new worktree per run (the default; the branch template needs <date>) or in the project’s main folder. --every takes minutes or a number followed by m, h or d (5 minutes to 7 days); times use the Mac’s time zone. A run that would start while the previous one is still going is skipped and recorded. Without --catch-up, a run missed while the Mac slept or Heka was closed is skipped. An automation never skips permission prompts when an agent creates it: --skip-permissions is refused, and only the user can turn it on in the automation’s editor in Heka. automation run starts a run now and replies once it has launched; automation history lists the latest runs, newest first, with outcome, error, worktreeID and terminalID (use terminal read or wait on it). Replies include automationID, automations and runs." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5045,6 +5056,17 @@
         }
       }
     },
+    "Heka asks GitHub or GitLab for new events every few minutes while Heka is open, and runs once per event." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heka interroge GitHub ou GitLab toutes les quelques minutes tant qu’il est ouvert, et exécute une fois par événement."
+          }
+        }
+      }
+    },
     "Heka can only read its terminal: the run counts as finished once the agent has been quiet for 20 seconds." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6335,6 +6357,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Charger les images distantes"
+          }
+        }
+      }
+    },
+    "Loading from GitHub or GitLab…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement depuis GitHub ou GitLab…"
           }
         }
       }
@@ -15307,6 +15340,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La branche distante a été supprimée. Utilisez Publier à nouveau."
+          }
+        }
+      }
+    },
+    "The reply from GitHub or GitLab wasn’t in the expected format. Try again later, and update glab if the project is on GitLab." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse de GitHub ou de GitLab n’a pas le format attendu. Réessayez plus tard, et mettez à jour glab si le projet est sur GitLab."
           }
         }
       }

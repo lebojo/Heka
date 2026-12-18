@@ -20,7 +20,7 @@ struct RemoteSummary: View {
                 }
             } else if let error = model.remoteError {
                 InspectorNotice(title: "Remote Repository Unavailable", error: error)
-            } else { Text("Loading via gh or glab…").font(.callout).foregroundStyle(Color.textSecondary) }
+            } else { Text("Loading from GitHub or GitLab…").font(.callout).foregroundStyle(Color.textSecondary) }
         }
     }
 }

@@ -100,6 +100,6 @@ enum AutomationEventParser {
     }
 
     private static var unexpected: WorkspaceError {
-        WorkspaceError(message: String(localized: "The forge’s reply wasn’t in the expected format. Update gh or glab, then try again."))
+        WorkspaceError(message: String(localized: "The reply from GitHub or GitLab wasn’t in the expected format. Try again later, and update glab if the project is on GitLab."))
     }
 }
