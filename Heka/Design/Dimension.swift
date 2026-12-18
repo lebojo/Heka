@@ -46,8 +46,8 @@ enum Dimension {
     }
 
     enum Sidebar {
-        static let minWidth: CGFloat = 240
-        static let idealWidth: CGFloat = 285
+        static let minWidth: CGFloat = 320
+        static let idealWidth: CGFloat = 330
         static let maxWidth: CGFloat = 420
     }
 
