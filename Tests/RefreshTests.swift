@@ -194,7 +194,7 @@ import Foundation
                               "Idle Git action queues of removed worktrees are dropped; drafts and repositories still in use are kept")
 
         let lock = repository.appendingPathComponent("index.lock")
-        let cleanup = "touch index.lock; trap 'rm -f index.lock; exit 143' TERM; while true; do sleep 0.05; done"
+        let cleanup = "trap 'rm -f index.lock; exit 143' TERM; touch index.lock; while true; do sleep 0.05; done"
         let locking = Task {
             _ = try await CommandRunner.run(URL(fileURLWithPath: "/bin/sh"), ["-c", cleanup], at: repository.path, timeout: 3600, limit: 0, readOnly: false)
         }
