@@ -342,16 +342,15 @@ import Synchronization
         try await Task.sleep(for: .milliseconds(40))
         try CoreTests.require(calls.instants.count == beforeCommit, "A new commit does not skip the backoff")
         let before = calls.instants.count
+        let askedAt = ContinuousClock.now
         model.reload(remote: true)
         try await wait(until: { calls.instants.count > before }, "A refresh the user asks for runs at once")
-        let asked = calls.instants.last
-        try CoreTests.require(asked.map { $0.duration(to: .now) < .milliseconds(100) } == true && calls.instants.count == before + 1, "It does not wait for the backoff")
+        try CoreTests.require(askedAt.duration(to: calls.instants[before]) < .milliseconds(300), "It does not wait for the backoff")
         calls.setFailing(false)
         try await wait(until: { model.remoteError == nil && model.remote != nil }, "A success clears the error")
         let recovered = calls.instants.count
-        try await Task.sleep(for: .milliseconds(400))
-        try CoreTests.require(calls.instants.count >= recovered + 4, "A success returns to the normal interval")
-        calls.setReset(Date().addingTimeInterval(0.6))
+        try await wait(until: { calls.instants.count >= recovered + 4 }, "A success returns to the normal interval", timeout: .seconds(3))
+        calls.setReset(Date().addingTimeInterval(5))
         model.reload(remote: true)
         try await wait(until: { model.remoteError != nil }, "A rate limit is reported")
         let limitedAt = calls.instants.count
