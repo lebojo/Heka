@@ -601,10 +601,11 @@ import AppKit
         environmentPolling = Task { [weak self] in
             var ticks = 0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
+                let isIdle = self?.environmentWatchers.isEmpty ?? true
+                try? await Task.sleep(for: isIdle ? .seconds(5) : .milliseconds(500))
                 guard let self else { return }
                 ticks += 1
-                if ticks % 4 == 0 { self.syncEnvironments() }
+                if isIdle || ticks % 4 == 0 { self.syncEnvironments() }
                 for id in self.environmentWatchers.keys { self.drainEnvironment(id) }
             }
         }
