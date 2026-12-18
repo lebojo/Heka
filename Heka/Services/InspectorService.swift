@@ -266,9 +266,9 @@ enum InspectorService {
     @concurrent static func github(at path: String, branch: GitBranch?, headSHA: String?, api: GitHubAPI = .shared) async throws -> RemoteSnapshot {
         let address = try await GitHubAPI.repository(at: path)
         let branchName = branch.flatMap { $0.isDetached ? nil : $0.name }
-        let data = try await api.graphQL(GitHubRepositoryPayload.query, variables: [
+        let (data, partialError) = try await api.graphQL(GitHubRepositoryPayload.query, variables: [
             "owner": .string(address.owner), "name": .string(address.name), "branch": .string(branchName ?? ""), "withPullRequest": .bool(branchName != nil),
-        ], host: address.host, at: path)
+        ], host: address.host, at: path, keeping: "repository")
         let payload = try JSONDecoder().decode(GitHubRepositoryPayload.self, from: data)
         guard let repository = payload.repository else { throw GitHubAPIError.notFound(host: address.host) }
         let pr = payload.changeRequest
@@ -278,7 +278,8 @@ enum InspectorService {
         async let loadedThreads = githubThreads(of: pr, in: repository, localHead: headSHA, at: path, api: api)
         let (runs, checksError) = try await loadedRuns
         let (reviewThreads, reviewsError) = try await loadedThreads
-        return RemoteSnapshot(repository: repository, changeRequest: pr, runs: runs, changeRequestError: nil, checksError: checksError,
+        return RemoteSnapshot(repository: repository, changeRequest: pr, runs: runs, changeRequestError: pr == nil ? partialError?.localizedDescription : nil,
+                              checksError: checksError,
                               reviewThreads: reviewThreads, reviewsError: reviewsError)
     }
 

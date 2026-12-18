@@ -55,6 +55,9 @@ enum GitHubAPITests {
         #!/usr/bin/python3
         import sys,json,pathlib
         args=sys.argv[1:]
+        if args[:2] == ['auth','status']:
+            if args[5] == 'old.example.com': print('unknown flag: --json',file=sys.stderr);sys.exit(1)
+            print(json.dumps({'hosts': {} if args[5] == 'unknown.example.com' else {args[5]: [{'state': 'success'}]}}));sys.exit(0)
         calls=pathlib.Path(__file__).with_suffix('.calls')
         with open(calls,'a') as f: f.write(json.dumps(args)+'\n')
         count=len(calls.read_text().splitlines())
@@ -152,6 +155,19 @@ enum GitHubAPITests {
             try require(error == .notSignedIn(host: "signedout.example.com")
                         && error.errorDescription?.contains("gh auth login --hostname signedout.example.com") == true, "gh without a token means not signed in, with the host to log in to")
         }
+        do { _ = try await api.token(host: "unknown.example.com", at: path); throw WorkspaceError(message: "FAIL: host gh doesn't list") }
+        catch let error as GitHubAPIError {
+            try require(error == .unlistedHost("unknown.example.com") && !calls(callsURL).contains { $0.contains("unknown.example.com") }
+                        && error.errorDescription?.contains("didn’t send your GitHub token to unknown.example.com") == true,
+                        "No token is asked for a host gh doesn't list, so GH_ENTERPRISE_TOKEN never goes to an arbitrary remote, and the warning says why")
+        }
+        do { _ = try await api.token(host: "old.example.com", at: path); throw WorkspaceError(message: "FAIL: outdated gh") }
+        catch let error as GitHubAPIError {
+            try require(error == .cliOutdated(host: "old.example.com") && !calls(callsURL).contains { $0.contains("old.example.com") }, "A gh too old to list its hosts gets its own warning")
+        }
+        try require(GitHubAPI.knowsHost("GHE.example.com", inAuthStatus: Data(#"{"hosts":{"ghe.example.com":[]}}"#.utf8))
+                    && !GitHubAPI.knowsHost("a.test", inAuthStatus: Data(#"{"hosts":{}}"#.utf8)) && !GitHubAPI.knowsHost("a.test", inAuthStatus: Data("nope".utf8))
+                    && GitHubAPI.isGitHubDotCom("octo.ghe.com") && !GitHubAPI.isGitHubDotCom("evilghe.com"), "Read the hosts gh auth status lists")
         do { _ = try await api.token(host: "broken.example.com", at: path); throw WorkspaceError(message: "FAIL: broken gh") }
         catch let error as ReadCommandError { try require(error.message.contains("keychain is locked"), "Other gh failures show gh's own message") }
         let missing = GitHubAPI(transport: fake.transport(), executable: { _ in nil })
@@ -400,6 +416,22 @@ enum GitHubAPITests {
         try require(snapshot.repository.nameWithOwner == "cli/cli" && snapshot.changeRequest?.number == 15380 && requests.count == 3
                     && requests.first?.variables["owner"] as? String == "joshbarros" && threads?.variables["owner"] as? String == "cli" && threads?.variables["name"] as? String == "cli"
                     && runs?.url?.path == "/repos/cli/cli/actions/runs", "Checks, runs and review threads follow the parent that owns the pull request, in the same three requests")
+        let sso = FakeGitHub { request, _ in
+            let path = request.url?.path ?? ""
+            if path == "/graphql" {
+                return .init(body: #"{"data":{"repository":{"nameWithOwner":"joshbarros/gh-cli","url":"https://github.com/joshbarros/gh-cli","description":null,"owner":{"login":"joshbarros"},"pullRequests":{"nodes":[]},"parent":{"nameWithOwner":"cli/cli","url":"https://github.com/cli/cli","description":null,"pullRequests":null}}},"errors":[{"type":"FORBIDDEN","path":["repository","parent","pullRequests"],"message":"Resource protected by organization SAML enforcement."}]}"#)
+            }
+            return .init(body: #"{"workflow_runs":[]}"#)
+        }
+        let partial = try await InspectorService.github(at: repository.path, branch: GitBranch(name: "feature", isDetached: false), headSHA: "sha", api: makeAPI(sso, gh: gh))
+        try require(partial.repository.nameWithOwner == "joshbarros/gh-cli" && partial.changeRequest == nil && partial.changeRequestError?.contains("single sign-on") == true,
+                    "An error on the parent's pull requests keeps the fork's panel and shows the error as the pull request's")
+        let reply: [String: Any] = ["data": ["repository": [:]]]
+        try require(!GitHubAPI.isPartial(reply, errors: [["path": ["repository"]]], root: "repository")
+                    && !GitHubAPI.isPartial(["data": ["repository": NSNull()]], errors: [["path": ["repository", "parent"]]], root: "repository")
+                    && !GitHubAPI.isPartial(reply, errors: [["message": "x"]], root: "repository")
+                    && GitHubAPI.isPartial(reply, errors: [["path": ["repository", "parent", "pullRequests"]]], root: "repository"),
+                    "Only errors under a repository that came back are partial")
         print("PASS fork pull requests against the parent repository")
     }
 }

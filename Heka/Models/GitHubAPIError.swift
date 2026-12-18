@@ -3,6 +3,8 @@ import Foundation
 enum GitHubAPIError: LocalizedError, RateLimitReset, Equatable, Sendable {
     case cliMissing
     case notSignedIn(host: String)
+    case unlistedHost(String)
+    case cliOutdated(host: String)
     case tokenRejected(host: String)
     case ssoRequired(url: String?)
     case forbidden(message: String?)
@@ -32,6 +34,10 @@ enum GitHubAPIError: LocalizedError, RateLimitReset, Equatable, Sendable {
             String(localized: GitHosting.github.missingCLIMessage)
         case .notSignedIn(let host):
             String(localized: "You’re not signed in to \(host). Run “\(Self.loginCommand(host: host))” in a terminal, then refresh.")
+        case .unlistedHost(let host):
+            String(localized: "Heka didn’t send your GitHub token to \(host), because the GitHub CLI isn’t signed in to that host. If it’s your GitHub Enterprise server, run “\(Self.loginCommand(host: host))” in a terminal, then refresh. Otherwise, check the project’s remote.")
+        case .cliOutdated(let host):
+            String(localized: "Heka didn’t send your GitHub token to \(host), because this version of the GitHub CLI can’t list the hosts it’s signed in to. Update gh, then refresh.")
         case .tokenRejected(let host):
             String(localized: "\(host) refused the GitHub CLI’s sign-in; it may have expired or been revoked. Run “\(Self.loginCommand(host: host))” in a terminal to sign in again.")
         case .ssoRequired(let url?):

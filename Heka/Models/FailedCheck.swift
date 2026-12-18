@@ -2,7 +2,7 @@ import Foundation
 
 struct FailedCheck: Identifiable, Hashable, Sendable {
     enum Log: Hashable, Sendable {
-        case githubRun(id: String, job: String?)
+        case githubRun(repository: String?, id: String, job: String?)
         case gitlabJob(project: String, id: String)
         case gitlabPipeline(project: String, id: String)
         case external(host: String?)
@@ -42,7 +42,7 @@ struct FailedCheck: Identifiable, Hashable, Sendable {
         url = run.url
         hosting = remote.hosting
         switch remote.hosting {
-        case .github: log = .githubRun(id: String(run.databaseId), job: nil)
+        case .github: log = .githubRun(repository: nil, id: String(run.databaseId), job: nil)
         case .gitlab: log = Self.log(at: run.url, hosting: .gitlab, repository: remote.repository)
         }
     }
@@ -64,7 +64,7 @@ struct FailedCheck: Identifiable, Hashable, Sendable {
         case .github:
             guard parts.count >= 5, parts[2] == "actions", parts[3] == "runs", isIdentifier(parts[4]) else { return .external(host: host) }
             let job = parts.count >= 7 && parts[5] == "job" && isIdentifier(parts[6]) ? parts[6] : nil
-            return .githubRun(id: parts[4], job: job)
+            return .githubRun(repository: "https://\(host)/\(parts[0])/\(parts[1])", id: parts[4], job: job)
         case .gitlab:
             guard let dash = parts.firstIndex(of: "-"), dash > 0, parts.count == dash + 3, isIdentifier(parts[dash + 2]) else { return .external(host: host) }
             let project = parts[..<dash].joined(separator: "/")

@@ -169,9 +169,10 @@ enum ReviewFeedbackTests {
             return try! JSONDecoder().decode(RemoteCheck.self, from: Data(json.utf8))
         }
         let job = FailedCheck(check("https://github.com/o/r/actions/runs/123/job/456"), commit: "abc", in: github)
-        try require(job?.log == .githubRun(id: "123", job: "456") && job?.workflow == "CI" && job?.commit == "abc" && job?.logUnavailableReason == nil,
+        try require(job?.log == .githubRun(repository: "https://github.com/o/r", id: "123", job: "456") && job?.workflow == "CI" && job?.commit == "abc" && job?.logUnavailableReason == nil,
                     "Read a GitHub job address")
-        try require(FailedCheck(check("https://github.com/o/r/actions/runs/123"), commit: nil, in: github)?.log == .githubRun(id: "123", job: nil)
+        try require(FailedCheck(check("https://github.com/o/r/actions/runs/123"), commit: nil, in: github)?.log == .githubRun(repository: "https://github.com/o/r", id: "123", job: nil)
+                    && FailedCheck(check("https://github.com/fork/r/actions/runs/9"), commit: nil, in: github)?.log == .githubRun(repository: "https://github.com/fork/r", id: "9", job: nil)
                     && FailedCheck(check("https://github.com/o/r/actions/runs/12x"), commit: nil, in: github)?.log == .external(host: "github.com")
                     && FailedCheck(check("https://ci.example.com/build/1"), commit: nil, in: github)?.log == .external(host: "ci.example.com")
                     && FailedCheck(check(nil), commit: nil, in: github)?.log == .external(host: nil),

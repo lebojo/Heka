@@ -77,14 +77,26 @@ actor GitHubAPI {
 
     func graphQL(_ query: String, variables: [String: Variable] = [:], host: String, at path: String,
                  timeout: TimeInterval = defaultTimeout, limit: Int = defaultLimit) async throws -> Data {
+        let (data, error) = try await graphQL(query, variables: variables, host: host, at: path, keeping: nil, timeout: timeout, limit: limit)
+        if let error { throw error }
+        return data
+    }
+
+    func graphQL(_ query: String, variables: [String: Variable] = [:], host: String, at path: String, keeping root: String?,
+                 timeout: TimeInterval = defaultTimeout, limit: Int = defaultLimit) async throws -> (data: Data, error: GitHubAPIError?) {
         let (data, response) = try await send(host: host, path: path, limit: limit) {
             try Self.graphQLRequest(query, variables: variables, host: host, token: $0, timeout: timeout)
         }
-        if data.range(of: Self.errorsMarker) != nil,
-           let errors = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["errors"] as? [[String: Any]], !errors.isEmpty {
-            throw GitHubAPIError.graphQL(errors: errors, headers: Self.headers(of: response), host: host)
-        }
-        return data
+        guard data.range(of: Self.errorsMarker) != nil, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let errors = object["errors"] as? [[String: Any]], !errors.isEmpty else { return (data, nil) }
+        let error = GitHubAPIError.graphQL(errors: errors, headers: Self.headers(of: response), host: host)
+        guard let root, Self.isPartial(object, errors: errors, root: root) else { throw error }
+        return (data, error)
+    }
+
+    static func isPartial(_ reply: [String: Any], errors: [[String: Any]], root: String) -> Bool {
+        guard (reply["data"] as? [String: Any])?[root] is [String: Any] else { return false }
+        return errors.allSatisfy { (($0["path"] as? [Any])?.count ?? 0) > 1 && ($0["path"] as? [Any])?.first as? String == root }
     }
 
     func rest(_ endpoint: String, query: [URLQueryItem] = [], host: String, at path: String,
@@ -141,6 +153,7 @@ actor GitHubAPI {
 
     private static func readToken(host: String, at path: String, gh: URL?) async throws -> String {
         guard let gh else { throw GitHubAPIError.cliMissing }
+        if !isGitHubDotCom(host) { try await requireListed(host, at: path, gh: gh) }
         let output: Data
         do {
             output = try await GitInvoker.read(gh, ["auth", "token", "--hostname", host], at: path, timeout: tokenTimeout, limit: tokenLimit)
@@ -150,6 +163,26 @@ actor GitHubAPI {
         let token = String(decoding: output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !token.isEmpty, token.allSatisfy({ $0.isASCII && !$0.isWhitespace && !$0.isNewline }) else { throw GitHubAPIError.notSignedIn(host: host) }
         return token
+    }
+
+    static func isGitHubDotCom(_ host: String) -> Bool {
+        let host = host.lowercased()
+        return host == defaultHost || host.hasSuffix(".ghe.com")
+    }
+
+    private static func requireListed(_ host: String, at path: String, gh: URL) async throws {
+        let output: Data
+        do {
+            output = try await GitInvoker.read(gh, ["auth", "status", "--json", "hosts", "--hostname", host], at: path, timeout: tokenTimeout, limit: 65_536)
+        } catch let error as ReadCommandError where error.status != nil {
+            throw error.message.contains("--json") ? GitHubAPIError.cliOutdated(host: host) : GitHubAPIError.unlistedHost(host)
+        }
+        guard knowsHost(host, inAuthStatus: output) else { throw GitHubAPIError.unlistedHost(host) }
+    }
+
+    static func knowsHost(_ host: String, inAuthStatus output: Data) -> Bool {
+        let hosts = (try? JSONSerialization.jsonObject(with: output) as? [String: Any])?["hosts"] as? [String: Any]
+        return hosts?.keys.contains { $0.caseInsensitiveCompare(host) == .orderedSame } ?? false
     }
 
     private static func isSignedOut(_ message: String) -> Bool {

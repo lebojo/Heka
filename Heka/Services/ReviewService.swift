@@ -70,8 +70,8 @@ enum ReviewService {
         }
         let log: String
         switch check.log {
-        case .githubRun(let id, let job):
-            log = try await read(["run", "view", id] + (job.map { ["--job", $0] } ?? []) + ["--log-failed", "--repo", repository.url])
+        case .githubRun(let owner, let id, let job):
+            log = try await read(["run", "view", id] + (job.map { ["--job", $0] } ?? []) + ["--log-failed", "--repo", owner ?? repository.url])
         case .gitlabJob(let project, let id):
             log = try await read(["api", "projects/\(project.percentEncodedQueryValue)/jobs/\(id)/trace"])
         case .gitlabPipeline(let project, let id):
