@@ -25,26 +25,27 @@ enum ForgeWorkItems {
 
     @concurrent static func page(at path: String) async throws -> WorkItemPage {
         let configuration = try await GitFilterGuard.shared.configuration(at: path)
-        guard let address = configuration.remotes.primaryURL.flatMap(RemoteWebAddress.init(remoteURL:)) else { throw WorkItemError.noRemote }
-        guard let hosting = address.hosting else { throw WorkItemError.noRemote }
+        guard let url = configuration.remotes.primaryURL, let address = RemoteWebAddress(remoteURL: url) else { throw WorkItemError.noRemote }
+        let host = await GitHubAPI.host(of: address, remoteURL: url, at: path)
+        guard let hosting = address.hosting ?? GitHosting(host: host) else { throw WorkItemError.noRemote }
         do {
             switch hosting {
-            case .github: return try await github(at: path, address: address)
+            case .github: return try await github(at: path, address: address, host: host)
             case .gitlab: return try await gitlab(at: path, repository: address.path)
             }
         } catch let error as GitHubAPIError {
-            throw error.workItemError(isDefaultHost: GitHubAPI.apiHost(of: address).lowercased() == GitHubAPI.defaultHost)
+            throw error.workItemError(isDefaultHost: host.lowercased() == GitHubAPI.defaultHost)
         } catch let error as ReadCommandError {
             if let mapped = WorkItemError.forge(error.message, source: hosting == .github ? .github : .gitlab) { throw mapped }
             throw error
         }
     }
 
-    @concurrent static func github(at path: String, address: RemoteWebAddress, api: GitHubAPI = .shared) async throws -> WorkItemPage {
+    @concurrent static func github(at path: String, address: RemoteWebAddress, host: String, api: GitHubAPI = .shared) async throws -> WorkItemPage {
         let scope = "repo:\(address.path) is:open"
         let data = try await api.graphQL(githubQuery, variables: ["assigned": .string("\(scope) assignee:@me"), "created": .string("\(scope) author:@me"),
                                                                   "review": .string("\(scope) is:pr review-requested:@me")],
-                                         host: GitHubAPI.apiHost(of: address), at: path, timeout: WorkItemHTTP.timeout, limit: outputLimit)
+                                         host: host, at: path, timeout: WorkItemHTTP.timeout, limit: outputLimit)
         return try WorkItemHTTP.decode(GitHubWorkItems.self, from: data).page(repository: address.path)
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 actor GitHubAPI {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
@@ -44,6 +45,7 @@ actor GitHubAPI {
 
     private static let tokenTimeout: TimeInterval = 10
     private static let tokenLimit = 4_096
+    private static let resolvedSSHHosts = Mutex<[String: String]>([:])
     private static let errorsMarker = Data("\"errors\"".utf8)
 
     private static let session: URLSession = {
@@ -219,16 +221,51 @@ actor GitHubAPI {
         URL(string: repository.url)?.host()?.lowercased() ?? defaultHost
     }
 
-    static func apiHost(of address: RemoteWebAddress) -> String {
-        address.host.lowercased() == "ssh.github.com" ? defaultHost : address.host
+    static func apiHost(of address: RemoteWebAddress, host: String? = nil) -> String {
+        let host = host ?? address.host
+        return host.lowercased() == "ssh.github.com" ? defaultHost : host
     }
 
     @concurrent static func repository(at path: String) async throws -> Repository {
         let configuration = try await GitFilterGuard.shared.configuration(at: path)
-        guard let address = configuration.remotes.primaryURL.flatMap(RemoteWebAddress.init(remoteURL:)) else { throw GitHubAPIError.noRemote }
+        guard let url = configuration.remotes.primaryURL, let address = RemoteWebAddress(remoteURL: url) else { throw GitHubAPIError.noRemote }
         let segments = address.path.split(separator: "/")
         guard segments.count >= 2 else { throw GitHubAPIError.noRemote }
-        return Repository(host: apiHost(of: address), owner: String(segments[0]), name: String(segments[1]))
+        return Repository(host: await host(of: address, remoteURL: url, at: path), owner: String(segments[0]), name: String(segments[1]))
+    }
+
+    @concurrent static func host(of address: RemoteWebAddress, remoteURL: String, at path: String, ssh override: URL? = nil) async -> String {
+        guard isSSH(remoteURL) else { return apiHost(of: address) }
+        return apiHost(of: address, host: await sshHostname(address.host, at: path, ssh: override))
+    }
+
+    static func isSSH(_ remoteURL: String) -> Bool {
+        let value = remoteURL.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard value.contains("://") else { return true }
+        return ["ssh://", "git+ssh://", "ssh+git://"].contains { value.hasPrefix($0) }
+    }
+
+    static func hostname(inSSHConfiguration output: Data) -> String? {
+        let line = String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline).first { $0.hasPrefix("hostname ") }
+        let name = line.map { $0.dropFirst("hostname ".count).trimmingCharacters(in: .whitespaces).lowercased() }
+        return name.flatMap { isValid(host: $0) ? $0 : nil }
+    }
+
+    private static func sshHostname(_ alias: String, at path: String, ssh override: URL?) async -> String {
+        let key = scope(of: path) + "|" + alias.lowercased()
+        if let known = resolvedSSHHosts.withLock({ $0[key] }) { return known }
+        guard isValid(host: alias), let ssh = override ?? GitInvoker.executable(named: "ssh", at: path) else { return alias }
+        let resolved: String
+        do {
+            let output = try await GitInvoker.read(ssh, ["-G", alias], at: path, timeout: tokenTimeout, limit: 65_536)
+            resolved = hostname(inSSHConfiguration: output) ?? alias
+        } catch is CancellationError {
+            return alias
+        } catch {
+            resolved = alias
+        }
+        resolvedSSHHosts.withLock { $0[key] = resolved }
+        return resolved
     }
 
     private static func authorized(_ request: URLRequest, token: String) -> URLRequest {

@@ -89,6 +89,7 @@ enum GitHubAPITests {
         try errorMapping()
         try redirects()
         try await mapping(root: directory)
+        try await sshAliases(root: directory)
     }
 
     private static func link(_ host: String, _ endpoint: String, _ query: [URLQueryItem] = []) -> String? {
@@ -310,5 +311,52 @@ enum GitHubAPITests {
         let page = try WorkItemHTTP.decode(GitHubWorkItems.self, from: try fixture("work-items.json")).page(repository: "lebojo/Heka")
         try require(page.items.count >= 3 && page.items.allSatisfy { $0.source == .github } && page.isTruncated, "Decode a real work items answer")
         print("PASS GitHub response mapping on captured replies")
+    }
+
+    private static func sshAliases(root: URL) async throws {
+        let require = CoreTests.require
+        let ssh = root.appendingPathComponent("fake-ssh")
+        let script = #"""
+        #!/usr/bin/python3
+        import sys,json,pathlib
+        args=sys.argv[1:]
+        with open(pathlib.Path(__file__).with_suffix('.calls'),'a') as f: f.write(json.dumps(args)+'\n')
+        alias=args[1]
+        if alias == 'work-alias': print('user git\nhostname GHE.Example.com\nport 22')
+        elif alias == 'tunnel-alias': print('hostname ssh.github.com\nport 443')
+        elif alias == 'broken-alias': print('ssh: boom',file=sys.stderr);sys.exit(255)
+        elif alias == 'odd-alias': print('hostname evil.com/path')
+        elif alias == 'empty-alias': pass
+        else: print('hostname ' + alias)
+        """#
+        try script.write(to: ssh, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: ssh.path)
+        let callsURL = ssh.appendingPathExtension("calls")
+        func resolve(_ remote: String) async -> String? {
+            guard let address = RemoteWebAddress(remoteURL: remote) else { return nil }
+            return await GitHubAPI.host(of: address, remoteURL: remote, at: root.path, ssh: ssh)
+        }
+        try require(GitHubAPI.isSSH("git@github.com:o/r.git") && GitHubAPI.isSSH("ssh://git@host:2222/o/r.git") && GitHubAPI.isSSH("git+ssh://host/o/r")
+                    && !GitHubAPI.isSSH("https://github.com/o/r") && !GitHubAPI.isSSH("git://github.com/o/r.git"), "Only SSH remotes can name an alias")
+        try require(GitHubAPI.hostname(inSSHConfiguration: Data("user git\nhostname GHE.Example.com\nport 22\n".utf8)) == "ghe.example.com"
+                    && GitHubAPI.hostname(inSSHConfiguration: Data("user git\n".utf8)) == nil
+                    && GitHubAPI.hostname(inSSHConfiguration: Data("hostname bad host\n".utf8)) == nil, "Read the hostname line of ssh -G")
+        let real = await resolve("git@work-alias:o/r.git")
+        let again = await resolve("ssh://git@work-alias/o/r.git")
+        try require(real == "GHE.Example.com".lowercased() && again == real && calls(callsURL) == [["-G", "work-alias"]], "An SSH alias is resolved with ssh -G, once")
+        let https = await resolve("https://other-alias.example.com/o/r.git")
+        try require(https == "other-alias.example.com" && calls(callsURL).count == 1, "An HTTPS remote needs no lookup")
+        let tunnel = await resolve("git@tunnel-alias:o/r.git")
+        let direct = await resolve("git@github.com:o/r.git")
+        try require(tunnel == "github.com" && direct == "github.com", "The SSH-over-443 host is github.com")
+        let broken = await resolve("git@broken-alias:o/r.git")
+        let empty = await resolve("git@empty-alias:o/r.git")
+        let odd = await resolve("git@odd-alias:o/r.git")
+        try require(broken == "broken-alias" && empty == "empty-alias" && odd == "odd-alias", "When ssh fails or gives nothing usable the name is kept")
+        _ = await resolve("git@broken-alias:o/r.git")
+        try require(calls(callsURL).filter { $0 == ["-G", "broken-alias"] }.count == 1, "A failed lookup is not repeated on every poll")
+        let missing = await GitHubAPI.host(of: RemoteWebAddress(remoteURL: "git@x-alias:o/r.git")!, remoteURL: "git@x-alias:o/r.git", at: root.path, ssh: URL(fileURLWithPath: "/nonexistent/ssh"))
+        try require(missing == "x-alias", "A missing ssh keeps the name")
+        print("PASS SSH host aliases")
     }
 }
