@@ -79,7 +79,7 @@ import Observation
     private func watchInBackground(_ isNeeded: Bool) {
         guard isNeeded != (backgroundWatch != nil) else { return }
         if isNeeded {
-            backgroundWatch = Task { [sessions = store.sessions] in await sessions.watchAgents() }
+            backgroundWatch = Task { [sessions = store.sessions] in await sessions.watchAgents(inBackground: true) }
         } else {
             backgroundWatch?.cancel()
             backgroundWatch = nil

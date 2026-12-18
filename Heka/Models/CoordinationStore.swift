@@ -21,7 +21,7 @@ actor CoordinationWriter {
     }
 
     static let fileName = "coordination.json"
-    static let longestPoll: Duration = .seconds(1)
+    static let longestPoll: Duration = .seconds(5)
 
     private(set) var state: CoordinationState
     private(set) var attention: [UUID: Int] = [:]

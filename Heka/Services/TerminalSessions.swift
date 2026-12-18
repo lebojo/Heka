@@ -932,6 +932,7 @@ struct AgentScan: Sendable {
     @ObservationIgnored private var refreshingRepositories = false
     @ObservationIgnored private var refreshingAgents = false
     @ObservationIgnored private var agentWatchers = 0
+    @ObservationIgnored private var backgroundAgentWatchers = 0
     @ObservationIgnored private var agentPolling: Task<Void, Never>?
     @ObservationIgnored private let subagentCatalog = ClaudeSubagents()
     @ObservationIgnored private var remoteGrids: [UUID: RemoteGridRequests] = [:]
@@ -1070,13 +1071,15 @@ struct AgentScan: Sendable {
         return Inspection(branches: branches, sessions: sessions)
     }
 
-    func watchAgents() async {
+    func watchAgents(inBackground: Bool = false) async {
         agentWatchers += 1
+        if inBackground { backgroundAgentWatchers += 1 }
         if agentWatchers == 1 {
             agentPolling = Task(priority: .utility) { [weak self] in await self?.pollAgents() }
         }
         await Task.waitUntilCancelled()
         agentWatchers -= 1
+        if inBackground { backgroundAgentWatchers -= 1 }
         guard agentWatchers == 0 else { return }
         agentPolling?.cancel()
         agentPolling = nil
@@ -1085,7 +1088,7 @@ struct AgentScan: Sendable {
     private func pollAgents() async {
         while !Task.isCancelled {
             await refreshAgents()
-            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            do { try await Task.sleep(for: .seconds(agentWatchers > backgroundAgentWatchers ? 1 : 3)) } catch { return }
         }
     }
 
