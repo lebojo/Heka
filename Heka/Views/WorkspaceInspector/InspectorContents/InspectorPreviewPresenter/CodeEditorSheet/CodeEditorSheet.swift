@@ -13,10 +13,7 @@ private struct ServerConsent {
 }
 
 struct CodeEditorSheet: View {
-    @AppStorage("editorVimMode") private var isVimEnabled = false
-
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.isPaneEmbedded) private var isPaneEmbedded
     @Environment(\.workspaceVisible) private var workspaceVisible
     @Environment(SettingsStore.self) private var settings
     @Environment(UnsavedEdits.self) private var unsavedEdits: UnsavedEdits?
@@ -81,11 +78,6 @@ struct CodeEditorSheet: View {
             guard navigator == nil, let serverRoot, source.supportsCodeNavigation(at: fileURL), settings.languageServers.allows(serverRoot),
                   CodeNavigator.hasRunningServer(for: fileURL, language: language, root: serverRoot) else { return }
             _ = codeNavigator()
-        }
-        .onChange(of: isVimEnabled, initial: true) { buffer.setVim(isVimEnabled) }
-        .onChange(of: buffer.vimCommand) { _, command in
-            guard let command else { return }
-            Task { await run(command.event) }
         }
         .onChange(of: buffer.isDirty) { if edits == nil { unsavedEdits?.mark(preview.id, isDirty: buffer.isDirty) } }
         .onChange(of: buffer.navigationRequest) { _, request in
@@ -229,23 +221,6 @@ struct CodeEditorSheet: View {
     private func saveThenNavigate(_ pending: PendingNavigation?) async {
         guard let pending, await save() else { return }
         perform(pending)
-    }
-
-    private func run(_ event: VimEvent) async {
-        switch event {
-        case .write: await save()
-        case .quit(let force): if isPaneEmbedded { announcePaneClose() } else if force { dismiss() } else { requestClose() }
-        case .writeAndQuit:
-            if isPaneEmbedded {
-                if await save() { announcePaneClose() }
-            } else {
-                await saveAndClose()
-            }
-        }
-    }
-
-    private func announcePaneClose() {
-        buffer.vim?.notify(String(localized: "This editor is a pane: close it with the × in its header."))
     }
 
     private func requestClose() {

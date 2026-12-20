@@ -16,9 +16,4 @@ struct HoverInfo: Equatable {
     let markdown: String
     let offset: Int
 }
-
-struct VimCommand: Equatable {
-    let id = UUID()
-    let event: VimEvent
-}
 #endif

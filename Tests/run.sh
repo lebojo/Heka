@@ -189,13 +189,6 @@ xcrun swiftc "${swift_flags[@]}" \
 "$language_server_binary" || { rm -f "$language_server_binary"; exit 1; }
 rm -f "$language_server_binary"
 
-vim_binary="$(mktemp -t heka-vim-tests)"
-xcrun swiftc -O "${swift_flags[@]}" \
-  Heka/Core/Editor/LineIndex.swift Heka/Core/Editor/Vim/VimTypes.swift Heka/Core/Editor/Vim/VimText.swift Heka/Core/Editor/Vim/VimEngine.swift \
-  Tests/VimTests.swift -o "$vim_binary"
-"$vim_binary" || { rm -f "$vim_binary"; exit 1; }
-rm -f "$vim_binary"
-
 scrollback_binary="$(mktemp -t heka-scrollback-tests)"
 xcrun swiftc "${swift_flags[@]}" \
   Heka/Services/TerminalScrollback.swift Heka/Services/TerminalScrollbackStore.swift Heka/Models/ScrollbackRestoration.swift \

@@ -21,7 +21,6 @@ struct CodeEditorView: NSViewRepresentable {
         textView.commentPrefix = language?.commentPrefix
         buffer.textView = textView
         textView.didBecomeFirstResponder = focus
-        textView.onVimEvent = { [weak buffer] event in buffer?.vimCommand = VimCommand(event: event) }
         if language != nil {
             textView.navigate = { [weak buffer] kind, offset in buffer?.request(kind, at: offset) }
         }
@@ -57,7 +56,6 @@ struct CodeEditorView: NSViewRepresentable {
     private func apply(to textView: CodeTextView, scrollView: NSScrollView) {
         if textView.font != font { textView.font = font }
         textView.isEditable = isEditable
-        textView.vim = isEditable ? buffer.vim : nil
         textView.isSelectable = true
         let foreground = NSColor(Color.textPrimary)
         if textView.textColor != foreground {

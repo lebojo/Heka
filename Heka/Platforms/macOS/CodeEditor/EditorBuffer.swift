@@ -27,8 +27,6 @@ import Observation
 
     var navigationRequest: NavigationRequest?
     var hover: HoverInfo?
-    var vimCommand: VimCommand?
-    private(set) var vim: VimEngine?
 
     @ObservationIgnored weak var textView: CodeTextView?
     @ObservationIgnored weak var navigator: CodeNavigator?
@@ -82,11 +80,6 @@ import Observation
 
     func didMoveSelection() {
         refreshPosition()
-    }
-
-    func setVim(_ enabled: Bool) {
-        guard enabled != (vim != nil) else { return }
-        vim = enabled ? VimEngine() : nil
     }
 
     func request(_ kind: NavigationRequest.Kind, at offset: Int) {
