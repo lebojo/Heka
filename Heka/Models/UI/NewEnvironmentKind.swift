@@ -1,7 +1,7 @@
 import Foundation
 
 enum NewEnvironmentKind: String, Identifiable, CaseIterable, Sendable {
-    case workspace, container, ssh
+    case workspace, container
 
     var needsContainerTool: Bool { self == .container }
 

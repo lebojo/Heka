@@ -24,7 +24,7 @@ struct TerminalPane: View {
             if let session {
                 LocalSessionContent(session: session, isFocused: isFocused) { select() }
                 SessionEndedBar(session: session) {
-                    store.sessions.close(context.terminal.id, keepingRemoteSession: true)
+                    store.sessions.close(context.terminal.id)
                     store.startSession(for: context.terminal.id)
                 }
             } else if store.isRemovingWorktree(containing: context.terminal.id) {

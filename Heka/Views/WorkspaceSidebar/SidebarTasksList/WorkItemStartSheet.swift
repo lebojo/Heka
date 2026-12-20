@@ -54,10 +54,6 @@ struct WorkItemStartSheet: View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
             Label("Start Work on a Task", systemImage: "play").font(Font.sheetTitle)
             Text("\(item.identifier) \(item.title)").font(Font.callout).foregroundStyle(Color.textSecondary).lineLimit(2)
-            if projects.isEmpty, store.isSSHEnvironment(store.activeExecutionID) {
-                Text("Start Work needs a project, and SSH hosts don’t support projects yet. Switch to This Mac or a container workspace.")
-                    .font(Font.callout).foregroundStyle(Color.danger)
-            }
             Form {
                 Picker("Project", selection: $projectID) {
                     ForEach(projects) { project in Text(project.name).tag(Optional(project.id)) }

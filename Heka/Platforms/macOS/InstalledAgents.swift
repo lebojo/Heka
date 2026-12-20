@@ -18,7 +18,6 @@ import Observation
     private var results: [UUID: Detected] = [:]
     @ObservationIgnored private var custom: [AgentDefinition] = []
     @ObservationIgnored private var containers: [UUID: String] = [:]
-    @ObservationIgnored private var remoteHosts: [UUID: String] = [:]
     @ObservationIgnored private var detectedAt: [UUID: ContinuousClock.Instant] = [:]
     @ObservationIgnored private var attemptedAt: [UUID: ContinuousClock.Instant] = [:]
 
@@ -31,14 +30,10 @@ import Observation
 
     func use(environment: HekaEnvironment) {
         containers[environment.id] = environment.isContainer ? environment.name : nil
-        remoteHosts[environment.id] = environment.isSSH ? environment.name : nil
         if environment.id != environmentID {
             environmentID = environment.id
             stoppedEnvironment = nil
             lookupFailure = nil
-        }
-        if let host = remoteHosts[environment.id] {
-            lookupFailure = String(localized: "Heka doesn’t look for installed agents on the SSH host “\(host)” yet. Type an agent’s command in a terminal on the host to start it.")
         }
     }
 
@@ -54,7 +49,6 @@ import Observation
     }
 
     private func reload(of id: UUID) async {
-        guard remoteHosts[id] == nil else { return }
         attemptedAt[id] = .now
         let lookedUp = custom
         do {

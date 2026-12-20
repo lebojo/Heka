@@ -19,17 +19,10 @@ struct EnvironmentDeletionSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
             SheetHeader(title: "Delete “\(environment.name)”?", systemImage: "trash", tint: Color.danger)
-            if let spec = environment.ssh {
-                Text("Heka disconnects from the host and forgets it. Nothing is deleted on the host.")
-                    .font(Font.callout).foregroundStyle(Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                SSHDeletionSummary(report: report, openTerminals: openTerminals, host: spec.displayName)
-            } else {
-                Text("The environment stops and Heka forgets it. Its projects leave the sidebar; shared volumes are kept.")
-                    .font(Font.callout).foregroundStyle(Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                EnvironmentDeletionSummary(report: report, openTerminals: openTerminals, projects: projectCount, home: home)
-            }
+            Text("The environment stops and Heka forgets it. Its projects leave the sidebar; shared volumes are kept.")
+                .font(Font.callout).foregroundStyle(Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            EnvironmentDeletionSummary(report: report, openTerminals: openTerminals, projects: projectCount, home: home)
             if let error {
                 ErrorMessage(text: error)
             }
@@ -40,17 +33,11 @@ struct EnvironmentDeletionSheet: View {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .disabled(isDeleting)
-                if environment.isSSH {
-                    Button("Forget Host", role: .destructive) { delete(keepHome: false) }
-                        .buttonStyle(.borderedProminent).tint(Color.danger)
-                        .disabled(isDeleting)
-                } else {
-                    Button("Delete Container Only", role: .destructive) { delete(keepHome: true) }
-                        .disabled(isDeleting)
-                    Button("Move Environment to Trash", role: .destructive) { delete(keepHome: false) }
-                        .buttonStyle(.borderedProminent).tint(Color.danger)
-                        .disabled(isDeleting)
-                }
+                Button("Delete Container Only", role: .destructive) { delete(keepHome: true) }
+                    .disabled(isDeleting)
+                Button("Move Environment to Trash", role: .destructive) { delete(keepHome: false) }
+                    .buttonStyle(.borderedProminent).tint(Color.danger)
+                    .disabled(isDeleting)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }

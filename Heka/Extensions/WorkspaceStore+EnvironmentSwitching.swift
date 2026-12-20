@@ -38,9 +38,6 @@ extension WorkspaceStore {
 
     @discardableResult func requireEnvironment(_ workspaceID: UUID, containing path: String) throws -> UUID? {
         let expected = executionID(of: workspaceID)
-        guard !isSSHEnvironment(expected) else {
-            throw WorkspaceError(message: String(localized: "SSH hosts don’t support projects yet. Open a terminal on the host, or switch to This Mac or a container to add projects."))
-        }
         guard let target = environmentID(forPath: path) else {
             throw WorkspaceError(message: String(localized: "This folder is inside Heka’s environments folder but outside an environment’s home, so it can’t be added."))
         }

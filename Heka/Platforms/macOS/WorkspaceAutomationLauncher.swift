@@ -26,7 +26,6 @@ import Observation
             return .paused(String(localized: "The saved organization is unreadable, so Heka can’t open terminals. Fix it, then use Retry in the app."))
         }
         let name = environments.environment(project.environment)?.name ?? ""
-        if environments.environment(project.environment)?.isSSH == true { return .broken(String(localized: "Automations can’t run on the SSH host “\(name)”: projects, Git and agents on SSH hosts aren’t supported yet. Edit the automation to choose a project on This Mac or in a container.")) }
         switch environments.state(of: project.environment) {
         case .running: break
         case .missing:
@@ -61,10 +60,6 @@ import Observation
     func launch(_ automation: Automation, prompt: String, branch: String?) async throws -> AutomationLaunch {
         guard let project = store.projects.first(where: { $0.id == automation.projectID }) else {
             throw AutomationLaunchError(message: String(localized: "The project of this automation was removed from Heka. Edit the automation to choose another project."))
-        }
-        if let host = environments.environment(project.environment), host.isSSH {
-            let name = host.name
-            throw AutomationLaunchError(message: String(localized: "Automations can’t run on the SSH host “\(name)”: projects, Git and agents on SSH hosts aren’t supported yet. Edit the automation to choose a project on This Mac or in a container."))
         }
         if project.environment != HekaEnvironment.mainID {
             guard automation.startsEnvironment || environments.state(of: project.environment) == .running else {

@@ -68,7 +68,7 @@ struct JumpIndex: Sendable {
         var places: [JumpItem] = []
         places += source.environments.filter { $0.id != source.activeWorkspace }.map { environment in
             JumpItem(target: .environment(environment.id), title: environment.name,
-                     details: [environment.isLocal ? String(localized: "Workspace") : environment.isSSH ? String(localized: "SSH Host") : String(localized: "Environment")],
+                     details: [environment.isLocal ? String(localized: "Workspace") : String(localized: "Environment")],
                      symbol: environment.displaySymbol.rawValue)
         }
         places += source.folders.map { folder in

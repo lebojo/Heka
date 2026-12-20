@@ -12,7 +12,6 @@ struct EnvironmentSettingsPane: View {
                 EnvironmentListSection()
                 SharedVolumeSection()
             }
-            SSHHostSection()
         }
         .formStyle(.grouped)
         .task { await controller.refreshAvailability() }

@@ -87,7 +87,7 @@ struct ForgottenWorktree: Sendable {
     private var terminalBlocksByWorktree: [UUID: [SidebarTerminalBlock]] = [:]
     @ObservationIgnored private var orphanScan: UInt64 = 0
     private(set) var isImporting = false
-    var canImport: Bool { !isReadOnly && !isImporting && !isSSHEnvironment(activeExecutionID) }
+    var canImport: Bool { !isReadOnly && !isImporting }
     var pendingImport: RepositoryImport?
     @ObservationIgnored private var queuedImports: [RepositoryImport] = []
     let sessions = TerminalSessions()
@@ -100,7 +100,6 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored var agentsObserved: @MainActor () -> Void = {}
     @ObservationIgnored var showWorkspace: (@MainActor (UUID) -> Void)?
     @ObservationIgnored private var pendingReveal: PendingReveal?
-    @ObservationIgnored var isSSHEnvironment: @MainActor (UUID) -> Bool = { _ in false }
     private var canSave = true
 
     init(fileURL: URL = WorkspaceDisk.applicationDirectory.appendingPathComponent("workspace.json"),

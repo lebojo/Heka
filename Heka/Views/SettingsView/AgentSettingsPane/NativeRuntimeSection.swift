@@ -8,8 +8,6 @@ struct NativeRuntimeSection: View {
 
     private var hasContainerEnvironments: Bool { environments.environments.contains(where: \.isContainer) }
 
-    private var hasSSHEnvironments: Bool { environments.environments.contains(where: \.isSSH) }
-
     var body: some View {
         if !agents.isEmpty {
             Section {
@@ -18,9 +16,6 @@ struct NativeRuntimeSection: View {
                         Text(agent.title)
                         if hasContainerEnvironments, !AgentRuntimes.environmentAgents.contains(agent) {
                             Text("Not available in environments yet")
-                        }
-                        if hasSSHEnvironments {
-                            Text("Not available on SSH hosts yet")
                         }
                     }
                 }

@@ -6,7 +6,7 @@ struct EnvironmentRow: View {
 
     let environment: HekaEnvironment
 
-    private var image: String { environment.ssh?.displayName ?? environment.container?.image ?? "" }
+    private var image: String { environment.container?.image ?? "" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -29,14 +29,11 @@ struct EnvironmentRow: View {
                         .font(.caption).foregroundStyle(Color.warning)
                         .help("Shared volumes or settings changed. Restarting the environment applies them and stops its terminals.")
                 }
-                EnvironmentStateLabel(state: store.state(of: environment.id), isRemote: environment.isSSH)
+                EnvironmentStateLabel(state: store.state(of: environment.id))
                 EnvironmentRowActions(environment: environment)
             }
             if let operation = controller.operations[environment.id] {
                 EnvironmentOperationStatus(environmentID: environment.id, operation: operation)
-            }
-            if environment.isSSH {
-                SSHConnectionStatusView(environmentID: environment.id)
             }
         }
     }

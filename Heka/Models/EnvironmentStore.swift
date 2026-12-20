@@ -55,7 +55,7 @@ import Observation
 
     var localWorkspaces: [HekaEnvironment] { configuration.environments.filter(\.isLocal) }
 
-    var volumeEnvironments: [HekaEnvironment] { allEnvironments.filter { !$0.isLocal && !$0.isSSH } }
+    var volumeEnvironments: [HekaEnvironment] { allEnvironments.filter { !$0.isLocal } }
 
     var sharedVolumes: [SharedVolume] { configuration.sharedVolumes }
 
@@ -207,9 +207,6 @@ import Observation
         let others = allEnvironments.filter { $0.id != environment.id }
         guard !others.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
             throw WorkspaceError(message: String(localized: "An environment named “\(name)” already exists."))
-        }
-        if let spec = environment.ssh, let problem = SSHDestination.problem(destination: spec.destination, port: spec.port) {
-            throw WorkspaceError(message: problem.message)
         }
         guard let spec = environment.container else { return }
         guard ContainerArguments.isValidName(spec.containerName),

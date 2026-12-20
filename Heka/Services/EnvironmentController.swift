@@ -44,7 +44,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     let store: EnvironmentStore
-    let ssh: SSHConnections
     let applicationDirectory: URL
     private(set) var operations: [UUID: EnvironmentOperation] = [:]
     private(set) var serviceStart = EnvironmentServiceStart.idle
@@ -71,13 +70,11 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
          engineFactory: @escaping (URL) -> any ContainerEngine = { ContainerCLIEngine(executable: $0) },
          facts: @escaping () -> SystemFacts = { SystemFacts.current() },
          routing: EnvironmentRouting = .shared,
-         ssh: SSHConnections = SSHConnections(),
          applicationDirectory: URL = WorkspaceDisk.applicationDirectory,
          serviceStarter: @escaping ServiceStarter = { try await EnvironmentController.startService(executable: $0) },
          trashItem: @escaping (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
          hostHome: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.store = store
-        self.ssh = ssh
         self.engineFactory = engineFactory
         self.facts = facts
         self.routing = routing
@@ -89,7 +86,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
             guard let self else { throw EnvironmentRoutingError.unavailable(id.uuidString) }
             try await self.ensureRunning(id)
         }
-        ssh.stateChanged = { [weak self] id, state in self?.setState(state, for: id) }
         publishTargets()
         observeConfiguration()
     }
@@ -97,7 +93,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     var hasContainerEnvironments: Bool { store.environments.contains(where: \.isContainer) }
 
     var hasRunningEnvironments: Bool {
-        !bringUps.isEmpty || store.environments.contains { ($0.isContainer || $0.isSSH) && [.running, .starting, .stopping].contains(store.state(of: $0.id)) }
+        !bringUps.isEmpty || store.environments.contains { $0.isContainer && [.running, .starting, .stopping].contains(store.state(of: $0.id)) }
     }
 
     func isWorking(_ id: UUID) -> Bool { operations[id]?.isActive == true }
@@ -203,10 +199,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     func update(_ environment: HekaEnvironment) throws {
-        if environment.isSSH {
-            try updateSSH(environment)
-            return
-        }
         guard let spec = environment.container else { throw EnvironmentLifecycleError.notContainer(environment.name) }
         _ = try ContainerArguments.create(ContainerCreation(name: spec.containerName, image: spec.image, cpus: spec.cpus,
                                                             memory: spec.memory, environment: spec.variables))
@@ -225,18 +217,10 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     func ensureRunning(_ id: UUID) async throws {
-        if let remote = sshEnvironment(id) {
-            try await ssh.connect(remote)
-            return
-        }
         try await bringUp(id).value
     }
 
     func start(_ id: UUID) async throws {
-        if let remote = sshEnvironment(id) {
-            try await withTaskCancellationHandler { try await ssh.connect(remote) } onCancel: { Task { @MainActor in self.ssh.cancelConnection(id) } }
-            return
-        }
         let task = try await bringUp(id)
         try await withTaskCancellationHandler {
             try await task.value
@@ -247,7 +231,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
 
     func cancelOperation(_ id: UUID) {
         bringUps[id]?.task.cancel()
-        ssh.cancelConnection(id)
     }
 
     func clearError(_ id: UUID) {
@@ -256,10 +239,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     func stop(_ id: UUID) async throws {
-        if sshEnvironment(id) != nil {
-            await ssh.disconnect(id)
-            return
-        }
         let environment = try containerEnvironment(id)
         stopping.insert(id)
         defer { stopping.remove(id) }
@@ -288,10 +267,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     func delete(_ id: UUID, keepHome: Bool) async throws {
-        if sshEnvironment(id) != nil {
-            try await deleteSSH(id)
-            return
-        }
         let environment = try containerEnvironment(id)
         guard !store.isReadOnly else {
             throw WorkspaceError(message: store.loadError ?? String(localized: "The environments can’t be changed because their file couldn’t be read."))
@@ -318,7 +293,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     func stopAll(timeout: Duration = .seconds(10)) async {
-        await ssh.disconnectAll()
         let ids = Set(store.environments.filter(\.isContainer).map(\.id))
         stopping.formUnion(ids)
         defer { stopping.subtract(ids) }
@@ -349,7 +323,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     func deletionReport(for id: UUID) async -> EnvironmentDeletionReport {
-        if sshEnvironment(id) != nil { return await sshDeletionReport(for: id) }
         var report = await EnvironmentInventory.report(home: homeFolder(for: id))
         report.sharedVolumes = store.configuration.sharedVolumes(for: id).map(\.name)
         return report
@@ -542,7 +515,6 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     }
 
     private func publishTargets() {
-        ssh.register(store.environments)
         let volumes = mountableVolumes()
         let unmountable = Set(store.sharedVolumes.map(\.id)).subtracting(volumes.map(\.id))
         if unmountableVolumes != unmountable { unmountableVolumes = unmountable }

@@ -11,35 +11,28 @@ struct EnvironmentRowActions: View {
     let environment: HekaEnvironment
 
     private var isRunning: Bool { store.state(of: environment.id).isRunning }
-    private var startTitle: LocalizedStringKey {
-        guard environment.isSSH else { return "Start" }
-        if case .disconnected(.some) = controller.ssh.status(of: environment.id) { return "Reconnect" }
-        return "Connect"
-    }
     private var failureIsPresented: Binding<Bool> {
         Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
     }
     private var canChangeState: Bool {
-        environment.isSSH ? !controller.ssh.isConnecting(environment.id) : store.availability?.isReady == true && !controller.isWorking(environment.id)
+        store.availability?.isReady == true && !controller.isWorking(environment.id)
     }
 
     var body: some View {
         HStack(spacing: Spacing.s) {
             if isRunning {
-                Button(environment.isSSH ? "Disconnect" : "Stop") { run { try await controller.stop(environment.id) } }
+                Button("Stop") { run { try await controller.stop(environment.id) } }
                     .disabled(!canChangeState)
             } else {
-                Button(startTitle) { run { try await controller.start(environment.id) } }
+                Button("Start") { run { try await controller.start(environment.id) } }
                     .disabled(!canChangeState)
             }
             Menu {
                 Button("Edit…") { isEditing = true }
                     .disabled(store.isReadOnly)
-                Button(environment.isSSH ? "Reconnect" : "Restart") { run { try await controller.restart(environment.id) } }
+                Button("Restart") { run { try await controller.restart(environment.id) } }
                     .disabled(!canChangeState || !isRunning)
-                if !environment.isSSH {
-                    Button("Show Home in Finder") { showHome() }
-                }
+                Button("Show Home in Finder") { showHome() }
                 Divider()
                 Button("Delete…", role: .destructive) { confirmsDeletion = true }
                     .disabled(controller.isWorking(environment.id) || store.isReadOnly)
@@ -52,7 +45,7 @@ struct EnvironmentRowActions: View {
             .help("More Actions")
         }
         .sheet(isPresented: $isEditing) {
-            if environment.isSSH { SSHEnvironmentEditor(editing: environment) } else { EnvironmentEditSheet(environment: environment) }
+            EnvironmentEditSheet(environment: environment)
         }
         .sheet(isPresented: $confirmsDeletion) { EnvironmentDeletionSheet(environment: environment) }
         .alert("Couldn’t change “\(environment.name)”", isPresented: failureIsPresented) {

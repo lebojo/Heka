@@ -23,8 +23,6 @@ struct EnvironmentDeletionReport: Equatable, Sendable {
     var tools: [String] = []
     var projects: [String] = []
     var sharedVolumes: [String] = []
-    var remoteSessions: [String] = []
-    var remoteSessionsError: String?
 
     var hasConversations: Bool { conversationCount > 0 || hasOpenCodeConversations }
 
