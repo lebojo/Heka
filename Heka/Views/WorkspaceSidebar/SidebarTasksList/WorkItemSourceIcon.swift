@@ -8,8 +8,6 @@ struct WorkItemSourceIcon: View {
         switch (item.source, item.kind) {
         case (_, .changeRequest): "arrow.triangle.pull"
         case (.github, _), (.gitlab, _): "circle.dotted"
-        case (.linear, _): "scope"
-        case (.jira, _): "square.stack.3d.up"
         }
     }
 

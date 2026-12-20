@@ -1,7 +1,7 @@
 import Foundation
 
 enum SettingsTab: String, CaseIterable, Sendable {
-    case general, display, agents, environments, prompts, tasks, shortcuts, dictation, mobileControl
+    case general, display, agents, environments, prompts, shortcuts, dictation, mobileControl
 
     static let storageKey = "settings.tab"
 
@@ -12,7 +12,6 @@ enum SettingsTab: String, CaseIterable, Sendable {
         case .agents: "Agents"
         case .environments: "Workspaces"
         case .prompts: "Prompts"
-        case .tasks: "Tasks"
         case .shortcuts: "Shortcuts"
         case .dictation: "Dictation"
         case .mobileControl: "Mobile Control"
@@ -26,7 +25,6 @@ enum SettingsTab: String, CaseIterable, Sendable {
         case .agents: "sparkles"
         case .environments: "square.stack"
         case .prompts: "text.bubble"
-        case .tasks: "checklist"
         case .shortcuts: "keyboard"
         case .dictation: "mic"
         case .mobileControl: "iphone"

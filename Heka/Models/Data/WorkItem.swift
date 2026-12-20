@@ -1,14 +1,12 @@
 import Foundation
 
 enum WorkItemSource: String, Hashable, Sendable {
-    case github, gitlab, linear, jira
+    case github, gitlab
 
     var title: String {
         switch self {
         case .github: "GitHub"
         case .gitlab: "GitLab"
-        case .linear: "Linear"
-        case .jira: "Jira"
         }
     }
 
