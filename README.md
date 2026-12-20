@@ -68,7 +68,7 @@ heka terminal read --terminal "$REVIEW" --reply
 
 > Heka is named after the [Egyptian god of magic](https://en.wikipedia.org/wiki/Heka_(god)), whose spoken word brought things into being. Here, the word is a command.
 
-Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) terminal. No Electron, and no web view in the interface: the only web content is the page you open in a browser pane and the MCP App views you choose to open in Chat, which cost nothing until the first one is shown. Layout inspired by [Orca](https://github.com/stablyai/orca).
+Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) terminal. No Electron, and no web view in the interface: the only web content is the page you open in a browser pane, which costs nothing until the first one is shown. Layout inspired by [Orca](https://github.com/stablyai/orca).
 
 ## Features
 
@@ -77,7 +77,6 @@ Fully native: a SwiftUI sidebar, a native inspector and an AppKit [SwiftTerm](ht
 - **Git worktrees**: one branch per worktree, created in one click, each with its own terminals.
 - **Real terminals**: native PTY, the user's shell, and a branch badge that follows the working directory.
 - **Split terminals**: split the current terminal to the right or below, as many times as needed, or drag a terminal from the sidebar (or a pane by its title) onto an edge of another pane of the same worktree.
-- **MCP Apps in Chat**: an MCP tool that returns an interactive view shows a card in native Claude Code sessions; the view loads only when you open it, in a locked-down web view, and its tool calls go through your approvals.
 - **Browser pane**: open your dev server beside the terminals (⇧⌘B), with a Design Mode that sends the element you click, its selector, HTML and styles to your agent, and `heka browser` so agents can read, screenshot and drive it.
 - **Split anything**: put a file's diff or a file (Markdown included) beside the terminals, from the inspector's **Open in Split** or by dragging it onto a pane.
 - **Multiple windows**: give a project, a worktree or a terminal its own window (right-click, **Open in New Window**, or **File → New Window**), each with its own selection; a terminal is shown in one window at a time.

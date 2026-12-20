@@ -17,7 +17,6 @@ struct GeneralSettingsPane: View {
             WorktreeFolderSettings()
             AutomationSettingsSection()
             BrowserSettingsSection()
-            McpAppSettingsSection()
             Section {
                 Toggle("Vim keys in the code editor", isOn: $isVimEnabled)
                 Button("Reset Language Server Permissions") { settings.languageServers.revokeAll() }

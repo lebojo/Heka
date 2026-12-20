@@ -7,13 +7,6 @@ enum SessionDisplayMode: String, CaseIterable, Identifiable {
     var symbol: String { self == .chat ? "bubble.left.and.bubble.right" : "terminal" }
 }
 
-struct McpAppReference: Codable, Hashable, Sendable {
-    let server: String
-    let tool: String
-    let resourceURI: String
-    let callID: String
-}
-
 struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
     enum Kind: String, Codable, Sendable { case input, output, assistant, reasoning, commandResult, tool, notice }
     enum ToolState: String, Codable, Sendable {
@@ -31,7 +24,6 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
     enum Presentation: Equatable, Sendable {
         case input, assistant, reasoning, commandResult, tool, output, notice
         case question([SessionUserQuestion])
-        case app(McpAppReference)
     }
 
     let id: String
@@ -40,7 +32,6 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
     var title: String?
     var toolState: ToolState?
     var detail: String?
-    var app: McpAppReference?
 
     var userQuestions: [SessionUserQuestion] {
         guard kind == .tool, let title, Self.questionTools.contains(title), let detail,
@@ -58,7 +49,6 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
         case .output: return .output
         case .notice: return .notice
         case .tool:
-            if let app { return .app(app) }
             let questions = userQuestions
             return questions.isEmpty ? .tool : .question(questions)
         }
@@ -74,10 +64,8 @@ struct SessionMessage: Identifiable, Codable, Equatable, Sendable {
         toolState != .running && text != detail ? text : nil
     }
 
-    init(id: String = UUID().uuidString, kind: Kind, text: String, title: String? = nil, toolState: ToolState? = nil, detail: String? = nil,
-         app: McpAppReference? = nil) {
+    init(id: String = UUID().uuidString, kind: Kind, text: String, title: String? = nil, toolState: ToolState? = nil, detail: String? = nil) {
         self.id = id
-        self.app = app
         self.title = title
         self.toolState = toolState
         self.kind = kind
@@ -147,7 +135,7 @@ struct SessionTranscriptDelta: Sendable {
         let firstChanged = zip(kept, current).prefix { $0 == $1 }.count
         if kept.count == current.count, firstChanged == current.count - 1,
            let old = kept.last, let new = current.last,
-           old.id == new.id, old.kind == new.kind, old.title == new.title, old.toolState == new.toolState, old.detail == new.detail, old.app == new.app,
+           old.id == new.id, old.kind == new.kind, old.title == new.title, old.toolState == new.toolState, old.detail == new.detail,
            case let shared = Self.sharedScalarBytes(old.text, new.text), shared > 0 {
             start = current.count
             messages = []

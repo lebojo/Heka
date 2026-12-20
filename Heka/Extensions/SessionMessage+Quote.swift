@@ -4,7 +4,7 @@ extension SessionMessage {
     var quoteFormat: ChatQuote.Format? {
         switch presentation {
         case .input, .assistant, .reasoning: .prose
-        case .tool, .app, .output, .commandResult: .code(language: nil)
+        case .tool, .output, .commandResult: .code(language: nil)
         case .notice: .prose
         case .question: nil
         }

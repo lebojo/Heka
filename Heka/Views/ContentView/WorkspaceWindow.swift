@@ -22,7 +22,6 @@ struct WorkspaceWindow: View {
     @Environment(EnvironmentStore.self) private var environmentStore
 
     @State private var holder = WindowHolder()
-    @State private var apps = McpAppHost()
 
     let seed: WindowSeed
     let store: WorkspaceStore
@@ -44,8 +43,6 @@ struct WorkspaceWindow: View {
             .modifier(WorkspaceReopening(delegate: delegate))
             .environment(window)
             .environment(window.selection)
-            .environment(apps)
-            .onDisappear { apps.closeAll() }
             .background(WindowAccessor(window: window, store: store))
             .task(id: monitorsInstalledAgents ? store.activeEnvironmentID : nil) {
                 guard monitorsInstalledAgents else { return }
