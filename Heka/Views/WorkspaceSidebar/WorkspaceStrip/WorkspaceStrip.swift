@@ -2,6 +2,8 @@
 import SwiftUI
 
 struct WorkspaceStrip: View {
+    @Environment(EnvironmentStore.self) private var environments
+
     @State private var isCreating = false
 
     var body: some View {
@@ -13,7 +15,7 @@ struct WorkspaceStrip: View {
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
-        .sheet(isPresented: $isCreating) { WorkspaceEditSheet() }
+        .sheet(isPresented: $isCreating) { WorkspaceEditSheet(environmentID: environments.activeWorkspace.environmentID) }
     }
 }
 #endif

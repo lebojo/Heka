@@ -13,10 +13,15 @@ struct WorkspaceSidebar: View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
                 HStack {
-                    Text(page.title).font(Font.headline)
-                    Spacer()
-                    EnvironmentSwitcher()
-                    if page == .projects { SidebarAddMenu() }
+                    if page == .projects {
+                        EnvironmentSwitcher(showsEnvironment: true)
+                        Spacer()
+                        SidebarAddMenu()
+                    } else {
+                        Text(page.title).font(Font.headline)
+                        Spacer()
+                        EnvironmentSwitcher(showsEnvironment: false)
+                    }
                 }
                 .frame(minHeight: IconSize.l)
                 .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
@@ -28,7 +33,7 @@ struct WorkspaceSidebar: View {
                     .environment(workItems)
                     .safeAreaInset(edge: .bottom, spacing: 0) { UsageBar() }
             }
-            .modifier(WorkspacePager(title: page.title))
+            .modifier(WorkspacePager(page: page))
 
             SidebarFooter()
         }

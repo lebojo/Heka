@@ -57,10 +57,10 @@ struct WorkspaceEditSheet: View {
         .padding(Spacing.xxl).modifier(EditorSheetFrame())
     }
 
-    init(workspace: HekaWorkspace? = nil) {
+    init(workspace: HekaWorkspace? = nil, environmentID: UUID = HekaEnvironment.mainID) {
         self.workspace = workspace
         _name = State(initialValue: workspace?.name ?? "")
-        _environmentID = State(initialValue: workspace?.environmentID ?? HekaEnvironment.mainID)
+        _environmentID = State(initialValue: workspace?.environmentID ?? environmentID)
         _appearance = State(initialValue: SidebarAppearance(kind: .project, symbol: workspace == nil ? .briefcase : workspace?.symbol, tint: workspace?.tint))
     }
 

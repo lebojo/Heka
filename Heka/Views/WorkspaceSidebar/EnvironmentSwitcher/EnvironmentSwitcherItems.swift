@@ -10,14 +10,22 @@ struct EnvironmentSwitcherItems: View {
     }
 
     var body: some View {
-        Picker("Workspace", selection: selection) {
-            ForEach(environments.summaries) { summary in
-                Label(summary.switcherTitle, systemImage: summary.displaySymbol.systemName)
-                    .tag(summary.id)
+        let summaries = environments.summaries
+        ForEach(environments.allEnvironments) { environment in
+            let group = summaries.filter { environments.executionID(of: $0.id) == environment.id }
+            if !group.isEmpty {
+                Section(environment.name) {
+                    Picker("Workspace", selection: selection) {
+                        ForEach(group) { summary in
+                            Label(summary.switcherTitle, systemImage: summary.displaySymbol.systemName)
+                                .tag(summary.id)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                }
             }
         }
-        .pickerStyle(.inline)
-        .labelsHidden()
     }
 }
 #endif

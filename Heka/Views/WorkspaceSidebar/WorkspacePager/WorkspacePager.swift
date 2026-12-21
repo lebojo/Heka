@@ -10,7 +10,7 @@ struct WorkspacePager: ViewModifier {
     @State private var pager = SidebarPager()
     @State private var source = UUID()
 
-    let title: LocalizedStringKey
+    let page: SidebarPage
 
     private var order: [UUID] { environments.workspaces.map(\.id) }
 
@@ -18,7 +18,7 @@ struct WorkspacePager: ViewModifier {
         ZStack {
             content.modifier(PagerLayer(pager: pager, role: .current))
             if let incoming = pager.incoming {
-                WorkspacePeek(workspaceID: incoming, title: title).modifier(PagerLayer(pager: pager, role: .incoming))
+                WorkspacePeek(workspaceID: incoming, page: page).modifier(PagerLayer(pager: pager, role: .incoming))
             }
         }
         .clipped()

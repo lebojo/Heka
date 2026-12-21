@@ -6,7 +6,7 @@ struct WorkspacePeek: View {
     @Environment(EnvironmentStore.self) private var environments
 
     let workspaceID: UUID
-    let title: LocalizedStringKey
+    let page: SidebarPage
 
     private var workspace: HekaWorkspace { environments.workspace(workspaceID) ?? .main }
 
@@ -14,9 +14,14 @@ struct WorkspacePeek: View {
         let rows = SidebarFilterInput(folders: store.folders, projects: store.projects, query: "", environmentID: workspaceID).filtered().peekRows
         VStack(spacing: 0) {
             HStack {
-                Text(title).font(Font.headline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                EnvironmentSwitcherLabel(workspace: workspace)
+                if page == .projects {
+                    EnvironmentSwitcherLabel(workspace: workspace, showsEnvironment: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(page.title).font(Font.headline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    EnvironmentSwitcherLabel(workspace: workspace, showsEnvironment: false)
+                }
             }
             .frame(minHeight: IconSize.l)
             .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
