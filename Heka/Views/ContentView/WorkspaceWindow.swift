@@ -44,9 +44,9 @@ struct WorkspaceWindow: View {
             .environment(window)
             .environment(window.selection)
             .background(WindowAccessor(window: window, store: store))
-            .task(id: monitorsInstalledAgents ? store.activeEnvironmentID : nil) {
+            .task(id: monitorsInstalledAgents ? store.activeWorkspaceID : nil) {
                 guard monitorsInstalledAgents else { return }
-                installedAgents.use(environment: environmentStore.environment(store.activeEnvironmentID) ?? .main)
+                installedAgents.use(environment: environmentStore.environment(store.activeWorkspaceID) ?? .main)
                 await installedAgents.refresh()
             }
             .task(id: monitorsContainers) { if monitorsContainers { await environments.monitorStates() } }
@@ -69,7 +69,7 @@ struct WorkspaceWindow: View {
         var seed = seed
         if !storedSelection.isEmpty {
             seed.takesOver = false
-            let restored = UUID(uuidString: storedSelection).flatMap { store.context(for: $0)?.workspaceID == store.activeEnvironmentID ? $0 : nil }
+            let restored = UUID(uuidString: storedSelection).flatMap { store.context(for: $0)?.workspaceID == store.activeWorkspaceID ? $0 : nil }
             window.selection.id = restored
         }
         store.register(window, for: seed)

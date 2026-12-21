@@ -4,7 +4,7 @@ extension MobileWorkspaceStore: SidebarModel {
     var folders: [ProjectFolder] { workspace.folders }
     var projects: [Project] { workspace.projects }
     var workInProgress: [WorkInProgressGroup] {
-        WorkInProgress.groups(in: workspace.projects(in: activeEnvironmentID), statuses: activity.statuses, agents: activity.agents)
+        WorkInProgress.groups(in: workspace.projects(in: activeWorkspaceID), statuses: activity.statuses, agents: activity.agents)
     }
     var workInProgressRows: [WorkInProgressRow] { workInProgress.flatMap(\.rows) }
 

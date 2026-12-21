@@ -30,7 +30,7 @@ extension ApplicationDelegate: UNUserNotificationCenterDelegate {
             return
         }
         if store.windows.isEmpty {
-            environments?.store.activeEnvironmentID = context.workspaceID
+            environments?.store.activeWorkspaceID = context.workspaceID
             openWorkspace?()
         }
         store.activeWindow.focusWindow?()

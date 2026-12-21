@@ -2,26 +2,26 @@
 import Foundation
 
 extension WorkspaceStore {
-    var visibleProjects: [Project] { projects.filter { $0.workspace == activeEnvironmentID } }
+    var visibleProjects: [Project] { projects.filter { $0.workspace == activeWorkspaceID } }
 
-    var visibleFolders: [ProjectFolder] { folders.filter { $0.workspace == activeEnvironmentID } }
+    var visibleFolders: [ProjectFolder] { folders.filter { $0.workspace == activeWorkspaceID } }
 
     var visibleOrphanWorktrees: [DiscoveredWorktree] { inActiveEnvironment(orphanWorktrees) }
 
     func inActiveEnvironment(_ orphans: [DiscoveredWorktree]) -> [DiscoveredWorktree] {
         orphans.filter { orphan in
             guard (orphanOwners[orphan.path] ?? environmentID(forPath: orphan.path)) == activeExecutionID else { return false }
-            return projects.first { $0.path == orphan.repositoryPath }.map { $0.workspace == activeEnvironmentID } ?? (activeEnvironmentID == activeExecutionID)
+            return projects.first { $0.path == orphan.repositoryPath }.map { $0.workspace == activeWorkspaceID } ?? (activeWorkspaceID == activeExecutionID)
         }
     }
 
     func executionID(of workspaceID: UUID) -> UUID { executionEnvironment(workspaceID) }
 
-    var activeExecutionID: UUID { executionID(of: activeEnvironmentID) }
+    var activeExecutionID: UUID { executionID(of: activeWorkspaceID) }
 
     var stampedEnvironmentID: UUID? { activeExecutionID == HekaEnvironment.mainID ? nil : activeExecutionID }
 
-    var stampedWorkspaceID: UUID? { activeEnvironmentID == activeExecutionID ? nil : activeEnvironmentID }
+    var stampedWorkspaceID: UUID? { activeWorkspaceID == activeExecutionID ? nil : activeWorkspaceID }
 
     var activeEnvironmentHome: URL? {
         guard activeExecutionID != HekaEnvironment.mainID else { return nil }
@@ -33,7 +33,7 @@ extension WorkspaceStore {
     }
 
     @discardableResult func requireActiveEnvironment(containing path: String) throws -> UUID? {
-        try requireEnvironment(activeEnvironmentID, containing: path)
+        try requireEnvironment(activeWorkspaceID, containing: path)
     }
 
     @discardableResult func requireEnvironment(_ workspaceID: UUID, containing path: String) throws -> UUID? {
@@ -53,7 +53,7 @@ extension WorkspaceStore {
     }
 
     func activeFolderID(_ id: UUID?) -> UUID? {
-        folderID(id, in: activeEnvironmentID)
+        folderID(id, in: activeWorkspaceID)
     }
 
     func folderID(_ id: UUID?, in environmentID: UUID) -> UUID? {
@@ -73,9 +73,9 @@ extension WorkspaceStore {
     }
 
     func switchEnvironment(to id: UUID) {
-        guard id != activeEnvironmentID else { return }
-        environmentViews[activeEnvironmentID] = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
-        activeEnvironmentID = id
+        guard id != activeWorkspaceID else { return }
+        environmentViews[activeWorkspaceID] = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
+        activeWorkspaceID = id
         let view = environmentViews[id] ?? EnvironmentView()
         collapsed = view.collapsed
         selection = view.selection

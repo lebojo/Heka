@@ -6,7 +6,7 @@ struct EnvironmentSwitcherItems: View {
     @Environment(WorkspaceSlide.self) private var slide
 
     private var selection: Binding<UUID> {
-        Binding(get: { environments.activeEnvironmentID }, set: { slide.go(to: $0, in: environments) })
+        Binding(get: { environments.activeWorkspaceID }, set: { slide.go(to: $0, in: environments) })
     }
 
     var body: some View {

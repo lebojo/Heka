@@ -54,7 +54,7 @@ struct LocalWorkspaceDeletionSheet: View {
     private func delete() {
         do {
             try store.remove(environment.id)
-            if workspace.activeEnvironmentID == environment.id { workspace.switchEnvironment(to: HekaEnvironment.mainID) }
+            if workspace.activeWorkspaceID == environment.id { workspace.switchEnvironment(to: HekaEnvironment.mainID) }
             workspace.dissolveWorkspace(environment.id)
             floating.forgetWorkspace(environment.id)
             dismiss()

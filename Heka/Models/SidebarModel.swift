@@ -3,7 +3,7 @@ import Foundation
 @MainActor protocol SidebarModel: WorkspaceEditing {
     var folders: [ProjectFolder] { get }
     var projects: [Project] { get }
-    var activeEnvironmentID: UUID { get }
+    var activeWorkspaceID: UUID { get }
     var workInProgress: [WorkInProgressGroup] { get }
     var workInProgressRows: [WorkInProgressRow] { get }
 

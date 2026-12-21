@@ -933,7 +933,7 @@ private final class ChangeFlag: @unchecked Sendable {
         switching.selection = macTerminals[1]
         switching.setExpanded(macProject.id, false)
         switching.switchEnvironment(to: workID)
-        try require(switching.activeEnvironmentID == workID && switching.visibleProjects.isEmpty && switching.visibleFolders.isEmpty
+        try require(switching.activeWorkspaceID == workID && switching.visibleProjects.isEmpty && switching.visibleFolders.isEmpty
                         && switching.selection == nil && switching.selectedContext == nil, "A new environment starts empty with nothing selected")
         let workProject = try addProjectWithTerminal(workApp, to: switching)
         let workTerminal = workProject.worktrees[0].terminals[0].id
@@ -1008,30 +1008,30 @@ private final class ChangeFlag: @unchecked Sendable {
         switching.setExpanded(macProject.id, false)
         switching.setExpanded(macFolder, false)
         try switching.reveal(.terminal(macTerminals[0]))
-        try require(switching.activeEnvironmentID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
+        try require(switching.activeWorkspaceID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
                         && switching.isExpanded(macProject.id) && switching.activeWindow.selection.revealRequest == nil && switching.recentTerminals.first == macTerminals[0],
                     "Jumping to a terminal switches environment, expands its ancestors, selects it and records it as recent")
         switching.environmentName = { _ in nil }
         do { try switching.reveal(.project(workProject.id)); throw WorkspaceError(message: "FAIL: jumped into an unknown environment") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
-            try require(error.localizedDescription.contains("workspace") && switching.activeEnvironmentID == HekaEnvironment.mainID
+            try require(error.localizedDescription.contains("workspace") && switching.activeWorkspaceID == HekaEnvironment.mainID
                             && switching.selection == macTerminals[0], "Jumping to an environment that no longer exists explains why and changes nothing")
         }
         switching.environmentName = { $0 == workID ? "Work" : nil }
         try switching.reveal(.project(workProject.id))
         let wokenTerminal = switching.selection
-        try require(switching.activeEnvironmentID == workID && switching.selectedContext?.project.id == workProject.id && wokenTerminal != nil,
+        try require(switching.activeWorkspaceID == workID && switching.selectedContext?.project.id == workProject.id && wokenTerminal != nil,
                     "Jumping to a project without a terminal opens one in it")
         try switching.reveal(.terminal(macTerminals[1]), revealingOnly: true)
-        try require(switching.activeEnvironmentID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
+        try require(switching.activeWorkspaceID == HekaEnvironment.mainID && switching.selection == macTerminals[0]
                         && switching.activeWindow.selection.revealRequest?.blockID == macTerminals[1], "Revealing a result scrolls to it without selecting it")
         switching.setExpanded(macFolder, false)
         try switching.reveal(.folder(macFolder))
         try require(switching.isExpanded(macFolder) && switching.activeWindow.selection.revealRequest?.blockID == macFolder && switching.selection == macTerminals[0],
                     "Jumping to a virtual folder expands and reveals it")
         try switching.reveal(.worktree(projectID: workProject.id, worktreeID: workProject.worktrees[0].id))
-        try require(switching.activeEnvironmentID == workID && switching.selection == wokenTerminal, "Jumping to a worktree selects its terminal")
+        try require(switching.activeWorkspaceID == workID && switching.selection == wokenTerminal, "Jumping to a worktree selects its terminal")
         try switching.reveal(.environment(HekaEnvironment.mainID))
-        try require(switching.activeEnvironmentID == HekaEnvironment.mainID, "Jumping to an environment switches to it")
+        try require(switching.activeWorkspaceID == HekaEnvironment.mainID, "Jumping to an environment switches to it")
         do { try switching.reveal(.terminal(UUID())); throw WorkspaceError(message: "FAIL: jumped to a missing terminal") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
             try require(error.localizedDescription.contains("no longer exists"), "Jumping to a closed terminal says it no longer exists")
         }
@@ -1057,7 +1057,7 @@ private final class ChangeFlag: @unchecked Sendable {
         let untagged = WorkspaceStore(fileURL: file, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
         let showsAllProjects: Bool = untagged.visibleProjects == untagged.projects
         let showsAllFolders: Bool = untagged.visibleFolders == untagged.folders
-        try require(showsAllProjects && showsAllFolders && untagged.activeEnvironmentID == HekaEnvironment.mainID,
+        try require(showsAllProjects && showsAllFolders && untagged.activeWorkspaceID == HekaEnvironment.mainID,
                     "A workspace without environment fields shows everything under This Mac")
         print("PASS selection repair and legacy workspaces")
 

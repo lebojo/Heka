@@ -29,7 +29,7 @@ import Observation
         didSet { activityValues.keep(workspace) }
     }
     private(set) var environments: [EnvironmentSummary] = []
-    private(set) var activeEnvironmentID: UUID
+    private(set) var activeWorkspaceID: UUID
     private(set) var session: MobileTerminalSession?
     private(set) var connectionID = UUID()
     private(set) var repositoryRevision = 0
@@ -84,7 +84,7 @@ import Observation
         let selected = saved.hosts.first { $0.id == saved.selection }
         savedHosts = saved.hosts
         selectedHostID = selected?.id
-        activeEnvironmentID = Self.savedEnvironment(for: selected?.id)
+        activeWorkspaceID = Self.savedEnvironment(for: selected?.id)
         var loadFailure: String?
         do { pairingCode = try selected.flatMap { try pairingStores($0.pairingAccount).load() } ?? "" } catch {
             pairingCode = ""
@@ -197,7 +197,7 @@ import Observation
         stopStream()
         if saved.id != selectedHostID { resetWorkspace() }
         selectedHostID = saved.id
-        activeEnvironmentID = Self.savedEnvironment(for: saved.id)
+        activeWorkspaceID = Self.savedEnvironment(for: saved.id)
         self.relayPassword = relayPassword
         route = saved.routes(relayPassword: relayPassword, relayFirst: !isOnLocalNetwork).first
         pairingCode = code
@@ -211,7 +211,7 @@ import Observation
     private func resetWorkspace() {
         workspace = Workspace()
         environments = []
-        activeEnvironmentID = Self.savedEnvironment(for: selectedHostID)
+        activeWorkspaceID = Self.savedEnvironment(for: selectedHostID)
         installedAgents = []
         fixChoices = .integratedOnly
         agentLaunch = AgentLaunch()
@@ -280,7 +280,7 @@ import Observation
             }
             try await withTaskCancellationHandler {
                 let request = RemoteRequest.watch(version: RemoteProtocol.version, terminal: selectedID, prefersChat: prefersChat,
-                                                  environment: activeEnvironmentID)
+                                                  environment: activeWorkspaceID)
                 var first = true
                 while !Task.isCancelled {
                     let event: RemoteEvent = try await (first ? RemoteChannel.firstEvent(after: request, on: connection) : RemoteChannel.receive(on: connection))
@@ -306,7 +306,7 @@ import Observation
                         if selectedID != nil, selection == selectedID, context == nil { selection = nil; session = nil }
                     case .environments(let summaries, let active):
                         if environments != summaries { environments = summaries }
-                        if active != activeEnvironmentID { rememberEnvironment(active) }
+                        if active != activeWorkspaceID { rememberEnvironment(active) }
                     case .terminal(let snapshot):
                         guard selection == selectedID else { continue }
                         if session?.identity != snapshot.identity || session?.isChat != snapshot.isChat {
@@ -354,7 +354,7 @@ import Observation
     var hasSeveralEnvironments: Bool { environments.count > 1 }
 
     func switchEnvironment(to id: UUID) {
-        guard id != activeEnvironmentID else { return }
+        guard id != activeWorkspaceID else { return }
         rememberEnvironment(id)
         workspace = Workspace()
         selection = nil
@@ -362,7 +362,7 @@ import Observation
     }
 
     private func rememberEnvironment(_ id: UUID) {
-        activeEnvironmentID = id
+        activeWorkspaceID = id
         guard let hostID = selectedHostID else { return }
         UserDefaults.standard.set(id.uuidString, forKey: Self.environmentKey(for: hostID))
     }

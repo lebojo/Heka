@@ -40,13 +40,13 @@ import Foundation
 
     private func request<Value: Decodable & Sendable>(_ request: (UUID) -> RemoteRequest) async throws -> Value {
         let terminal = try terminal()
-        return try await RemoteChannel.call(request(terminal).scoped(to: store.activeEnvironmentID), route: try store.requiredRoute(),
+        return try await RemoteChannel.call(request(terminal).scoped(to: store.activeWorkspaceID), route: try store.requiredRoute(),
                                            key: try await store.requiredPairingKey())
     }
 
     private func keyedCall<Value: Decodable & Sendable>(key: UUID = UUID(), _ request: (UUID, UUID) -> RemoteRequest) async throws -> Value {
         let terminal = try terminal()
-        let call = request(terminal, key).scoped(to: store.activeEnvironmentID)
+        let call = request(terminal, key).scoped(to: store.activeWorkspaceID)
         let route = try store.requiredRoute()
         let key = try await store.requiredPairingKey()
         do { return try await RemoteChannel.call(call, route: route, key: key) }

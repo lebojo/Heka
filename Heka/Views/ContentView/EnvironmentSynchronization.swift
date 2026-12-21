@@ -13,7 +13,7 @@ struct EnvironmentSynchronization: ViewModifier {
                 wireStores()
                 if !environments.isReadOnly { store.releaseUnknownWorkspaces(known: Set(ids)) }
             }
-            .onChange(of: environments.activeEnvironmentID, initial: true) { _, id in
+            .onChange(of: environments.activeWorkspaceID, initial: true) { _, id in
                 wireStores()
                 store.switchEnvironment(to: id)
                 floating.activate(workspaceID: id, environmentID: store.activeExecutionID,

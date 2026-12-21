@@ -8,10 +8,10 @@ import Observation
     var states: [UUID: EnvironmentState] = [:]
     var availability: EnvironmentAvailability?
     var isSupportedSystem = false
-    var activeEnvironmentID = HekaEnvironment.mainID {
+    var activeWorkspaceID = HekaEnvironment.mainID {
         didSet {
-            if environment(activeEnvironmentID) == nil { activeEnvironmentID = HekaEnvironment.mainID }
-            defaults.set(activeEnvironmentID.uuidString, forKey: Self.activeEnvironmentKey)
+            if environment(activeWorkspaceID) == nil { activeWorkspaceID = HekaEnvironment.mainID }
+            defaults.set(activeWorkspaceID.uuidString, forKey: Self.activeEnvironmentKey)
         }
     }
     private(set) var persistenceError: String?
@@ -38,7 +38,7 @@ import Observation
             canSave = false
             loadError = String(localized: "Couldn’t read the environments. The original file was preserved: \(fileURL.path)\n\(error.localizedDescription)")
         }
-        activeEnvironmentID = storedActiveEnvironmentID
+        activeWorkspaceID = storedActiveEnvironmentID
     }
 
     var isReadOnly: Bool { !canSave }
@@ -61,7 +61,7 @@ import Observation
 
     var allEnvironments: [HekaEnvironment] { [.main] + configuration.environments }
 
-    var activeEnvironment: HekaEnvironment { environment(activeEnvironmentID) ?? .main }
+    var activeEnvironment: HekaEnvironment { environment(activeWorkspaceID) ?? .main }
 
     var summaries: [EnvironmentSummary] {
         allEnvironments.map { EnvironmentSummary(environment: $0, state: state(of: $0.id), activeAgents: activeAgentCount($0.id)) }
@@ -79,7 +79,7 @@ import Observation
             configuration = try EnvironmentDisk.load(from: fileURL)
             canSave = true
             loadError = nil
-            activeEnvironmentID = storedActiveEnvironmentID
+            activeWorkspaceID = storedActiveEnvironmentID
         } catch {
             loadError = String(localized: "The environments are still unreadable. The original file is kept: \(fileURL.path)\n\(error.localizedDescription)")
         }
@@ -139,7 +139,7 @@ import Observation
         let removed = configuration.environments.remove(at: index)
         for volume in configuration.sharedVolumes.indices { configuration.sharedVolumes[volume].access[id] = nil }
         states[id] = nil
-        if activeEnvironmentID == id { activeEnvironmentID = HekaEnvironment.mainID }
+        if activeWorkspaceID == id { activeWorkspaceID = HekaEnvironment.mainID }
         save()
         return removed
     }

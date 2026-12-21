@@ -11,7 +11,7 @@ struct WorkspaceStripItem: View {
 
     let summary: EnvironmentSummary
 
-    private var isActive: Bool { summary.id == environments.activeEnvironmentID }
+    private var isActive: Bool { summary.id == environments.activeWorkspaceID }
     private var tint: Color { summary.tint?.color ?? Color.textSecondary }
     private var environment: HekaEnvironment? { environments.environment(summary.id) }
     private var failureIsPresented: Binding<Bool> {

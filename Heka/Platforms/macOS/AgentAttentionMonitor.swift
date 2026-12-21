@@ -88,7 +88,7 @@ import Observation
 
     private static func content(for terminal: UUID, kind: AgentAttention.Kind, in store: WorkspaceStore) -> AgentNotificationContent? {
         guard let context = store.context(for: terminal) else { return nil }
-        let environment = context.workspaceID == store.activeEnvironmentID ? nil : store.environmentName(context.workspaceID)
+        let environment = context.workspaceID == store.activeWorkspaceID ? nil : store.environmentName(context.workspaceID)
         return AgentNotificationContent(kind: kind, terminal: context.terminal.name, project: context.project.name,
                                         branch: store.sessions.branch(for: terminal, initialPath: context.worktree.path)?.name,
                                         environment: environment,

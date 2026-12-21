@@ -27,7 +27,7 @@ struct ForgottenWorktree: Sendable {
     }
     var collapsed: Set<UUID> = []
     var environmentViews: [UUID: EnvironmentView] = [:]
-    var activeEnvironmentID = HekaEnvironment.mainID
+    var activeWorkspaceID = HekaEnvironment.mainID
     var windows: [WindowState] = []
     var activeWindow: WindowState!
     var displayOwnership = DisplayOwnership()
@@ -43,9 +43,9 @@ struct ForgottenWorktree: Sendable {
     var state: Workspace {
         var views = environmentViews
         var mainView = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
-        if activeEnvironmentID != HekaEnvironment.mainID {
+        if activeWorkspaceID != HekaEnvironment.mainID {
             mainView = views[HekaEnvironment.mainID] ?? EnvironmentView()
-            views[activeEnvironmentID] = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
+            views[activeWorkspaceID] = EnvironmentView(selection: persistedSelection, collapsed: collapsed)
         }
         views[HekaEnvironment.mainID] = nil
         return Workspace(folders: folders, projects: projects, selection: mainView.selection, collapsed: mainView.collapsed,
@@ -210,7 +210,7 @@ struct ForgottenWorktree: Sendable {
     }
 
     @discardableResult func addFolder(_ name: String, parentID: UUID? = nil, in environmentID: UUID? = nil) -> UUID {
-        let environmentID = environmentID ?? activeEnvironmentID
+        let environmentID = environmentID ?? activeWorkspaceID
         let parentID = folderID(parentID, in: environmentID)
         let execution = executionID(of: environmentID)
         let folder = ProjectFolder(name: name.trimmingCharacters(in: .whitespacesAndNewlines), parentID: parentID,
@@ -269,7 +269,7 @@ struct ForgottenWorktree: Sendable {
 
     @discardableResult func addProject(_ url: URL, folderID: UUID? = nil, environmentID: UUID? = nil) throws -> Project {
         let canonical = URL(fileURLWithPath: WorkspacePath.canonical(url))
-        let expected = environmentID ?? activeEnvironmentID
+        let expected = environmentID ?? activeWorkspaceID
         let environmentID = try requireEnvironment(expected, containing: canonical.path)
         let folderID = self.folderID(folderID, in: expected)
         var directory: ObjCBool = false
@@ -421,14 +421,14 @@ struct ForgottenWorktree: Sendable {
 
     private func importRootFolder(for plan: RepositoryImport) -> UUID {
         if let target = plan.targetFolderID, folders.contains(where: { $0.id == target }) { return target }
-        if let folder = folders.first(where: { $0.sourcePath == plan.tree.path && $0.workspace == activeEnvironmentID }) { return folder.id }
+        if let folder = folders.first(where: { $0.sourcePath == plan.tree.path && $0.workspace == activeWorkspaceID }) { return folder.id }
         let folder = ProjectFolder(name: plan.destinationName, sourcePath: plan.tree.path, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
         folders.append(folder)
         return folder.id
     }
 
     private func importedFolder(named name: String, path: String, parentID: UUID) -> UUID {
-        guard let index = folders.firstIndex(where: { $0.sourcePath == path && $0.workspace == activeEnvironmentID }) else {
+        guard let index = folders.firstIndex(where: { $0.sourcePath == path && $0.workspace == activeWorkspaceID }) else {
             let folder = ProjectFolder(name: name, sourcePath: path, parentID: parentID, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
             folders.append(folder)
             return folder.id
@@ -464,7 +464,7 @@ struct ForgottenWorktree: Sendable {
     private func placeRepository(_ path: String, in folderID: UUID, added: inout [UUID]) {
         guard environmentID(forPath: path) == activeExecutionID else { return }
         if let index = projects.firstIndex(where: { $0.path == path }) {
-            if projects[index].workspace == activeEnvironmentID { projects[index].folderID = folderID }
+            if projects[index].workspace == activeWorkspaceID { projects[index].folderID = folderID }
         } else {
             let project = Project(url: URL(fileURLWithPath: path), folderID: folderID, environmentID: stampedEnvironmentID, workspaceID: stampedWorkspaceID)
             projects.append(project)
@@ -728,7 +728,7 @@ struct ForgottenWorktree: Sendable {
         let terminal = TerminalRecord(name: trimmed.isEmpty ? TerminalRecord.defaultName : trimmed)
         projects[p].worktrees[w].terminals.append(terminal)
         reveal(projectID: projectID, worktreeID: worktreeID)
-        if select, projects[p].workspace == activeEnvironmentID { selection = terminal.id }
+        if select, projects[p].workspace == activeWorkspaceID { selection = terminal.id }
         save()
         let context = context(for: terminal.id)!
         sessions.start(context, command: command)
@@ -982,7 +982,7 @@ struct ForgottenWorktree: Sendable {
 
     func reveal(_ target: JumpTarget, revealingOnly: Bool = false) throws {
         guard let workspace = try workspace(of: target) else { return }
-        guard workspace != activeEnvironmentID else {
+        guard workspace != activeWorkspaceID else {
             try place(target, revealingOnly: revealingOnly)
             return
         }
@@ -1184,7 +1184,7 @@ struct ForgottenWorktree: Sendable {
         projects[index].worktrees.append(worktree)
         reveal(projectID: projectID, worktreeID: worktree.id)
         let terminal = worktree.terminals[0]
-        if select, project.workspace == activeEnvironmentID { selection = terminal.id }
+        if select, project.workspace == activeWorkspaceID { selection = terminal.id }
         save()
         let context = context(for: terminal.id)!
         sessions.start(context, command: command)
@@ -1514,7 +1514,7 @@ struct ForgottenWorktree: Sendable {
 
     func repairSelection() {
         let first = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
-        for window in everyWindow where window.selectedContext?.workspaceID != activeEnvironmentID && (window.selection.id != nil || window === activeWindow) {
+        for window in everyWindow where window.selectedContext?.workspaceID != activeWorkspaceID && (window.selection.id != nil || window === activeWindow) {
             window.selection.id = first
         }
     }
@@ -1530,9 +1530,9 @@ struct ForgottenWorktree: Sendable {
         environmentViews = snapshot.environmentViews
         recentTerminals = snapshot.recentTerminals
         var view = EnvironmentView(selection: snapshot.selection, collapsed: snapshot.collapsed)
-        if activeEnvironmentID != HekaEnvironment.mainID {
+        if activeWorkspaceID != HekaEnvironment.mainID {
             environmentViews[HekaEnvironment.mainID] = view
-            view = environmentViews[activeEnvironmentID] ?? EnvironmentView()
+            view = environmentViews[activeWorkspaceID] ?? EnvironmentView()
         }
         collapsed = view.collapsed
         selection = view.selection

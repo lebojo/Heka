@@ -19,17 +19,17 @@ import Observation
     func unmount() { mounted = max(mounted - 1, 0) }
 
     func go(to target: UUID, from source: UUID? = nil, in environments: EnvironmentStore) {
-        guard target != environments.activeEnvironmentID, environments.environment(target) != nil else { return }
+        guard target != environments.activeWorkspaceID, environments.environment(target) != nil else { return }
         guard mounted > 0 else {
-            environments.activeEnvironmentID = target
+            environments.activeWorkspaceID = target
             return
         }
         let request = Request(target: target, source: source)
         self.request = request
         Task { [weak self, environments] in
             try? await Task.sleep(for: Self.fallbackDelay)
-            guard self?.request == request, environments.activeEnvironmentID != target else { return }
-            environments.activeEnvironmentID = target
+            guard self?.request == request, environments.activeWorkspaceID != target else { return }
+            environments.activeWorkspaceID = target
         }
     }
 }

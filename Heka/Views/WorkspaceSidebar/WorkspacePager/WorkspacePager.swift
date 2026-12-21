@@ -38,7 +38,7 @@ struct WorkspacePager: ViewModifier {
 
     private func beginSwipe() {
         pager.reducesMotion = reduceMotion
-        pager.begin(order: order, active: environments.activeEnvironmentID)
+        pager.begin(order: order, active: environments.activeWorkspaceID)
     }
 
     private func endSwipe(_ velocity: CGFloat) {
@@ -47,7 +47,7 @@ struct WorkspacePager: ViewModifier {
             let target = pager.release(velocity: velocity)
             if let target { slide.go(to: target, from: source, in: environments) }
             if reduceMotion, let target {
-                await pager.slide(to: target, order: order, active: environments.activeEnvironmentID, reduceMotion: true)
+                await pager.slide(to: target, order: order, active: environments.activeWorkspaceID, reduceMotion: true)
             } else if !reduceMotion {
                 await pager.finish()
             }
@@ -61,7 +61,7 @@ struct WorkspacePager: ViewModifier {
     }
 
     private func follow(_ request: WorkspaceSlide.Request) async {
-        await pager.slide(to: request.target, order: order, active: environments.activeEnvironmentID, reduceMotion: reduceMotion)
+        await pager.slide(to: request.target, order: order, active: environments.activeWorkspaceID, reduceMotion: reduceMotion)
         guard slide.request == request else { return pager.rest() }
         commit(request.target)
     }
@@ -70,9 +70,9 @@ struct WorkspacePager: ViewModifier {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            if environments.activeEnvironmentID != target {
-                environments.activeEnvironmentID = target
-                store.switchEnvironment(to: environments.activeEnvironmentID)
+            if environments.activeWorkspaceID != target {
+                environments.activeWorkspaceID = target
+                store.switchEnvironment(to: environments.activeWorkspaceID)
             }
             pager.rest()
         }

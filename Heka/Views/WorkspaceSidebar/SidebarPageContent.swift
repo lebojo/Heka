@@ -12,7 +12,7 @@ struct SidebarPageContent: View {
     var body: some View {
         switch page {
         case .projects:
-            let result = SidebarFilterInput(folders: store.folders, projects: store.projects, query: query, environmentID: store.activeEnvironmentID).filtered()
+            let result = SidebarFilterInput(folders: store.folders, projects: store.projects, query: query, environmentID: store.activeWorkspaceID).filtered()
             SidebarRevealReader(content: SidebarProjectList(result: result, query: query))
                 .overlay { SidebarEmptyState(result: result, query: query) }
                 .overlay { if isDropTargeted { DropTargetHighlight() } }

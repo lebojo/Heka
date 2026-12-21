@@ -498,13 +498,13 @@ private final class ProgressLog: Sendable {
         try expect(store.environments.map(\.id) == [work.id, box.id, personal.id] && fails { try store.move(UUID(), by: 1) },
                    "A move stops at the start and refuses an unknown workspace")
 
-        store.activeEnvironmentID = personal.id
+        store.activeWorkspaceID = personal.id
         try await store.flushPersistence()
         let reloaded = EnvironmentStore(fileURL: file, defaults: defaults)
-        try expect(reloaded.environments == store.environments && reloaded.activeEnvironmentID == personal.id,
+        try expect(reloaded.environments == store.environments && reloaded.activeWorkspaceID == personal.id,
                    "Local workspaces, their order and the active one survive a relaunch")
         try store.remove(personal.id)
-        try expect(store.activeEnvironmentID == HekaEnvironment.mainID && store.environment(personal.id) == nil, "Deleting the active workspace returns to This Mac")
+        try expect(store.activeWorkspaceID == HekaEnvironment.mainID && store.environment(personal.id) == nil, "Deleting the active workspace returns to This Mac")
 
         try await store.flushPersistence()
         let original = try Data(contentsOf: file)
@@ -528,7 +528,7 @@ private final class ProgressLog: Sendable {
         defer { defaults.removePersistentDomain(forName: suite) }
         let file = EnvironmentDisk.fileURL(in: directory)
         let store = EnvironmentStore(fileURL: file, defaults: defaults)
-        try expect(store.activeEnvironmentID == HekaEnvironment.mainID && store.allEnvironments.map(\.id) == [HekaEnvironment.mainID]
+        try expect(store.activeWorkspaceID == HekaEnvironment.mainID && store.allEnvironments.map(\.id) == [HekaEnvironment.mainID]
                     && !store.isReadOnly, "A new store has only This Mac, active")
         try expect(store.availability == nil && store.canCreateEnvironment, "A fresh install can create its first environment before availability is known")
         store.availability = .cliMissing
@@ -548,11 +548,11 @@ private final class ProgressLog: Sendable {
         duplicate.kind = work.kind
         try expect(fails { try store.add(duplicate) }, "Container names are unique")
 
-        store.activeEnvironmentID = work.id
+        store.activeWorkspaceID = work.id
         try expect(defaults.string(forKey: EnvironmentStore.activeEnvironmentKey) == work.id.uuidString, "The active environment is saved")
-        store.activeEnvironmentID = UUID()
-        try expect(store.activeEnvironmentID == HekaEnvironment.mainID, "An unknown environment falls back to This Mac")
-        store.activeEnvironmentID = work.id
+        store.activeWorkspaceID = UUID()
+        try expect(store.activeWorkspaceID == HekaEnvironment.mainID, "An unknown environment falls back to This Mac")
+        store.activeWorkspaceID = work.id
 
         let map = store.pathMap(for: work.id)
         let home = WorkspacePath.canonical(EnvironmentDisk.home(for: work.id, in: directory))
@@ -576,10 +576,10 @@ private final class ProgressLog: Sendable {
 
         try await store.flushPersistence()
         let reopened = EnvironmentStore(fileURL: file, defaults: defaults)
-        try expect(reopened.configuration == store.configuration && reopened.activeEnvironmentID == work.id, "The store reloads environments and the active one")
+        try expect(reopened.configuration == store.configuration && reopened.activeWorkspaceID == work.id, "The store reloads environments and the active one")
 
         try store.remove(work.id)
-        try expect(store.activeEnvironmentID == HekaEnvironment.mainID && store.environment(work.id) == nil
+        try expect(store.activeWorkspaceID == HekaEnvironment.mainID && store.environment(work.id) == nil
                     && store.sharedVolumes.first?.access == [HekaEnvironment.mainID: .readWrite] && store.states[work.id] == nil,
                     "Removing the active environment falls back to This Mac and revokes its volume access")
         try store.removeSharedVolume(volume.id)

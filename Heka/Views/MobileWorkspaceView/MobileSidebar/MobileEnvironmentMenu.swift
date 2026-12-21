@@ -4,11 +4,11 @@ struct MobileEnvironmentMenu: View {
     @Bindable var store: MobileWorkspaceStore
 
     private var selection: Binding<UUID> {
-        Binding(get: { store.activeEnvironmentID }, set: { store.switchEnvironment(to: $0) })
+        Binding(get: { store.activeWorkspaceID }, set: { store.switchEnvironment(to: $0) })
     }
 
     private var active: EnvironmentSummary? {
-        store.environments.first { $0.id == store.activeEnvironmentID }
+        store.environments.first { $0.id == store.activeWorkspaceID }
     }
 
     var body: some View {
