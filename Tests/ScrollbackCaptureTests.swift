@@ -95,6 +95,6 @@ extension SwiftUI.Color {
         require(bytes > 0 && bytes <= TerminalScrollback.maximumFileBytes, "The file stays under the cap")
         require(copy < .milliseconds(600), "Copying 5,000 lines under the terminal lock takes \(copy): the bound is for the Debug SwiftTerm the suite links, about 4x the 0.14 s measured")
         require(duration < .milliseconds(1_500), "Snapshot and encode of 5,000 lines takes \(duration)")
-        require(quit < .seconds(3), "Saving twenty terminals of 2,000 lines at quit takes \(quit)")
+        require(quit < .seconds(6), "Saving twenty terminals of 2,000 lines at quit takes \(quit): the bound is for the Debug SwiftTerm on a shared CI runner, which measured 3.2 s")
     }
 }
