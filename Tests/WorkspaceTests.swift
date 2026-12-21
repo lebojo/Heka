@@ -206,6 +206,33 @@ enum WorkspaceTests {
         try require(converting.folders == originalFolders && converting.projects == originalProjects && converting.environmentViews[converted.id] == nil,
                     "Undoing restores the folder, its subfolders and every project exactly")
 
+        let dropBox = HekaEnvironment(containerNamed: "Drop")
+        let dropWork = HekaWorkspace(name: "Work", environmentID: HekaEnvironment.mainID)
+        let boxDefault = HekaWorkspace(defaultFor: dropBox), night = HekaWorkspace(name: "Night", environmentID: dropBox.id)
+        let onMac = Project(url: root.appendingPathComponent("drop-mac"))
+        let inBox = Project(url: root.appendingPathComponent("drop-box"), environmentID: dropBox.id)
+        let dropFile = root.appendingPathComponent("workspaces-drop.json")
+        try WorkspaceDisk.save(Workspace(projects: [onMac, inBox]), to: dropFile)
+        let dropping = WorkspaceStore(fileURL: dropFile, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
+        try require(dropping.canMoveProject(onMac.id, to: dropWork) && !dropping.canMoveProject(onMac.id, to: .main)
+                    && !dropping.canMoveProject(onMac.id, to: boxDefault) && !dropping.canMoveProject(onMac.id, to: night)
+                    && dropping.canMoveProject(inBox.id, to: night) && !dropping.canMoveProject(inBox.id, to: dropWork)
+                    && !dropping.canMoveProject(UUID(), to: dropWork) && !dropping.canMoveProject(nil, to: dropWork),
+                    "Only the other workspaces of the project's own environment accept it")
+        try require(!dropping.canMoveDraggedProject(to: dropWork), "Nothing is dragged yet")
+        try require(dropping.beginDraggingProject(onMac.id) == onMac.id.uuidString && dropping.canMoveDraggedProject(to: dropWork)
+                    && !dropping.canMoveDraggedProject(to: night), "A dragged project highlights only the workspaces that accept it")
+        try require(!dropping.dropProject([.sidebarItem(onMac.id.uuidString)], onto: night) && dropping.draggedProject == nil
+                    && dropping.projects.first { $0.id == onMac.id }?.workspaceID == nil, "A drop on another environment is refused and changes nothing")
+        try require(!dropping.dropProject([.folder(URL(fileURLWithPath: "/tmp"))], onto: dropWork) && !dropping.dropProject([], onto: dropWork)
+                    && !dropping.dropProject([.sidebarItem("nonsense")], onto: dropWork), "Only a project can be dropped on a workspace")
+        try require(dropping.dropProject([.sidebarItem(onMac.id.uuidString)], onto: dropWork)
+                    && dropping.projects.first { $0.id == onMac.id }?.workspaceID == dropWork.id, "A project dropped on a workspace of its environment moves there")
+        try require(dropping.dropProject([.sidebarItem(inBox.id.uuidString)], onto: night) && dropping.projects.first { $0.id == inBox.id }?.workspaceID == night.id
+                    && dropping.projects.first { $0.id == inBox.id }?.environmentID == dropBox.id, "A container project moves between workspaces of its environment")
+        try require(dropping.dropProject([.sidebarItem(inBox.id.uuidString)], onto: boxDefault)
+                    && dropping.projects.first { $0.id == inBox.id }?.workspaceID == nil, "Moving back to the main workspace clears the workspace id")
+
         var boxed = Project(url: root.appendingPathComponent("boxed"), environmentID: box.id)
         boxed.worktrees[0].terminals = [TerminalRecord(name: "T")]
         let lost = Project(url: root.appendingPathComponent("lost"), workspaceID: UUID())

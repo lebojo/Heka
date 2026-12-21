@@ -2,18 +2,21 @@
 import SwiftUI
 
 struct WorkspaceStripItem: View {
+    @Environment(WorkspaceStore.self) private var store
     @Environment(EnvironmentStore.self) private var environments
     @Environment(WorkspaceSlide.self) private var slide
 
     @State private var isEditing = false
     @State private var confirmsDeletion = false
     @State private var failure: String?
+    @State private var isDropTargeted = false
 
     let summary: EnvironmentSummary
 
     private var isActive: Bool { summary.id == environments.activeWorkspaceID }
     private var tint: Color { summary.tint?.color ?? Color.textSecondary }
     private var workspace: HekaWorkspace? { environments.workspace(summary.id) }
+    private var acceptsDrop: Bool { workspace.map(store.canMoveDraggedProject) ?? false }
     private var failureIsPresented: Binding<Bool> {
         Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
     }
@@ -33,6 +36,14 @@ struct WorkspaceStripItem: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .overlay {
+            if isDropTargeted && acceptsDrop {
+                RoundedRectangle(cornerRadius: Radius.m).fill(Color.dropTargetFill)
+            }
+        }
+        .dropDestination(for: SidebarDropItem.self) { items, _ in
+            workspace.map { store.dropProject(items, onto: $0) } ?? false
+        } isTargeted: { isDropTargeted = $0 }
         .help(summary.switcherTitle)
         .accessibilityLabel(summary.switcherTitle)
         .accessibilityAddTraits(isActive ? .isSelected : [])

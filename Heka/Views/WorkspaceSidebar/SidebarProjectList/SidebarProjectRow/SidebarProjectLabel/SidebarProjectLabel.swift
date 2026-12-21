@@ -40,7 +40,7 @@ struct SidebarProjectLabel: View {
         .contentShape(Rectangle())
         .help(project.path)
         #if os(macOS)
-        .draggable(project.id.uuidString, title: project.name, systemImage: project.appearance.displaySymbol.systemName,
+        .draggable(store.beginDraggingProject(project.id), title: project.name, systemImage: project.appearance.displaySymbol.systemName,
                    color: project.appearance.color)
         #endif
         .contextMenu { SidebarProjectMenu(project: project) }

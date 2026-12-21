@@ -65,6 +65,8 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored private var restoredSessions = false
     @ObservationIgnored private(set) var isTerminating = false
     @ObservationIgnored private(set) var draggedTerminal: UUID?
+    @ObservationIgnored private(set) var draggedProject: UUID?
+    @ObservationIgnored private var projectDragExpiry: Task<Void, Never>?
     private var draggedTerminalWorktree: UUID?
     private var isDraggingPane = false
     @ObservationIgnored private var draggedPane: (pane: LayoutPane, worktreeID: UUID)?
@@ -595,6 +597,36 @@ struct ForgottenWorktree: Sendable {
         folders.removeAll { folderIDs.contains($0.id) }
         collapsed.subtract(folderIDs)
         save()
+    }
+
+    func beginDraggingProject(_ id: UUID) -> String {
+        draggedProject = id
+        projectDragExpiry?.cancel()
+        projectDragExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(120)) } catch { return }
+            self?.draggedProject = nil
+        }
+        return id.uuidString
+    }
+
+    func canMoveProject(_ id: UUID?, to target: HekaWorkspace) -> Bool {
+        guard let project = projects.first(where: { $0.id == id }) else { return false }
+        return project.environment == target.environmentID && project.workspace != target.id
+    }
+
+    func canMoveDraggedProject(to target: HekaWorkspace) -> Bool {
+        canMoveProject(draggedProject, to: target)
+    }
+
+    func dropProject(_ items: [SidebarDropItem], onto target: HekaWorkspace) -> Bool {
+        draggedProject = nil
+        guard let id = items.first?.sidebarItemID, canMoveProject(id, to: target) else { return false }
+        do { try moveProject(id, toWorkspace: target) }
+        catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+        return true
     }
 
     func moveProject(_ id: UUID, toWorkspace target: HekaWorkspace) throws {
