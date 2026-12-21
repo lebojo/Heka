@@ -463,7 +463,7 @@ import OSLog
     }
 
     func updateAgent(_ process: AgentProcess?, generic: AgentDefinition? = nil, subagents: [Subagent]) -> Bool {
-        if native != nil { return updateNativeAgent(attached: hasExited ? nil : process?.keepingTranscript(of: agent)) }
+        if native != nil { return updateNativeAgent(attached: hasExited ? nil : process?.keepingTranscript(of: agent), subagents: subagents) }
         let running = hasExited ? nil : process?.keepingTranscript(of: agent)
         let definition = running == nil && !hasExited ? generic : nil
         let children = running == nil ? [] : subagents
@@ -740,15 +740,15 @@ extension TerminalSession {
         let state = session.transcript
         transcript.useRuntime(session.source, messages: state.messages, turn: state.turn,
                               options: state.options.resolved(defaults: AgentOptionsReport()))
-        _ = updateNativeAgent(attached: agent)
+        _ = updateNativeAgent(attached: agent, subagents: subagents)
     }
 
-    private func updateNativeAgent(attached process: AgentProcess?) -> Bool {
+    private func updateNativeAgent(attached process: AgentProcess?, subagents children: [Subagent]) -> Bool {
         guard let native else { return false }
         if agent != process { agent = process }
         if process != nil { hadAgent = true }
         journalMonitor.attach(nil)
-        if !subagents.isEmpty { subagents = [] }
+        if subagents != children { subagents = children }
         if agentKind != native.agent { agentKind = native.agent }
         if genericAgent != nil { genericAgent = nil }
         if agentStatus != native.status { agentStatus = native.status }
@@ -1051,12 +1051,23 @@ struct AgentScan: Sendable {
             return (id: id, identity: session.identity, scan: scan, directory: session.currentDirectory, previous: session.agent)
         }
         let catalog = subagentCatalog
+        let natives = entries.values.compactMap { session -> (identity: UUID, directory: String, sessionID: String, account: String?)? in
+            guard !session.hasExited, !session.isInContainer, let native = session.native, native.agent == .claude, let sessionID = native.sessionID else { return nil }
+            return (session.identity, native.directory, sessionID, native.accountDirectory)
+        }
         let custom = customAgents()
         if custom != agentMatcher.custom { agentMatcher = AgentMatcher(custom: custom) }
         let matcher = agentMatcher
         let found = await Task.detached(priority: .utility) {
             let now = Date.now
             var result: [UUID: (process: AgentProcess?, generic: AgentDefinition?, subagents: [Subagent])] = [:]
+            for native in natives {
+                let config = native.account.map { URL(fileURLWithPath: $0, isDirectory: true) }
+                    ?? ClaudeRuntimeHistory.configDirectory(environment: ProcessInfo.processInfo.environment)
+                guard let journal = ClaudeRuntimeHistory.journal(sessionID: native.sessionID, directory: native.directory, configDirectory: config) else { continue }
+                let directory = journal.deletingPathExtension().appendingPathComponent("subagents", isDirectory: true)
+                result[native.identity] = (nil, nil, await catalog.list(in: directory, since: .distantPast, now: now))
+            }
             for shell in shells {
                 switch AgentProcess.detect(under: shell.scan.pid, fallbackDirectory: shell.directory, previous: shell.previous,
                                            homes: shell.scan.homes, matcher: matcher, table: shell.scan.table) {
