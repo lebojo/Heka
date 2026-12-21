@@ -17947,6 +17947,17 @@
         }
       }
     },
+    "What are we working on today?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alors, on bosse sur quoi aujourd’hui ?"
+          }
+        }
+      }
+    },
     "What should %@ do?" : {
       "localizations" : {
         "fr" : {

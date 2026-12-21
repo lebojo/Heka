@@ -54,6 +54,11 @@ enum WorkItemBranch {
         return nil
     }
 
+    static func proposal(forPrompt prompt: String, existing: Set<String>) -> String {
+        let slug = slug(prompt)
+        return unique(slug.isEmpty ? "task" : slug, existing: existing)
+    }
+
     static func unique(_ name: String, existing: Set<String>) -> String {
         guard existing.contains(name) else { return name }
         var suffix = 2

@@ -50,6 +50,8 @@ enum WorkItemTests {
         try require(WorkItemBranch.derived(for: item("ENG-1", "x", suggested: "ana/eng-1-x")) == "ana/eng-1-x", "Prefer the tracker's branch name")
         try require(WorkItemBranch.derived(for: item("ENG-1", "x", suggested: "bad..name")) == "eng-1-x", "Ignore an invalid suggested branch")
         try require(WorkItemBranch.derived(for: item("", "日本語")) == "task", "Fall back when nothing is usable")
+        try require(WorkItemBranch.proposal(forPrompt: "Fix the Café bug!", existing: ["fix-the-cafe-bug"]) == "fix-the-cafe-bug-2", "Make a prompt branch unique")
+        try require(WorkItemBranch.proposal(forPrompt: "日本語", existing: []) == "task", "Fall back for a prompt without a slug")
         try require(WorkItemBranch.slug(String(repeating: "a", count: 200)).count <= WorkItemBranch.slugLimit, "Bound the slug")
         for name in ["", "-x", "a b", "a..b", "a/", "/a", "a.lock", "a@{b", "a~b", "@", "a//b", "a/.b"] {
             try require(!WorkItemBranch.isValid(name), "Reject the ref name \(name)")

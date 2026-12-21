@@ -49,6 +49,8 @@ struct ContentView: View {
                     SubagentDetail(store: store, context: context, subagent: selected.subagent)
                 } else if let context = window.selectedContext {
                     WindowTerminalDetail(store: store, window: window, context: context, source: inspectorSource)
+                } else if let project = store.projects.first(where: { $0.id == window.selection.id }) {
+                    ProjectQuickStartView(store: store, project: project).id(project.id)
                 } else {
                     WorkspaceWelcomeView()
                 }
