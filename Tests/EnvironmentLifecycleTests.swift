@@ -332,9 +332,10 @@ struct ShellResult {
 
         try await engine.stop(spec.containerName, timeout: 0)
         engine.resetCalls()
-        async let first: Void = controller.ensureRunning(work.id)
-        async let second: Void = controller.ensureRunning(work.id)
-        _ = try await (first, second)
+        let first = Task { try await controller.ensureRunning(work.id) }
+        let second = Task { try await controller.ensureRunning(work.id) }
+        try await first.value
+        try await second.value
         try require(engine.operations == [.inspect, .start], "Concurrent calls start a stopped environment once: \(engine.operations)")
 
         let marker = home(of: work, in: directory).appendingPathComponent("Developer/kept.txt")
