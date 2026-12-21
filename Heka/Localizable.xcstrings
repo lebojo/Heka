@@ -363,6 +363,17 @@
         }
       }
     },
+    "%@ %@ is available (you have %@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ est disponible (vous avez %3$@)"
+          }
+        }
+      }
+    },
     "%@ → %@ · %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4119,6 +4130,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ne pas demander"
+          }
+        }
+      }
+    },
+    "Don’t remind me about this version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus me rappeler cette version"
           }
         }
       }
@@ -11698,6 +11720,17 @@
         }
       }
     },
+    "Restart the session to use the new version." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarrez la session pour utiliser la nouvelle version."
+          }
+        }
+      }
+    },
     "Restart to apply" : {
       "localizations" : {
         "fr" : {
@@ -11933,6 +11966,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exécuter"
+          }
+        }
+      }
+    },
+    "Run “%@” in a new terminal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter « %@ » dans un nouveau terminal"
           }
         }
       }

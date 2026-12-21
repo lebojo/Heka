@@ -21,6 +21,7 @@ struct LocalSessionChat: View {
                         options: session.transcript.options, commands: shownCommands, isEnabled: !session.hasExited,
                         status: session.agentStatus, turn: session.transcript.turn, prompt: session.terminalPrompt)
         .id(session.identity)
+        .safeAreaInset(edge: .top, spacing: 0) { AppUpdateAgentBanner(session: session) }
         .task(id: workspaceVisible ? session.identity : nil) {
             guard workspaceVisible else { return }
             session.acquireChat()

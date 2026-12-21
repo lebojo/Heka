@@ -29,6 +29,7 @@ struct NativeAgentOptions: Codable, Hashable, Sendable {
     var commands: [NativeAgentCommand] = []
     var modes: [NativeAgentMode] = []
     var mode: String?
+    var version: String?
 
     var hasChoices: Bool { !models.isEmpty }
 
@@ -77,7 +78,7 @@ struct NativeAgentOptions: Codable, Hashable, Sendable {
 }
 
 extension NativeAgentOptions {
-    private enum CodingKeys: String, CodingKey { case models, model, effort, commands, modes, mode }
+    private enum CodingKeys: String, CodingKey { case models, model, effort, commands, modes, mode, version }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -87,6 +88,7 @@ extension NativeAgentOptions {
         commands = try container.decodeIfPresent([NativeAgentCommand].self, forKey: .commands) ?? []
         modes = try container.decodeIfPresent([NativeAgentMode].self, forKey: .modes) ?? []
         mode = try container.decodeIfPresent(String.self, forKey: .mode)
+        version = try container.decodeIfPresent(String.self, forKey: .version)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -97,5 +99,6 @@ extension NativeAgentOptions {
         try container.encode(commands, forKey: .commands)
         if !modes.isEmpty { try container.encode(modes, forKey: .modes) }
         try container.encodeIfPresent(mode, forKey: .mode)
+        try container.encodeIfPresent(version, forKey: .version)
     }
 }

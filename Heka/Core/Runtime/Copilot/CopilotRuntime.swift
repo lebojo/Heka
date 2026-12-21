@@ -134,6 +134,7 @@ actor CopilotRuntime: AgentRuntime {
     }
 
     private func refreshOptions(of sessionID: String) async {
+        current.version = await server.handshake?.version
         if let list = try? await server.request("models.list", [:]) { current.models = CopilotRuntimeOptions.models(in: list) }
         CopilotRuntimeOptions.adopt(current: try? await server.request("session.model.getCurrent", ["sessionId": .string(sessionID)]), into: &current)
         if let mode = try? await server.request("session.mode.get", ["sessionId": .string(sessionID)]), let id = mode.string {

@@ -206,6 +206,7 @@ actor OpenCodeRuntime: AgentRuntime {
             current.commands = found.0
             catalog = found.1
         }
+        current.version = (try? await server.connect())?.version
         publishOptions()
         if current.models.isEmpty { scheduleCatalogRefresh(after: .seconds(2)) }
     }

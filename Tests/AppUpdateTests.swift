@@ -40,6 +40,36 @@ enum AppUpdateTests {
         try releaseTests()
         try bundleVersionTests()
         try await storeTests()
+        try await agentTests()
+    }
+
+    @MainActor private static func agentTests() async throws {
+        try CoreTests.require(ConversationAgent.allCases.map(\.updateCommand)
+                                == [["claude", "update"], ["codex", "update"], ["copilot", "update"], ["opencode", "upgrade"]],
+                              "Each agent updates with its own updater")
+        try CoreTests.require(ConversationAgent.isUpdating(["claude", "update"]) && ConversationAgent.isUpdating(["node", "/bin/copilot", "update"])
+                                && !ConversationAgent.isUpdating(["claude"]) && !ConversationAgent.isUpdating(["claude", "--resume", "id"]),
+                              "A running updater isn't an agent session")
+        let suite = "heka-agent-updates-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let clock = Clock()
+        let updates = AppUpdateAgents(defaults: defaults, fetch: { _ in Data(#"{"version":"2.1.354"}"#.utf8) }, now: { clock.date })
+        await updates.checkIfDue(.claude)
+        try CoreTests.require(updates.availableVersion(of: .claude, installed: "2.1.332") == "2.1.354"
+                                && updates.availableVersion(of: .claude, installed: "2.1.354") == nil
+                                && updates.availableVersion(of: .claude, installed: nil) == nil
+                                && updates.availableVersion(of: .codex, installed: "0.1.0") == nil,
+                              "Only an older, known agent version has an update")
+        let offline = AppUpdateAgents(defaults: defaults, fetch: { _ in throw FeedFailure() }, now: { clock.date })
+        clock.advance(hours: 25)
+        await offline.checkIfDue(.claude)
+        try CoreTests.require(offline.availableVersion(of: .claude, installed: "2.1.332") == "2.1.354",
+                              "A failed check keeps the last known version")
+        offline.dismiss(.claude, version: "2.1.354")
+        try CoreTests.require(AppUpdateAgents(defaults: defaults).availableVersion(of: .claude, installed: "2.1.332") == nil,
+                              "A dismissed version stays dismissed")
+        print("PASS agent update notices")
     }
 
     private static func release(_ tag: String) -> AppUpdateRelease {

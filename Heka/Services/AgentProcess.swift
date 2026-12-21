@@ -79,6 +79,7 @@ struct AgentProcess: Equatable, Sendable {
             let arguments = table.arguments(of: pid)
             let launchers = launcherNames(processName: table.name(of: pid), arguments: arguments)
             if let agent = agent(named: launchers) {
+                if ConversationAgent.isUpdating(arguments) { continue }
                 let homes = homes ?? .main()
                 let claudeConfig = claudeConfig ?? homes.claudeConfig
                 let startedAt = table.startDate(of: pid) ?? .distantPast

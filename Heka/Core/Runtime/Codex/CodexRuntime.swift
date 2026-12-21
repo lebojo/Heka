@@ -232,7 +232,9 @@ actor CodexRuntime: AgentRuntime {
         } while cursor != nil
         let cwds: RuntimeJSON = directory.map { [.string($0)] } ?? []
         if let list = try? await server.request("skills/list", ["cwds": cwds]) { skills = CodexRuntimeOptions.skills(in: list) }
+        let version = await server.version
         guard !isStopped else { return }
+        current.version = version
         current.models = models
         current.commands = CodexRuntimePanels.commands(skills: skills)
         publishOptions()

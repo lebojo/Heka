@@ -108,6 +108,22 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
         return ["/usr/bin/env", "\(accountVariable)=\(directory)"] + command
     }
 
+    var latestReleaseURL: URL {
+        let package = switch self {
+        case .claude: "@anthropic-ai/claude-code"
+        case .codex: "@openai/codex"
+        case .copilot: "@github/copilot"
+        case .openCode: "@opencode/cli"
+        }
+        return URL(string: "https://registry.npmjs.org/\(package)/latest")!
+    }
+
+    var updateCommand: [String] { [rawValue, self == .openCode ? "upgrade" : "update"] }
+
+    static func isUpdating(_ arguments: [String]) -> Bool {
+        (2...3).contains(arguments.count) && ["update", "upgrade"].contains(arguments.last)
+    }
+
     static func resumes(_ command: [String]) -> Bool {
         command.count > 2 && ["--resume", "resume", "--session"].contains(command[1])
     }

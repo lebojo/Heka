@@ -296,8 +296,9 @@ actor ClaudeRuntime: AgentRuntime {
 
     private func refreshOptions(on process: RuntimeProcess) async {
         let settings = try? await control(ClaudeRuntimeMessage.getSettings(requestID: requestID()), on: process)
-        let options = ClaudeRuntimeOptions.options(models: models, commands: commands, chosen: chosenModel, settings: settings,
+        var options = ClaudeRuntimeOptions.options(models: models, commands: commands, chosen: chosenModel, settings: settings,
                                                   mode: permissionMode, allowsBypass: allowsBypass)
+        options.version = initialized?["claude_code_version"]?.string
         guard !options.models.isEmpty || !options.commands.isEmpty, options != reportedOptions else { return }
         reportedOptions = options
         emit([.nativeOptions(options)])
