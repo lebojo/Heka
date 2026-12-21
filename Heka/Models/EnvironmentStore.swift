@@ -147,7 +147,9 @@ import Observation
         let previous = configuration.environments[index]
         configuration.environments[index] = environment
         if let main = configuration.workspaces.firstIndex(where: { $0.id == environment.id && $0.name == previous.name }) {
-            configuration.workspaces[main].name = environment.name
+            var workspace = configuration.workspaces[main]
+            workspace.name = environment.name
+            if let renamed = try? validated(workspace) { configuration.workspaces[main] = renamed }
         }
         save()
     }

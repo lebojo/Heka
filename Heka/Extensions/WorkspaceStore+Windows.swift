@@ -59,8 +59,14 @@ extension WorkspaceStore {
         for window in [activeWindow!] + all.filter({ $0 !== activeWindow }) { updateOwnership(of: window) }
     }
 
+    func selectsVisibleProject(_ window: WindowState) -> Bool {
+        visibleProjects.contains { $0.id == window.selection.id }
+    }
+
     private var hasStaleSelection: Bool {
-        fallbackWindowState != nil && everyWindow.contains { $0.selection.id != nil && $0.selectedContext == nil && $0.selectedSubagent == nil }
+        fallbackWindowState != nil && everyWindow.contains {
+            $0.selection.id != nil && $0.selectedContext == nil && $0.selectedSubagent == nil && !selectsVisibleProject($0)
+        }
     }
 
     func repairStaleSelections() {

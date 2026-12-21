@@ -48,7 +48,8 @@ enum AppUpdateTests {
                                 == [["claude", "update"], ["codex", "update"], ["copilot", "update"], ["opencode", "upgrade"]],
                               "Each agent updates with its own updater")
         try CoreTests.require(ConversationAgent.isUpdating(["claude", "update"]) && ConversationAgent.isUpdating(["node", "/bin/copilot", "update"])
-                                && !ConversationAgent.isUpdating(["claude"]) && !ConversationAgent.isUpdating(["claude", "--resume", "id"]),
+                                && !ConversationAgent.isUpdating(["claude"]) && !ConversationAgent.isUpdating(["claude", "--resume", "id"])
+                                && !ConversationAgent.isUpdating(["claude", "--", "update"]) && !ConversationAgent.isUpdating(["copilot", "-i", "upgrade"]),
                               "A running updater isn't an agent session")
         let suite = "heka-agent-updates-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

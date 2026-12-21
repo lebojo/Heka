@@ -1051,9 +1051,9 @@ struct AgentScan: Sendable {
             return (id: id, identity: session.identity, scan: scan, directory: session.currentDirectory, previous: session.agent)
         }
         let catalog = subagentCatalog
-        let natives = entries.values.compactMap { session -> (identity: UUID, directory: String, sessionID: String, account: String?)? in
+        let natives = entries.values.compactMap { session -> (identity: UUID, directory: String, sessionID: String, account: String?, createdAt: Date)? in
             guard !session.hasExited, !session.isInContainer, let native = session.native, native.agent == .claude, let sessionID = native.sessionID else { return nil }
-            return (session.identity, native.directory, sessionID, native.accountDirectory)
+            return (session.identity, native.directory, sessionID, native.accountDirectory, native.createdAt)
         }
         let custom = customAgents()
         if custom != agentMatcher.custom { agentMatcher = AgentMatcher(custom: custom) }
@@ -1066,7 +1066,7 @@ struct AgentScan: Sendable {
                     ?? ClaudeRuntimeHistory.configDirectory(environment: ProcessInfo.processInfo.environment)
                 guard let journal = ClaudeRuntimeHistory.journal(sessionID: native.sessionID, directory: native.directory, configDirectory: config) else { continue }
                 let directory = journal.deletingPathExtension().appendingPathComponent("subagents", isDirectory: true)
-                result[native.identity] = (nil, nil, await catalog.list(in: directory, since: .distantPast, now: now))
+                result[native.identity] = (nil, nil, await catalog.list(in: directory, since: native.createdAt, now: now))
             }
             for shell in shells {
                 switch AgentProcess.detect(under: shell.scan.pid, fallbackDirectory: shell.directory, previous: shell.previous,

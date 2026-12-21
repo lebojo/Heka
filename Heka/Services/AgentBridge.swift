@@ -183,7 +183,10 @@ import AppKit
             if scope.isHost, store.routing.isEnvironmentPath(path) {
                 throw WorkspaceError(message: String(localized: "This folder belongs to a container environment. Run heka project add from a terminal of that environment."))
             }
-            let project = try store.addProject(URL(fileURLWithPath: path), environmentID: scope.environmentID)
+            let url = URL(fileURLWithPath: path)
+            let existing = projects(in: scope).first { $0.path == WorkspacePath.canonical(url) }
+            let workspaceID = existing?.workspace ?? store.context(for: request.callerTerminalID)?.workspaceID ?? scope.environmentID
+            let project = try store.addProject(url, environmentID: workspaceID)
             return BridgeResponse(ok: true, projectID: project.id, worktreeID: project.worktrees.first?.id, path: project.path)
         }
         if request.action == "terminal.close" { return try await closeTerminal(request, scope: scope) }

@@ -8,7 +8,7 @@ struct EnvironmentSwitcher: View {
     @Environment(EnvironmentStore.self) private var environments
 
     @State private var creating: NewEnvironmentKind?
-    @State private var isRenaming = false
+    @State private var renaming: HekaWorkspace?
 
     let showsEnvironment: Bool
 
@@ -17,7 +17,7 @@ struct EnvironmentSwitcher: View {
             EnvironmentSwitcherItems()
             Divider()
             NewEnvironmentItems(creating: $creating)
-            Button("Rename…", systemImage: "pencil") { isRenaming = true }
+            Button("Rename…", systemImage: "pencil") { renaming = environments.activeWorkspace }
                 .disabled(environments.isReadOnly)
             Button("Manage Workspaces…", systemImage: "slider.horizontal.3") {
                 settingsTab = .environments
@@ -29,12 +29,12 @@ struct EnvironmentSwitcher: View {
         .menuStyle(.button)
         .buttonStyle(.borderless)
         .menuIndicator(.hidden)
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
         .help("Switch workspace")
         .accessibilityLabel("Switch workspace")
         .accessibilityValue(environments.activeWorkspace.name)
         .sheet(item: $creating) { NewEnvironmentSheet(kind: $0) }
-        .sheet(isPresented: $isRenaming) { WorkspaceEditSheet(workspace: environments.activeWorkspace) }
+        .sheet(item: $renaming) { WorkspaceEditSheet(workspace: $0) }
     }
 }
 #endif

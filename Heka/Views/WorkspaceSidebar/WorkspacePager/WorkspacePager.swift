@@ -70,7 +70,7 @@ struct WorkspacePager: ViewModifier {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            if environments.activeWorkspaceID != target {
+            if environments.activeWorkspaceID != target, environments.workspace(target) != nil {
                 environments.activeWorkspaceID = target
                 store.switchEnvironment(to: environments.activeWorkspaceID)
             }

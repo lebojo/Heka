@@ -9,6 +9,10 @@ struct AppUpdateAgentBanner: View {
     private var installed: String? { session.transcript.turn?.options?.version }
     private var agent: ConversationAgent? { session.hasExited ? nil : session.native?.agent }
 
+    private var restartAdvice: LocalizedStringKey {
+        agent == .claude ? "Restart the session to use the new version." : "Quit and reopen Heka to use the new version."
+    }
+
     private var context: TerminalContext? {
         store?.context(for: session.terminalID).flatMap { $0.isFloating ? nil : $0 }
     }
@@ -20,7 +24,7 @@ struct AppUpdateAgentBanner: View {
                     Label {
                         VStack(alignment: .leading) {
                             Text("\(agent.title) \(version) is available (you have \(installed))")
-                            Text("Restart the session to use the new version.").foregroundStyle(Color.textSecondary)
+                            Text(restartAdvice).foregroundStyle(Color.textSecondary)
                         }
                     } icon: {
                         Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint)

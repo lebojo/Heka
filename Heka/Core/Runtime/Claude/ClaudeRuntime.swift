@@ -298,7 +298,7 @@ actor ClaudeRuntime: AgentRuntime {
         let settings = try? await control(ClaudeRuntimeMessage.getSettings(requestID: requestID()), on: process)
         var options = ClaudeRuntimeOptions.options(models: models, commands: commands, chosen: chosenModel, settings: settings,
                                                   mode: permissionMode, allowsBypass: allowsBypass)
-        options.version = initialized?["claude_code_version"]?.string
+        options.version = ClaudeRuntimeOptions.versionOnLatestChannel(initialized?["claude_code_version"]?.string, settings: settings)
         guard !options.models.isEmpty || !options.commands.isEmpty, options != reportedOptions else { return }
         reportedOptions = options
         emit([.nativeOptions(options)])

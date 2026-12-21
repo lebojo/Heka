@@ -97,6 +97,7 @@ struct ForgottenWorktree: Sendable {
     let applicationDirectory: URL
     let routing: EnvironmentRouting
     @ObservationIgnored var environmentName: @MainActor (UUID) -> String? = { _ in nil }
+    @ObservationIgnored var workspaceName: @MainActor (UUID) -> String? = { _ in nil }
     @ObservationIgnored var executionEnvironment: @MainActor (UUID) -> UUID = { $0 }
     @ObservationIgnored var agentsObserved: @MainActor () -> Void = {}
     @ObservationIgnored var showWorkspace: (@MainActor (UUID) -> Void)?
@@ -279,7 +280,7 @@ struct ForgottenWorktree: Sendable {
         }
         if let index = projects.firstIndex(where: { $0.path == canonical.path }) {
             guard projects[index].workspace == expected else {
-                let name = environmentName(projects[index].workspace) ?? String(localized: "another workspace")
+                let name = workspaceName(projects[index].workspace) ?? String(localized: "another workspace")
                 throw WorkspaceError(message: String(localized: "“\(projects[index].name)” is already in the workspace “\(name)”. Move it from its context menu with Move to Workspace."))
             }
             if let folderID { projects[index].folderID = folderID }
@@ -681,6 +682,8 @@ struct ForgottenWorktree: Sendable {
             projects[index].folderID = existingFolderID(placement.folderID)
             projects[index].workspaceID = placement.workspaceID
         }
+        for index in folders.indices where folders[index].workspaceID == conversion.workspace.id { folders[index].workspaceID = conversion.folder.workspaceID }
+        for index in projects.indices where projects[index].workspaceID == conversion.workspace.id { projects[index].workspaceID = conversion.folder.workspaceID }
         if conversion.wasCollapsed { collapsed.insert(conversion.folder.id) }
         dissolveWorkspace(conversion.workspace.id)
     }
@@ -1585,7 +1588,8 @@ struct ForgottenWorktree: Sendable {
 
     func repairSelection() {
         let first = visibleProjects.flatMap(\.worktrees).flatMap(\.terminals).first?.id
-        for window in everyWindow where window.selectedContext?.workspaceID != activeWorkspaceID && (window.selection.id != nil || window === activeWindow) {
+        for window in everyWindow where window.selectedContext?.workspaceID != activeWorkspaceID && (window.selection.id != nil || window === activeWindow)
+            && !selectsVisibleProject(window) {
             window.selection.id = first
         }
     }

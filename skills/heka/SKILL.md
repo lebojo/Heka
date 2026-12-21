@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send text or keys to another agent's terminal, read or wait for its reply (`heka terminal send|read|wait`), close a terminal (`heka terminal close`), message or ask a parent/child agent, share tasks (`heka message|ask|task`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "43"
+  version: "44"
 ---
 
 # Heka CLI
@@ -189,7 +189,7 @@ A terminal started with `heka terminal|worktree|agent create` from another termi
 
 ## Environments and workspaces
 
-Heka can also separate projects into workspaces (Work, Personal…) inside an environment, on This Mac or in a container. A terminal in a workspace of This Mac runs on the Mac as usual, but `heka` only sees and drives that workspace's projects, worktrees, terminals and groups: `heka list` shows only them, an ID from another workspace is refused as not found, and `heka project add` adds the project to this workspace (a path already in another workspace is refused). A caller outside any workspace terminal reaches This Mac's main workspace. In a container, `heka` sees every workspace of that environment.
+Heka can also separate projects into workspaces (Work, Personal…) inside an environment, on This Mac or in a container. A terminal in a workspace of This Mac runs on the Mac as usual, but `heka` only sees and drives that workspace's projects, worktrees, terminals and groups: `heka list` shows only them, an ID from another workspace is refused as not found, and `heka project add` adds the project to this workspace (a path already in another workspace is refused). A caller outside any workspace terminal reaches This Mac's main workspace. In a container, `heka` sees every workspace of that environment, and `heka project add` adds a new project to the workspace of the calling terminal.
 
 Heka can run a project in a container environment. Inside one, `heka` (at `/opt/heka/bin/heka`, `HEKA_INSTANCE=/opt/heka`) only sees and drives the projects, worktrees, terminals and groups of that environment: `heka list` shows only them, an ID from anywhere else is refused as not found, and everything you create starts in the environment. Paths are the container's (`/home/heka/…`), in what you pass and in every reply (`path`, `heka list`), and `heka project add` accepts only folders inside `/home/heka`. The commands and options are the same. `heka agent create` runs only Claude and Copilot inside an environment for now; for Codex or OpenCode, use `heka terminal create -- codex "<prompt>"`. Likewise, the agents of This Mac only see This Mac's projects, never an environment's: do not look for an environment's terminals from the Mac.
 

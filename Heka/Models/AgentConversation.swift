@@ -121,7 +121,8 @@ enum ConversationAgent: String, Codable, CaseIterable, Identifiable, Sendable {
     var updateCommand: [String] { [rawValue, self == .openCode ? "upgrade" : "update"] }
 
     static func isUpdating(_ arguments: [String]) -> Bool {
-        (2...3).contains(arguments.count) && ["update", "upgrade"].contains(arguments.last)
+        guard let last = arguments.last, ["update", "upgrade"].contains(last) else { return false }
+        return arguments.count == 2 || (arguments.count == 3 && arguments[1].contains("/"))
     }
 
     static func resumes(_ command: [String]) -> Bool {

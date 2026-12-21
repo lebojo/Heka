@@ -500,6 +500,12 @@ private final class ProgressLog: Sendable {
         try store.update(renamed)
         try expect(store.workspace(work.id)?.name == "Job" && fails { try store.update(HekaWorkspace(id: work.id, name: "Job", environmentID: box.id)) },
                    "A workspace can be renamed but never changes environment")
+        var clashing = box
+        clashing.name = "Night"
+        try store.update(clashing)
+        try expect(store.environment(box.id)?.name == "Night" && store.workspace(box.id)?.name == "Box",
+                   "Renaming an environment never gives its main workspace a name already taken")
+        try store.update(box)
         try store.move(personal.id, by: -2)
         try expect(store.workspaces.map(\.id).prefix(4) == [HekaEnvironment.mainID, personal.id, work.id, box.id], "A workspace moves up")
         try store.move(personal.id, by: 10)

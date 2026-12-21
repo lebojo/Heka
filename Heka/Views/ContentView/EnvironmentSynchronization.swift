@@ -23,6 +23,7 @@ struct EnvironmentSynchronization: ViewModifier {
 
     private func wireStores() {
         store.environmentName = { [environments] id in environments.environment(id)?.name ?? environments.workspace(id)?.name }
+        store.workspaceName = { [environments] id in environments.workspace(id)?.name }
         store.executionEnvironment = { [environments] id in environments.executionID(of: id) }
         store.showWorkspace = { [environments, slide] id in slide.go(to: id, in: environments) }
         environments.activeAgentCount = { [store] id in store.activeAgentCount(in: id) }

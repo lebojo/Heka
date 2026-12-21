@@ -47,7 +47,7 @@ struct ProjectQuickStartView: View {
         guard !trimmedPrompt.isEmpty, !isStarting else { return }
         let text = trimmedPrompt
         let launch = launch
-        guard launch.onNewWorktree else {
+        guard launch.onNewWorktree, GitRepository.containing(project.path) != nil else {
             guard let worktree = project.worktreeForNewTerminal(avoiding: []) else { return }
             store.runAgent(prompt: text, name: launch.title, projectID: project.id, worktreeID: worktree.id, launch: launch)
             return

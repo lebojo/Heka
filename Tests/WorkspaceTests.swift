@@ -206,6 +206,23 @@ enum WorkspaceTests {
         try require(converting.folders == originalFolders && converting.projects == originalProjects && converting.environmentViews[converted.id] == nil,
                     "Undoing restores the folder, its subfolders and every project exactly")
 
+        let personal = HekaWorkspace(name: "Personal", environmentID: HekaEnvironment.mainID)
+        let school = HekaWorkspace(name: "School", environmentID: HekaEnvironment.mainID)
+        converting.executionEnvironment = { [personal.id, school.id].contains($0) ? HekaEnvironment.mainID : $0 }
+        let schoolFolder = converting.addFolder("School", in: personal.id)
+        let schoolConversion = converting.convertFolder(converting.folders.first { $0.id == schoolFolder }!, into: school)
+        let addedLater = converting.addFolder("Added later", in: school.id)
+        converting.revertFolderConversion(schoolConversion!)
+        try require(converting.folders.filter { [schoolFolder, addedLater].contains($0.id) }.allSatisfy { $0.workspaceID == personal.id },
+                    "Undoing sends what was added since the conversion to the workspace the folder came from")
+
+        converting.selection = elsewhere.id
+        converting.rename(inClients.id, to: "Renamed")
+        converting.repairStaleSelections()
+        try require(converting.selection == elsewhere.id, "A selected project stays selected when another project changes")
+        try converting.moveProject(elsewhere.id, toWorkspace: personal)
+        try require(converting.selection == selected, "A selected project that leaves the workspace gives way to the first terminal")
+
         let dropBox = HekaEnvironment(containerNamed: "Drop")
         let dropWork = HekaWorkspace(name: "Work", environmentID: HekaEnvironment.mainID)
         let boxDefault = HekaWorkspace(defaultFor: dropBox), night = HekaWorkspace(name: "Night", environmentID: dropBox.id)

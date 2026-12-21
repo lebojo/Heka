@@ -11375,6 +11375,17 @@
         }
       }
     },
+    "Quit and reopen Heka to use the new version." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez puis rouvrez Heka pour utiliser la nouvelle version."
+          }
+        }
+      }
+    },
     "Quit without saving your changes?" : {
       "localizations" : {
         "fr" : {

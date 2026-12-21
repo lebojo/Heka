@@ -254,6 +254,9 @@ extension ClaudeRuntimeTests {
         let options = ClaudeRuntimeOptions.options(models: models, commands: commands, chosen: nil, settings: settings)
         try require(options.model == "default" && options.effort == "high", "An effective model outside the list falls back to the default row")
         try require(ClaudeRuntimeOptions.options(models: models, commands: [], chosen: "haiku", settings: nil).model == "haiku", "A chosen model wins")
+        try require(ClaudeRuntimeOptions.versionOnLatestChannel("2.1.352", settings: settings) == "2.1.352"
+                    && ClaudeRuntimeOptions.versionOnLatestChannel("2.1.352", settings: ["effective": ["autoUpdatesChannel": "stable"]]) == nil,
+                    "The stable channel is never compared with the latest release")
         let arguments = ClaudeRuntime.arguments(for: AgentRuntimeStart(directory: "/tmp", model: "default", effort: "max"), sessionID: "s")
         try require(!arguments.contains("--model") && arguments.suffix(2) == ["--effort", "max"], "The default row launches without --model and the effort is passed")
         try require(ClaudeRuntimeMessage.setModel("sonnet", requestID: "r")["request"] == ["subtype": "set_model", "model": "sonnet"], "set_model shape")

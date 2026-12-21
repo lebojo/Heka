@@ -4,6 +4,7 @@ import Observation
 @MainActor @Observable final class AgentRuntimeSession {
     let agent: ConversationAgent
     let directory: String
+    let createdAt = Date.now
     private(set) var transcript = AgentRuntimeTranscript()
     private(set) var isStarted = false
     private(set) var isStopped = false

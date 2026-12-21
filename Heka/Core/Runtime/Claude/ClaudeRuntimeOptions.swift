@@ -54,5 +54,9 @@ enum ClaudeRuntimeOptions {
         return NativeAgentOptions(models: models, model: model, effort: effort, commands: commands, modes: modes(allowingBypass: allowsBypass), mode: mode)
     }
 
+    static func versionOnLatestChannel(_ version: String?, settings: RuntimeJSON?) -> String? {
+        settings?["effective"]?["autoUpdatesChannel"]?.string == "stable" ? nil : version
+    }
+
     private static let hiddenCommands: Set<String> = ["model", "effort", "config", "fast", "color", "heapdump"]
 }

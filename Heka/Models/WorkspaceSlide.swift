@@ -28,7 +28,7 @@ import Observation
         self.request = request
         Task { [weak self, environments] in
             try? await Task.sleep(for: Self.fallbackDelay)
-            guard self?.request == request, environments.activeWorkspaceID != target else { return }
+            guard self?.request == request, environments.activeWorkspaceID != target, environments.workspace(target) != nil else { return }
             environments.activeWorkspaceID = target
         }
     }
