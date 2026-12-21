@@ -179,6 +179,33 @@ enum WorkspaceTests {
                     "Deleting a workspace moves its projects and folders back to This Mac")
         try require(store.visibleProjects.count == 2, "The dissolved workspace's projects show on This Mac")
 
+        let clients = ProjectFolder(name: "Clients", symbol: .briefcase, tint: .green)
+        let accounting = ProjectFolder(name: "Accounting", parentID: clients.id)
+        let imported = ProjectFolder(name: "Imported", sourcePath: "/tmp/imported", parentID: clients.id)
+        let other = ProjectFolder(name: "Other")
+        let inClients = Project(url: root.appendingPathComponent("conv-a"), folderID: clients.id, terminals: [TerminalRecord(name: "A1")])
+        let inAccounting = Project(url: root.appendingPathComponent("conv-b"), folderID: accounting.id)
+        let inImported = Project(url: root.appendingPathComponent("conv-c"), folderID: imported.id)
+        let elsewhere = Project(url: root.appendingPathComponent("conv-d"), folderID: other.id)
+        let convertFile = root.appendingPathComponent("workspaces-convert.json")
+        let selected = inClients.worktrees[0].terminals[0].id
+        try WorkspaceDisk.save(Workspace(folders: [clients, accounting, imported, other], projects: [inClients, inAccounting, inImported, elsewhere], selection: selected), to: convertFile)
+        let converting = WorkspaceStore(fileURL: convertFile, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
+        let converted = HekaWorkspace(name: "Clients", symbol: clients.symbol, tint: clients.tint, environmentID: clients.environment)
+        let originalFolders = converting.folders, originalProjects = converting.projects
+        let conversion = converting.convertFolder(clients, into: converted)
+        try require(conversion != nil && !converting.folders.contains { $0.id == clients.id }, "The converted folder disappears from the tree")
+        try require(converting.folders.filter { $0.workspaceID == converted.id }.map(\.id) == [accounting.id, imported.id]
+                    && converting.folders.allSatisfy { $0.parentID != clients.id } && converting.folders.first { $0.id == other.id }?.workspaceID == nil,
+                    "Its subfolders become folders of the workspace, the children at its root")
+        try require(converting.projects.first { $0.id == inClients.id }?.folderID == nil && converting.projects.first { $0.id == inAccounting.id }?.folderID == accounting.id
+                    && converting.projects.filter { $0.workspaceID == converted.id }.count == 3 && converting.projects.first { $0.id == elsewhere.id }?.workspaceID == nil,
+                    "Its projects follow, keeping their place, and nothing else moves")
+        try require(converting.environmentViews[converted.id]?.selection == selected, "The selected terminal stays selected in the new workspace")
+        converting.revertFolderConversion(conversion!)
+        try require(converting.folders == originalFolders && converting.projects == originalProjects && converting.environmentViews[converted.id] == nil,
+                    "Undoing restores the folder, its subfolders and every project exactly")
+
         var boxed = Project(url: root.appendingPathComponent("boxed"), environmentID: box.id)
         boxed.worktrees[0].terminals = [TerminalRecord(name: "T")]
         let lost = Project(url: root.appendingPathComponent("lost"), workspaceID: UUID())

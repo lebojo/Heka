@@ -77,6 +77,9 @@ struct SidebarFolderRow: View {
                             .disabled(!store.canMoveFolder(folder.id, to: destination.id))
                     }
                 }
+                #if os(macOS)
+                ConvertToWorkspaceButton(folder: folder)
+                #endif
                 Divider()
                 Button("Dissolve Folder", systemImage: "folder.badge.minus") { store.removeFolder(folder.id) }
             }

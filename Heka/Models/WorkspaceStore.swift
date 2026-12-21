@@ -617,6 +617,48 @@ struct ForgottenWorktree: Sendable {
         save()
     }
 
+    func convertFolder(_ folder: ProjectFolder, into workspace: HekaWorkspace) -> FolderConversion? {
+        guard let index = folders.firstIndex(where: { $0.id == folder.id }) else { return nil }
+        let subtree = folders.subtree(of: folder.id)
+        let moved = projects.filter { $0.folderID.map(subtree.contains) == true }
+        let conversion = FolderConversion(
+            workspace: workspace, folder: folder, folderIndex: index,
+            descendants: folders.filter { subtree.contains($0.id) && $0.id != folder.id },
+            placements: moved.map { .init(projectID: $0.id, folderID: $0.folderID, workspaceID: $0.workspaceID) },
+            previousWorkspaceID: activeWorkspaceID, wasCollapsed: collapsed.contains(folder.id))
+        let movedTerminals = Set(moved.flatMap(\.worktrees).flatMap(\.terminals).map(\.id))
+        environmentViews[workspace.id] = EnvironmentView(selection: persistedSelection.flatMap { movedTerminals.contains($0) ? $0 : nil },
+                                                         collapsed: collapsed.intersection(subtree).subtracting([folder.id]))
+        folders.removeAll { $0.id == folder.id }
+        for index in folders.indices where subtree.contains(folders[index].id) {
+            folders[index].workspaceID = workspace.id
+            if folders[index].parentID == folder.id { folders[index].parentID = nil }
+        }
+        let movedIDs = Set(moved.map(\.id))
+        for index in projects.indices where movedIDs.contains(projects[index].id) {
+            projects[index].workspaceID = workspace.id
+            if projects[index].folderID == folder.id { projects[index].folderID = nil }
+        }
+        collapsed.subtract(subtree)
+        updateWorkInProgress()
+        save()
+        return conversion
+    }
+
+    func revertFolderConversion(_ conversion: FolderConversion) {
+        for original in conversion.descendants {
+            if let index = folders.firstIndex(where: { $0.id == original.id }) { folders[index] = original }
+        }
+        folders.insert(conversion.folder, at: min(conversion.folderIndex, folders.count))
+        for placement in conversion.placements {
+            guard let index = projects.firstIndex(where: { $0.id == placement.projectID }) else { continue }
+            projects[index].folderID = existingFolderID(placement.folderID)
+            projects[index].workspaceID = placement.workspaceID
+        }
+        if conversion.wasCollapsed { collapsed.insert(conversion.folder.id) }
+        dissolveWorkspace(conversion.workspace.id)
+    }
+
     func dissolveWorkspace(_ id: UUID) {
         guard id != HekaEnvironment.mainID else { return }
         for index in projects.indices where projects[index].workspaceID == id {
@@ -1605,4 +1647,20 @@ extension WorkspaceStore: TerminalSessionsDelegate {
         recordAgentSessions()
         agentsObserved()
     }
+}
+
+struct FolderConversion: Sendable {
+    struct Placement: Sendable {
+        let projectID: UUID
+        let folderID: UUID?
+        let workspaceID: UUID?
+    }
+
+    let workspace: HekaWorkspace
+    let folder: ProjectFolder
+    let folderIndex: Int
+    let descendants: [ProjectFolder]
+    let placements: [Placement]
+    let previousWorkspaceID: UUID
+    let wasCollapsed: Bool
 }

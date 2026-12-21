@@ -3294,6 +3294,17 @@
         }
       }
     },
+    "Convert to Workspace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convertir en espace de travail"
+          }
+        }
+      }
+    },
     "Cookies, logins and caches of the browser pane" : {
       "extractionState" : "manual",
       "localizations" : {
