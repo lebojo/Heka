@@ -3,129 +3,375 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Heka — your coding agents in one native window</title>
-  <meta name="description" content="A native macOS app that organizes your projects, Git worktrees and coding agents (Claude, Codex, Copilot, OpenCode) in real terminals, with a heka command agents use to open terminals and branches of their own. SwiftUI, no WebView, no Electron.">
-  <meta name="theme-color" content="#121016">
+  <title>Heka: a native Mac app to chat with Claude Code, Codex and Copilot</title>
+  <meta name="description" content="Heka is a free, open-source macOS app for coding agents. Chat with Claude Code, Codex, GitHub Copilot and OpenCode in a native conversation, approve their commands, and run each branch in its own Git worktree.">
+  <link rel="canonical" href="https://lebojo.github.io/Heka/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="color-scheme" content="dark">
+  <meta name="application-name" content="Heka">
+  <meta name="apple-mobile-web-app-title" content="Heka">
+
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Heka">
+  <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://lebojo.github.io/Heka/">
-  <meta property="og:title" content="Heka — your coding agents in one native window">
-  <meta property="og:description" content="Projects, Git worktrees and coding agent terminals, organized in one native macOS window. Agents open new terminals and branches with a single command.">
-  <meta property="og:image" content="https://lebojo.github.io/Heka/assets/window.webp">
+  <meta property="og:title" content="Heka: chat with your coding agents in a native Mac app">
+  <meta property="og:description" content="Claude Code, Codex, Copilot and OpenCode in a clean native chat, each branch in its own Git worktree. Free and open source for macOS 15+.">
+  <meta property="og:image" content="https://lebojo.github.io/Heka/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Heka Chat view on a Mac: a conversation with Claude about a checkout branch, with its tools and an approval request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Heka: chat with your coding agents in a native Mac app">
+  <meta name="twitter:description" content="Claude Code, Codex, Copilot and OpenCode in a clean native chat, each branch in its own Git worktree. Free and open source.">
+  <meta name="twitter:image" content="https://lebojo.github.io/Heka/assets/og.png">
+
   <link rel="icon" type="image/png" href="assets/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/icon-256.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://lebojo.github.io/Heka/#app",
+        "name": "Heka",
+        "description": "A native macOS app to chat with coding agents (Claude Code, Codex, GitHub Copilot, OpenCode), approve their commands and run each branch in its own Git worktree, with real terminals and an iPhone companion.",
+        "url": "https://lebojo.github.io/Heka/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS 15 or later",
+        "softwareVersion": "0.16.0",
+        "downloadUrl": "https://github.com/lebojo/Heka/releases/latest/download/Heka.zip",
+        "installUrl": "https://github.com/lebojo/Heka/releases/latest",
+        "image": "https://lebojo.github.io/Heka/assets/og.png",
+        "screenshot": [
+          "https://lebojo.github.io/Heka/assets/window.webp",
+          "https://lebojo.github.io/Heka/assets/mobile.webp"
+        ],
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "isAccessibleForFree": true,
+        "codeRepository": "https://github.com/lebojo/Heka",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "Native chat for Claude Code, Codex, GitHub Copilot and OpenCode",
+          "Approval cards for commands and file changes",
+          "Real terminals next to the chat",
+          "One Git worktree per branch",
+          "Git changes, diffs, pull requests and checks in an inspector",
+          "heka command line tool for agents",
+          "iPhone and iPad companion"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://lebojo.github.io/Heka/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Which coding agents does Heka support?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Heka shows Claude Code, Codex, GitHub Copilot and OpenCode as a native chat, with their tools and approval requests. Any other command line agent runs in Heka's real terminals." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Heka free?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Heka is free and open source under the GPL-3.0 license. You use your own subscriptions or API keys for the agents." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I still use the terminal?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every session is also a real terminal. Choose Chat or Terminal in Settings, and continue a chat in the terminal at any time." }
+          },
+          {
+            "@type": "Question",
+            "name": "Which Macs does Heka run on?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Heka needs macOS 15 or later and runs natively on Apple silicon and Intel Macs. It is signed and notarized by Apple." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Heka built with Electron?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Heka is written in SwiftUI with an AppKit terminal. There is no Electron and no web view in the interface." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
-  <a class="mark" href="#" aria-label="Heka home">
-    <img src="assets/icon-256.png" alt="" width="32" height="32">
-    <span class="mark-name">Heka</span>
-  </a>
-  <nav class="top-nav" aria-label="Primary">
-    <a href="#cli">CLI</a>
-    <a href="#install">Install</a>
-    <a href="https://github.com/lebojo/Heka">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.7 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-      <span>GitHub</span>
+  <div class="top-inner">
+    <a class="mark" href="./" aria-label="Heka home">
+      <img src="assets/icon-256.png" alt="" width="28" height="28">
+      <span>Heka</span>
     </a>
-  </nav>
+    <nav class="top-nav" aria-label="Primary">
+      <a href="#chat">Chat</a>
+      <a href="#worktrees">Worktrees</a>
+      <a href="#iphone">iPhone</a>
+      <a href="#cli">CLI</a>
+      <a href="https://github.com/lebojo/Heka" class="top-gh">GitHub</a>
+    </nav>
+    <a class="btn btn-small" href="https://github.com/lebojo/Heka/releases/latest/download/Heka.zip" data-download>Download</a>
+  </div>
 </header>
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <h1 id="hero-title">All your coding agents. One native window.</h1>
-      <p class="lede">Heka keeps your projects, Git worktrees and agent terminals organized in one fast, native macOS app. Claude, Codex, Copilot, OpenCode: bring the ones you use.</p>
-      <div class="actions">
-        <a class="pull-tab" href="https://github.com/lebojo/Heka/releases/latest/download/Heka.zip" data-download>
-          <span class="pull-tab-grip" aria-hidden="true"></span>
-          <span class="pull-tab-main">
-            <span class="pull-tab-label">Download for macOS</span>
-            <span class="pull-tab-meta"><span data-version>v0.6.0</span> · macOS 15+<span class="meta-arch"> · Apple silicon &amp; Intel</span></span>
-          </span>
-          <svg class="icon pull-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" /></svg>
-        </a>
-        <a class="link-quiet" href="https://github.com/lebojo/Heka">View the source</a>
+    <h1 id="hero-title">Talk to your coding agents.<br><span>Natively, on your Mac.</span></h1>
+    <p class="lede">Heka turns Claude Code, Codex, Copilot and OpenCode into a clean, native chat. Read their replies, approve their commands, and give every branch its own Git worktree.</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/lebojo/Heka/releases/latest/download/Heka.zip" data-download>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Download for macOS
+      </a>
+      <a class="btn btn-ghost" href="https://testflight.apple.com/join/DsVPEUqk">iPhone &amp; iPad beta</a>
+    </div>
+    <p class="meta">Free and open source · <span data-version>v0.16.0</span> · macOS 15+ · Apple silicon &amp; Intel</p>
+
+    <figure class="stage">
+      <div class="mac" role="img" aria-label="Illustration of the Heka Chat view: the project sidebar on the left and a conversation with Claude on the feature/checkout branch, waiting for approval to run the tests.">
+        <div class="mac-side" aria-hidden="true">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <p class="side-title">Projects</p>
+          <ul class="tree">
+            <li class="t-folder"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5Z"/></svg>Client work</li>
+            <li class="t-proj"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12v9m0-9L4 7.5"/></svg>storefront</li>
+            <li class="t-branch"><svg viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4v4M18 3v6a4 4 0 0 1-4 4"/></svg>feature/checkout</li>
+            <li class="t-term is-on">Checkout <b>Claude</b></li>
+            <li class="t-term">Review <b class="cx">Codex</b></li>
+            <li class="t-branch"><svg viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4v4M18 3v6a4 4 0 0 1-4 4"/></svg>feature/tests</li>
+            <li class="t-term">Tests <b class="cp">Copilot</b></li>
+            <li class="t-proj"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12v9m0-9L4 7.5"/></svg>api-gateway</li>
+            <li class="t-folder"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5Z"/></svg>Open source</li>
+            <li class="t-proj"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12v9m0-9L4 7.5"/></svg>website</li>
+          </ul>
+          <div class="usage">
+            <p><span>Claude</span><span>30 %</span></p>
+            <div class="bar"><i style="width:30%"></i></div>
+            <p><span>Codex</span><span>64 %</span></p>
+            <div class="bar"><i style="width:64%"></i></div>
+          </div>
+        </div>
+
+        <div class="mac-main">
+          <div class="mac-bar" aria-hidden="true">
+            <span class="crumb">storefront <em>›</em> feature/checkout</span>
+            <span class="pill-branch">feature/checkout</span>
+          </div>
+          <div class="chat" data-chat>
+            <div class="msg-user"><p>Where do we check the card before charging it?</p></div>
+            <p class="msg-agent">In <code>validateCard</code>, but <code>charge</code> calls the gateway first. An expired card still costs a request before it fails.</p>
+
+            <div class="msg-user"><p>Reject expired cards before we call the payment gateway, and add tests.</p></div>
+
+            <ul class="tools">
+              <li><span class="ok"></span><b>Read</b><code>src/checkout/payment.ts</code></li>
+              <li><span class="ok"></span><b>Edit</b><code>src/checkout/payment.ts</code><span class="diff">+4 −1</span></li>
+              <li><span class="ok"></span><b>Write</b><code>tests/payment.test.ts</code><span class="diff">+28</span></li>
+            </ul>
+
+            <p class="msg-agent">Added an <code>isExpired</code> check at the top of <code>charge</code> and two tests. Running them now.</p>
+
+            <div class="approval" data-approval>
+              <p class="approval-title">Claude wants to run a command</p>
+              <pre><code>npm test -- payment</code></pre>
+              <div class="approval-actions">
+                <button type="button" class="a-primary" data-allow>Allow Once</button>
+                <button type="button" data-allow>Allow for This Session</button>
+                <button type="button" data-deny>Deny</button>
+              </div>
+            </div>
+
+            <div class="after" data-after hidden>
+              <ul class="tools">
+                <li><span class="ok"></span><b>Bash</b><code>npm test -- payment</code><span class="diff pass">2 passed</span></li>
+              </ul>
+              <div class="msg-agent">
+                <p>Done. <code>charge</code> now rejects expired cards before calling the gateway:</p>
+                <pre class="code"><code><i class="k">if</i> (isExpired(card.expiry)) {
+  <i class="k">throw new</i> PaymentError(<i class="s">"card_expired"</i>)
+}</code></pre>
+                <ul>
+                  <li><strong>payment.ts</strong>: new <code>isExpired</code> check</li>
+                  <li><strong>payment.test.ts</strong>: 2 tests, both passing</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="composer" aria-hidden="true">
+            <span class="composer-field">Message Claude</span>
+            <span class="composer-row">
+              <span class="composer-plus">+</span>
+              <span class="composer-mode">Build</span>
+              <span class="composer-send"><svg viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <figcaption>Try it: approve the command. Illustration of the Chat view with a sample project.</figcaption>
+    </figure>
+
+    <ul class="agents" aria-label="Supported agents">
+      <li><img src="assets/agents/claude.svg" alt="" width="20" height="20">Claude Code</li>
+      <li><img src="assets/agents/openai.svg" alt="" width="20" height="20" class="mono">Codex</li>
+      <li><img src="assets/agents/copilot.svg" alt="" width="20" height="20" class="mono">GitHub Copilot</li>
+      <li><img src="assets/agents/opencode.svg" alt="" width="20" height="20" class="mono">OpenCode</li>
+    </ul>
+  </section>
+
+  <section class="band" id="chat" aria-labelledby="chat-title">
+    <div class="band-head">
+      <h2 id="chat-title">A chat that knows it's talking to an agent.</h2>
+      <p>Not a terminal dressed up as a chat. Heka reads each agent's own session, so replies, tools and requests each get the view they deserve.</p>
+    </div>
+    <div class="facts">
+      <div>
+        <h3>Approvals you can read</h3>
+        <p>On Heka’s native runtime, when an agent wants to run a command or edit a file, you get a card with the command, the files and the diff. Allow once, for the session, or deny.</p>
+      </div>
+      <div>
+        <h3>Replies in real Markdown</h3>
+        <p>Headings, lists, tables and highlighted code. Select any text, copy it, or quote a passage straight into your next message.</p>
+      </div>
+      <div>
+        <h3>Tools out of the way</h3>
+        <p>Every read, edit and shell command folds into one line you can open. The conversation stays readable, even after an hour of work.</p>
+      </div>
+      <div>
+        <h3>Slash commands as panels</h3>
+        <p>On the native runtime, commands like <code>/skills</code> or <code>/mcp</code> open a native panel with switches and lists instead of a menu drawn in text.</p>
+      </div>
+      <div>
+        <h3>Speak instead of typing</h3>
+        <p>Press a shortcut and talk. On-device dictation types your words into the chat.</p>
+      </div>
+      <div>
+        <h3>The terminal, one setting away</h3>
+        <p>Every session is also a real terminal. Prefer it? Switch the display to Terminal, or continue any chat in the terminal when the agent is idle.</p>
       </div>
     </div>
-    <figure class="window">
-      <img src="assets/window.webp" width="2640" height="1480" alt="The Heka window: projects grouped in folders on the left, a terminal on a feature branch in the middle, and the file inspector on the right.">
+  </section>
+
+  <section class="band split" id="worktrees" aria-labelledby="wt-title">
+    <div class="split-copy">
+      <h2 id="wt-title">Many agents. Many branches. No mess.</h2>
+      <p>Group repositories into folders without moving a file. One click starts a branch in its own Git worktree, so agents work side by side without stepping on each other.</p>
+      <ul class="ticks">
+        <li>Each worktree has its own chats and terminals</li>
+        <li>Claude and Codex plan limits stay in sight</li>
+        <li><kbd>⌘K</kbd> jumps to any project, branch or session</li>
+      </ul>
+    </div>
+    <figure class="shot">
+      <img src="assets/sidebar.webp" width="570" height="1170" loading="lazy" decoding="async" alt="The Heka sidebar: folders of projects, each branch in its own worktree with its sessions, and Claude and Codex usage at the bottom.">
     </figure>
   </section>
 
-  <section class="shots" aria-labelledby="shots-title">
-    <h2 id="shots-title">Made for working on many branches at once.</h2>
-    <div class="shot-grid">
-      <figure class="shot shot-tall">
-        <img src="assets/sidebar.webp" width="428" height="878" loading="lazy" alt="The sidebar: folders containing projects, each branch in its own worktree with its terminals, and Claude and Codex plan limits at the bottom.">
-        <figcaption>
-          <h3>Every branch in its own worktree</h3>
-          <p>Group repositories into folders without moving files. Each branch gets a worktree and its own terminals, and your Claude and Codex limits stay in sight.</p>
-        </figcaption>
-      </figure>
-      <figure class="shot">
-        <img src="assets/changes.webp" width="465" height="480" loading="lazy" alt="The Git inspector listing four changes on the feature/checkout branch: two modified files, one added and one untracked.">
-        <figcaption>
-          <h3>Know what each agent changed</h3>
-          <p>The inspector follows the terminal you select: its files, Git changes and diffs, pull request and checks.</p>
-        </figcaption>
-      </figure>
+  <section class="band split split-rev" aria-labelledby="review-title">
+    <div class="split-copy">
+      <h2 id="review-title">See exactly what changed.</h2>
+      <p>The inspector follows the session you select: its files, Git changes and diffs, the pull request and its checks. Leave a note on a diff line, or send a failing check with its log, straight to the agent.</p>
+      <ul class="ticks">
+        <li>GitHub pull requests, GitLab merge requests and their checks</li>
+        <li>Image, PDF and Markdown previews</li>
+        <li>A browser pane for your dev server</li>
+      </ul>
     </div>
-    <p class="shots-note">Real app, sample projects.</p>
+    <figure class="shot">
+      <img src="assets/changes.webp" width="620" height="640" loading="lazy" decoding="async" alt="The Git inspector listing four changes on the feature/checkout branch: two modified files, one added and one untracked.">
+    </figure>
   </section>
 
-  <section class="cli" id="cli" aria-labelledby="cli-title">
-    <h2 id="cli-title">Say the word.</h2>
-    <div class="cli-grid">
-      <div class="cli-copy">
-        <p>Every Heka terminal comes with the <code>heka</code> command. One line from an agent opens a terminal beside it for a review, or starts another agent on its own branch and worktree. It can then send that agent a message, wait for it and read its reply, while you watch each one appear in the sidebar.</p>
-        <p class="cli-name">Heka is named after the <a href="https://en.wikipedia.org/wiki/Heka_(god)">Egyptian god of magic</a>, whose spoken word brought things into being. Here, the word is a command.</p>
-      </div>
-      <pre class="cli-code" tabindex="0" aria-label="Example heka commands"><code><span class="c"># Another agent, on its own branch</span>
+  <section class="band split" id="iphone" aria-labelledby="iphone-title">
+    <div class="split-copy">
+      <h2 id="iphone-title">Your agents, in your pocket.</h2>
+      <p>Follow the work from your iPhone or iPad while it runs on your Mac. Answer, approve, interrupt or start a new session from the couch. Pairing takes one QR code, and the connection is encrypted end to end.</p>
+      <a class="btn btn-ghost" href="https://testflight.apple.com/join/DsVPEUqk">Join the beta on TestFlight</a>
+    </div>
+    <figure class="shot shot-phone">
+      <img src="assets/mobile.webp" width="679" height="1387" loading="lazy" decoding="async" alt="Heka on iPhone: the same Claude session on feature/checkout, shown as a chat with its tools and a code block.">
+    </figure>
+  </section>
+
+  <section class="band" id="terminal" aria-labelledby="term-title">
+    <div class="band-head">
+      <h2 id="term-title">And a real terminal underneath.</h2>
+      <p>A native terminal with your own shell, split panes and a branch badge that follows you. Run any command line agent, not just the four above.</p>
+    </div>
+    <figure class="wide">
+      <img src="assets/window.webp" width="2640" height="1480" loading="lazy" decoding="async" alt="The Heka window in Terminal mode: projects and worktrees on the left, a terminal on feature/checkout in the middle, and the file inspector on the right.">
+    </figure>
+  </section>
+
+  <section class="band split" id="cli" aria-labelledby="cli-title">
+    <div class="split-copy">
+      <h2 id="cli-title">Agents that delegate.</h2>
+      <p>Every session comes with the <code>heka</code> command. One line from an agent starts another agent on its own branch, asks a second one for a review, then waits for the answer. You watch each one appear in the sidebar.</p>
+      <p class="aside">Heka is named after the <a href="https://en.wikipedia.org/wiki/Heka_(god)">Egyptian god of magic</a>, whose spoken word brought things into being.</p>
+    </div>
+    <pre class="cli-code" tabindex="0" aria-label="Example heka commands"><code><i class="c"># Another agent, on its own branch</i>
 <b>heka</b> worktree create --branch feature/tests -- codex "Add the tests"
 
-<span class="c"># A second opinion, in the same worktree</span>
+<i class="c"># A second opinion, in the same worktree</i>
 <b>heka</b> terminal create --name Review -- claude "Review the changes"
 
-<span class="c"># Wait for it, then read its answer</span>
+<i class="c"># Wait for it, then read its answer</i>
 <b>heka</b> terminal wait --terminal "$REVIEW"
 <b>heka</b> terminal read --terminal "$REVIEW" --reply</code></pre>
+  </section>
+
+  <section class="band" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions</h2>
+    <div class="faq">
+      <details>
+        <summary>Which coding agents does Heka support?</summary>
+        <p>Heka shows Claude Code, Codex, GitHub Copilot and OpenCode as a native chat, with their tools and approval requests. Any other command line agent runs in Heka's real terminals.</p>
+      </details>
+      <details>
+        <summary>Is Heka free?</summary>
+        <p>Yes. Heka is free and open source under the <a href="https://github.com/lebojo/Heka/blob/main/LICENSE">GPL-3.0</a> license. You use your own subscriptions or API keys for the agents.</p>
+      </details>
+      <details>
+        <summary>Can I still use the terminal?</summary>
+        <p>Yes. Every session is also a real terminal. Choose Chat or Terminal in Settings, and continue a chat in the terminal at any time.</p>
+      </details>
+      <details>
+        <summary>Which Macs does Heka run on?</summary>
+        <p>Heka needs macOS 15 or later and runs natively on Apple silicon and Intel Macs. It is signed and notarized by Apple.</p>
+      </details>
+      <details>
+        <summary>Is Heka built with Electron?</summary>
+        <p>No. Heka is written in SwiftUI with an AppKit terminal. There is no Electron and no web view in the interface.</p>
+      </details>
     </div>
   </section>
 
-  <section class="install" id="install" aria-labelledby="install-title">
+  <section class="close" id="install" aria-labelledby="install-title">
+    <img src="assets/icon-256.png" alt="" width="96" height="96" loading="lazy">
     <h2 id="install-title">Install in a minute.</h2>
-    <ol class="steps">
-      <li>
-        <h3>Download</h3>
-        <p><a href="https://github.com/lebojo/Heka/releases/latest/download/Heka.zip" data-download data-download-name>Heka.zip</a>, one app for Apple silicon and Intel Macs.</p>
-      </li>
-      <li>
-        <h3>Move to Applications</h3>
-        <p>Unzip it and drag <b>Heka.app</b> into Applications. macOS 15 or later.</p>
-      </li>
-      <li>
-        <h3>Open it</h3>
-        <p>Signed and notarized by Apple. Add your first project with the <b>+</b> above the list.</p>
-      </li>
-    </ol>
-    <p class="install-extra">Heka runs the agents you already have: install Claude Code, Codex, Copilot or OpenCode on your Mac. For pull requests and checks in the inspector, install <a href="https://cli.github.com">gh</a> and run <code>gh auth login</code>, or <a href="https://gitlab.com/gitlab-org/cli">glab</a> and <code>glab auth login</code> for GitLab.</p>
+    <p>Download <a href="https://github.com/lebojo/Heka/releases/latest/download/Heka.zip" data-download data-download-name>Heka.zip</a>, move Heka to Applications and open it. Then install the agents you use: Claude Code, Codex, Copilot or OpenCode. For pull requests and checks, sign in with <a href="https://cli.github.com">gh</a> or <a href="https://gitlab.com/gitlab-org/cli">glab</a>.</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/lebojo/Heka/releases/latest/download/Heka.zip" data-download>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Download for macOS
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/lebojo/Heka">View the source</a>
+    </div>
   </section>
 </main>
 
 <footer class="foot">
   <p>Free software under the <a href="https://github.com/lebojo/Heka/blob/main/LICENSE">GPL-3.0</a>. <a href="https://github.com/lebojo/Heka">Source on GitHub</a>.</p>
+  <a class="coffee" href="https://buymeacoffee.com/jordanchap" target="_blank" rel="noopener">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg>
+    Like the project? Buy me a coffee
+  </a>
 </footer>
-
-<a class="coffee" href="https://buymeacoffee.com/jordanchap" target="_blank" rel="noopener">
-  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/></svg>
-  <span>Like the project? <b>Buy me a coffee</b></span>
-</a>
 
 <script src="app.js" defer></script>
 </body>

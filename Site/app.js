@@ -19,3 +19,25 @@ fetch("https://api.github.com/repos/lebojo/Heka/releases/latest")
     });
   })
   .catch(() => {});
+
+const approval = document.querySelector("[data-approval]");
+const after = document.querySelector("[data-after]");
+if (approval && after) {
+  approval.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.hasAttribute("data-deny")) {
+      approval.querySelector(".approval-title").textContent = "Denied. Claude stopped before running the command.";
+      approval.querySelector(".approval-actions").remove();
+      return;
+    }
+    approval.classList.add("is-out");
+    approval.addEventListener("animationend", () => {
+      approval.remove();
+      after.hidden = false;
+      after.classList.add("is-in");
+    }, { once: true });
+    // Reduced motion disables the animation, so animationend never fires.
+    if (getComputedStyle(approval).animationName === "none") approval.dispatchEvent(new Event("animationend"));
+  });
+}
