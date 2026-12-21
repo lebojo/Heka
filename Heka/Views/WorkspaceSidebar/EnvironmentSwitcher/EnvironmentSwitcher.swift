@@ -19,7 +19,7 @@ struct EnvironmentSwitcher: View {
                 openSettings()
             }
         } label: {
-            EnvironmentSwitcherLabel(environment: environments.activeEnvironment)
+            EnvironmentSwitcherLabel(workspace: environments.activeWorkspace)
         }
         .menuStyle(.button)
         .buttonStyle(.borderless)
@@ -27,7 +27,7 @@ struct EnvironmentSwitcher: View {
         .fixedSize()
         .help("Switch workspace")
         .accessibilityLabel("Switch workspace")
-        .accessibilityValue(environments.activeEnvironment.name)
+        .accessibilityValue(environments.activeWorkspace.name)
         .sheet(item: $creating) { NewEnvironmentSheet(kind: $0) }
     }
 }

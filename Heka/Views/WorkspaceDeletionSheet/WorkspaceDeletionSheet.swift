@@ -1,26 +1,27 @@
 #if os(macOS)
 import SwiftUI
 
-struct LocalWorkspaceDeletionSheet: View {
+struct WorkspaceDeletionSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(WorkspaceStore.self) private var workspace
+    @Environment(WorkspaceStore.self) private var workspaceStore
     @Environment(FloatingTerminalStore.self) private var floating
     @Environment(EnvironmentStore.self) private var store
 
     @State private var error: String?
 
-    let environment: HekaEnvironment
+    let workspace: HekaWorkspace
 
-    private var projects: [Project] { workspace.projects(inEnvironment: environment.id) }
-    private var openTerminals: Int { workspace.openTerminalCount(inEnvironment: environment.id) }
+    private var projects: [Project] { workspaceStore.projects(inWorkspace: workspace.id) }
+    private var openTerminals: Int { workspaceStore.openTerminalCount(inWorkspace: workspace.id) }
+    private var destinationName: String { store.workspace(workspace.environmentID)?.name ?? "" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            SheetHeader(title: "Delete “\(environment.name)”?", systemImage: "trash", tint: Color.danger)
-            Text("Its projects move back to This Mac and keep their terminals. No file is deleted.")
+            SheetHeader(title: "Delete “\(workspace.name)”?", systemImage: "trash", tint: Color.danger)
+            Text("Its projects move back to “\(destinationName)” and keep their terminals. No file is deleted.")
                 .font(Font.callout).foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if floating.terminalCount(ofWorkspace: environment.id) > 0 {
+            if floating.terminalCount(ofWorkspace: workspace.id) > 0 {
                 Text("Its floating terminals are closed too.")
                     .font(Font.callout).foregroundStyle(Color.textSecondary)
             }
@@ -44,7 +45,7 @@ struct LocalWorkspaceDeletionSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Delete Workspace", role: .destructive) { delete() }
                     .buttonStyle(.borderedProminent).tint(Color.danger)
-                    .disabled(store.isReadOnly)
+                    .disabled(store.isReadOnly || workspace.isDefault)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -53,10 +54,10 @@ struct LocalWorkspaceDeletionSheet: View {
 
     private func delete() {
         do {
-            try store.remove(environment.id)
-            if workspace.activeWorkspaceID == environment.id { workspace.switchEnvironment(to: HekaEnvironment.mainID) }
-            workspace.dissolveWorkspace(environment.id)
-            floating.forgetWorkspace(environment.id)
+            try store.removeWorkspace(workspace.id)
+            if workspaceStore.activeWorkspaceID == workspace.id { workspaceStore.switchEnvironment(to: workspace.environmentID) }
+            workspaceStore.dissolveWorkspace(workspace.id)
+            floating.forgetWorkspace(workspace.id)
             dismiss()
         } catch {
             self.error = error.localizedDescription

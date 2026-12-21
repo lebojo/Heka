@@ -338,8 +338,8 @@ struct HekaApplication: App {
         automations.notify = { [store, weak automations] in AutomationNotifier.post(title: $0, body: $1, store: store) { automations?.failure = $0 } }
         automations.announceWaiting = { [store, weak automations] in AutomationNotifier.post(title: $0, body: $1, terminal: $2, store: store) { automations?.failure = $0 } }
         automations.start()
-        environments.environmentDeleted = { [floating] id in
-            floating.forgetEnvironment(id)
+        environments.environmentDeleted = { [floating] id, workspaceIDs in
+            floating.forgetEnvironment(id, workspaces: workspaceIDs)
             Task { await CopilotRuntimeServers.discard(id) }
         }
         Task { await environments.prepareAvailability() }

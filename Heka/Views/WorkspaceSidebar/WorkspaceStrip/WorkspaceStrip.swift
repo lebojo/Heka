@@ -13,7 +13,7 @@ struct WorkspaceStrip: View {
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
-        .sheet(isPresented: $isCreating) { LocalWorkspaceEditor() }
+        .sheet(isPresented: $isCreating) { WorkspaceEditSheet() }
     }
 }
 #endif

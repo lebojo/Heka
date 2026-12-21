@@ -12,19 +12,19 @@ struct WorkspacePager: ViewModifier {
 
     let title: LocalizedStringKey
 
-    private var order: [UUID] { environments.allEnvironments.map(\.id) }
+    private var order: [UUID] { environments.workspaces.map(\.id) }
 
     func body(content: Content) -> some View {
         ZStack {
             content.modifier(PagerLayer(pager: pager, role: .current))
             if let incoming = pager.incoming {
-                WorkspacePeek(environmentID: incoming, title: title).modifier(PagerLayer(pager: pager, role: .incoming))
+                WorkspacePeek(workspaceID: incoming, title: title).modifier(PagerLayer(pager: pager, role: .incoming))
             }
         }
         .clipped()
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pager.width = $0 }
         .background {
-            if environments.allEnvironments.count > 1 {
+            if environments.workspaces.count > 1 {
                 SidebarSwipeMonitor(onBegin: beginSwipe, onDrag: { pager.drag(by: $0) }, onEnd: endSwipe)
             }
         }

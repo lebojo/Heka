@@ -6,17 +6,18 @@ enum WorkspaceTests {
     }
 
     static func models() throws {
-        let local = HekaEnvironment(localNamed: "Work", symbol: .briefcase, tint: .blue)
+        let work = HekaWorkspace(name: "Work", symbol: .briefcase, tint: .blue, environmentID: HekaEnvironment.mainID)
         let container = HekaEnvironment(containerNamed: "Box")
-        try require(local.isLocal && local.runsOnThisMac && !local.isContainer && local.container == nil, "A local workspace runs on This Mac without a container")
-        try require(local.executionID == HekaEnvironment.mainID && container.executionID == container.id && !container.runsOnThisMac,
-                    "A local workspace routes as This Mac, a container as itself")
-        try require(HekaEnvironment(localNamed: "Plain").displaySymbol == .briefcase && HekaEnvironment.main.executionID == HekaEnvironment.mainID,
-                    "A workspace without a symbol gets the briefcase")
+        try require(!work.isDefault && HekaWorkspace.main.isDefault && HekaWorkspace(defaultFor: container).id == container.id
+                    && HekaWorkspace(defaultFor: container).name == "Box", "Each environment has a default workspace sharing its ID")
+        try require(HekaWorkspace(name: "Plain", environmentID: HekaEnvironment.mainID).displaySymbol(in: .main) == .briefcase
+                    && HekaWorkspace.main.displaySymbol(in: .main) == .laptop && HekaWorkspace(defaultFor: container).displaySymbol(in: container) == .cube,
+                    "A workspace falls back to its environment's symbol")
 
-        let configuration = EnvironmentConfiguration(environments: [local, container])
+        let configuration = EnvironmentConfiguration(environments: [container], workspaces: [work])
         let decoded = try JSONDecoder().decode(EnvironmentConfiguration.self, from: JSONEncoder().encode(configuration))
-        try require(decoded.environments == [local, container], "The local kind survives a save and a load")
+        try require(decoded == configuration && decoded.workspaces.map(\.id) == [HekaEnvironment.mainID, work.id, container.id],
+                    "Workspaces survive a save and a load, each environment keeping its default one")
 
         let legacy = #"{"version":1,"environments":[{"id":"\#(UUID().uuidString)","name":"Old","kind":{"type":"host"}}]}"#
         try require((try? JSONDecoder().decode(EnvironmentConfiguration.self, from: Data(legacy.utf8)))?.environments.first?.kind == .host,
@@ -25,20 +26,39 @@ enum WorkspaceTests {
         try require((try? JSONDecoder().decode(EnvironmentConfiguration.self, from: Data(unknown.utf8))) == nil,
                     "A kind this version does not know fails to load, so the file is preserved read-only like any unknown value")
 
-        let summary = EnvironmentSummary(environment: local, state: .running, activeAgents: 1)
+        let localID = UUID(), boxID = UUID(), laterID = UUID()
+        let v1 = """
+        {"version":1,"environments":[
+        {"id":"\(localID.uuidString)","name":"Perso","symbol":"briefcase","tint":"green","kind":{"type":"local"}},
+        {"id":"\(boxID.uuidString)","name":"Box","kind":{"type":"container","container":{"containerName":"heka-env-box"}}},
+        {"id":"\(laterID.uuidString)","name":"École","symbol":"not-a-symbol","kind":{"type":"local"}}]}
+        """
+        let migrated = try JSONDecoder().decode(EnvironmentConfiguration.self, from: Data(v1.utf8))
+        try require(migrated.environments.map(\.id) == [boxID] && migrated.workspaces.map(\.id) == [HekaEnvironment.mainID, localID, boxID, laterID],
+                    "Local workspaces become workspaces, in their order, and every environment gets a default one")
+        try require(migrated.workspaces.map(\.environmentID) == [HekaEnvironment.mainID, HekaEnvironment.mainID, boxID, HekaEnvironment.mainID]
+                    && migrated.workspaces[1].name == "Perso" && migrated.workspaces[1].symbol == .briefcase && migrated.workspaces[1].tint == .green
+                    && migrated.workspaces[3].symbol == nil && migrated.workspaces[2].name == "Box" && migrated.workspaces[0].name == HekaWorkspace.main.name,
+                    "A migrated workspace keeps its name and appearance on This Mac, the default ones are named after their environment")
+        let again = try JSONDecoder().decode(EnvironmentConfiguration.self, from: JSONEncoder().encode(migrated))
+        try require(again == migrated, "A migrated file loads again unchanged")
+
+        let summary = EnvironmentSummary(workspace: work, in: .main, state: .running, activeAgents: 1)
         let summaryData = try JSONEncoder().encode(summary)
         let roundTripped = try JSONDecoder().decode(EnvironmentSummary.self, from: summaryData)
-        try require(roundTripped.isLocal, "The summary carries the local flag")
+        try require(roundTripped.isLocal && !EnvironmentSummary(workspace: .main, in: .main, state: .running).isLocal
+                    && !EnvironmentSummary(workspace: HekaWorkspace(defaultFor: container), in: container, state: .running).isLocal,
+                    "The summary flags the extra workspaces of This Mac like a local workspace before")
         var object = try JSONSerialization.jsonObject(with: summaryData) as? [String: Any] ?? [:]
         object["isLocal"] = nil
         let oldSummary = try JSONDecoder().decode(EnvironmentSummary.self, from: JSONSerialization.data(withJSONObject: object))
         try require(!oldSummary.isLocal, "A summary from an older Mac decodes without the flag")
 
         let url = URL(fileURLWithPath: "/tmp/workspace-model")
-        let project = Project(url: url, environmentID: nil, workspaceID: local.id)
+        let project = Project(url: url, environmentID: nil, workspaceID: work.id)
         let encoded = try JSONEncoder().encode(project)
         let reloaded = try JSONDecoder().decode(Project.self, from: encoded)
-        try require(reloaded.workspaceID == local.id && reloaded.workspace == local.id && reloaded.environment == HekaEnvironment.mainID,
+        try require(reloaded.workspaceID == work.id && reloaded.workspace == work.id && reloaded.environment == HekaEnvironment.mainID,
                     "A project of a local workspace keeps This Mac as its environment")
         var stripped = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
         stripped["workspaceID"] = nil
@@ -47,11 +67,11 @@ enum WorkspaceTests {
         try require(Project(url: url, workspaceID: HekaEnvironment.mainID).workspaceID == nil
                     && Project(url: url, environmentID: container.id, workspaceID: container.id).workspaceID == nil, "A redundant workspace id is dropped")
         let context = TerminalContext(project: reloaded, worktree: reloaded.worktrees[0], terminal: reloaded.worktrees[0].terminals.first ?? TerminalRecord(name: "T"))
-        try require(context.environmentID == HekaEnvironment.mainID && context.workspaceID == local.id, "A terminal context knows its workspace and routes as This Mac")
+        try require(context.environmentID == HekaEnvironment.mainID && context.workspaceID == work.id, "A terminal context knows its workspace and routes as This Mac")
 
-        let state = Workspace(folders: [ProjectFolder(name: "F", workspaceID: local.id), ProjectFolder(name: "G")], projects: [reloaded, Project(url: url)])
-        try require(state.projects(in: local.id).count == 1 && state.projects(in: HekaEnvironment.mainID).count == 1
-                    && state.folders(in: local.id).map(\.name) == ["F"] && state.folders.destinations(in: local.id).map(\.title) == ["F"],
+        let state = Workspace(folders: [ProjectFolder(name: "F", workspaceID: work.id), ProjectFolder(name: "G")], projects: [reloaded, Project(url: url)])
+        try require(state.projects(in: work.id).count == 1 && state.projects(in: HekaEnvironment.mainID).count == 1
+                    && state.folders(in: work.id).map(\.name) == ["F"] && state.folders.destinations(in: work.id).map(\.title) == ["F"],
                     "Projects and folders are listed by workspace")
         print("PASS workspace models")
     }
@@ -121,7 +141,7 @@ enum WorkspaceTests {
         let support = root.appendingPathComponent("workspace-support")
         let mainFolder = support.appendingPathComponent("main-app"), workFolder = support.appendingPathComponent("work-app")
         for folder in [mainFolder, workFolder] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
-        let work = HekaEnvironment(localNamed: "Work")
+        let work = HekaWorkspace(name: "Work", environmentID: HekaEnvironment.mainID)
         let box = HekaEnvironment(containerNamed: "Box")
         let store = WorkspaceStore(fileURL: root.appendingPathComponent("workspaces.json"), applicationDirectory: support,
                                    routing: EnvironmentRouting(applicationDirectory: support))
@@ -147,10 +167,10 @@ enum WorkspaceTests {
 
         store.switchEnvironment(to: HekaEnvironment.mainID)
         try require(store.visibleProjects.map(\.id) == [main.id], "Switching back shows only This Mac")
-        try require(store.movableWorkspaces(for: main.id, among: [.main, work, box]).map(\.id) == [work.id],
+        try require(store.movableWorkspaces(for: main.id, among: [.main, work, HekaWorkspace(defaultFor: box)]).map(\.id) == [work.id],
                     "A project can move to the other workspaces on This Mac, never to a container")
         try store.moveProject(main.id, toWorkspace: work)
-        try require(store.visibleProjects.isEmpty && store.projects(inEnvironment: work.id).count == 2, "A moved project leaves the current workspace")
+        try require(store.visibleProjects.isEmpty && store.projects(inWorkspace: work.id).count == 2, "A moved project leaves the current workspace")
         try require(store.projects.first { $0.id == main.id }?.folderID == nil, "A moved project leaves its folder")
         try store.moveProject(main.id, toWorkspace: .main)
         try require(store.visibleProjects.map(\.id) == [main.id], "A project moves back to This Mac")
@@ -166,7 +186,7 @@ enum WorkspaceTests {
         try WorkspaceDisk.save(Workspace(projects: [boxed, lost]), to: seeded)
         let second = WorkspaceStore(fileURL: seeded, applicationDirectory: support, routing: EnvironmentRouting(applicationDirectory: support))
         do { try second.moveProject(boxed.id, toWorkspace: work); throw NSError(domain: "WorkspaceTests", code: 2) }
-        catch let error as WorkspaceError { try require(error.message.contains("container"), "A container project can't move: \(error.message)") }
+        catch let error as WorkspaceError { try require(error.message.contains("own environment"), "A container project can't leave its environment: \(error.message)") }
         try require(second.projects.first { $0.id == lost.id }?.workspaceID != nil, "A project of a missing workspace is kept until told what exists")
         second.releaseUnknownWorkspaces(known: [work.id])
         try require(second.projects.first { $0.id == lost.id }?.workspaceID == nil, "A project pointing at a missing workspace returns to This Mac")

@@ -7,10 +7,10 @@ struct EnvironmentCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .sidebar) {
-            if !environments.environments.isEmpty {
+            if environments.workspaces.count > 1 {
                 Divider()
-                ForEach(Array(environments.allEnvironments.prefix(ShortcutAction.environmentSelections.count).enumerated()), id: \.element.id) { index, environment in
-                    Button("Switch to \(environment.name)") { slide.go(to: environment.id, in: environments) }
+                ForEach(Array(environments.workspaces.prefix(ShortcutAction.environmentSelections.count).enumerated()), id: \.element.id) { index, workspace in
+                    Button("Switch to \(workspace.name)") { slide.go(to: workspace.id, in: environments) }
                         .keyboardShortcut(ShortcutAction.environmentSelections[index])
                 }
             }

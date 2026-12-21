@@ -617,7 +617,7 @@ struct ShellResult {
                                                routing: EnvironmentRouting(applicationDirectory: directory), applicationDirectory: directory,
                                                trashItem: { try FileManager.default.removeItem(at: $0) }, hostHome: hostHome)
         let deleted = OSAllocatedUnfairLock<[UUID]>(initialState: [])
-        controller.environmentDeleted = { id in deleted.withLock { $0.append(id) } }
+        controller.environmentDeleted = { id, _ in deleted.withLock { $0.append(id) } }
         await controller.refreshAvailability()
 
         let work = try controller.add(name: "Work", template: .mainConfiguration)

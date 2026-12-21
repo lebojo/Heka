@@ -5,18 +5,18 @@ struct WorkspacePeek: View {
     @Environment(WorkspaceStore.self) private var store
     @Environment(EnvironmentStore.self) private var environments
 
-    let environmentID: UUID
+    let workspaceID: UUID
     let title: LocalizedStringKey
 
-    private var environment: HekaEnvironment { environments.environment(environmentID) ?? .main }
+    private var workspace: HekaWorkspace { environments.workspace(workspaceID) ?? .main }
 
     var body: some View {
-        let rows = SidebarFilterInput(folders: store.folders, projects: store.projects, query: "", environmentID: environmentID).filtered().peekRows
+        let rows = SidebarFilterInput(folders: store.folders, projects: store.projects, query: "", environmentID: workspaceID).filtered().peekRows
         VStack(spacing: 0) {
             HStack {
                 Text(title).font(Font.headline)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                EnvironmentSwitcherLabel(environment: environment)
+                EnvironmentSwitcherLabel(workspace: workspace)
             }
             .frame(minHeight: IconSize.l)
             .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)

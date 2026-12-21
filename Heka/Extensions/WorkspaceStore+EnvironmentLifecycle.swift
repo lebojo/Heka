@@ -2,11 +2,23 @@ import Foundation
 
 extension WorkspaceStore {
     func projects(inEnvironment id: UUID) -> [Project] {
+        projects.filter { $0.environment == id }
+    }
+
+    func projects(inWorkspace id: UUID) -> [Project] {
         projects.filter { $0.workspace == id }
     }
 
     func openTerminalCount(inEnvironment id: UUID) -> Int {
-        projects(inEnvironment: id)
+        openTerminalCount(in: projects(inEnvironment: id))
+    }
+
+    func openTerminalCount(inWorkspace id: UUID) -> Int {
+        openTerminalCount(in: projects(inWorkspace: id))
+    }
+
+    private func openTerminalCount(in projects: [Project]) -> Int {
+        projects
             .flatMap(\.worktrees)
             .flatMap(\.terminals)
             .filter { sessions.isRunning($0.id) }

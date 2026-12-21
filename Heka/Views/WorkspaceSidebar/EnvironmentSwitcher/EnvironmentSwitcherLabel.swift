@@ -2,14 +2,16 @@
 import SwiftUI
 
 struct EnvironmentSwitcherLabel: View {
-    let environment: HekaEnvironment
+    @Environment(EnvironmentStore.self) private var environments
 
-    private var tint: Color { environment.tint?.color ?? Color.textSecondary }
+    let workspace: HekaWorkspace
+
+    private var tint: Color { environments.tint(of: workspace)?.color ?? Color.textSecondary }
 
     var body: some View {
         HStack(spacing: Spacing.xs) {
-            Image(systemName: environment.displaySymbol.systemName)
-            Text(environment.name).lineLimit(1)
+            Image(systemName: environments.displaySymbol(of: workspace).systemName)
+            Text(workspace.name).lineLimit(1)
             Image(systemName: "chevron.down")
                 .imageScale(.small)
                 .foregroundStyle(Color.textSecondary)

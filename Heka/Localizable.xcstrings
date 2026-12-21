@@ -1537,6 +1537,17 @@
         }
       }
     },
+    "A project can only move to a workspace of its own environment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un projet ne peut aller que vers un espace de travail de son propre environnement."
+          }
+        }
+      }
+    },
     "A quote is not closed in “%@”. Close it or remove it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1621,6 +1632,39 @@
         }
       }
     },
+    "A workspace can’t change environment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un espace de travail ne peut pas changer d’environnement."
+          }
+        }
+      }
+    },
+    "A workspace is a separate set of projects, folders and terminals inside an environment. The environment is chosen now and can’t change afterwards." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un espace de travail est un ensemble distinct de projets, de dossiers et de terminaux au sein d’un environnement. L’environnement se choisit maintenant et ne pourra plus changer ensuite."
+          }
+        }
+      }
+    },
+    "A workspace is a separate set of projects, folders and terminals inside one environment. Workspaces of an environment share its tools, agents and sign-ins. Deleting one moves its projects back to the environment’s main workspace and never deletes files." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un espace de travail est un ensemble distinct de projets, de dossiers et de terminaux au sein d’un environnement. Les espaces d’un environnement partagent ses outils, ses agents et ses connexions. En supprimer un renvoie ses projets dans l’espace principal de l’environnement, sans jamais supprimer de fichiers."
+          }
+        }
+      }
+    },
     "A workspace is a separate set of projects, folders and terminals on This Mac, such as Work or Personal. Slide between workspaces from the sidebar." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1639,6 +1683,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un espace de travail est un ensemble séparé de projets, de dossiers et de terminaux sur ce Mac. Il utilise les mêmes outils, agents et connexions, sans rien à installer."
+          }
+        }
+      }
+    },
+    "A workspace named “%@” already exists in this environment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un espace de travail nommé « %@ » existe déjà dans cet environnement."
+          }
+        }
+      }
+    },
+    "A workspace with this name already exists in this environment." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un espace de travail portant ce nom existe déjà dans cet environnement."
           }
         }
       }
@@ -6170,6 +6236,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses messages et tâches ont été supprimés avec lui."
+          }
+        }
+      }
+    },
+    "Its projects move back to “%@” and keep their terminals. No file is deleted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses projets reviennent dans « %@ » et gardent leurs terminaux. Aucun fichier n’est supprimé."
           }
         }
       }
@@ -15050,6 +15127,17 @@
         }
       }
     },
+    "The main workspace of an environment can’t be deleted. You can rename it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’espace de travail principal d’un environnement ne peut pas être supprimé. Vous pouvez le renommer."
+          }
+        }
+      }
+    },
     "The MCP server returned a resource of type %@, not an MCP App view." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15991,6 +16079,17 @@
         }
       }
     },
+    "The workspace name can’t be empty." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom de l’espace de travail ne peut pas être vide."
+          }
+        }
+      }
+    },
     "There are no staged changes to commit on the Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16847,6 +16946,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce terminal est un simple shell, pas un agent : le texte pourrait s’exécuter comme des commandes. Lancez d’abord un agent dedans."
+          }
+        }
+      }
+    },
+    "This workspace already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet espace de travail existe déjà."
           }
         }
       }
@@ -18168,6 +18278,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dossiers de travail"
+          }
+        }
+      }
+    },
+    "Workspace not found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace de travail introuvable."
           }
         }
       }

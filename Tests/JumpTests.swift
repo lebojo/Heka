@@ -48,7 +48,7 @@ enum JumpTests {
         let sidebar = heka.worktrees[0].terminals[1].id
         let palette = heka.worktrees[1].terminals[0].id
         let deploy = remote.worktrees[0].terminals[0].id
-        var source = JumpSource(environments: [.main, work], activeWorkspace: HekaEnvironment.mainID, folders: [folder], projects: [heka, remote],
+        var source = JumpSource(workspaces: [EnvironmentSummary(workspace: .main, in: .main, state: .running), EnvironmentSummary(workspace: HekaWorkspace(defaultFor: work), in: work, state: .running)], activeWorkspace: HekaEnvironment.mainID, folders: [folder], projects: [heka, remote],
                                 commands: [JumpCommand(target: .command(.newTerminal), title: "New Terminal", symbol: "command", shortcut: "⌘T")],
                                 recentTerminals: [sidebar, palette, UUID()], selectedTerminal: sidebar)
         source.summary = {
@@ -91,7 +91,7 @@ enum JumpTests {
                                 && fromWork.items.contains { $0.target == .environment(HekaEnvironment.mainID) },
                               "A result outside the active workspace names its workspace, and the active one is not offered as a destination")
         var single = source
-        single.environments = [.main]
+        single.workspaces = [EnvironmentSummary(workspace: .main, in: .main, state: .running)]
         single.projects = [heka]
         let local = JumpIndex(single)
         try CoreTests.require(!local.items.contains { if case .environment = $0.target { true } else { false } }

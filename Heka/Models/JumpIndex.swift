@@ -40,7 +40,7 @@ struct JumpCommand: Equatable, Sendable {
 }
 
 struct JumpSource {
-    var environments: [HekaEnvironment] = [.main]
+    var workspaces: [EnvironmentSummary] = [EnvironmentSummary(workspace: .main, in: .main, state: .running)]
     var activeWorkspace = HekaEnvironment.mainID
     var folders: [ProjectFolder] = []
     var projects: [Project] = []
@@ -60,15 +60,15 @@ struct JumpIndex: Sendable {
     var isEmpty: Bool { items.isEmpty }
 
     init(_ source: JumpSource) {
-        let environmentNames = Dictionary(source.environments.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let environmentNames = Dictionary(source.workspaces.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let folderNames = Dictionary(source.folders.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         func environmentName(_ id: UUID) -> String? { id == source.activeWorkspace ? nil : environmentNames[id] }
 
         var terminals: [JumpItem] = []
         var places: [JumpItem] = []
-        places += source.environments.filter { $0.id != source.activeWorkspace }.map { environment in
+        places += source.workspaces.filter { $0.id != source.activeWorkspace }.map { environment in
             JumpItem(target: .environment(environment.id), title: environment.name,
-                     details: [environment.isLocal ? String(localized: "Workspace") : String(localized: "Environment")],
+                     details: [String(localized: "Workspace")],
                      symbol: environment.displaySymbol.rawValue)
         }
         places += source.folders.map { folder in

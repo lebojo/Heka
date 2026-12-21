@@ -590,27 +590,26 @@ struct ForgottenWorktree: Sendable {
 
     func forgetEnvironmentLayout(_ id: UUID) {
         guard id != HekaEnvironment.mainID else { return }
-        let folderIDs = Set(folders.filter { $0.workspace == id }.map(\.id))
-        guard !folderIDs.isEmpty || environmentViews[id] != nil else { return }
+        let folderIDs = Set(folders.filter { $0.environment == id }.map(\.id))
+        guard !folderIDs.isEmpty else { return }
         folders.removeAll { folderIDs.contains($0.id) }
         collapsed.subtract(folderIDs)
-        environmentViews[id] = nil
         save()
     }
 
-    func moveProject(_ id: UUID, toWorkspace target: HekaEnvironment) throws {
+    func moveProject(_ id: UUID, toWorkspace target: HekaWorkspace) throws {
         guard let index = projects.firstIndex(where: { $0.id == id }) else {
             throw WorkspaceError(message: String(localized: "This project no longer exists."))
         }
-        guard target.runsOnThisMac, projects[index].environment == HekaEnvironment.mainID else {
-            throw WorkspaceError(message: String(localized: "Only projects on This Mac can move between workspaces. A container environment keeps its own projects."))
+        guard target.environmentID == projects[index].environment else {
+            throw WorkspaceError(message: String(localized: "A project can only move to a workspace of its own environment."))
         }
         guard !busyProjects.contains(id) else {
             throw WorkspaceError(message: String(localized: "A Git operation is in progress in this project. Try again when it’s finished."))
         }
         guard projects[index].workspace != target.id else { return }
         var project = projects[index]
-        project.workspaceID = target.isMain ? nil : target.id
+        project.workspaceID = target.isDefault ? nil : target.id
         project.folderID = nil
         projects = projects.removingAndAppending(at: index, project)
         repairSelection()
@@ -639,6 +638,10 @@ struct ForgottenWorktree: Sendable {
         for index in folders.indices {
             guard let id = folders[index].workspaceID, !known.contains(id) else { continue }
             folders[index].workspaceID = nil
+            changed = true
+        }
+        for id in environmentViews.keys where id != HekaEnvironment.mainID && !known.contains(id) {
+            environmentViews[id] = nil
             changed = true
         }
         if changed {

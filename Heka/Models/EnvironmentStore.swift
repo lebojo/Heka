@@ -10,7 +10,7 @@ import Observation
     var isSupportedSystem = false
     var activeWorkspaceID = HekaEnvironment.mainID {
         didSet {
-            if environment(activeWorkspaceID) == nil { activeWorkspaceID = HekaEnvironment.mainID }
+            if workspace(activeWorkspaceID) == nil { activeWorkspaceID = HekaEnvironment.mainID }
             defaults.set(activeWorkspaceID.uuidString, forKey: Self.activeEnvironmentKey)
         }
     }
@@ -53,23 +53,25 @@ import Observation
 
     func offers(_ kind: NewEnvironmentKind) -> Bool { !kind.needsContainerTool || showsContainers }
 
-    var localWorkspaces: [HekaEnvironment] { configuration.environments.filter(\.isLocal) }
-
-    var volumeEnvironments: [HekaEnvironment] { allEnvironments.filter { !$0.isLocal } }
+    var workspaces: [HekaWorkspace] { configuration.workspaces }
 
     var sharedVolumes: [SharedVolume] { configuration.sharedVolumes }
 
     var allEnvironments: [HekaEnvironment] { [.main] + configuration.environments }
 
-    var activeEnvironment: HekaEnvironment { environment(activeWorkspaceID) ?? .main }
+    var activeWorkspace: HekaWorkspace { workspace(activeWorkspaceID) ?? .main }
 
     var summaries: [EnvironmentSummary] {
-        allEnvironments.map { EnvironmentSummary(environment: $0, state: state(of: $0.id), activeAgents: activeAgentCount($0.id)) }
+        workspaces.compactMap { workspace in
+            environment(workspace.environmentID).map {
+                EnvironmentSummary(workspace: workspace, in: $0, state: state(of: $0.id), activeAgents: activeAgentCount(workspace.id))
+            }
+        }
     }
 
     private var storedActiveEnvironmentID: UUID {
         guard let stored = defaults.string(forKey: Self.activeEnvironmentKey).flatMap(UUID.init(uuidString:)),
-              environment(stored) != nil else { return HekaEnvironment.mainID }
+              workspace(stored) != nil else { return HekaEnvironment.mainID }
         return stored
     }
 
@@ -89,24 +91,37 @@ import Observation
         id == HekaEnvironment.mainID ? .main : configuration.environment(id)
     }
 
-    func executionID(of id: UUID) -> UUID {
-        environment(id)?.executionID ?? id
+    func workspace(_ id: UUID) -> HekaWorkspace? {
+        configuration.workspace(id)
+    }
+
+    func executionID(of workspaceID: UUID) -> UUID {
+        workspace(workspaceID)?.environmentID ?? workspaceID
+    }
+
+    func displaySymbol(of workspace: HekaWorkspace) -> SidebarSymbol {
+        workspace.displaySymbol(in: environment(workspace.environmentID))
+    }
+
+    func tint(of workspace: HekaWorkspace) -> SidebarTint? {
+        workspace.tint ?? environment(workspace.environmentID)?.tint
     }
 
     func state(of id: UUID) -> EnvironmentState {
         guard id != HekaEnvironment.mainID else { return .running }
-        guard let environment = configuration.environment(id) else { return .missing }
-        guard !environment.runsOnThisMac else { return .running }
+        guard configuration.environment(id) != nil else { return .missing }
         return states[id] ?? .stopped
     }
 
     func home(for id: UUID) -> URL {
-        guard executionID(of: id) != HekaEnvironment.mainID else { return FileManager.default.homeDirectoryForCurrentUser }
+        let id = executionID(of: id)
+        guard id != HekaEnvironment.mainID else { return FileManager.default.homeDirectoryForCurrentUser }
         return EnvironmentDisk.home(for: id, in: applicationDirectory)
     }
 
     func pathMap(for id: UUID, sharedVolumes: [SharedVolume]? = nil) -> EnvironmentPathMap {
-        guard executionID(of: id) != HekaEnvironment.mainID else { return .identity }
+        let id = executionID(of: id)
+        guard id != HekaEnvironment.mainID else { return .identity }
         guard configuration.environment(id)?.isContainer == true else { return .unreachable }
         let volumes = (sharedVolumes ?? configuration.sharedVolumes).map { volume in
             var volume = volume
@@ -121,6 +136,7 @@ import Observation
         guard configuration.environment(environment.id) == nil else { throw WorkspaceError(message: String(localized: "This environment already exists.")) }
         try validate(environment)
         configuration.environments.append(environment)
+        configuration.workspaces.append(HekaWorkspace(defaultFor: environment))
         save()
     }
 
@@ -137,19 +153,51 @@ import Observation
         try requireWritable()
         guard let index = configuration.environments.firstIndex(where: { $0.id == id }) else { throw Self.environmentNotFound }
         let removed = configuration.environments.remove(at: index)
+        configuration.workspaces.removeAll { $0.environmentID == id }
         for volume in configuration.sharedVolumes.indices { configuration.sharedVolumes[volume].access[id] = nil }
         states[id] = nil
-        if activeWorkspaceID == id { activeWorkspaceID = HekaEnvironment.mainID }
+        if workspace(activeWorkspaceID) == nil { activeWorkspaceID = HekaEnvironment.mainID }
+        save()
+        return removed
+    }
+
+    func add(_ workspace: HekaWorkspace) throws {
+        try requireWritable()
+        guard environment(workspace.environmentID) != nil else { throw Self.environmentNotFound }
+        guard self.workspace(workspace.id) == nil else { throw WorkspaceError(message: String(localized: "This workspace already exists.")) }
+        configuration.workspaces.append(try validated(workspace))
+        save()
+    }
+
+    func update(_ workspace: HekaWorkspace) throws {
+        try requireWritable()
+        guard let index = configuration.workspaces.firstIndex(where: { $0.id == workspace.id }) else { throw Self.workspaceNotFound }
+        guard configuration.workspaces[index].environmentID == workspace.environmentID else {
+            throw WorkspaceError(message: String(localized: "A workspace can’t change environment."))
+        }
+        configuration.workspaces[index] = try validated(workspace)
+        save()
+    }
+
+    @discardableResult
+    func removeWorkspace(_ id: UUID) throws -> HekaWorkspace {
+        try requireWritable()
+        guard let removed = workspace(id) else { throw Self.workspaceNotFound }
+        guard !removed.isDefault else {
+            throw WorkspaceError(message: String(localized: "The main workspace of an environment can’t be deleted. You can rename it."))
+        }
+        configuration.workspaces.removeAll { $0.id == id }
+        if activeWorkspaceID == id { activeWorkspaceID = removed.environmentID }
         save()
         return removed
     }
 
     func move(_ id: UUID, by offset: Int) throws {
         try requireWritable()
-        guard let index = configuration.environments.firstIndex(where: { $0.id == id }) else { throw Self.environmentNotFound }
-        let target = min(max(index + offset, 0), configuration.environments.count - 1)
+        guard let index = configuration.workspaces.firstIndex(where: { $0.id == id }) else { throw Self.workspaceNotFound }
+        let target = min(max(index + offset, 0), configuration.workspaces.count - 1)
         guard target != index else { return }
-        configuration.environments.insert(configuration.environments.remove(at: index), at: target)
+        configuration.workspaces.insert(configuration.workspaces.remove(at: index), at: target)
         save()
     }
 
@@ -192,6 +240,8 @@ import Observation
 
     private static var environmentNotFound: WorkspaceError { WorkspaceError(message: String(localized: "Environment not found.")) }
 
+    private static var workspaceNotFound: WorkspaceError { WorkspaceError(message: String(localized: "Workspace not found.")) }
+
     private static var volumeNotFound: WorkspaceError { WorkspaceError(message: String(localized: "Shared volume not found.")) }
 
     private func requireWritable() throws {
@@ -216,6 +266,16 @@ import Observation
         guard ContainerArguments.isValidImage(spec.image) else {
             throw WorkspaceError(message: String(localized: "Invalid image reference: \(spec.image)"))
         }
+    }
+
+    private func validated(_ workspace: HekaWorkspace) throws -> HekaWorkspace {
+        var workspace = workspace
+        workspace.name = workspace.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !workspace.name.isEmpty else { throw WorkspaceError(message: String(localized: "The workspace name can’t be empty.")) }
+        guard !workspaces.contains(where: { $0.id != workspace.id && $0.environmentID == workspace.environmentID && $0.name.caseInsensitiveCompare(workspace.name) == .orderedSame }) else {
+            throw WorkspaceError(message: String(localized: "A workspace named “\(workspace.name)” already exists in this environment."))
+        }
+        return workspace
     }
 
     private func validated(_ volume: SharedVolume) throws -> SharedVolume {

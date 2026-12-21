@@ -64,7 +64,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
     @ObservationIgnored private var stopping: Set<UUID> = []
     @ObservationIgnored private var deleting: Set<UUID> = []
     @ObservationIgnored private var templateCopies: [UUID: Task<Void, Never>] = [:]
-    @ObservationIgnored var environmentDeleted: @MainActor (UUID) -> Void = { _ in }
+    @ObservationIgnored var environmentDeleted: @MainActor (UUID, [UUID]) -> Void = { _, _ in }
 
     init(store: EnvironmentStore,
          engineFactory: @escaping (URL) -> any ContainerEngine = { ContainerCLIEngine(executable: $0) },
@@ -276,8 +276,10 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         await cancelBringUp(id)
         await templateCopies[id]?.value
         begin(.deleting, for: id)
+        var workspaceIDs: [UUID] = []
         do {
             try await deleteContainer(of: environment)
+            workspaceIDs = store.configuration.workspaces(in: id).map(\.id)
             if !keepHome { try trashRoot(of: id) }
             try store.remove(id)
         } catch {
@@ -289,7 +291,7 @@ enum EnvironmentLifecycleError: LocalizedError, Equatable {
         containerSpecFingerprints[id] = nil
         bootstrapped.remove(id)
         publishTargets()
-        environmentDeleted(id)
+        environmentDeleted(id, workspaceIDs)
     }
 
     func stopAll(timeout: Duration = .seconds(10)) async {

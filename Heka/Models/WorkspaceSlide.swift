@@ -19,7 +19,7 @@ import Observation
     func unmount() { mounted = max(mounted - 1, 0) }
 
     func go(to target: UUID, from source: UUID? = nil, in environments: EnvironmentStore) {
-        guard target != environments.activeWorkspaceID, environments.environment(target) != nil else { return }
+        guard target != environments.activeWorkspaceID, environments.workspace(target) != nil else { return }
         guard mounted > 0 else {
             environments.activeWorkspaceID = target
             return

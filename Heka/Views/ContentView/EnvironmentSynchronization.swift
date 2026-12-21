@@ -9,7 +9,7 @@ struct EnvironmentSynchronization: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: environments.configuration.environments.map(\.id), initial: true) { _, ids in
+            .onChange(of: environments.workspaces.map(\.id), initial: true) { _, ids in
                 wireStores()
                 if !environments.isReadOnly { store.releaseUnknownWorkspaces(known: Set(ids)) }
             }
@@ -22,7 +22,7 @@ struct EnvironmentSynchronization: ViewModifier {
     }
 
     private func wireStores() {
-        store.environmentName = { [environments] id in environments.environment(id)?.name }
+        store.environmentName = { [environments] id in environments.environment(id)?.name ?? environments.workspace(id)?.name }
         store.executionEnvironment = { [environments] id in environments.executionID(of: id) }
         store.showWorkspace = { [environments, slide] id in slide.go(to: id, in: environments) }
         environments.activeAgentCount = { [store] id in store.activeAgentCount(in: id) }

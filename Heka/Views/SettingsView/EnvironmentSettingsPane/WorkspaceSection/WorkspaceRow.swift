@@ -1,15 +1,15 @@
 #if os(macOS)
 import SwiftUI
 
-struct LocalWorkspaceRow: View {
+struct WorkspaceRow: View {
     @Environment(EnvironmentStore.self) private var store
-    @Environment(WorkspaceStore.self) private var workspace
+    @Environment(WorkspaceStore.self) private var workspaceStore
 
     @State private var isEditing = false
     @State private var confirmsDeletion = false
     @State private var failure: String?
 
-    let environment: HekaEnvironment
+    let workspace: HekaWorkspace
 
     private var failureIsPresented: Binding<Bool> {
         Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
@@ -17,14 +17,16 @@ struct LocalWorkspaceRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: environment.displaySymbol.systemName)
+            Image(systemName: store.displaySymbol(of: workspace).systemName)
                 .font(Font.xl)
-                .foregroundStyle(environment.tint?.color ?? Color.textSecondary)
+                .foregroundStyle(store.tint(of: workspace)?.color ?? Color.textSecondary)
                 .frame(width: IconSize.l)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(environment.name)
-                Text("\(workspace.projects(inEnvironment: environment.id).count) projects")
+                Text(workspace.name)
+                Text(store.environment(workspace.environmentID)?.name ?? "")
+                    .font(.caption).foregroundStyle(Color.textSecondary)
+                Text("\(workspaceStore.projects(inWorkspace: workspace.id).count) projects")
                     .font(.caption).foregroundStyle(Color.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -33,9 +35,11 @@ struct LocalWorkspaceRow: View {
                     .disabled(store.isReadOnly)
                 Button("Move Up") { move(by: -1) }
                 Button("Move Down") { move(by: 1) }
-                Divider()
-                Button("Delete…", role: .destructive) { confirmsDeletion = true }
-                    .disabled(store.isReadOnly)
+                if !workspace.isDefault {
+                    Divider()
+                    Button("Delete…", role: .destructive) { confirmsDeletion = true }
+                        .disabled(store.isReadOnly)
+                }
             } label: {
                 Label("More Actions", systemImage: "ellipsis.circle")
             }
@@ -44,9 +48,9 @@ struct LocalWorkspaceRow: View {
             .fixedSize()
             .help("More Actions")
         }
-        .sheet(isPresented: $isEditing) { LocalWorkspaceEditor(environment: environment) }
-        .sheet(isPresented: $confirmsDeletion) { LocalWorkspaceDeletionSheet(environment: environment) }
-        .alert("Couldn’t change “\(environment.name)”", isPresented: failureIsPresented) {
+        .sheet(isPresented: $isEditing) { WorkspaceEditSheet(workspace: workspace) }
+        .sheet(isPresented: $confirmsDeletion) { WorkspaceDeletionSheet(workspace: workspace) }
+        .alert("Couldn’t change “\(workspace.name)”", isPresented: failureIsPresented) {
             Button("OK") { failure = nil }
         } message: {
             Text(failure ?? "")
@@ -54,12 +58,7 @@ struct LocalWorkspaceRow: View {
     }
 
     private func move(by offset: Int) {
-        let all = store.environments
-        let locals = store.localWorkspaces
-        guard let from = all.firstIndex(where: { $0.id == environment.id }),
-              let position = locals.firstIndex(where: { $0.id == environment.id }), locals.indices.contains(position + offset),
-              let to = all.firstIndex(where: { $0.id == locals[position + offset].id }) else { return }
-        do { try store.move(environment.id, by: to - from) }
+        do { try store.move(workspace.id, by: offset) }
         catch { failure = error.localizedDescription }
     }
 }

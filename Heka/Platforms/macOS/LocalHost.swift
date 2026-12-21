@@ -414,7 +414,7 @@ import SystemConfiguration
             } onChange: { continuation.yield(()) }
             try await Task.sleep(for: .milliseconds(100))
             sleepPreventer.recordActivity()
-            let summaries = environments?.summaries ?? [EnvironmentSummary(environment: .main, state: .running)]
+            let summaries = environments?.summaries ?? [EnvironmentSummary(workspace: .main, in: .main, state: .running)]
             if previousEnvironments != summaries {
                 try await RemoteChannel.push(RemoteEvent.environments(summaries, active: environmentID), on: connection)
                 previousEnvironments = summaries
@@ -703,7 +703,7 @@ import SystemConfiguration
     private var isWritable: Bool { store?.isReadOnly != true }
 
     private func resolvedEnvironment(_ requested: UUID?) -> UUID {
-        RemoteScope.resolved(requested, among: environments?.allEnvironments.map(\.id) ?? [])
+        RemoteScope.resolved(requested, among: environments?.workspaces.map(\.id) ?? [])
     }
 
     private func scopedWorkspace(in environmentID: UUID) -> Workspace {

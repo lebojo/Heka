@@ -122,7 +122,7 @@ struct JumpPalette: View {
     }
 
     private func rebuildIndex() {
-        index = JumpIndex(JumpSource(environments: environments.allEnvironments, activeWorkspace: store.activeWorkspaceID, folders: store.folders, projects: store.projects,
+        index = JumpIndex(JumpSource(workspaces: environments.summaries, activeWorkspace: store.activeWorkspaceID, folders: store.folders, projects: store.projects,
                                      commands: commands, recentTerminals: store.recentTerminals,
                                      selectedTerminal: store.selectedContext?.terminal.id,
                                      summary: store.terminalSummary, branch: store.branch(at:)))

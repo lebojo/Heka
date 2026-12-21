@@ -8,17 +8,17 @@ struct MoveToWorkspaceMenu: View {
     let projectID: UUID
 
     var body: some View {
-        let targets = store.movableWorkspaces(for: projectID, among: environments.allEnvironments)
+        let targets = store.movableWorkspaces(for: projectID, among: environments.workspaces)
         if !targets.isEmpty {
             Menu("Move to Workspace", systemImage: "square.stack") {
                 ForEach(targets) { target in
-                    Button(target.name, systemImage: target.displaySymbol.systemName) { move(to: target) }
+                    Button(target.name, systemImage: environments.displaySymbol(of: target).systemName) { move(to: target) }
                 }
             }
         }
     }
 
-    private func move(to target: HekaEnvironment) {
+    private func move(to target: HekaWorkspace) {
         do { try store.moveProject(projectID, toWorkspace: target) }
         catch { store.errorMessage = error.localizedDescription }
     }

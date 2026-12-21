@@ -4,14 +4,13 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
     enum Kind: Codable, Equatable, Hashable, Sendable {
         case host
         case container(ContainerSpec)
-        case local
 
         private enum CodingKeys: String, CodingKey {
             case type, container
         }
 
         private enum KindType: String, Codable {
-            case host, container, local
+            case host, container
         }
 
         init(from decoder: Decoder) throws {
@@ -19,7 +18,6 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
             switch try values.decode(KindType.self, forKey: .type) {
             case .host: self = .host
             case .container: self = .container(try values.decode(ContainerSpec.self, forKey: .container))
-            case .local: self = .local
             }
         }
 
@@ -31,8 +29,6 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
             case .container(let spec):
                 try values.encode(KindType.container, forKey: .type)
                 try values.encode(spec, forKey: .container)
-            case .local:
-                try values.encode(KindType.local, forKey: .type)
             }
         }
     }
@@ -58,25 +54,10 @@ struct HekaEnvironment: Identifiable, Codable, Equatable, Hashable, Sendable {
 
     var isContainer: Bool { container != nil }
 
-    var isLocal: Bool { kind == .local }
-
-    var runsOnThisMac: Bool {
-        switch kind {
-        case .host, .local: true
-        case .container: false
-        }
-    }
-
-    var executionID: UUID { runsOnThisMac ? Self.mainID : id }
-
-    var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : isLocal ? .briefcase : .laptop) }
+    var displaySymbol: SidebarSymbol { symbol ?? (isContainer ? .cube : .laptop) }
 }
 
 extension HekaEnvironment {
-    init(localNamed name: String, id: UUID = UUID(), symbol: SidebarSymbol? = nil, tint: SidebarTint? = nil) {
-        self.init(id: id, name: name, symbol: symbol, tint: tint, kind: .local)
-    }
-
     init(containerNamed name: String, id: UUID = UUID(), image: String = ContainerSpec.defaultImage,
          symbol: SidebarSymbol? = nil, tint: SidebarTint? = nil) {
         self.init(id: id, name: name, symbol: symbol, tint: tint, kind: .container(ContainerSpec(environmentID: id, image: image)))
@@ -206,9 +187,9 @@ struct EnvironmentSummary: Identifiable, Codable, Equatable, Hashable, Sendable 
 }
 
 extension EnvironmentSummary {
-    init(environment: HekaEnvironment, state: EnvironmentState, activeAgents: Int = 0) {
-        self.init(id: environment.id, name: environment.name, symbol: environment.symbol, tint: environment.tint,
-                  isContainer: environment.isContainer, isLocal: environment.isLocal, state: state, activeAgents: activeAgents)
+    init(workspace: HekaWorkspace, in environment: HekaEnvironment, state: EnvironmentState, activeAgents: Int = 0) {
+        self.init(id: workspace.id, name: workspace.name, symbol: workspace.displaySymbol(in: environment), tint: workspace.tint ?? environment.tint,
+                  isContainer: environment.isContainer, isLocal: environment.isMain && !workspace.isDefault, state: state, activeAgents: activeAgents)
     }
 
     init(from decoder: Decoder) throws {
@@ -225,23 +206,78 @@ extension EnvironmentSummary {
 }
 
 struct EnvironmentConfiguration: Codable, Equatable, Sendable {
-    static let currentVersion = 1
+    static let currentVersion = 2
 
     var version = EnvironmentConfiguration.currentVersion
     var environments: [HekaEnvironment] = []
+    var workspaces: [HekaWorkspace]
     var sharedVolumes: [SharedVolume] = []
 }
 
 extension EnvironmentConfiguration {
+    private struct Entry: Decodable {
+        let environment: HekaEnvironment?
+        let legacyWorkspace: HekaWorkspace?
+
+        private struct KindProbe: Decodable {
+            struct Kind: Decodable { let type: String }
+            let kind: Kind
+        }
+
+        private enum LegacyKeys: String, CodingKey { case id, name, symbol, tint }
+
+        init(from decoder: Decoder) throws {
+            guard (try? KindProbe(from: decoder))?.kind.type == "local" else {
+                environment = try HekaEnvironment(from: decoder)
+                legacyWorkspace = nil
+                return
+            }
+            let values = try decoder.container(keyedBy: LegacyKeys.self)
+            environment = nil
+            legacyWorkspace = HekaWorkspace(id: try values.decode(UUID.self, forKey: .id), name: try values.decode(String.self, forKey: .name),
+                                            symbol: try? values.decodeIfPresent(SidebarSymbol.self, forKey: .symbol),
+                                            tint: try? values.decodeIfPresent(SidebarTint.self, forKey: .tint),
+                                            environmentID: HekaEnvironment.mainID)
+        }
+    }
+
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        version = try values.decodeIfPresent(Int.self, forKey: .version) ?? Self.currentVersion
-        environments = try values.decodeIfPresent([HekaEnvironment].self, forKey: .environments) ?? []
+        let entries = try values.decodeIfPresent([Entry].self, forKey: .environments) ?? []
+        environments = entries.compactMap(\.environment)
         sharedVolumes = try values.decodeIfPresent([SharedVolume].self, forKey: .sharedVolumes) ?? []
+        let stored = try values.decodeIfPresent([HekaWorkspace].self, forKey: .workspaces) ?? []
+        let derived = entries.compactMap { $0.legacyWorkspace ?? $0.environment.map(HekaWorkspace.init(defaultFor:)) }
+        workspaces = Self.normalized(stored.isEmpty ? derived : stored, environments: environments)
+    }
+
+    init(environments: [HekaEnvironment] = [], workspaces: [HekaWorkspace] = [], sharedVolumes: [SharedVolume] = []) {
+        self.environments = environments
+        self.workspaces = Self.normalized(workspaces, environments: environments)
+        self.sharedVolumes = sharedVolumes
+    }
+
+    private static func normalized(_ stored: [HekaWorkspace], environments: [HekaEnvironment]) -> [HekaWorkspace] {
+        var result = stored.filter { workspace in
+            workspace.environmentID == HekaEnvironment.mainID || environments.contains { $0.id == workspace.environmentID }
+        }
+        if !result.contains(where: { $0.id == HekaEnvironment.mainID }) { result.insert(.main, at: 0) }
+        for environment in environments where !result.contains(where: { $0.id == environment.id }) {
+            result.append(HekaWorkspace(defaultFor: environment))
+        }
+        return result
     }
 
     func environment(_ id: UUID) -> HekaEnvironment? {
         environments.first { $0.id == id }
+    }
+
+    func workspace(_ id: UUID) -> HekaWorkspace? {
+        workspaces.first { $0.id == id }
+    }
+
+    func workspaces(in environmentID: UUID) -> [HekaWorkspace] {
+        workspaces.filter { $0.environmentID == environmentID }
     }
 
     func sharedVolumes(for environmentID: UUID) -> [SharedVolume] {

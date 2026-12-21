@@ -6,7 +6,7 @@ struct EnvironmentSettingsPane: View {
 
     var body: some View {
         Form {
-            LocalWorkspaceSection()
+            WorkspaceSection()
             if store.showsContainers {
                 EnvironmentRequirementsSection()
                 EnvironmentListSection()

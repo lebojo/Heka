@@ -237,8 +237,8 @@ import Observation
         let containerFolder = ProjectFolder(name: "Box folder", environmentID: container)
         let all = Workspace(folders: [hostFolder, containerFolder], projects: [hostProject, containerProject], selection: nil, collapsed: [])
 
-        let summaries = [EnvironmentSummary(environment: .main, state: .running),
-                         EnvironmentSummary(environment: HekaEnvironment(containerNamed: "Box", id: container), state: .stopped, activeAgents: 2)]
+        let summaries = [EnvironmentSummary(workspace: .main, in: .main, state: .running),
+                         EnvironmentSummary(workspace: HekaWorkspace(defaultFor: HekaEnvironment(containerNamed: "Box", id: container)), in: HekaEnvironment(containerNamed: "Box", id: container), state: .stopped, activeAgents: 2)]
         let event = try JSONDecoder().decode(RemoteEvent.self, from: JSONEncoder().encode(RemoteEvent.environments(summaries, active: container)))
         guard case .environments(let decoded, let active) = event, decoded == summaries, active == container else {
             throw RemoteError(message: "FAIL: The environment list and the watched environment must round-trip")
@@ -256,8 +256,7 @@ import Observation
         let localProject = Project(url: URL(fileURLWithPath: "/tmp/scope-local"), terminals: [TerminalRecord(name: "Local")], workspaceID: workspaceID)
         let localFolder = ProjectFolder(name: "Local folder", workspaceID: workspaceID)
         let withLocal = Workspace(folders: [hostFolder, localFolder], projects: [hostProject, localProject])
-        let local = HekaEnvironment(localNamed: "Work", id: workspaceID)
-        let localSummary = EnvironmentSummary(environment: local, state: .running)
+        let localSummary = EnvironmentSummary(workspace: HekaWorkspace(id: workspaceID, name: "Work", environmentID: HekaEnvironment.mainID), in: .main, state: .running)
         let sent = try JSONDecoder().decode(RemoteEvent.self, from: JSONEncoder().encode(RemoteEvent.environments(summaries + [localSummary], active: workspaceID)))
         guard case .environments(let received, _) = sent, received.last?.isLocal == true, received.last?.id == workspaceID else {
             throw RemoteError(message: "FAIL: A local workspace reaches the phone with its flag")

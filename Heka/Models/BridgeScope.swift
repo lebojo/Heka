@@ -16,7 +16,7 @@ struct BridgeScope: Sendable {
     }
 
     func contains(_ project: Project) -> Bool {
-        project.workspace == environmentID
+        isHost ? project.workspace == environmentID : project.environment == environmentID
     }
 
     func projects(in projects: [Project]) -> [Project] {
@@ -24,7 +24,7 @@ struct BridgeScope: Sendable {
     }
 
     func context(_ context: TerminalContext?) -> TerminalContext? {
-        context.flatMap { $0.workspaceID == environmentID ? $0 : nil }
+        context.flatMap { (isHost ? $0.workspaceID : $0.environmentID) == environmentID ? $0 : nil }
     }
 
     func workspace(_ state: Workspace) -> Workspace {

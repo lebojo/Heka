@@ -13,7 +13,7 @@ struct WorkspaceStripItem: View {
 
     private var isActive: Bool { summary.id == environments.activeWorkspaceID }
     private var tint: Color { summary.tint?.color ?? Color.textSecondary }
-    private var environment: HekaEnvironment? { environments.environment(summary.id) }
+    private var workspace: HekaWorkspace? { environments.workspace(summary.id) }
     private var failureIsPresented: Binding<Bool> {
         Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
     }
@@ -37,16 +37,18 @@ struct WorkspaceStripItem: View {
         .accessibilityLabel(summary.switcherTitle)
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .contextMenu {
-            if let environment, !environment.isMain {
+            if let workspace {
                 Button("Edit…") { isEditing = true }
                 Button("Move Left") { move(by: -1) }
                 Button("Move Right") { move(by: 1) }
-                Divider()
-                Button("Delete…", role: .destructive) { confirmsDeletion = true }
+                if !workspace.isDefault {
+                    Divider()
+                    Button("Delete…", role: .destructive) { confirmsDeletion = true }
+                }
             }
         }
-        .sheet(isPresented: $isEditing) { environment.map { WorkspaceEditSheet(environment: $0) } }
-        .sheet(isPresented: $confirmsDeletion) { environment.map { WorkspaceDeletionSheet(environment: $0) } }
+        .sheet(isPresented: $isEditing) { workspace.map { WorkspaceEditSheet(workspace: $0) } }
+        .sheet(isPresented: $confirmsDeletion) { workspace.map { WorkspaceDeletionSheet(workspace: $0) } }
         .alert("Couldn’t change “\(summary.name)”", isPresented: failureIsPresented) {
             Button("OK") { failure = nil }
         } message: {

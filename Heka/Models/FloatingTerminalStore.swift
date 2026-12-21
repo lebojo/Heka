@@ -37,9 +37,9 @@ import Observation
         if isPresented { prepare() }
     }
 
-    func forgetEnvironment(_ id: UUID) {
+    func forgetEnvironment(_ id: UUID, workspaces: [UUID]) {
         sessions.closeFloatingTerminals(in: id)
-        forgetSavedState(of: id)
+        for workspace in Set(workspaces + [id]) { forgetSavedState(of: workspace) }
     }
 
     func terminalCount(ofWorkspace id: UUID) -> Int {
