@@ -144,7 +144,11 @@ import Observation
         try requireWritable()
         guard let index = configuration.environments.firstIndex(where: { $0.id == environment.id }) else { throw Self.environmentNotFound }
         try validate(environment)
+        let previous = configuration.environments[index]
         configuration.environments[index] = environment
+        if let main = configuration.workspaces.firstIndex(where: { $0.id == environment.id && $0.name == previous.name }) {
+            configuration.workspaces[main].name = environment.name
+        }
         save()
     }
 

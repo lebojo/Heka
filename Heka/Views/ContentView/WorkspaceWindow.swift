@@ -46,7 +46,7 @@ struct WorkspaceWindow: View {
             .background(WindowAccessor(window: window, store: store))
             .task(id: monitorsInstalledAgents ? store.activeWorkspaceID : nil) {
                 guard monitorsInstalledAgents else { return }
-                installedAgents.use(environment: environmentStore.environment(store.activeWorkspaceID) ?? .main)
+                installedAgents.use(environment: environmentStore.environment(store.activeExecutionID) ?? .main)
                 await installedAgents.refresh()
             }
             .task(id: monitorsContainers) { if monitorsContainers { await environments.monitorStates() } }

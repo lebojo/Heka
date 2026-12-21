@@ -66,7 +66,6 @@ struct ForgottenWorktree: Sendable {
     @ObservationIgnored private(set) var isTerminating = false
     @ObservationIgnored private(set) var draggedTerminal: UUID?
     @ObservationIgnored private(set) var draggedProject: UUID?
-    @ObservationIgnored private var projectDragExpiry: Task<Void, Never>?
     private var draggedTerminalWorktree: UUID?
     private var isDraggingPane = false
     @ObservationIgnored private var draggedPane: (pane: LayoutPane, worktreeID: UUID)?
@@ -600,12 +599,7 @@ struct ForgottenWorktree: Sendable {
     }
 
     func beginDraggingProject(_ id: UUID) -> String {
-        draggedProject = id
-        projectDragExpiry?.cancel()
-        projectDragExpiry = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(120)) } catch { return }
-            self?.draggedProject = nil
-        }
+        if draggedProject != id { draggedProject = id }
         return id.uuidString
     }
 

@@ -22,8 +22,11 @@ extension WorkspaceStore {
     }
 
     private func undo(_ conversion: FolderConversion, environments: EnvironmentStore) {
+        if environments.activeWorkspaceID == conversion.workspace.id, environments.workspace(conversion.previousWorkspaceID) != nil {
+            environments.activeWorkspaceID = conversion.previousWorkspaceID
+            switchEnvironment(to: conversion.previousWorkspaceID)
+        }
         revertFolderConversion(conversion)
-        if environments.workspace(conversion.previousWorkspaceID) != nil { environments.activeWorkspaceID = conversion.previousWorkspaceID }
         try? environments.removeWorkspace(conversion.workspace.id)
     }
 }
