@@ -55,6 +55,23 @@ struct GitDiff: Identifiable, Sendable {
             }
         }.first
     }
+
+    func firstRow(of visible: [DiffRowID], from old: DiffLayout, to new: DiffLayout) -> DiffRowID? {
+        for section in sections {
+            guard let index = visible.filter({ $0.section == section.kind }).map(\.index).min() else { continue }
+            return section.index(of: index, from: old, to: new).map { DiffRowID(section: section.kind, index: $0) }
+        }
+        return nil
+    }
+}
+
+struct DiffRowID: Hashable, Sendable {
+    let section: GitDiffSection.Kind
+    let index: Int
+}
+
+final class DiffVisibleRows {
+    var ids: [DiffRowID] = []
 }
 
 struct DiffFocus: Equatable, Sendable {
@@ -121,9 +138,19 @@ struct GitDiffSection: Identifiable, Sendable {
 
     func rowID(containing lineID: Int) -> Int? {
         rows.first { row in
-            guard case .pair(let old, let new) = row.content else { return false }
-            return old?.id == lineID || new?.id == lineID
+            switch row.content {
+            case .banner(let line): line.id == lineID
+            case .pair(let old, let new): old?.id == lineID || new?.id == lineID
+            }
         }?.id
+    }
+
+    func index(of index: Int, from old: DiffLayout, to new: DiffLayout) -> Int? {
+        switch (old, new) {
+        case (.unified, .split): rowID(containing: index)
+        case (.split, .unified): rows.first { $0.id == index }?.firstLineID
+        case (.unified, .unified), (.split, .split): index
+        }
     }
 
     func changes(in row: GitDiffRow) -> IntraLineDiff? {
@@ -175,6 +202,8 @@ struct GitDiffLine: Identifiable, Equatable, Sendable {
     var endsWithCarriageReturn = false
     var showsCarriageReturn = false
     var missingFinalNewline = false
+
+    subscript(in section: GitDiffSection.Kind) -> DiffRowID { DiffRowID(section: section, index: id) }
 
     var endingSymbols: String {
         (showsCarriageReturn && endsWithCarriageReturn ? "␍" : "") + (missingFinalNewline ? " ⊘" : "")
@@ -273,6 +302,15 @@ struct GitDiffRow: Identifiable, Sendable {
 
     let id: Int
     let content: Content
+
+    subscript(in section: GitDiffSection.Kind) -> DiffRowID { DiffRowID(section: section, index: id) }
+
+    var firstLineID: Int? {
+        switch content {
+        case .banner(let line): line.id
+        case .pair(let old, let new): (old ?? new)?.id
+        }
+    }
 
     private var changedPair: (old: GitDiffLine, new: GitDiffLine)? {
         guard case .pair(let old?, let new?) = content, old.kind == .deletion, new.kind == .addition else { return nil }

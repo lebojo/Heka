@@ -12,6 +12,8 @@ struct DiffPreviewSheet: View {
     @Environment(\.inspectedWorktree) private var worktree
     #endif
 
+    @State private var visibleRows = DiffVisibleRows()
+
     let preview: DiffPreview
     let source: any InspectorSource
 
@@ -91,12 +93,18 @@ struct DiffPreviewSheet: View {
                                     DiffSectionHeader(section: section)
                                 }
                             }
-                        }.textSelection(.enabled)
+                        }.scrollTargetLayout().textSelection(.enabled)
                     }
+                    .onScrollTargetVisibilityChange(idType: DiffRowID.self) { visibleRows.ids = $0 }
+                    .id(layout)
                     .background(Color.surface)
-                    .task(id: layout) {
+                    .task {
                         guard let focus else { return }
-                        proxy.scrollTo(focus.target(in: layout), anchor: .center)
+                        proxy.scrollTo(DiffRowID(section: focus.section, index: focus.target(in: layout)), anchor: .center)
+                    }
+                    .onChange(of: layout) { old, new in
+                        guard let row = diff.firstRow(of: visibleRows.ids, from: old, to: new) else { return }
+                        Task { proxy.scrollTo(row, anchor: .top) }
                     }
                 }
             }

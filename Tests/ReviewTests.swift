@@ -116,6 +116,11 @@ enum ReviewTests {
         try require(text(added) == "c" && text(removed) == "b" && text(context) == "d" && added.row == removed.row && added.section == .committed
                     && added.target(in: .unified) == added.line && added.target(in: .split) == added.row,
                     "Focus the commented line on its side, in the unified and the split layout")
+        let roundTrips = section.rows.allSatisfy { row in
+            diff.firstRow(of: [row[in: section.kind]], from: .split, to: .unified)
+                .flatMap { diff.firstRow(of: [$0], from: .unified, to: .split) } == row[in: section.kind]
+        }
+        try require(roundTrips && diff.firstRow(of: [], from: .split, to: .unified) == nil, "Switching the diff layout keeps the first visible row, hunk headers included")
         try require(diff.focus(on: 4, side: .old).map(text) == "e" && diff.focus(on: 9, side: .new) == nil,
                     "Focus removed lines and ignore lines outside the diff")
         print("PASS diff focus on review comments")
