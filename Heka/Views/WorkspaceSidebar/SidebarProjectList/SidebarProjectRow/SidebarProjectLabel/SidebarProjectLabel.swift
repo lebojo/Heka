@@ -29,7 +29,7 @@ struct SidebarProjectLabel: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { activate() }
             .help(isIdle ? String(localized: "Idle project — click to open a terminal") : project.name)
-            Spacer(minLength: Spacing.xxs)
+            .padding(.trailing, Spacing.m).frame(maxWidth: .infinity, alignment: .leading)
             if store.busyProjects.contains(project.id) { ProgressView().controlSize(.mini) }
             else {
                 Button { presentation.sheet = .worktree(project.id, project.name) } label: { Image(systemName: "plus").font(Font.s.weight(.semibold)) }

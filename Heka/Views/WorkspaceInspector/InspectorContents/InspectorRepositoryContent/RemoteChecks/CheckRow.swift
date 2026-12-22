@@ -30,8 +30,8 @@ struct CheckRow: View {
             }
             .lineLimit(1).truncationMode(.middle)
             .layoutPriority(1)
-            Spacer(minLength: Spacing.xs)
             Text(status.title).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
+                .padding(.leading, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .trailing)
             if let durationText {
                 Text(durationText).font(.captionMono).foregroundStyle(Color.textSecondary).lineLimit(1).fixedSize()
             }

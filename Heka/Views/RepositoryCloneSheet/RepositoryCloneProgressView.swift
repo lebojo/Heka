@@ -9,7 +9,7 @@ struct RepositoryCloneProgressView: View {
                 .progressViewStyle(.linear)
             HStack {
                 Text(progress?.phase.title ?? String(localized: "Connecting…"))
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if let progress {
                     Text("\(progress.percent)%").monospacedDigit()
                 }

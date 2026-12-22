@@ -10,16 +10,18 @@ struct TerminalHeader: View {
 
     var body: some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: "shippingbox").foregroundStyle(Color.textSecondary)
-            Text(context.project.name).fontWeight(.medium)
-            Image(systemName: "chevron.right").font(Font.xxs).foregroundStyle(Color.textTertiary)
-            Image(systemName: "arrow.triangle.branch").foregroundStyle(Color.textSecondary)
-            Text(context.worktree.name).foregroundStyle(Color.textSecondary)
-            if let branch = store.sessions.branch(for: context.terminal.id, initialPath: context.worktree.path) {
-                BranchBadge(branch: branch).frame(maxWidth: Dimension.Badge.detailMaxWidth)
+            HStack(spacing: Spacing.m) {
+                Image(systemName: "shippingbox").foregroundStyle(Color.textSecondary)
+                Text(context.project.name).fontWeight(.medium)
+                Image(systemName: "chevron.right").font(Font.xxs).foregroundStyle(Color.textTertiary)
+                Image(systemName: "arrow.triangle.branch").foregroundStyle(Color.textSecondary)
+                Text(context.worktree.name).foregroundStyle(Color.textSecondary)
+                if let branch = store.sessions.branch(for: context.terminal.id, initialPath: context.worktree.path) {
+                    BranchBadge(branch: branch).frame(maxWidth: Dimension.Badge.detailMaxWidth)
+                }
+                TerminalAccountBadge(store: store, terminalID: context.terminal.id)
             }
-            TerminalAccountBadge(store: store, terminalID: context.terminal.id)
-            Spacer()
+            .padding(.trailing, Spacing.xl).frame(maxWidth: .infinity, alignment: .leading)
             if store.coordination.state.hasActivity(for: context.terminal.id) {
                 Button { presentation.coordinationTerminal = context.terminal.id } label: { Image(systemName: "point.3.connected.trianglepath.dotted") }
                     .buttonStyle(.borderless).help("Messages and Tasks")

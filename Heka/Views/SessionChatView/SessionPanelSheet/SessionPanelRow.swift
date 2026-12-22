@@ -15,7 +15,7 @@ struct SessionPanelRow: View {
                 SessionPanelItemLabel(item: item)
                     .contentShape(.rect)
                     .onTapGesture { if item.isTappable { chat.trigger(primaryOf: item, in: panelID) } }
-                Spacer(minLength: Spacing.m)
+                    .padding(.trailing, Spacing.xl).frame(maxWidth: .infinity, alignment: .leading)
                 if item.detail != nil {
                     SessionPanelDisclosureButton(isExpanded: $isExpanded)
                 }

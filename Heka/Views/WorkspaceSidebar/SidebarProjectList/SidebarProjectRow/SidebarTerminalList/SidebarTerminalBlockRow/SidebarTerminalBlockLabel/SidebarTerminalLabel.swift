@@ -16,7 +16,7 @@ struct SidebarTerminalLabel: View {
                         .help("This terminal is on a different branch from its worktree")
                 }
             }
-            Spacer(minLength: Spacing.xs)
+            .padding(.trailing, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
             if attention > 0 {
                 Label("\(attention)", systemImage: "bell.badge.fill")
                     .font(Font.xs.weight(.medium)).foregroundStyle(Color.warning)

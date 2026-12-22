@@ -12,7 +12,7 @@ struct UsageSpendRow: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Extra Usage").font(.label)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(spend.isEnabled ? amounts : String(localized: "Disabled"))
                     .font(.callout).monospacedDigit()
                     .foregroundStyle(spend.isEnabled ? Color.textPrimary : Color.textSecondary)

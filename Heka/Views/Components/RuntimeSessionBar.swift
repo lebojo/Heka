@@ -12,7 +12,7 @@ struct RuntimeSessionBar: View {
             Text("\(agent.title) runs in Heka’s native runtime and appears in Chat. This terminal is a separate shell.")
                 .foregroundStyle(Color.textSecondary)
                 .lineLimit(2)
-            Spacer(minLength: Spacing.s)
+                .padding(.trailing, Spacing.m + Spacing.s).frame(maxWidth: .infinity, alignment: .leading)
             Button("Continue in Terminal", action: continueInTerminal)
                 .help(isBusy ? "Available once the agent’s turn has ended" : "Stop the native session and resume the conversation in this terminal")
         }

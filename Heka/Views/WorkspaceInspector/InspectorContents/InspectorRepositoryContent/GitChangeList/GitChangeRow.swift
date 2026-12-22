@@ -17,7 +17,7 @@ struct GitChangeRow: View {
             } label: {
                 HStack(spacing: Spacing.s) {
                     Label(change.name, systemImage: "doc").lineLimit(1).truncationMode(.middle)
-                    Spacer(minLength: Spacing.xs)
+                        .padding(.trailing, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
                     Text(kind.letter).font(.captionMono).foregroundStyle(kind.color)
                         .frame(width: Dimension.Inspector.statusColumnWidth).accessibilityLabel(Text(kind.title))
                 }

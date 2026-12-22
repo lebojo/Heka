@@ -20,12 +20,11 @@ struct AgentShortcutBar: View {
                     if resumable.contains(agent.id) { Button("Resume the Last Session of \(agent.title)") { launch(agent, true) } }
                 }
             }
-            Spacer(minLength: 0)
         }
         .font(Font.caption)
         .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
         .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Material.bar)
     }
 }

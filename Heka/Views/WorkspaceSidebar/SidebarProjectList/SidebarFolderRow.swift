@@ -47,8 +47,7 @@ struct SidebarFolderRow: View {
                         .foregroundStyle(folder.appearance.color)
                 }
                 .fontWeight(.medium).lineLimit(1)
-
-                Spacer(minLength: Spacing.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text("\(group.total)")
                     .font(Font.caption).monospacedDigit().foregroundStyle(Color.textSecondary)

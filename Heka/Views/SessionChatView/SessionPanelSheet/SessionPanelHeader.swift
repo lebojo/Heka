@@ -8,11 +8,13 @@ struct SessionPanelHeader: View {
 
     var body: some View {
         HStack(spacing: Spacing.m) {
-            Text(verbatim: panel.title).font(.headline).lineLimit(1)
-            if chat.isPerformingPanel {
-                ProgressView().controlSize(.small)
+            HStack(spacing: Spacing.m) {
+                Text(verbatim: panel.title).font(.headline).lineLimit(1)
+                if chat.isPerformingPanel {
+                    ProgressView().controlSize(.small)
+                }
             }
-            Spacer(minLength: Spacing.m)
+            .padding(.trailing, Spacing.xl).frame(maxWidth: .infinity, alignment: .leading)
             ForEach(panel.actions) { action in
                 SessionPanelActionButton(action: action, itemID: nil, panelID: panel.id)
             }

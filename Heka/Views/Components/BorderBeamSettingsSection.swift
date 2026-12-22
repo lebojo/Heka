@@ -19,11 +19,9 @@ struct BorderBeamSettingsSection: View {
                 ColorPicker(agent.title, selection: $beam[colorOf: agent])
                     .disabled(!beam.isEnabled)
             }
-            HStack {
-                Spacer()
-                Button("Reset Colors") { beam.resetColors() }
-                    .disabled(!beam.hasCustomColors)
-            }
+            Button("Reset Colors") { beam.resetColors() }
+                .disabled(!beam.hasCustomColors)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         } header: {
             Text("Border Beam")
         }

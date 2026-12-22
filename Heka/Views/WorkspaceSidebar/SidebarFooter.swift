@@ -11,7 +11,7 @@ struct SidebarFooter: View {
             HStack(spacing: Spacing.s) {
                 Image(systemName: "terminal")
                 Text(store.isImporting ? "Importing repositories…" : "\(store.terminalCount) terminals")
-                Spacer()
+                    .padding(.trailing, Spacing.m + Spacing.s).frame(maxWidth: .infinity, alignment: .leading)
                 if store.isImporting { ProgressView().controlSize(.mini) }
                 else { Text("\(store.sessions.runningWorkspaceCount) open") }
             }

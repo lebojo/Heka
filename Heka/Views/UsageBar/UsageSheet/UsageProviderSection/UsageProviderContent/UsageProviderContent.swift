@@ -14,13 +14,13 @@ struct UsageProviderContent: View {
                 Text("Loading…").font(.callout).foregroundStyle(Color.textSecondary)
             }
         case .signedOut:
-            HStack(alignment: .center, spacing: Spacing.l) {
+            HStack(alignment: .center, spacing: Spacing.xxl) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Not Signed In").font(.label)
                     Text(provider.signInHint).font(.caption).foregroundStyle(Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 UsageSignInButton(provider: provider)
             }
         case .loaded(let usage), .failed(_, .some(let usage)):

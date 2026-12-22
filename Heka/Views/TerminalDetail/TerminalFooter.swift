@@ -9,7 +9,7 @@ struct TerminalFooter: View {
             Image(systemName: "folder").foregroundStyle(Color.textSecondary)
             Text((session?.currentDirectory ?? path).abbreviatingHome)
                 .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
-            Spacer(minLength: Spacing.l)
+                .padding(.trailing, Spacing.xl + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
             Text("\(ShortcutAction.newTerminal.symbols)  New Terminal   \(ShortcutAction.splitRight.symbols)  Split").foregroundStyle(Color.textSecondary)
         }
         .font(Font.s).foregroundStyle(Color.textSecondary)

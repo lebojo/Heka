@@ -10,11 +10,10 @@ struct OnboardingNavigationBar: View {
             Button("Skip") { dismiss() }
                 .keyboardShortcut(.cancelAction)
                 .accessibilityHint("Closes the introduction. You can replay it from the Help menu.")
-            Spacer()
             Text("Step \(step.rawValue + 1) of \(OnboardingStep.allCases.count)")
                 .font(.callout)
                 .foregroundStyle(Color.textSecondary)
-            Spacer()
+                .frame(maxWidth: .infinity)
             if let previous = step.previous {
                 Button("Back") { step = previous }
                     .keyboardShortcut("[", modifiers: .command)

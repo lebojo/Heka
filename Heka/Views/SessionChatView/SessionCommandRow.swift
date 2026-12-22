@@ -25,10 +25,10 @@ struct SessionCommandRow: View {
                     .help("Opens a panel")
                     .accessibilityLabel("Opens a panel")
             }
-            Spacer(minLength: Spacing.m)
             Text(match.command.summary)
                 .font(Font.caption).foregroundStyle(Color.textSecondary)
                 .lineLimit(1)
+                .padding(.leading, Spacing.xl).frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, Spacing.m)
         .padding(.vertical, Spacing.s)

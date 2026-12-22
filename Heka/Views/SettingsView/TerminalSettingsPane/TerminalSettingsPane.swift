@@ -38,11 +38,9 @@ struct TerminalSettingsPane: View {
                 }
             }
             Section {
-                HStack {
-                    Spacer()
-                    Button("Reset") { settings.terminal = TerminalAppearance() }
-                        .disabled(settings.terminal == TerminalAppearance())
-                }
+                Button("Reset") { settings.terminal = TerminalAppearance() }
+                    .disabled(settings.terminal == TerminalAppearance())
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .formStyle(.grouped)

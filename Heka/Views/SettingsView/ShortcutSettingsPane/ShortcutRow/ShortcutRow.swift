@@ -22,7 +22,7 @@ struct ShortcutRow: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack {
                 Text(action.title)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 ShortcutRecorder(isRecording: $recordingAction[selecting: action], title: action.title,
                                  symbols: store.combination(for: action).symbols, record: record)
                 Button("Reset") { apply(store.reset(action)) }

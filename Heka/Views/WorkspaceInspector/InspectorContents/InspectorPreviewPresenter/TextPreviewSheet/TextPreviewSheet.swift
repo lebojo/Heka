@@ -13,7 +13,7 @@ struct TextPreviewSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Text(preview.title).font(.headline).lineLimit(1).truncationMode(.middle)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if source.canOpenLocalFiles, let url = preview.url {
                     Button("Open") { source.openLocalFile(url) }
                 }

@@ -10,14 +10,16 @@ struct WorkItemRefreshBar: View {
                 ProgressView().controlSize(.small)
                 Text("Loading tasks…").font(Font.caption).foregroundStyle(Color.textSecondary)
             }
-            Spacer(minLength: 0)
-            if work.isRefreshing {
-                Button("Stop", systemImage: "stop.circle") { work.stop() }
-                    .help("Stop Loading")
-            } else {
-                Button("Refresh", systemImage: "arrow.clockwise") { work.requestRefresh() }
-                    .help("Refresh Tasks")
+            Group {
+                if work.isRefreshing {
+                    Button("Stop", systemImage: "stop.circle") { work.stop() }
+                        .help("Stop Loading")
+                } else {
+                    Button("Refresh", systemImage: "arrow.clockwise") { work.requestRefresh() }
+                        .help("Refresh Tasks")
+                }
             }
+            .padding(.leading, Spacing.s).frame(maxWidth: .infinity, alignment: .trailing)
         }
         .labelStyle(.iconOnly).buttonStyle(.borderless)
         .padding(.horizontal, Spacing.l).padding(.bottom, Spacing.s)

@@ -3,7 +3,6 @@ import SwiftUI
 struct OnboardingWelcomePage: View {
     var body: some View {
         VStack(spacing: 16) {
-            Spacer()
             Image(nsImage: NSApplication.shared.applicationIconImage)
                 .resizable()
                 .frame(width: Dimension.Onboarding.appIconSize, height: Dimension.Onboarding.appIconSize)
@@ -17,8 +16,7 @@ struct OnboardingWelcomePage: View {
                 .foregroundStyle(Color.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer()
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

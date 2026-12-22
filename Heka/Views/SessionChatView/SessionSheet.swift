@@ -10,7 +10,7 @@ struct SessionSheet<Content: View>: View {
         VStack(spacing: 0) {
             HStack {
                 Text(verbatim: title).font(.headline).lineLimit(1)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }
             .padding()

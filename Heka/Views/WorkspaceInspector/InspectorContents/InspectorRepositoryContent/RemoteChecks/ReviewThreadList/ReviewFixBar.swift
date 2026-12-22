@@ -24,7 +24,7 @@ struct ReviewFixBar: View {
         HStack(spacing: Spacing.s) {
             Button(isAllSelected ? "Deselect All" : "Select All") { review.toggleSelection(of: threads) }
                 .disabled(!hasUnresolvedThreads)
-            Spacer(minLength: Spacing.xs)
+                .padding(.trailing, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
             Button("Fix with \(settings.agentLaunch.title)…", systemImage: "wand.and.sparkles", action: openFix)
                 .disabled(selected.isEmpty)
                 .help("Select comments with their checkbox or ⌘-click, then send them to an agent")

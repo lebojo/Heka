@@ -25,11 +25,13 @@ struct SidebarWorktreeLabel: View {
     var body: some View {
         HStack(spacing: Spacing.s) {
             Image(systemName: "arrow.triangle.branch").foregroundStyle(Color.textSecondary)
-            Text(displayName).lineLimit(1).layoutPriority(1)
-            if let branch, branch.name != name {
-                SidebarBranchName(branch: branch, color: Color.textSecondary)
+            HStack(spacing: Spacing.s) {
+                Text(displayName).lineLimit(1).layoutPriority(1)
+                if let branch, branch.name != name {
+                    SidebarBranchName(branch: branch, color: Color.textSecondary)
+                }
             }
-            Spacer(minLength: Spacing.xxs)
+            .padding(.trailing, Spacing.m).frame(maxWidth: .infinity, alignment: .leading)
             Button { openTerminal() } label: { Image(systemName: "plus").font(Font.xs.weight(.semibold)) }
                 .buttonStyle(.borderless).help("New terminal in \(displayName)")
                 .accessibilityLabel("New terminal in \(displayName)")

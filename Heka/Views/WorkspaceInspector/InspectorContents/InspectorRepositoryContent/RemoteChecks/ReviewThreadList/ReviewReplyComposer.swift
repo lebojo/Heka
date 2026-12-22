@@ -28,7 +28,7 @@ struct ReviewReplyComposer: View {
                     if let phase {
                         ProgressView().controlSize(.small)
                         Text(phase.title).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
-                        Spacer(minLength: Spacing.xs)
+                            .padding(.trailing, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
                         if phase == .drafting { Button("Stop") { review.stopDrafting(thread.id) } }
                     } else {
                         if source.canDraftReplies {

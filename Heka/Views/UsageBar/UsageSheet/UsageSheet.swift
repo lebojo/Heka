@@ -10,7 +10,7 @@ struct UsageSheet: View {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 HStack {
                     Text("Agent Usage").font(.sheetTitle)
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if usage.isRefreshing { ProgressView().controlSize(.small) }
                     Button { Task { await refresh() } } label: { Image(systemName: "arrow.clockwise") }
                         .disabled(usage.isRefreshing)
@@ -32,8 +32,8 @@ struct UsageSheet: View {
                         Text("Updated \(lastRefresh.formatted(.relative(presentation: .named)))")
                             .font(.caption).foregroundStyle(Color.textSecondary)
                     }
-                    Spacer()
                     Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
             .padding(Spacing.xxl)

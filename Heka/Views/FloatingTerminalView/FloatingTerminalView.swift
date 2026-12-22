@@ -14,10 +14,9 @@ struct FloatingTerminalView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
                 TerminalFooter(session: floating.session(focusedID), path: floating.directory(of: focusedID))
-            } else {
-                Spacer()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.surface)
         .background { FloatingTerminalWindowReader() }
         .overlay { DictationIndicator(inFloatingTerminal: true) }

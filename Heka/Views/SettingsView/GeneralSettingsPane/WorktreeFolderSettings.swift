@@ -10,13 +10,13 @@ struct WorktreeFolderSettings: View {
                 Text(settings.creationWorktreesDirectory.path.abbreviatingHome).font(.code).textSelection(.enabled)
             }
             HStack {
-                Spacer()
                 Button("Reset") { settings.worktreesDirectory = WorkspaceDisk.defaultWorktreesDirectory }
                     .disabled(settings.usesDefaultWorktreesDirectory)
                 Button("Choose…") {
                     chooseFolder(message: String(localized: "Choose the folder where Heka creates new worktrees.")) { settings.worktreesDirectory = $0 }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         } header: {
             Text("Worktrees")
         } footer: {
@@ -27,18 +27,16 @@ struct WorktreeFolderSettings: View {
             ForEach(settings.scannedWorktreesDirectories, id: \.path) { directory in
                 HStack {
                     Text(directory.path.abbreviatingHome).font(.code).textSelection(.enabled)
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Remove", systemImage: "minus.circle") { settings.scannedWorktreesDirectories.removeAll { $0.path == directory.path } }
                         .labelStyle(.iconOnly).buttonStyle(.borderless)
                         .help("Stop scanning this folder")
                 }
             }
-            HStack {
-                Spacer()
-                Button("Add Folder…") {
-                    chooseFolder(message: String(localized: "Choose a folder whose worktrees Heka shows in the sidebar.")) { settings.addScannedWorktreesDirectory($0) }
-                }
+            Button("Add Folder…") {
+                chooseFolder(message: String(localized: "Choose a folder whose worktrees Heka shows in the sidebar.")) { settings.addScannedWorktreesDirectory($0) }
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         } header: {
             Text("Other Worktree Folders")
         } footer: {

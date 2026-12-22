@@ -22,13 +22,15 @@ struct UsageBarRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(spacing: Spacing.xs) {
-                AgentLogo(agent: provider.agent, size: IconSize.xs).foregroundStyle(Color.textPrimary).accessibilityHidden(true)
-                Text(provider.title).fontWeight(.medium)
-                if state.error != nil {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.warning)
-                        .help(state.error ?? "")
+                HStack(spacing: Spacing.xs) {
+                    AgentLogo(agent: provider.agent, size: IconSize.xs).foregroundStyle(Color.textPrimary).accessibilityHidden(true)
+                    Text(provider.title).fontWeight(.medium)
+                    if state.error != nil {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.warning)
+                            .help(state.error ?? "")
+                    }
                 }
-                Spacer(minLength: Spacing.xs)
+                .padding(.trailing, Spacing.m).frame(maxWidth: .infinity, alignment: .leading)
                 if let countdown {
                     Label(countdown, systemImage: "arrow.clockwise")
                         .monospacedDigit()

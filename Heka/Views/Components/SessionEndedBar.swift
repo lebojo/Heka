@@ -12,12 +12,14 @@ struct SessionEndedBar<Accessory: View>: View {
     var body: some View {
         if session.hasExited {
             HStack {
-                if session.isEnvironmentUnavailable {
-                    Label("Environment unavailable", systemImage: "exclamationmark.triangle")
-                } else {
-                    SessionExitLabel(code: session.exitCode)
+                Group {
+                    if session.isEnvironmentUnavailable {
+                        Label("Environment unavailable", systemImage: "exclamationmark.triangle")
+                    } else {
+                        SessionExitLabel(code: session.exitCode)
+                    }
                 }
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
                 accessory
                 Button(reopenTitle, action: reopen)
             }

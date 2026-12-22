@@ -26,24 +26,26 @@ struct GitCommitComposer: View {
             TextField("Commit Title", text: $model.commitTitle).onSubmit(commitChanges)
             TextField("Description", text: $model.commitMessage, axis: .vertical).lineLimit(2...6)
             HStack(spacing: Spacing.s) {
-                Button("Commit", action: commitChanges)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(commit == nil || model.pendingAction != nil)
-                if let push {
-                    GitActionButton(action: push, root: root, source: source)
-                        .buttonStyle(.bordered)
-                        .disabled(model.pendingAction != nil)
-                } else if upstreamIsGone {
-                    Text("The remote branch was deleted")
-                        .font(.caption).foregroundStyle(Color.textSecondary)
-                        .lineLimit(1)
-                    if let republish {
-                        GitActionButton(action: republish, root: root, source: source)
-                            .buttonStyle(.borderless)
+                HStack(spacing: Spacing.s) {
+                    Button("Commit", action: commitChanges)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(commit == nil || model.pendingAction != nil)
+                    if let push {
+                        GitActionButton(action: push, root: root, source: source)
+                            .buttonStyle(.bordered)
                             .disabled(model.pendingAction != nil)
+                    } else if upstreamIsGone {
+                        Text("The remote branch was deleted")
+                            .font(.caption).foregroundStyle(Color.textSecondary)
+                            .lineLimit(1)
+                        if let republish {
+                            GitActionButton(action: republish, root: root, source: source)
+                                .buttonStyle(.borderless)
+                                .disabled(model.pendingAction != nil)
+                        }
                     }
                 }
-                Spacer(minLength: Spacing.xs)
+                .padding(.trailing, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
                 if model.pendingAction != nil {
                     ProgressView().controlSize(.small)
                     Button("Cancel", action: model.cancelActions)

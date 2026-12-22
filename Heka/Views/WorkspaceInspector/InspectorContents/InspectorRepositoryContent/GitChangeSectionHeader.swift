@@ -9,7 +9,7 @@ struct GitChangeSectionHeader: View {
     var body: some View {
         HStack {
             Text(title).font(.sectionTitle)
-            Spacer(minLength: Spacing.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if source.canWriteRepository, let action {
                 GitActionButton(action: action, root: root, source: source)
                     .labelStyle(.titleOnly).buttonStyle(.borderless).font(.caption)

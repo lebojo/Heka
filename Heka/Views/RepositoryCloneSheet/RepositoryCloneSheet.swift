@@ -68,7 +68,6 @@ struct RepositoryCloneSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Spacer()
                 Button(cloner.isCloning ? "Stop" : "Cancel") {
                     if cloner.isCloning { cloner.cancel() } else { dismiss() }
                 }
@@ -77,6 +76,7 @@ struct RepositoryCloneSheet: View {
                     .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
                     .disabled(!canSubmit)
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(Spacing.xxl)
         .frame(width: Dimension.Sheet.width)

@@ -27,7 +27,7 @@ struct AgentConversationRow: View {
                 .font(.caption)
                 .foregroundStyle(Color.textSecondary)
             }
-            Spacer(minLength: Spacing.xs)
+            .padding(.trailing, Spacing.l).frame(maxWidth: .infinity, alignment: .leading)
             Button(action: resume) { Image(systemName: "play.fill") }
                 .buttonStyle(.borderless)
                 .disabled(conversation.isRunning || !conversation.canResume)

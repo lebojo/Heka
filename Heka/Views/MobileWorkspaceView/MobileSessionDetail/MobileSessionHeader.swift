@@ -7,13 +7,13 @@ struct MobileSessionHeader: View {
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            Group {
+            HStack(spacing: Spacing.s) {
                 Label(project, systemImage: "shippingbox")
                 Image(systemName: "chevron.right")
                 Label(worktree, systemImage: "arrow.triangle.branch")
             }
             .foregroundStyle(Color.textSecondary)
-            Spacer(minLength: Spacing.s)
+            .padding(.trailing, Spacing.l).frame(maxWidth: .infinity, alignment: .leading)
             if let agent {
                 TerminalAgentLogo(agent: agent, size: IconSize.m)
                     .accessibilityLabel(agent.title)

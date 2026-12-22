@@ -20,7 +20,7 @@ struct SubagentHeader: View {
             Image(systemName: "chevron.right").font(Font.xxs).foregroundStyle(Color.textTertiary)
             TerminalIcon(agent: .claude)
             Text(subagent.title).fontWeight(.medium).truncationMode(.tail)
-            Spacer(minLength: Spacing.l)
+                .padding(.trailing, Spacing.xl + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
             AgentStatusBadge(title: subagent.status.title, color: subagent.status.color)
         }
         .font(Font.m).lineLimit(1).padding(.horizontal, Spacing.xl).frame(height: Dimension.Detail.headerHeight)

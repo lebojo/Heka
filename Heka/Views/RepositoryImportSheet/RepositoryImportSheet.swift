@@ -45,7 +45,7 @@ struct RepositoryImportSheet: View {
             HStack {
                 Text("\(selection.count) of \(total) selected")
                     .font(Font.caption).monospacedDigit().foregroundStyle(Color.textSecondary)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Import") { submit() }
                     .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)

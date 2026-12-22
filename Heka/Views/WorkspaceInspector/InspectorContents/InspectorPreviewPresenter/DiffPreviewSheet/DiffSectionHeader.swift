@@ -7,7 +7,7 @@ struct DiffSectionHeader: View {
         HStack(spacing: Spacing.m) {
             Text(section.kind.title).font(.sectionTitle)
             DiffStats(additions: section.additions, deletions: section.deletions)
-            Spacer()
+                .padding(.trailing, Spacing.xl).frame(maxWidth: .infinity, alignment: .leading)
             Button("Copy Diff", action: copyPatch)
                 .buttonStyle(.borderless).font(.caption)
                 .disabled(!section.isComplete)

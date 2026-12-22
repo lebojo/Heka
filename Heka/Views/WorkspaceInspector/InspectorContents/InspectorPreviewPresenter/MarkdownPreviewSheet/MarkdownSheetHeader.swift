@@ -23,7 +23,7 @@ struct MarkdownSheetHeader: View {
                         .accessibilityLabel("Unsaved changes")
                 }
             }
-            Spacer()
+            .padding(.trailing, Spacing.xl + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
             if isEditable {
                 MarkdownModePicker(mode: $mode)
             }

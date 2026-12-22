@@ -8,7 +8,7 @@ struct GitActionFailureNotice: View {
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.s) {
             InspectorNotice(title: "Git Action Failed", message: message)
-            Spacer(minLength: 0)
+                .padding(.trailing, Spacing.s).frame(maxWidth: .infinity, alignment: .leading)
             Button("Dismiss", systemImage: "xmark") { model.actionFailure = nil }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)

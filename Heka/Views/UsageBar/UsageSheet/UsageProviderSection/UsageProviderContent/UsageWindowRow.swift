@@ -8,7 +8,7 @@ struct UsageWindowRow: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text(window.kind.title).font(.label)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text("\(window.percentText) used")
                     .font(.callout).monospacedDigit()
                     .foregroundStyle(window.level == .comfortable ? Color.textPrimary : window.level.tint)
@@ -16,7 +16,7 @@ struct UsageWindowRow: View {
             UsageGauge(fraction: window.fraction, level: window.level)
             HStack(alignment: .firstTextBaseline) {
                 Text(window.amount?.text ?? window.kind.detail).monospacedDigit()
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if let countdown = window.resetText(from: now), let date = window.resetDateText(from: now) {
                     Text("Resets in \(countdown) (\(date))").monospacedDigit()
                 }

@@ -28,13 +28,13 @@ struct SessionPanelInputSheet: View {
                     .onSubmit { chat.confirmPanelPrompt() }
             }
             HStack {
-                Spacer()
                 Button("Cancel", role: .cancel) { chat.panelPrompt = nil }
                     .keyboardShortcut(.cancelAction)
                 Button(role: prompt.action.buttonRole) { chat.confirmPanelPrompt() } label: { Text(verbatim: prompt.action.title) }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(Spacing.xl)
         .frame(minWidth: Dimension.PanelInput.minWidth)

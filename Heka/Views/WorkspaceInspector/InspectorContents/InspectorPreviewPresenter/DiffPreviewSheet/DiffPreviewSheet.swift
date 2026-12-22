@@ -40,7 +40,7 @@ struct DiffPreviewSheet: View {
                         DiffStats(additions: section.additions, deletions: section.deletions)
                     }
                 }
-                Spacer()
+                .padding(.trailing, Spacing.xl + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
                 if preview.rendering.isSupported {
                     Picker("Diff Content", selection: $content) {
                         ForEach(DiffContent.allCases) { item in

@@ -9,7 +9,7 @@ struct SidebarStatusHeader: View {
             Circle().fill(status.color)
                 .frame(width: Dimension.Badge.statusDotSize, height: Dimension.Badge.statusDotSize)
             Text(status.title)
-            Spacer(minLength: Spacing.xs)
+                .padding(.trailing, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
             Text(count, format: .number).monospacedDigit()
         }
         .font(Font.caption.weight(.medium))

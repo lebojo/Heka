@@ -17,11 +17,9 @@ struct ShortcutSettingsPane: View {
                 }
             }
             Section {
-                HStack {
-                    Spacer()
-                    Button("Restore Defaults") { isConfirmingRestore = true }
-                        .disabled(!store.hasOverrides)
-                }
+                Button("Restore Defaults") { isConfirmingRestore = true }
+                    .disabled(!store.hasOverrides)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .formStyle(.grouped)

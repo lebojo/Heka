@@ -17,7 +17,7 @@ struct InspectorHeader: View {
                 Text(subtitle)
                     .font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1).help(path)
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             if model.loading || previews.isLoading { ProgressView().controlSize(.small) }
             Button { refresh += 1 } label: { Image(systemName: "arrow.clockwise") }
                 .buttonStyle(.borderless).help(Text("Refresh (\(ShortcutAction.refreshInspector.symbols))")).accessibilityLabel("Refresh \(title)")

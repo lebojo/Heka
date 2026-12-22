@@ -18,7 +18,7 @@ struct SidebarWorkInProgressItemRow: View {
                         .font(Font.s).foregroundStyle(Color.textSecondary)
                         .lineLimit(1).truncationMode(.middle)
                 }
-                Spacer(minLength: Spacing.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, Spacing.xxs).padding(.horizontal, Spacing.xs)
             .background(isSelected ? Color.selectionFill : .clear, in: RoundedRectangle(cornerRadius: Radius.s))

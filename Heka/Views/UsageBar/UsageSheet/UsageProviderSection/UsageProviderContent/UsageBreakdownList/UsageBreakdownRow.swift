@@ -7,12 +7,12 @@ struct UsageBreakdownRow: View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                 Text(item.title).font(.callout).lineLimit(1).truncationMode(.tail)
-                Spacer(minLength: Spacing.s)
+                    .padding(.trailing, Spacing.l).frame(maxWidth: .infinity, alignment: .leading)
                 Text(item.totalText).font(.callout).monospacedDigit().foregroundStyle(Color.textSecondary)
             }
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                 Text(item.detailText).monospacedDigit().lineLimit(1)
-                Spacer(minLength: Spacing.s)
+                    .padding(.trailing, Spacing.l).frame(maxWidth: .infinity, alignment: .leading)
                 if let date = item.date {
                     Text(date.formatted(.relative(presentation: .named)))
                 }

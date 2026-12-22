@@ -7,7 +7,7 @@ struct SidebarSubagentRow: View {
         HStack(spacing: Spacing.s) {
             TerminalIcon(agent: .claude)
             Text(subagent.title).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: Spacing.xs)
+                .padding(.trailing, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
             AgentStatusBadge(title: subagent.status.title, color: subagent.status.color)
         }
         .tag(subagent.id)

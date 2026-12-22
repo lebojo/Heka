@@ -20,8 +20,8 @@ struct UsageBar: View {
                                     ForEach(usage.connectedProviders) { provider in
                                         UsageCollapsedItem(provider: provider, state: usage.state(for: provider))
                                     }
-                                    Spacer(minLength: 0)
                                 }
+                                .padding(.trailing, Spacing.l).frame(maxWidth: .infinity, alignment: .leading)
                             } else {
                                 VStack(spacing: Spacing.m) {
                                     ForEach(usage.connectedProviders) { provider in

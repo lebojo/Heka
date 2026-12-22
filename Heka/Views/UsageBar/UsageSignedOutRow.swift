@@ -8,7 +8,7 @@ struct UsageSignedOutRow: View {
         HStack(spacing: Spacing.s) {
             Image(systemName: "gauge.with.dots.needle.33percent")
             Text(isWaiting ? "Waiting for sign-in…" : "Agent Usage")
-            Spacer(minLength: Spacing.xs)
+                .padding(.trailing, Spacing.s + Spacing.xs).frame(maxWidth: .infinity, alignment: .leading)
             if isWaiting { ProgressView().controlSize(.mini) }
             else { Button("Sign In…", action: showDetails).buttonStyle(.link) }
         }

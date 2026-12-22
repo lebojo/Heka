@@ -17,7 +17,7 @@ struct RepositoryCloneLocation: View {
                 }
                 .font(Font.callout)
                 .help(parent?.path ?? "")
-                Spacer()
+                .padding(.trailing, Spacing.m + Spacing.s).frame(maxWidth: .infinity, alignment: .leading)
                 Button("Choose…") { isChoosing = true }
             }
         }

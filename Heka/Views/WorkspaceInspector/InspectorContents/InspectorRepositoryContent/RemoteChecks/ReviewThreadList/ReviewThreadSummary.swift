@@ -6,14 +6,16 @@ struct ReviewThreadSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             HStack(spacing: Spacing.xs) {
-                Text(thread.location ?? String(localized: "General comment"))
-                    .font(.captionMono).lineLimit(1).truncationMode(.middle)
-                if thread.isResolved {
-                    Label("Resolved", systemImage: "checkmark.circle").font(.caption).foregroundStyle(Color.success)
-                } else if thread.isOutdated {
-                    Text("Outdated").font(.caption).foregroundStyle(Color.warning)
+                HStack(spacing: Spacing.xs) {
+                    Text(thread.location ?? String(localized: "General comment"))
+                        .font(.captionMono).lineLimit(1).truncationMode(.middle)
+                    if thread.isResolved {
+                        Label("Resolved", systemImage: "checkmark.circle").font(.caption).foregroundStyle(Color.success)
+                    } else if thread.isOutdated {
+                        Text("Outdated").font(.caption).foregroundStyle(Color.warning)
+                    }
                 }
-                Spacer(minLength: Spacing.xs)
+                .padding(.trailing, Spacing.m).frame(maxWidth: .infinity, alignment: .leading)
                 if thread.comments.count > 1 {
                     Label { Text(thread.comments.count, format: .number) } icon: { Image(systemName: "bubble.left.and.bubble.right") }
                         .font(.caption).foregroundStyle(Color.textSecondary)

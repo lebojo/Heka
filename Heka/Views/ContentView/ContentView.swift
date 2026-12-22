@@ -66,7 +66,7 @@ struct ContentView: View {
             if store.isReadOnly {
                 HStack {
                     Label("Unreadable organization. Changes are disabled to protect your data.", systemImage: "exclamationmark.triangle")
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Retry") { store.retryLoading() }
                 }
                 .font(Font.callout).padding(Spacing.l).background(Material.bar)
@@ -74,7 +74,7 @@ struct ContentView: View {
                 HStack {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .lineLimit(2).help(error)
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Retry Saving") { Task { try? await store.flushPersistence() } }
                 }
                 .font(Font.callout).padding(Spacing.l).background(Material.bar)

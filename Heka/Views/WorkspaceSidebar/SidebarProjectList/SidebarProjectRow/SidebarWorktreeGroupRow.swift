@@ -31,7 +31,7 @@ struct SidebarWorktreeGroupRow: View {
             HStack(spacing: Spacing.s) {
                 Image(systemName: "rectangle.stack").foregroundStyle(Color.textSecondary)
                 Text(group.name).lineLimit(1)
-                Spacer(minLength: Spacing.xxs)
+                    .padding(.trailing, Spacing.m).frame(maxWidth: .infinity, alignment: .leading)
                 Text("\(content.total)")
                     .font(Font.caption).monospacedDigit().foregroundStyle(Color.textSecondary)
             }

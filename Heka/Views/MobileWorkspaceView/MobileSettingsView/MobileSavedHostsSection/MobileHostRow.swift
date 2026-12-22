@@ -12,7 +12,7 @@ struct MobileHostRow: View {
                     Text(host.summary).font(Font.caption).foregroundStyle(Color.textSecondary)
                 }
             } icon: { Image(systemName: "desktopcomputer") }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             if isSelected {
                 Image(systemName: "checkmark").foregroundStyle(Color.accentColor).accessibilityLabel("Selected")
             }
