@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SidebarWorktreeGroupRow: View {
+    @Environment(\.previewedCollapsed) private var previewedCollapsed
     @Environment(SidebarStore.self) private var store
     @Environment(WorkspacePresentation.self) private var presentation
 
@@ -12,7 +13,7 @@ struct SidebarWorktreeGroupRow: View {
 
     private var group: WorktreeGroup { content.group }
     private var isExpanded: Binding<Bool> {
-        query.isEmpty ? Bindable(store)[expanded: group.id] : .constant(true)
+        query.isEmpty ? Bindable(store)[expanded: group.id, previewing: previewedCollapsed] : .constant(true)
     }
 
     var body: some View {

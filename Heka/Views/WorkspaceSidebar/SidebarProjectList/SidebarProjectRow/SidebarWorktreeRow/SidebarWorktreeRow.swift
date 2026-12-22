@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SidebarWorktreeRow: View {
     @Environment(\.agentLaunch) private var agentLaunch
+    @Environment(\.previewedCollapsed) private var previewedCollapsed
     @Environment(SidebarStore.self) private var store
 
     #if os(iOS)
@@ -21,7 +22,7 @@ struct SidebarWorktreeRow: View {
         #if os(iOS)
         guard isInserted else { return .constant(false) }
         #endif
-        return query.isEmpty ? Bindable(store)[expanded: worktree.id] : .constant(true)
+        return query.isEmpty ? Bindable(store)[expanded: worktree.id, previewing: previewedCollapsed] : .constant(true)
     }
 
     var body: some View {

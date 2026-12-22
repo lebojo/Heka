@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SidebarProjectRow: View {
     @Environment(\.agentLaunch) private var agentLaunch
+    @Environment(\.previewedCollapsed) private var previewedCollapsed
     @Environment(SidebarStore.self) private var store
 
     let project: Project
@@ -9,7 +10,7 @@ struct SidebarProjectRow: View {
     let showAll: Bool
 
     private var isExpanded: Binding<Bool> {
-        query.isEmpty ? Bindable(store)[expanded: project.id] : .constant(true)
+        query.isEmpty ? Bindable(store)[expanded: project.id, previewing: previewedCollapsed] : .constant(true)
     }
 
     var body: some View {

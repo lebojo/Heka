@@ -6229,17 +6229,6 @@
         }
       }
     },
-    "Its floating terminals are closed too." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ses terminaux flottants sont fermés aussi."
-          }
-        }
-      }
-    },
     "Its messages and tasks were removed with it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9643,17 +9632,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun plugin n’est installé."
-          }
-        }
-      }
-    },
-    "No projects yet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun projet pour l’instant"
           }
         }
       }

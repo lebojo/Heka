@@ -15,7 +15,6 @@ import Observation
         didSet { if !isPresented { persist() } }
     }
     private(set) var environmentID = HekaEnvironment.mainID
-    private(set) var workspaceID = HekaEnvironment.mainID
     private let sessions: TerminalSessions
     @ObservationIgnored private var homePath = FloatingTerminalStore.hostHomePath
     @ObservationIgnored private weak var window: NSWindow?
@@ -27,40 +26,40 @@ import Observation
         state = Self.savedState(in: defaults, key: Self.mainStateKey)
     }
 
-    func activate(workspaceID: UUID, environmentID: UUID, home: String) {
-        guard workspaceID != self.workspaceID || environmentID != self.environmentID || home != homePath else { return }
+    func activate(environmentID: UUID, home: String) {
+        guard environmentID != self.environmentID || home != homePath else { return }
         persist()
-        self.workspaceID = workspaceID
         self.environmentID = environmentID
         homePath = home
-        state = Self.savedState(in: defaults, key: Self.stateKey(for: workspaceID))
+        state = Self.savedState(in: defaults, key: Self.stateKey(for: environmentID))
         if isPresented { prepare() }
+    }
+
+    func adoptTabs(of workspaces: [HekaWorkspace]) {
+        for workspace in workspaces where !workspace.isDefault {
+            let key = Self.stateKey(for: workspace.id)
+            guard defaults.data(forKey: key) != nil else { continue }
+            let tabs = Self.savedState(in: defaults, key: key)
+            if workspace.environmentID == environmentID {
+                state.append(tabs)
+            } else {
+                var saved = Self.savedState(in: defaults, key: Self.stateKey(for: workspace.environmentID))
+                saved.append(tabs)
+                save(saved, for: workspace.environmentID)
+            }
+            defaults.removeObject(forKey: key)
+        }
     }
 
     func forgetEnvironment(_ id: UUID, workspaces: [UUID]) {
         sessions.closeFloatingTerminals(in: id)
-        for workspace in Set(workspaces + [id]) { forgetSavedState(of: workspace) }
-    }
-
-    func terminalCount(ofWorkspace id: UUID) -> Int {
-        (workspaceID == id ? state : Self.savedState(in: defaults, key: Self.stateKey(for: id))).panes.count
-    }
-
-    func forgetWorkspace(_ id: UUID) {
-        let saved = workspaceID == id ? state : Self.savedState(in: defaults, key: Self.stateKey(for: id))
-        for pane in saved.panes { sessions.close(pane.id) }
-        forgetSavedState(of: id)
-    }
-
-    private func forgetSavedState(of id: UUID) {
-        if workspaceID == id {
+        if environmentID == id {
             environmentID = HekaEnvironment.mainID
-            workspaceID = HekaEnvironment.mainID
             homePath = Self.hostHomePath
             state = Self.savedState(in: defaults, key: Self.mainStateKey)
             isPresented = false
         }
-        defaults.removeObject(forKey: Self.stateKey(for: id))
+        for id in Set(workspaces + [id]) { defaults.removeObject(forKey: Self.stateKey(for: id)) }
     }
 
     var isKey: Bool { window?.isKeyWindow == true }
@@ -86,7 +85,7 @@ import Observation
 
     func startSession(_ id: UUID) {
         guard let pane = state.pane(id) else { return }
-        sessions.start(TerminalContext(floating: FloatingTerminal.Pane(id: pane.id, path: existing(pane.path)), environmentID: environmentID, workspaceID: workspaceID))
+        sessions.start(TerminalContext(floating: FloatingTerminal.Pane(id: pane.id, path: existing(pane.path)), environmentID: environmentID))
     }
 
     func openTab() {
@@ -135,8 +134,12 @@ import Observation
     }
 
     func persist() {
+        save(state, for: environmentID)
+    }
+
+    private func save(_ state: FloatingTerminal, for environmentID: UUID) {
         guard let data = try? JSONEncoder().encode(state) else { return }
-        defaults.set(data, forKey: Self.stateKey(for: workspaceID))
+        defaults.set(data, forKey: Self.stateKey(for: environmentID))
     }
 
     private static let hostHomePath = FileManager.default.homeDirectoryForCurrentUser.path

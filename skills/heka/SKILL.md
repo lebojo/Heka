@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send text or keys to another agent's terminal, read or wait for its reply (`heka terminal send|read|wait`), close a terminal (`heka terminal close`), message or ask a parent/child agent, share tasks (`heka message|ask|task`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "44"
+  version: "45"
 ---
 
 # Heka CLI
@@ -14,9 +14,8 @@ Heka is a macOS app that organizes projects, Git worktrees and terminals in a si
 | `HEKA_INSTANCE` | Set only inside a Heka terminal. |
 | `HEKA_CLI` | Absolute path of `heka`, for shells that reset PATH. |
 | `HEKA_PROJECT_ID`, `HEKA_WORKTREE_ID`, `HEKA_TERMINAL_ID` | The context of the current terminal. |
-| `HEKA_WORKSPACE_ID` | Set only in the floating terminal of a local workspace: `heka` then sees that workspace's projects instead of This Mac's. |
 
-The floating terminal (⇧⌘T) belongs to no project and does not set the last three variables: as outside Heka, the project and worktree come from the current directory (in a local workspace, `HEKA_WORKSPACE_ID` keeps `heka` in that workspace).
+The floating terminal (⇧⌘T) belongs to no project and does not set the last three variables: as outside Heka, the project and worktree come from the current directory.
 
 Check first: `test -n "$HEKA_INSTANCE" && heka list`.
 

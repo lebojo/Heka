@@ -1,8 +1,14 @@
 import Foundation
 import Observation
 
+@MainActor final class TerminalSession {
+    var currentDirectory: String?
+}
+
 @MainActor final class TerminalSessions {
     var closed: [UUID] = []
+    func session(_ id: UUID) -> TerminalSession? { nil }
+    func closeFloatingTerminals(in environmentID: UUID) {}
     func close(_ id: UUID) { closed.append(id) }
     func start(_ context: TerminalContext, command: [String] = []) {}
     func isRunning(_ id: UUID) -> Bool { true }
@@ -505,8 +511,6 @@ private final class ChangeFlag: @unchecked Sendable {
                     "An agent status change updates the cached work in progress")
         split.rename(splitTerminal.id, to: "Renamed Again")
         try require(split.workInProgress[0].items.map(\.name) == ["Renamed Again"], "Renaming a terminal running an agent updates work in progress")
-        try require(split.workInProgressRows == split.workInProgress.flatMap(\.rows) && split.workInProgressRows.count == 3,
-                    "The cached work in progress rows follow the groups")
         var renamedProject = busy
         renamedProject.name = "elsewhere"
         var movedTerminal = busy
@@ -962,6 +966,7 @@ private final class ChangeFlag: @unchecked Sendable {
         switching.switchEnvironment(to: HekaEnvironment.mainID)
         try require(switching.selection == macTerminals[1] && !switching.isExpanded(macProject.id), "Switching back restores This Mac's selection and collapsed set")
         try require(switching.visibleProjects.map(\.id) == [macProject.id] && switching.terminalCount == 2, "This Mac shows only its own projects again")
+        try require(switching.environmentViews[workID]?.collapsed == [workProject.id], "A workspace sliding in previews its own collapsed set")
         switching.switchEnvironment(to: workID)
         try require(switching.selection == workTerminal && !switching.isExpanded(workProject.id) && switching.isExpanded(macProject.id), "Each environment keeps its own selection and collapsed set")
         try require(switching.sessions.closed.isEmpty, "Switching never stops the terminals of the environment left")

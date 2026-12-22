@@ -10,30 +10,24 @@ struct WorkspacePager: ViewModifier {
     @State private var pager = SidebarPager()
     @State private var source = UUID()
 
-    let page: SidebarPage
-
     private var order: [UUID] { environments.workspaces.map(\.id) }
 
     func body(content: Content) -> some View {
-        ZStack {
-            content.modifier(PagerLayer(pager: pager, role: .current))
-            if let incoming = pager.incoming {
-                WorkspacePeek(workspaceID: incoming, page: page).modifier(PagerLayer(pager: pager, role: .incoming))
+        content
+            .environment(pager)
+            .clipped()
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pager.width = $0 }
+            .background {
+                if environments.workspaces.count > 1 {
+                    SidebarSwipeMonitor(onBegin: beginSwipe, onDrag: { pager.drag(by: $0) }, onEnd: endSwipe)
+                }
             }
-        }
-        .clipped()
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pager.width = $0 }
-        .background {
-            if environments.workspaces.count > 1 {
-                SidebarSwipeMonitor(onBegin: beginSwipe, onDrag: { pager.drag(by: $0) }, onEnd: endSwipe)
+            .onChange(of: slide.request) { _, request in
+                guard let request, request.source != source else { return }
+                Task { await follow(request) }
             }
-        }
-        .onChange(of: slide.request) { _, request in
-            guard let request, request.source != source else { return }
-            Task { await follow(request) }
-        }
-        .onAppear { slide.mount() }
-        .onDisappear { slide.unmount() }
+            .onAppear { slide.mount() }
+            .onDisappear { slide.unmount() }
     }
 
     private func beginSwipe() {

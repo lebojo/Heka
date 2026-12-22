@@ -33,9 +33,6 @@ import Foundation
             throw WorkspaceError(message: "FAIL: accepted \(arguments)")
         }
 
-        let floatingRequest = try AgentCLI.parse(["list"], environment: ["HEKA_WORKSPACE_ID": workspaceID.uuidString])
-        try StoreTests.require(floatingRequest.callerWorkspaceID == workspaceID,
-                               "The workspace of a floating terminal reaches the bridge")
         let sent = try await run(["message", "send", "--to", worker.uuidString, "--", "Run $(id) now"], from: boss, in: host)
         try StoreTests.require(sent.ok && sent.sent?.text == "Run $(id) now" && sent.nudged == nil, "A message reaches a terminal of the same scope as data, without a nudge")
         let inbox = try await run(["message", "inbox"], from: worker, in: host)

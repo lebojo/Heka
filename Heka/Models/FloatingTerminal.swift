@@ -51,6 +51,12 @@ struct FloatingTerminal: Codable, Equatable, Sendable {
         focusHistory.first(where: tab.layout.contains) ?? tab.layout.firstTerminalID
     }
 
+    mutating func append(_ other: FloatingTerminal) {
+        panes += other.panes
+        tabs += other.tabs
+        focusHistory += other.focusHistory
+    }
+
     @discardableResult mutating func addTab(path: String) -> Pane {
         let pane = Pane(path: path)
         panes.append(pane)
@@ -100,12 +106,12 @@ struct FloatingTerminal: Codable, Equatable, Sendable {
 }
 
 extension TerminalContext {
-    init(floating pane: FloatingTerminal.Pane, environmentID: UUID = HekaEnvironment.mainID, workspaceID: UUID? = nil) {
+    init(floating pane: FloatingTerminal.Pane, environmentID: UUID = HekaEnvironment.mainID) {
         project = ProjectInfo(id: FloatingTerminal.projectID, name: String(localized: "Floating Terminal"))
         worktree = WorktreeInfo(id: FloatingTerminal.worktreeID, name: pane.path, path: pane.path, isPrimary: true)
         terminal = TerminalRecord(id: pane.id, name: TerminalRecord.defaultName)
         self.environmentID = environmentID
-        self.workspaceID = workspaceID ?? environmentID
+        self.workspaceID = environmentID
     }
 
     var isFloating: Bool { project.id == FloatingTerminal.projectID }

@@ -26,9 +26,6 @@ struct SidebarTasksList: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .top, spacing: 0) { WorkItemRefreshBar() }
-        .sheet(item: Bindable(work).start) { start in
-            WorkItemStartSheet(start: start)
-        }
         .task(id: RefreshKey(inputs: inputs, isActive: workspaceVisible && scenePhase != .background, requests: work.refreshRequests)) {
             guard workspaceVisible, scenePhase != .background else { return }
             try? await Task.sleep(for: .milliseconds(500))

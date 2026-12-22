@@ -4,7 +4,6 @@ import SwiftUI
 struct WorkspaceDeletionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(WorkspaceStore.self) private var workspaceStore
-    @Environment(FloatingTerminalStore.self) private var floating
     @Environment(EnvironmentStore.self) private var store
 
     @State private var error: String?
@@ -21,10 +20,6 @@ struct WorkspaceDeletionSheet: View {
             Text("Its projects move back to “\(destinationName)” and keep their terminals. No file is deleted.")
                 .font(Font.callout).foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if floating.terminalCount(ofWorkspace: workspace.id) > 0 {
-                Text("Its floating terminals are closed too.")
-                    .font(Font.callout).foregroundStyle(Color.textSecondary)
-            }
             if projects.isEmpty {
                 Text("This workspace has no projects.").foregroundStyle(Color.textSecondary)
             } else {
@@ -57,7 +52,6 @@ struct WorkspaceDeletionSheet: View {
             try store.removeWorkspace(workspace.id)
             if workspaceStore.activeWorkspaceID == workspace.id { workspaceStore.switchEnvironment(to: workspace.environmentID) }
             workspaceStore.dissolveWorkspace(workspace.id)
-            floating.forgetWorkspace(workspace.id)
             dismiss()
         } catch {
             self.error = error.localizedDescription

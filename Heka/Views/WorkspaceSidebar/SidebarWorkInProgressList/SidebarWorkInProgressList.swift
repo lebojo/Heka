@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct SidebarWorkInProgressList: View {
-    @Environment(SidebarStore.self) private var store
     @Environment(WindowSelection.self) private var window
 
+    let groups: [WorkInProgressGroup]
     let query: String
 
     private var rows: [WorkInProgressRow] {
-        query.isEmpty ? store.workInProgressRows : WorkInProgress.groups(store.workInProgress, matching: query).flatMap(\.rows)
+        WorkInProgress.groups(groups, matching: query).flatMap(\.rows)
     }
 
     var body: some View {

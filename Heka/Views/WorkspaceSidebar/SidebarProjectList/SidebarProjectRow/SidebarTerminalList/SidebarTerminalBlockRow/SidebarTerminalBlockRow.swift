@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SidebarTerminalBlockRow: View {
+    @Environment(\.previewedCollapsed) private var previewedCollapsed
     @Environment(SidebarStore.self) private var store
     @Environment(WindowSelection.self) private var window
 
@@ -16,7 +17,7 @@ struct SidebarTerminalBlockRow: View {
         if subagents.isEmpty {
             SidebarTerminalBlockLabel(block: block)
         } else {
-            DisclosureGroup(isExpanded: Bindable(store)[expanded: block.id]) {
+            DisclosureGroup(isExpanded: Bindable(store)[expanded: block.id, previewing: previewedCollapsed]) {
                 ForEach(subagents) { subagent in
                     SidebarSubagentRow(subagent: subagent)
                 }

@@ -6,12 +6,16 @@ extension WorkspaceStore {
 
     var visibleFolders: [ProjectFolder] { folders.filter { $0.workspace == activeWorkspaceID } }
 
-    var visibleOrphanWorktrees: [DiscoveredWorktree] { inActiveEnvironment(orphanWorktrees) }
 
     func inActiveEnvironment(_ orphans: [DiscoveredWorktree]) -> [DiscoveredWorktree] {
-        orphans.filter { orphan in
-            guard (orphanOwners[orphan.path] ?? environmentID(forPath: orphan.path)) == activeExecutionID else { return false }
-            return projects.first { $0.path == orphan.repositoryPath }.map { $0.workspace == activeWorkspaceID } ?? (activeWorkspaceID == activeExecutionID)
+        self.orphans(orphans, in: activeWorkspaceID)
+    }
+
+    func orphans(_ orphans: [DiscoveredWorktree], in workspaceID: UUID) -> [DiscoveredWorktree] {
+        let executionID = executionID(of: workspaceID)
+        return orphans.filter { orphan in
+            guard (orphanOwners[orphan.path] ?? environmentID(forPath: orphan.path)) == executionID else { return false }
+            return projects.first { $0.path == orphan.repositoryPath }.map { $0.workspace == workspaceID } ?? (workspaceID == executionID)
         }
     }
 
@@ -63,6 +67,11 @@ extension WorkspaceStore {
     func sameEnvironment(folderID: UUID, parentID: UUID?) -> Bool {
         guard let parentID else { return true }
         return folders.first { $0.id == folderID }?.workspace == folders.first { $0.id == parentID }?.workspace
+    }
+
+    func workInProgress(in workspaceID: UUID) -> [WorkInProgressGroup] {
+        guard workspaceID != activeWorkspaceID else { return workInProgress }
+        return WorkInProgress.groups(in: projects.filter { $0.workspace == workspaceID }, statuses: sessions.agentStatuses, agents: sessions.runningAgents)
     }
 
     func activeAgentCount(in environmentID: UUID) -> Int {

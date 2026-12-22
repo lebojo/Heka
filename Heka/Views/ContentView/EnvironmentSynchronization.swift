@@ -11,12 +11,13 @@ struct EnvironmentSynchronization: ViewModifier {
         content
             .onChange(of: environments.workspaces.map(\.id), initial: true) { _, ids in
                 wireStores()
+                floating.adoptTabs(of: environments.workspaces)
                 if !environments.isReadOnly { store.releaseUnknownWorkspaces(known: Set(ids)) }
             }
             .onChange(of: environments.activeWorkspaceID, initial: true) { _, id in
                 wireStores()
                 store.switchEnvironment(to: id)
-                floating.activate(workspaceID: id, environmentID: store.activeExecutionID,
+                floating.activate(environmentID: store.activeExecutionID,
                                   home: store.activeEnvironmentHome?.path ?? FileManager.default.homeDirectoryForCurrentUser.path)
             }
     }

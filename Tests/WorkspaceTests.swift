@@ -112,18 +112,6 @@ enum WorkspaceTests {
                     && WorkspacePaging.neighbour(of: 0, offset: 5, count: 3) == nil && WorkspacePaging.neighbour(of: 2, offset: -5, count: 3) == nil
                     && WorkspacePaging.neighbour(of: 1, offset: 0, count: 3) == nil, "Only an existing neighbour is revealed")
 
-        let folder = ProjectFolder(name: "Clients")
-        var project = Project(url: URL(fileURLWithPath: "/tmp/peek-a"))
-        project.folderID = folder.id
-        let rows = SidebarFilterInput(folders: [folder], projects: [project, Project(url: URL(fileURLWithPath: "/tmp/peek-b"))], query: "").filtered().peekRows
-        try require(rows.map(\.name) == ["Clients", "peek-a", "peek-b"] && rows.map(\.depth) == [0, 1, 0], "The preview lists folders then projects")
-        let many = (0..<500).map { Project(url: URL(fileURLWithPath: "/tmp/peek-\($0)")) }
-        let started = ContinuousClock.now
-        var checksum = 0
-        for _ in 0..<20 { checksum += SidebarFilterInput(folders: [], projects: many, query: "").filtered().peekRows.count }
-        let preview = started.duration(to: .now)
-        try require(checksum == 20 * SidebarFilterResult.peekLimit && preview < .seconds(1), "The preview is capped and cheap: \(preview)")
-
         let benchmark = ContinuousClock.now
         var sum: CGFloat = 0
         for step in 0..<200_000 {
@@ -133,7 +121,7 @@ enum WorkspaceTests {
         }
         let elapsed = benchmark.duration(to: .now)
         try require(sum.isFinite && elapsed < .milliseconds(500), "Paging maths stays far below a frame: \(elapsed)")
-        print("PASS workspace paging (200k decisions in \(elapsed), 20 previews of 500 projects in \(preview))")
+        print("PASS workspace paging (200k decisions in \(elapsed))")
     }
 
     @MainActor static func store(root: URL) async throws {
@@ -299,6 +287,32 @@ enum WorkspaceTests {
         for round in 0..<200 { total += Workspace(projects: many).projects(in: ids[round % 5]).count }
         let elapsed = started.duration(to: .now)
         try require(total == 4000 && elapsed < .milliseconds(200), "Filtering 100 projects by workspace stays cheap: \(elapsed)")
+        try floatingTabs()
         print("PASS workspaces in the store (200 filters of 100 projects in \(elapsed))")
+    }
+
+    @MainActor private static func floatingTabs() throws {
+        let suite = "heka-floating-\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else { throw WorkspaceError(message: "FAIL: no test defaults") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let container = UUID()
+        let local = HekaWorkspace(name: "Local", environmentID: HekaEnvironment.mainID)
+        let boxed = HekaWorkspace(name: "Boxed", environmentID: container)
+        let key = "floatingTerminal.state"
+        for (name, path) in [(key, "/main"), ("\(key).\(local.id)", "/local"), ("\(key).\(container)", "/container"), ("\(key).\(boxed.id)", "/boxed")] {
+            var saved = FloatingTerminal()
+            saved.addTab(path: path)
+            defaults.set(try JSONEncoder().encode(saved), forKey: name)
+        }
+        let panes = FloatingTerminalStore.savedPaneIDs(in: defaults)
+        let floating = FloatingTerminalStore(sessions: TerminalSessions(), defaults: defaults)
+        floating.activate(environmentID: container, home: "/home")
+        for _ in 0..<2 { floating.adoptTabs(of: [.main, local, boxed]) }
+        try require(floating.state.panes.map(\.path) == ["/container", "/boxed"], "The active environment takes the tabs of its workspaces once")
+        floating.activate(environmentID: HekaEnvironment.mainID, home: "/home")
+        try require(floating.state.panes.map(\.path) == ["/main", "/local"], "A hidden environment takes the tabs of its workspaces too")
+        try require(panes.count == 4 && FloatingTerminalStore.savedPaneIDs(in: defaults) == panes
+                        && defaults.data(forKey: "\(key).\(local.id)") == nil && defaults.data(forKey: "\(key).\(boxed.id)") == nil,
+                    "No pane is lost and no workspace keeps its own tabs")
     }
 }

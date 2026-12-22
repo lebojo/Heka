@@ -84,7 +84,6 @@ struct ForgottenWorktree: Sendable {
     private(set) var orphanWorktrees: [DiscoveredWorktree] = []
     @ObservationIgnored private(set) var orphanOwners: [String: UUID?] = [:]
     private(set) var workInProgress: [WorkInProgressGroup] = []
-    private(set) var workInProgressRows: [WorkInProgressRow] = []
     private var terminalBlocksByWorktree: [UUID: [SidebarTerminalBlock]] = [:]
     @ObservationIgnored private var orphanScan: UInt64 = 0
     private(set) var isImporting = false
@@ -141,7 +140,6 @@ struct ForgottenWorktree: Sendable {
         let groups = WorkInProgress.groups(in: visibleProjects, statuses: sessions.agentStatuses, agents: sessions.runningAgents)
         guard workInProgress != groups else { return }
         workInProgress = groups
-        workInProgressRows = groups.flatMap(\.rows)
     }
 
     private func updateTerminalBlocks(previous: [Project]) {

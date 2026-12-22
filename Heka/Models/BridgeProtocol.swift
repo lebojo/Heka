@@ -12,7 +12,6 @@ struct BridgeRequest: Codable, Sendable {
     var path: String?
     var directory: String?
     var callerTerminalID: UUID?
-    var callerWorkspaceID: UUID?
     var callerProcessID: Int32?
     var command: [String]
     var force: Bool?

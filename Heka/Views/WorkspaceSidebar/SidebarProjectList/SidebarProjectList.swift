@@ -4,6 +4,7 @@ struct SidebarProjectList: View {
     @Environment(SidebarStore.self) private var store
     @Environment(WindowSelection.self) private var window
 
+    let workspaceID: UUID
     let result: SidebarFilterResult
     let query: String
 
@@ -24,7 +25,7 @@ struct SidebarProjectList: View {
                 #endif
             }
             #if os(macOS)
-            SidebarOrphanSection(query: query)
+            SidebarOrphanSection(workspaceID: workspaceID, query: query)
             #endif
         }
         .listStyle(.sidebar)

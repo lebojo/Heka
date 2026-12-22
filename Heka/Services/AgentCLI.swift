@@ -193,7 +193,6 @@ enum AgentCLI {
                                     worktreeID: environment["HEKA_WORKTREE_ID"].flatMap(UUID.init(uuidString:)), command: [])
         request.directory = currentDirectory
         request.callerTerminalID = environment["HEKA_TERMINAL_ID"].flatMap(UUID.init(uuidString:))
-        request.callerWorkspaceID = environment["HEKA_WORKSPACE_ID"].flatMap(UUID.init(uuidString:))
         if arguments == ["list"] { request.action = "list"; return request }
         if arguments.count == 3, arguments[0...1] == ["project", "add"] {
             request.action = "project.add"

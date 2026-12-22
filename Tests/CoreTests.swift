@@ -223,6 +223,12 @@ import Foundation
         try require(floatingContext.isFloating && floatingContext.worktree.path == "/one", "Floating terminals are told apart from workspace terminals")
         let floatingRequest = try AgentCLI.parse(["terminal", "create"], environment: [:], currentDirectory: "/one")
         try require(floatingRequest.projectID == nil && floatingRequest.worktreeID == nil && floatingRequest.directory == "/one", "Without exported IDs the CLI infers the project from the current folder")
+        var merged = floating
+        var workspaceTabs = FloatingTerminal()
+        let adopted = workspaceTabs.addTab(path: "/other")
+        merged.append(workspaceTabs)
+        try require(merged.tabs == floating.tabs + workspaceTabs.tabs && merged.pane(adopted.id) == adopted && merged.focusedID == floating.focusedID,
+                    "Adopting the tabs of a workspace keeps every tab and the focus")
         floating.close(right.id)
         try require(floating.selectedTab?.layout == .terminal(second.id) && floating.focusedID == second.id, "Closing a pane focuses its neighbour")
         floating.close(second.id)

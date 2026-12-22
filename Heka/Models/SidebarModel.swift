@@ -5,7 +5,6 @@ import Foundation
     var projects: [Project] { get }
     var activeWorkspaceID: UUID { get }
     var workInProgress: [WorkInProgressGroup] { get }
-    var workInProgressRows: [WorkInProgressRow] { get }
 
     subscript(expanded id: UUID) -> Bool { get set }
     func isExpanded(_ id: UUID) -> Bool
@@ -27,6 +26,11 @@ import Foundation
 
 extension SidebarModel {
     func coordinationAttention(_ id: UUID) -> Int { 0 }
+
+    subscript(expanded id: UUID, previewing collapsed: Set<UUID>?) -> Bool {
+        get { collapsed.map { !$0.contains(id) } ?? isExpanded(id) }
+        set { setExpanded(id, newValue) }
+    }
 }
 
 #if os(macOS)

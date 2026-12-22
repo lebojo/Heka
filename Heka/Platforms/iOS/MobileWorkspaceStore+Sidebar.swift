@@ -6,7 +6,6 @@ extension MobileWorkspaceStore: SidebarModel {
     var workInProgress: [WorkInProgressGroup] {
         WorkInProgress.groups(in: workspace.projects(in: activeWorkspaceID), statuses: activity.statuses, agents: activity.agents)
     }
-    var workInProgressRows: [WorkInProgressRow] { workInProgress.flatMap(\.rows) }
 
     subscript(expanded id: UUID) -> Bool {
         get { isExpanded(id) }

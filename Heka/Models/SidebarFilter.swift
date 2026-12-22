@@ -45,31 +45,3 @@ struct SidebarFilterInput: Equatable {
         return SidebarFilterResult(groups: groups, ungrouped: (byFolder[nil] ?? []).filter(projectMatches))
     }
 }
-
-struct SidebarPeekRow: Identifiable, Equatable {
-    let id: UUID
-    let name: String
-    let appearance: SidebarAppearance
-    let depth: Int
-}
-
-extension SidebarFilterResult {
-    static let peekLimit = 60
-
-    var peekRows: [SidebarPeekRow] {
-        var rows: [SidebarPeekRow] = []
-        func add(_ group: Group, depth: Int) {
-            guard rows.count < Self.peekLimit else { return }
-            rows.append(SidebarPeekRow(id: group.folder.id, name: group.folder.name, appearance: group.folder.appearance, depth: depth))
-            group.subgroups.forEach { add($0, depth: depth + 1) }
-            for project in group.projects where rows.count < Self.peekLimit {
-                rows.append(SidebarPeekRow(id: project.id, name: project.name, appearance: project.appearance, depth: depth + 1))
-            }
-        }
-        groups.forEach { add($0, depth: 0) }
-        for project in ungrouped where rows.count < Self.peekLimit {
-            rows.append(SidebarPeekRow(id: project.id, name: project.name, appearance: project.appearance, depth: 0))
-        }
-        return rows
-    }
-}

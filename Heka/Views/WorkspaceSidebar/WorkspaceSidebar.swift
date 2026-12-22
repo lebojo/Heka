@@ -14,13 +14,11 @@ struct WorkspaceSidebar: View {
             VStack(spacing: 0) {
                 HStack {
                     if page == .projects {
-                        EnvironmentSwitcher(showsEnvironment: true)
-                        Spacer()
+                        SidebarWorkspaceTitle(showsEnvironment: true)
                         SidebarAddMenu()
                     } else {
                         Text(page.title).font(Font.headline)
-                        Spacer()
-                        EnvironmentSwitcher(showsEnvironment: false)
+                        SidebarWorkspaceTitle(showsEnvironment: false)
                     }
                 }
                 .frame(minHeight: IconSize.l)
@@ -29,11 +27,11 @@ struct WorkspaceSidebar: View {
                 SearchField(text: $search, prompt: page.searchPrompt)
                     .padding(.horizontal, Spacing.l).padding(.top, Spacing.m).padding(.bottom, Spacing.l)
 
-                SidebarPageContent(page: page, query: search)
+                SidebarPages(page: page, query: search)
                     .environment(workItems)
                     .safeAreaInset(edge: .bottom, spacing: 0) { UsageBar() }
             }
-            .modifier(WorkspacePager(page: page))
+            .modifier(WorkspacePager())
 
             SidebarFooter()
         }

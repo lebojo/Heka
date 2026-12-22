@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SidebarFolderRow: View {
+    @Environment(\.previewedCollapsed) private var previewedCollapsed
     @Environment(SidebarStore.self) private var store
     @Environment(WorkspacePresentation.self) private var presentation
 
@@ -12,7 +13,7 @@ struct SidebarFolderRow: View {
     private var folder: ProjectFolder { group.folder }
 
     private var expanded: Binding<Bool> {
-        query.isEmpty ? Bindable(store)[expanded: folder.id] : .constant(true)
+        query.isEmpty ? Bindable(store)[expanded: folder.id, previewing: previewedCollapsed] : .constant(true)
     }
 
     var body: some View {
