@@ -69,6 +69,10 @@ extension WorkspaceStore {
         return folders.first { $0.id == folderID }?.workspace == folders.first { $0.id == parentID }?.workspace
     }
 
+    func terminals(in workspaceID: UUID) -> [TerminalRecord] {
+        projects.filter { $0.workspace == workspaceID }.flatMap(\.worktrees).flatMap(\.terminals)
+    }
+
     func workInProgress(in workspaceID: UUID) -> [WorkInProgressGroup] {
         guard workspaceID != activeWorkspaceID else { return workInProgress }
         return WorkInProgress.groups(in: projects.filter { $0.workspace == workspaceID }, statuses: sessions.agentStatuses, agents: sessions.runningAgents)

@@ -709,7 +709,7 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(!groups.isExpanded(groupedProject().worktrees[lockedIndex!].id), "A discovered worktree starts collapsed")
         _ = try await GitService.run(["worktree", "lock", locked.path], at: gitRoot.path)
         let lockedTerminal = try groups.addTerminal(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id, select: false).terminal.id
-        let otherTerminal = groupedProject().worktrees.flatMap(\.terminals).first { $0.id != lockedTerminal }!.id
+        let otherTerminal = try groups.addTerminal(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id, select: false).terminal.id
         groups.coordination.mutate { _ = try? $0.send(from: lockedTerminal, to: otherTerminal, kind: .done, text: "kept while deletion fails", thread: nil) }
         do {
             try await groups.deleteWorktree(projectID: grouped.id, worktreeID: groupedProject().worktrees[lockedIndex!].id)
@@ -945,7 +945,7 @@ private final class ChangeFlag: @unchecked Sendable {
         try require(workProject.environmentID == workID && switching.folders.first { $0.id == workFolder }?.environmentID == workID
                         && workProject.environment == workID, "Projects and folders added in an environment are stamped with it")
         try require(switching.visibleProjects.map(\.id) == [workProject.id] && switching.visibleFolders.map(\.id) == [workFolder]
-                        && switching.terminalCount == 1, "Only the active environment's projects, folders and terminals are visible")
+                        && switching.terminals(in: switching.activeWorkspaceID).count == 1, "Only the active environment's projects, folders and terminals are visible")
         do { try switching.addProject(macSecond); throw WorkspaceError(message: "FAIL: This Mac folder accepted in an environment") } catch let error as WorkspaceError where error.message.hasPrefix("FAIL") { throw error } catch {
             try require(error.localizedDescription.contains("This Mac") && error.localizedDescription.contains("Work") && error.localizedDescription.contains(support.path), "An environment refuses a folder on This Mac and shows its home")
         }
@@ -965,7 +965,7 @@ private final class ChangeFlag: @unchecked Sendable {
 
         switching.switchEnvironment(to: HekaEnvironment.mainID)
         try require(switching.selection == macTerminals[1] && !switching.isExpanded(macProject.id), "Switching back restores This Mac's selection and collapsed set")
-        try require(switching.visibleProjects.map(\.id) == [macProject.id] && switching.terminalCount == 2, "This Mac shows only its own projects again")
+        try require(switching.visibleProjects.map(\.id) == [macProject.id] && switching.terminals(in: switching.activeWorkspaceID).count == 2, "This Mac shows only its own projects again")
         try require(switching.environmentViews[workID]?.collapsed == [workProject.id], "A workspace sliding in previews its own collapsed set")
         switching.switchEnvironment(to: workID)
         try require(switching.selection == workTerminal && !switching.isExpanded(workProject.id) && switching.isExpanded(macProject.id), "Each environment keeps its own selection and collapsed set")

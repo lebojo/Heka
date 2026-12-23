@@ -236,8 +236,7 @@ enum GitService {
             entry.path != project.path && !entry.isPrunable && belongs(entry.path, to: project) && FileManager.default.fileExists(atPath: entry.path)
         }
         return entries.map { entry in
-            Worktree(name: entry.branch ?? URL(fileURLWithPath: entry.path).lastPathComponent, path: entry.path,
-                     terminals: [TerminalRecord(name: "Terminal")])
+            Worktree(name: entry.branch ?? URL(fileURLWithPath: entry.path).lastPathComponent, path: entry.path)
         }
     }
 }

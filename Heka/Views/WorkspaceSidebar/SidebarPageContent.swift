@@ -21,7 +21,10 @@ struct SidebarPageContent: View {
                     store.acceptDroppedFolders(urls)
                 } isTargeted: { isDropTargeted = $0 && store.canImport }
         case .workInProgress:
-            SidebarWorkInProgressList(groups: store.workInProgress(in: workspaceID), query: query)
+            VStack(spacing: 0) {
+                SidebarTerminalCount(workspaceID: workspaceID)
+                SidebarWorkInProgressList(groups: store.workInProgress(in: workspaceID), query: query)
+            }
         case .tasks:
             if workspaceID == store.activeWorkspaceID { SidebarTasksList(query: query) } else { Color.clear }
         }

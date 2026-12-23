@@ -1247,7 +1247,6 @@ struct AgentScan: Sendable {
 
     var runningCount: Int { entries.values.filter { !$0.hasExited }.count }
     var hasSessions: Bool { !entries.isEmpty }
-    var runningWorkspaceCount: Int { entries.values.filter { !$0.isFloating && !$0.hasExited }.count }
 
     func session(_ id: UUID) -> TerminalSession? { entries[id] }
     func subagent(_ id: UUID?) -> SubagentSelection? {

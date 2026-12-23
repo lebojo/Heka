@@ -4,19 +4,23 @@ struct SidebarFooter: View {
     @Environment(WorkspaceStore.self) private var store
     @Environment(EnvironmentStore.self) private var environments
 
+    private var showsStrip: Bool { !environments.environments.isEmpty }
+
     var body: some View {
-        VStack(spacing: 0) {
-            Divider()
-            if !environments.environments.isEmpty { WorkspaceStrip() }
-            HStack(spacing: Spacing.s) {
-                Image(systemName: "terminal")
-                Text(store.isImporting ? "Importing repositories…" : "\(store.terminalCount) terminals")
-                    .padding(.trailing, Spacing.m + Spacing.s).frame(maxWidth: .infinity, alignment: .leading)
-                if store.isImporting { ProgressView().controlSize(.mini) }
-                else { Text("\(store.sessions.runningWorkspaceCount) open") }
+        if showsStrip || store.isImporting {
+            VStack(spacing: 0) {
+                Divider()
+                if showsStrip { WorkspaceStrip().padding(.bottom, Spacing.m) }
+                if store.isImporting {
+                    HStack(spacing: Spacing.s) {
+                        Text("Importing repositories…")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        ProgressView().controlSize(.mini)
+                    }
+                    .font(Font.s).foregroundStyle(Color.textSecondary)
+                    .padding(Spacing.l)
+                }
             }
-            .font(Font.s).foregroundStyle(Color.textSecondary)
-            .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.l)
         }
     }
 }

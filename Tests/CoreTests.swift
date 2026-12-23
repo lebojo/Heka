@@ -521,6 +521,7 @@ import Foundation
         try require(original == "main", "Original checkout unchanged")
         let discovered = try await GitService.existingWorktrees(project: gitProject)
         try require(discovered.contains(where: { $0.path == worktree.path && $0.name == branch }), "Discover existing worktrees and preserve branch name")
+        try require(discovered.allSatisfy(\.terminals.isEmpty), "Discovered worktrees come without a terminal")
         do {
             _ = try await GitService.createWorktree(project: gitProject, branch: "feature/agent-tests", root: root)
             throw WorkspaceError(message: "FAIL: branch used by another worktree accepted")

@@ -134,8 +134,6 @@ struct ForgottenWorktree: Sendable {
         } catch { errorMessage = String(localized: "The organization is still unreadable. The original file is kept: \(fileURL.path)\n\(error.localizedDescription)") }
     }
 
-    var terminalCount: Int { visibleProjects.reduce(0) { $0 + $1.worktrees.reduce(0) { $0 + $1.terminals.count } } }
-
     func updateWorkInProgress() {
         let groups = WorkInProgress.groups(in: visibleProjects, statuses: sessions.agentStatuses, agents: sessions.runningAgents)
         guard workInProgress != groups else { return }
@@ -1243,9 +1241,8 @@ struct ForgottenWorktree: Sendable {
                 try? await GitService.existingWorktrees(project: project)
             }.value
             if let index = projects.firstIndex(where: { $0.id == projectID }),
-               var partial = recovered?.first(where: { $0.path == error.path }),
+               let partial = recovered?.first(where: { $0.path == error.path }),
                !projects[index].worktrees.contains(where: { $0.path == partial.path }) {
-                partial.terminals = []
                 projects[index].worktrees.append(partial)
                 reveal(projectID: projectID, worktreeID: partial.id)
                 save()
