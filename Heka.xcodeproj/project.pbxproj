@@ -7,9 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A30000000000000000000001 /* Textual in Frameworks */ = {isa = PBXBuildFile; productRef = A30000000000000000000002 /* Textual */; };
 		A10000000000000000000001 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000002 /* SwiftTerm */; };
 		A20000000000000000000001 /* skills in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* skills */; };
+		A30000000000000000000001 /* Textual in Frameworks */ = {isa = PBXBuildFile; productRef = A30000000000000000000002 /* Textual */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -541,9 +541,9 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				HEKA_RELEASE_TAG = "";
-				"INFOPLIST_KEY_ITSAppUsesNonExemptEncryption[sdk=iphoneos*]" = NO;
 				"INFOPLIST_FILE[sdk=macosx*]" = "Configuration/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Heka;
+				"INFOPLIST_KEY_ITSAppUsesNonExemptEncryption[sdk=iphoneos*]" = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				"INFOPLIST_KEY_NSCameraUsageDescription[sdk=iphone*]" = "Heka uses the camera to scan the QR code shown on your Mac.";
 				"INFOPLIST_KEY_NSLocalNetworkUsageDescription[sdk=iphone*]" = "Heka connects to your Mac on the local network to resume your sessions.";
@@ -854,9 +854,9 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				HEKA_RELEASE_TAG = "";
-				"INFOPLIST_KEY_ITSAppUsesNonExemptEncryption[sdk=iphoneos*]" = NO;
 				"INFOPLIST_FILE[sdk=macosx*]" = "Configuration/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Heka;
+				"INFOPLIST_KEY_ITSAppUsesNonExemptEncryption[sdk=iphoneos*]" = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				"INFOPLIST_KEY_NSCameraUsageDescription[sdk=iphone*]" = "Heka uses the camera to scan the QR code shown on your Mac.";
 				"INFOPLIST_KEY_NSLocalNetworkUsageDescription[sdk=iphone*]" = "Heka connects to your Mac on the local network to resume your sessions.";
@@ -915,11 +915,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		A30000000000000000000003 /* XCRemoteSwiftPackageReference "textual" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/gonzalezreal/textual";
-			requirement = { kind = exactVersion; version = 0.5.0; };
-		};
 		A10000000000000000000003 /* XCRemoteSwiftPackageReference "SwiftTerm" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/migueldeicaza/SwiftTerm.git";
@@ -928,18 +923,26 @@
 				version = 1.99.3;
 			};
 		};
+		A30000000000000000000003 /* XCRemoteSwiftPackageReference "textual" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/gonzalezreal/textual";
+			requirement = {
+				kind = exactVersion;
+				version = 0.5.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A30000000000000000000002 /* Textual */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A30000000000000000000003 /* XCRemoteSwiftPackageReference "textual" */;
-			productName = Textual;
-		};
 		A10000000000000000000002 /* SwiftTerm */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000003 /* XCRemoteSwiftPackageReference "SwiftTerm" */;
 			productName = SwiftTerm;
+		};
+		A30000000000000000000002 /* Textual */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A30000000000000000000003 /* XCRemoteSwiftPackageReference "textual" */;
+			productName = Textual;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
