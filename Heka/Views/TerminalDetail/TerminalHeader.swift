@@ -4,6 +4,7 @@ import SwiftUI
 struct TerminalHeader: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(WorkspacePresentation.self) private var presentation
+    @Environment(WindowState.self) private var window
 
     let store: WorkspaceStore
     let context: TerminalContext
@@ -46,7 +47,7 @@ struct TerminalHeader: View {
     }
 
     private func addTerminal() {
-        let current = context
+        guard let current = window.selectedContext else { return }
         store.openTerminal(projectID: current.project.id, worktreeID: current.worktree.id, launch: settings.agentLaunch)
     }
 
@@ -55,7 +56,7 @@ struct TerminalHeader: View {
     }
 
     private func split(_ axis: SplitAxis) {
-        let current = context
+        guard let current = window.selectedContext else { return }
         let launch = settings.agentLaunch
         let runtime = store.nativeRuntime(for: launch, on: .newTerminal, projectID: current.project.id)
         do {
