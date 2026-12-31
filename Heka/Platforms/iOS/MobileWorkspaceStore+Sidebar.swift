@@ -13,7 +13,8 @@ extension MobileWorkspaceStore: SidebarModel {
     }
 
     func terminalBlocks(in worktreeID: UUID, matching query: String) -> [SidebarTerminalBlock] {
-        guard let worktree = workspace.projects.lazy.flatMap(\.worktrees).first(where: { $0.id == worktreeID }) else { return [] }
+        let projects = [workspace] + visitedWorkspaces.values
+        guard let worktree = projects.lazy.flatMap(\.projects).flatMap(\.worktrees).first(where: { $0.id == worktreeID }) else { return [] }
         let terminals = query.isEmpty ? worktree.terminals : worktree.terminals.filter { $0.name.localizedStandardContains(query) }
         return worktree.terminalBlocks(showing: terminals)
     }

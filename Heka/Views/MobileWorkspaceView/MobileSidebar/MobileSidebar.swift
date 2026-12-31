@@ -11,8 +11,7 @@ struct MobileSidebar: View {
     @Bindable var store: MobileWorkspaceStore
 
     var body: some View {
-        let filtered = SidebarFilterInput(folders: store.workspace.folders, projects: store.workspace.projects, query: page == .projects ? search : "").filtered()
-        MobileSidebarPage(page: page, result: filtered, query: search)
+        MobileSidebarPages(settingsVisible: $settingsVisible, page: page, query: search)
             .modifier(MobileRemovalConfirmation())
             .environment(store)
             .environment(presentation)
@@ -21,11 +20,6 @@ struct MobileSidebar: View {
                 WorkspaceEditor(store: store, sheet: item, defaultLaunch: store.agentLaunch, agents: store.installedAgents)
             }
             .searchable(text: $search, prompt: Text(page.searchPrompt))
-            .overlay {
-                MobileSidebarPlaceholder(settingsVisible: $settingsVisible,
-                                         isEmpty: store.workspace.projects.isEmpty && store.workspace.folders.isEmpty,
-                                         isConnected: store.isConnected, hasNoResults: page == .projects && filtered.groups.isEmpty && filtered.ungrouped.isEmpty, search: search)
-            }
             .safeAreaInset(edge: .bottom) {
                 MobileConnectionStatus(isConnected: store.isConnected, text: store.statusText)
             }

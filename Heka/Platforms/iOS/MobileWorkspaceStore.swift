@@ -30,6 +30,8 @@ import Observation
     }
     private(set) var environments: [EnvironmentSummary] = []
     private(set) var activeWorkspaceID: UUID
+    private(set) var isLoadingWorkspace = false
+    private(set) var visitedWorkspaces: [UUID: Workspace] = [:]
     private(set) var session: MobileTerminalSession?
     private(set) var connectionID = UUID()
     private(set) var repositoryRevision = 0
@@ -210,6 +212,8 @@ import Observation
 
     private func resetWorkspace() {
         workspace = Workspace()
+        isLoadingWorkspace = false
+        visitedWorkspaces = [:]
         environments = []
         activeWorkspaceID = Self.savedEnvironment(for: selectedHostID)
         installedAgents = []
@@ -303,9 +307,12 @@ import Observation
                     switch event {
                     case .workspace(let value):
                         if workspace != value { workspace = value }
+                        isLoadingWorkspace = false
                         if selectedID != nil, selection == selectedID, context == nil { selection = nil; session = nil }
                     case .environments(let summaries, let active):
                         if environments != summaries { environments = summaries }
+                        let known = Set(summaries.map(\.id))
+                        visitedWorkspaces = visitedWorkspaces.filter { known.contains($0.key) }
                         if active != activeWorkspaceID { rememberEnvironment(active) }
                     case .terminal(let snapshot):
                         guard selection == selectedID else { continue }
@@ -355,10 +362,17 @@ import Observation
 
     func switchEnvironment(to id: UUID) {
         guard id != activeWorkspaceID else { return }
+        if !isLoadingWorkspace { visitedWorkspaces[activeWorkspaceID] = workspace }
         rememberEnvironment(id)
-        workspace = Workspace()
+        isLoadingWorkspace = visitedWorkspaces[id] == nil
+        workspace = visitedWorkspaces[id] ?? Workspace()
         selection = nil
         connectionID = UUID()
+    }
+
+    func workspace(in id: UUID) -> Workspace? {
+        guard id == activeWorkspaceID else { return visitedWorkspaces[id] }
+        return isLoadingWorkspace ? nil : workspace
     }
 
     private func rememberEnvironment(_ id: UUID) {
