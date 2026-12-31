@@ -2,6 +2,9 @@ import Foundation
 
 enum InspectorTab: String, CaseIterable, Identifiable {
     case files, agents, git, checks
+    #if os(macOS)
+    case tasks
+    #endif
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -9,6 +12,9 @@ enum InspectorTab: String, CaseIterable, Identifiable {
         case .agents: String(localized: "Agents")
         case .git: "Git"
         case .checks: "Checks"
+        #if os(macOS)
+        case .tasks: String(localized: "Tasks")
+        #endif
         }
     }
     var symbol: String {
@@ -17,6 +23,9 @@ enum InspectorTab: String, CaseIterable, Identifiable {
         case .agents: "square.grid.2x2"
         case .git: "arrow.triangle.branch"
         case .checks: "checklist"
+        #if os(macOS)
+        case .tasks: "list.bullet.clipboard"
+        #endif
         }
     }
 }

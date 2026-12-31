@@ -25,8 +25,6 @@ struct SidebarPageContent: View {
                 SidebarTerminalCount(workspaceID: workspaceID)
                 SidebarWorkInProgressList(groups: store.workInProgress(in: workspaceID), query: query)
             }
-        case .tasks:
-            if workspaceID == store.activeWorkspaceID { SidebarTasksList(query: query) } else { Color.clear }
         }
     }
 }

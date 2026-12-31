@@ -39,6 +39,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
     case environment8
     case environment9
     case revealInSidebar
+    case filterSidebar
     case jumpAnywhere
     case newTerminal
     case splitRight
@@ -70,7 +71,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
 
     var area: ShortcutArea {
         switch self {
-        case .addProject, .importFolder, .newWindow, .newVirtualFolder, .floatingTerminal, .dictate, .revealInSidebar, .jumpAnywhere,
+        case .addProject, .importFolder, .newWindow, .newVirtualFolder, .floatingTerminal, .dictate, .revealInSidebar, .filterSidebar, .jumpAnywhere,
              .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9: .app
         case .newTerminal, .splitRight, .splitDown, .openBrowser, .previousTab, .nextTab,
              .selectTab1, .selectTab2, .selectTab3, .selectTab4, .selectTab5, .selectTab6, .selectTab7, .selectTab8, .selectTab9: .terminal
@@ -90,6 +91,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
             "Switch to Environment \(environmentNumber)"
         case .revealInSidebar: "Reveal in Sidebar"
+        case .filterSidebar: "Filter Sidebar"
         case .jumpAnywhere: "Jump Anywhere…"
         case .newTerminal: "New Terminal"
         case .splitRight: "Split Right"
@@ -115,6 +117,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .environment1, .environment2, .environment3, .environment4, .environment5, .environment6, .environment7, .environment8, .environment9:
             KeyCombination(Character(String(environmentNumber)), modifiers: [.command, .control])
         case .revealInSidebar: KeyCombination("j")
+        case .filterSidebar: KeyCombination("f")
         case .jumpAnywhere: KeyCombination("k")
         case .newTerminal: KeyCombination("t")
         case .splitRight: KeyCombination("d")

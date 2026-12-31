@@ -2,25 +2,9 @@
 import Foundation
 import Observation
 
-struct WorkItemSection: Identifiable, Equatable, Sendable {
-    enum Kind: Hashable, Sendable {
-        case project(UUID)
-    }
-
-    enum Outcome: Equatable, Sendable {
-        case loaded(WorkItemPage)
-        case failed(WorkItemError)
-    }
-
-    let kind: Kind
-    let title: String
-    var outcome: Outcome?
-
-    var id: Kind { kind }
-
-    var projectID: UUID? {
-        if case .project(let id) = kind { id } else { nil }
-    }
+enum WorkItemOutcome: Equatable, Sendable {
+    case loaded(WorkItemPage)
+    case failed(WorkItemError)
 }
 
 struct WorkItemStart: Identifiable, Equatable, Sendable {
@@ -31,103 +15,38 @@ struct WorkItemStart: Identifiable, Equatable, Sendable {
 }
 
 @MainActor @Observable final class WorkItemStore {
-    struct Inputs: Hashable, Sendable {
-        struct Repository: Hashable, Sendable {
-            let id: UUID
-            let name: String
-            let path: String
-        }
+    typealias Loader = @Sendable (String) async -> WorkItemOutcome?
 
-        let projects: [Repository]
-        let hiddenProjects: Int
-
-        init(projects: [Project], settings: TaskSettings) {
-            self.projects = projects.prefix(WorkItemStore.projectCap).map { Repository(id: $0.id, name: $0.name, path: $0.path) }
-            hiddenProjects = max(0, projects.count - WorkItemStore.projectCap)
-        }
-    }
-
-    typealias Loader = @Sendable (WorkItemSection.Kind, Inputs) async -> WorkItemSection.Outcome?
-
-    nonisolated static let projectCap = 25
-    static let concurrency = 4
     static let refreshInterval: Duration = .seconds(300)
     static let freshness: Duration = .seconds(60)
 
-    private(set) var sections: [WorkItemSection] = []
-    private(set) var isRefreshing = false
-    private(set) var hiddenProjects = 0
-    private(set) var refreshRequests = 0
+    private(set) var outcomes: [UUID: WorkItemOutcome] = [:]
+    private(set) var loading: Set<UUID> = []
     var start: WorkItemStart?
-    @ObservationIgnored private var running: Task<Void, Never>?
-    @ObservationIgnored private var generation = UUID()
-    @ObservationIgnored private var loadedInputs: Inputs?
-    @ObservationIgnored private var loadedAt: ContinuousClock.Instant?
-    @ObservationIgnored private var isForced = false
+    @ObservationIgnored private var loadedAt: [UUID: ContinuousClock.Instant] = [:]
     @ObservationIgnored private let loader: Loader
 
-    init(loader: @escaping Loader = WorkItemStore.load) {
+    init(loader: @escaping Loader = { await WorkItemStore.load(at: $0) }) {
         self.loader = loader
     }
 
-    func requestRefresh() {
-        isForced = true
-        refreshRequests += 1
+    func invalidate(_ projectID: UUID) {
+        loadedAt[projectID] = nil
     }
 
-    func stop() {
-        running?.cancel()
+    func refresh(_ projectID: UUID, at path: String) async {
+        let isFresh = loadedAt[projectID].map { $0.duration(to: .now) < Self.freshness } == true
+        guard !isFresh else { return }
+        loading.insert(projectID)
+        defer { loading.remove(projectID) }
+        guard let outcome = await loader(path), !Task.isCancelled else { return }
+        if outcomes[projectID] != outcome { outcomes[projectID] = outcome }
+        loadedAt[projectID] = .now
     }
 
-    func refresh(_ inputs: Inputs) async {
-        let isFresh = loadedAt.map { $0.duration(to: .now) < Self.freshness } == true
-        guard isForced || !isFresh || loadedInputs != inputs else { return }
-        isForced = false
-        running?.cancel()
-        let token = UUID()
-        generation = token
-        let task = Task { await self.reload(inputs, token: token) }
-        running = task
-        await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
-    }
-
-    private func reload(_ inputs: Inputs, token: UUID) async {
-        let previous = Dictionary(sections.map { ($0.kind, $0.outcome) }, uniquingKeysWith: { first, _ in first })
-        let kinds = inputs.projects.map { (WorkItemSection.Kind.project($0.id), $0.name) }
-        sections = kinds.map { WorkItemSection(kind: $0.0, title: $0.1, outcome: previous[$0.0] ?? nil) }
-        hiddenProjects = inputs.hiddenProjects
-        isRefreshing = true
-        let loader = loader
-        await withTaskGroup(of: (WorkItemSection.Kind, WorkItemSection.Outcome?).self) { group in
-            var pending = kinds.map(\.0).makeIterator()
-            func addNext() {
-                guard let kind = pending.next() else { return }
-                group.addTask { (kind, await loader(kind, inputs)) }
-            }
-            for _ in 0..<Self.concurrency { addNext() }
-            for await (kind, outcome) in group {
-                guard generation == token, !Task.isCancelled else { break }
-                if let outcome, let index = sections.firstIndex(where: { $0.kind == kind }), sections[index].outcome != outcome {
-                    sections[index].outcome = outcome
-                }
-                addNext()
-            }
-            group.cancelAll()
-        }
-        guard generation == token else { return }
-        isRefreshing = false
-        guard !Task.isCancelled else { return }
-        loadedInputs = inputs
-        loadedAt = .now
-    }
-
-    @concurrent static func load(_ kind: WorkItemSection.Kind, _ inputs: Inputs) async -> WorkItemSection.Outcome? {
+    @concurrent static func load(at path: String) async -> WorkItemOutcome? {
         do {
-            switch kind {
-            case .project(let id):
-                guard let project = inputs.projects.first(where: { $0.id == id }) else { return nil }
-                return .loaded(try await ForgeWorkItems.page(at: project.path))
-            }
+            return .loaded(try await ForgeWorkItems.page(at: path))
         } catch is CancellationError {
             return nil
         } catch let error as WorkItemError {

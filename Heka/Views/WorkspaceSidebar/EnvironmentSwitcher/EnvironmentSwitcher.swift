@@ -10,8 +10,6 @@ struct EnvironmentSwitcher: View {
     @State private var creating: NewEnvironmentKind?
     @State private var renaming: HekaWorkspace?
 
-    let showsEnvironment: Bool
-
     var body: some View {
         Menu {
             EnvironmentSwitcherItems()
@@ -24,10 +22,10 @@ struct EnvironmentSwitcher: View {
                 openSettings()
             }
         } label: {
-            EnvironmentSwitcherLabel(workspace: environments.activeWorkspace, showsEnvironment: showsEnvironment)
+            EnvironmentSwitcherLabel(workspace: environments.activeWorkspace)
         }
         .menuStyle(.button)
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize(horizontal: false, vertical: true)
         .help("Switch workspace")

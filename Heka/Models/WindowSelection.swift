@@ -6,7 +6,6 @@ import Observation
         didSet { if oldValue != id { didChange?(oldValue) } }
     }
     var revealRequest: SidebarReveal?
-    var pageRequest: SidebarPage?
     var highlightedBlockID: UUID?
     @ObservationIgnored var didChange: (@MainActor (UUID?) -> Void)?
 

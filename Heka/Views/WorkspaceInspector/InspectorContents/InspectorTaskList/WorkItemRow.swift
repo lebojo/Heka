@@ -25,7 +25,7 @@ struct WorkItemRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .popover(isPresented: $showsDetail, arrowEdge: .trailing) {
+        .popover(isPresented: $showsDetail, arrowEdge: .leading) {
             WorkItemDetail(item: item, projectID: projectID)
         }
         .contextMenu { WorkItemActions(item: item, projectID: projectID) }

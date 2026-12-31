@@ -3,6 +3,7 @@ import SwiftUI
 struct WorkspaceSplitView<Sidebar: View, Detail: View, Inspector: View>: View {
     #if os(macOS)
     @Environment(WindowSelection.self) private var window
+    @Environment(WorkspacePresentation.self) private var presentation
     #endif
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -37,7 +38,7 @@ struct WorkspaceSplitView<Sidebar: View, Detail: View, Inspector: View>: View {
         .onChange(of: window.revealRequest?.id) {
             if window.revealRequest != nil { columnVisibility = .all }
         }
-        .onChange(of: window.pageRequest) { columnVisibility = .all }
+        .onChange(of: presentation.sidebarFilterRequests) { columnVisibility = .all }
         #endif
         .inspector(isPresented: $inspectorVisible) {
             inspector

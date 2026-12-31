@@ -4,6 +4,9 @@ struct WorkspaceInspector: View {
     @SceneStorage("inspectorTab") private var tab: InspectorTab = .files
 
     @State private var previews = InspectorPreviews()
+    #if os(macOS)
+    @State private var workItems = WorkItemStore()
+    #endif
 
     let context: TerminalContext?
     let source: any InspectorSource
@@ -25,6 +28,8 @@ struct WorkspaceInspector: View {
         .toolbar {
             ToolbarItem { InspectorTabPicker(tab: $tab) }
         }
+        .environment(workItems)
+        .sheet(item: $workItems.start) { WorkItemStartSheet(start: $0) }
         #else
         .safeAreaInset(edge: .top) {
             InspectorTabPicker(tab: $tab)

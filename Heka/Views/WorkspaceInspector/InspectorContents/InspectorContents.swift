@@ -22,6 +22,9 @@ struct InspectorContents: View {
             case .files: InspectorFileTree(path: context.worktree.path, refresh: refresh, source: source)
             case .agents: AgentConversationList(context: context, refresh: refresh, source: source)
             case .git, .checks: InspectorRepositoryContent(model: model, tab: tab, refresh: refresh, source: source)
+            #if os(macOS)
+            case .tasks: InspectorTaskList(projectID: context.project.id, path: context.worktree.path, refresh: refresh)
+            #endif
             }
         }
         .environment(model)

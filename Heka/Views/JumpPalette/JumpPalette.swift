@@ -3,6 +3,7 @@ import SwiftUI
 
 struct JumpPalette: View {
     @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.general
+    @SceneStorage("inspectorTab") private var inspectorTab: InspectorTab = .files
 
     @Environment(WorkspaceStore.self) private var store
     @Environment(EnvironmentStore.self) private var environments
@@ -39,10 +40,10 @@ struct JumpPalette: View {
         }
         let inspector = JumpCommand(target: .toggleInspector, title: inspectorVisible ? String(localized: "Hide Inspector") : String(localized: "Show Inspector"),
                                     symbol: "sidebar.right")
-        let tasks = JumpCommand(target: .showTasks, title: String(localized: "Open Tasks"), symbol: SidebarPage.tasks.systemImage)
-        let coordination = store.selectedContext == nil ? [] : [JumpCommand(target: .showCoordination, title: String(localized: "Open Coordination of This Terminal"),
-                                                                            symbol: "point.3.connected.trianglepath.dotted")]
-        return actions + panes + [inspector, tasks] + coordination
+        let tasks = JumpCommand(target: .showTasks, title: String(localized: "Open Tasks"), symbol: InspectorTab.tasks.symbol)
+        let contextual = store.selectedContext == nil ? [] : [tasks, JumpCommand(target: .showCoordination, title: String(localized: "Open Coordination of This Terminal"),
+                                                              symbol: "point.3.connected.trianglepath.dotted")]
+        return actions + panes + [inspector] + contextual
     }
 
     var body: some View {
@@ -176,7 +177,8 @@ struct JumpPalette: View {
             return
         case .showTasks:
             close()
-            store.activeWindow.selection.pageRequest = .tasks
+            inspectorTab = .tasks
+            inspectorVisible = true
             return
         case .showCoordination:
             close()

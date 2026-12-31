@@ -18,6 +18,9 @@ enum ShortcutTests {
                                 && String(localized: ShortcutAction.revealInSidebar.title) == "Reveal in Sidebar",
                               "Reveal in Sidebar defaults to ⌘J in the App area")
 
+        try CoreTests.require(ShortcutAction.filterSidebar.defaultCombination == KeyCombination("f") && ShortcutAction.filterSidebar.area == .app,
+                              "Filter Sidebar defaults to ⌘F in the App area")
+
         let suite = "Heka.ShortcutTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }

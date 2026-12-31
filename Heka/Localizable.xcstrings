@@ -4736,6 +4736,28 @@
         }
       }
     },
+    "Filter Sidebar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrer la barre latérale"
+          }
+        }
+      }
+    },
+    "Filter Sidebar (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrer la barre latérale (%@)"
+          }
+        }
+      }
+    },
     "Filter tasks" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6500,17 +6522,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement depuis GitHub ou GitLab…"
-          }
-        }
-      }
-    },
-    "Loading tasks…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chargement des tâches…"
           }
         }
       }
@@ -9879,17 +9890,6 @@
         }
       }
     },
-    "Not loaded. Refresh to try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non chargé. Actualisez pour réessayer."
-          }
-        }
-      }
-    },
     "Not mounted: this folder can no longer be shared." : {
       "localizations" : {
         "fr" : {
@@ -11487,17 +11487,6 @@
         }
       }
     },
-    "Refresh Tasks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualiser les tâches"
-          }
-        }
-      }
-    },
     "Reject" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13077,17 +13066,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affichage des %lld premières tâches. Ouvrez la source pour voir les autres."
-          }
-        }
-      }
-    },
-    "Showing the tasks of the first %lld projects. %lld more aren’t included." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tâches des %lld premiers projets. %lld autres ne sont pas incluses."
           }
         }
       }

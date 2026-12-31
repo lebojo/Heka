@@ -5,11 +5,10 @@ struct EnvironmentSwitcherLabel: View {
     @Environment(EnvironmentStore.self) private var environments
 
     let workspace: HekaWorkspace
-    let showsEnvironment: Bool
 
     private var tint: Color { environments.tint(of: workspace)?.color ?? Color.textSecondary }
     private var environmentName: String? {
-        guard showsEnvironment, let name = environments.environment(workspace.environmentID)?.name, name != workspace.name else { return nil }
+        guard let name = environments.environment(workspace.environmentID)?.name, name != workspace.name else { return nil }
         return name
     }
 
@@ -18,7 +17,7 @@ struct EnvironmentSwitcherLabel: View {
             Image(systemName: environments.displaySymbol(of: workspace).systemName)
                 .foregroundStyle(tint)
             Text(workspace.name)
-                .font(showsEnvironment ? Font.headline : Font.m)
+                .font(Font.headline)
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .layoutPriority(1)

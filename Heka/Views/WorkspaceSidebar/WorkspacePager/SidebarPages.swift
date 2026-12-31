@@ -4,7 +4,6 @@ import SwiftUI
 struct SidebarPages: View {
     @Environment(WorkspaceStore.self) private var store
     @Environment(SidebarPager.self) private var pager
-    @Environment(WorkItemStore.self) private var work
 
     let page: SidebarPage
     let query: String
@@ -20,9 +19,6 @@ struct SidebarPages: View {
                     .modifier(PagerLayer(isIncoming: id == pager.incoming))
                     .environment(\.previewedCollapsed, previewedCollapsed(in: id))
             }
-        }
-        .sheet(item: Bindable(work).start) { start in
-            WorkItemStartSheet(start: start)
         }
     }
 

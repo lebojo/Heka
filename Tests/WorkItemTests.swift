@@ -103,17 +103,29 @@ enum WorkItemTests {
         let first = Project(url: URL(fileURLWithPath: "/a"))
         let second = Project(url: URL(fileURLWithPath: "/b"))
         let item = WorkItem(source: .github, identifier: "#1", title: "t", state: "", url: URL(string: "https://a.test/1")!, details: nil)
-        let store = await WorkItemStore { (kind, _) -> WorkItemSection.Outcome? in
-            switch kind {
-            case .project(let id): id == first.id ? .loaded(WorkItemPage(items: [item])) : .failed(.noRemote)
-            }
+        let calls = LoadCounter()
+        let store = await WorkItemStore { path in
+            await calls.increment()
+            return path == "/a" ? .loaded(WorkItemPage(items: [item])) : .failed(.noRemote)
         }
-        let inputs = WorkItemStore.Inputs(projects: [first, second], settings: TaskSettings())
-        await store.refresh(inputs)
-        let (sections, refreshing) = await MainActor.run { (store.sections, store.isRefreshing) }
-        try require(sections.count == 2 && !refreshing, "One section per project")
-        try require(sections[0].outcome == .loaded(WorkItemPage(items: [item])) && sections[1].outcome == .failed(.noRemote),
-                    "A failing source never hides the others")
+        await store.refresh(first.id, at: first.path)
+        await store.refresh(second.id, at: second.path)
+        let (outcomes, loading) = await MainActor.run { (store.outcomes, store.loading) }
+        try require(outcomes == [first.id: .loaded(WorkItemPage(items: [item])), second.id: .failed(.noRemote)] && loading.isEmpty,
+                    "Each project keeps its own outcome")
+        await store.refresh(first.id, at: first.path)
+        let reused = await calls.count
+        try require(reused == 2, "Reuse a recent result")
+        await store.invalidate(first.id)
+        await store.refresh(first.id, at: first.path)
+        let refreshed = await calls.count
+        try require(refreshed == 3, "Refresh on request")
         print("PASS work item store")
     }
+}
+
+private actor LoadCounter {
+    private(set) var count = 0
+
+    func increment() { count += 1 }
 }

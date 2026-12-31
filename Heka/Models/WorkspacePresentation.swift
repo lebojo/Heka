@@ -6,6 +6,7 @@ import SwiftUI
     var removal: Removal?
     var isCloningRepository = false
     var isJumping = false
+    var sidebarFilterRequests = 0
     var coordinationTerminal: UUID?
 }
 

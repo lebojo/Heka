@@ -248,6 +248,7 @@ struct HekaApplication: App {
             EnvironmentCommands(environments: environmentStore, slide: slide)
             DictationCommands(dictation: dictation, store: store)
             RevealInSidebarCommand(store: store)
+            FilterSidebarCommand()
             OpenBrowserCommand(store: store)
             AutomationsCommand()
             JumpAnywhereCommand()
