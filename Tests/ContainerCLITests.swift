@@ -251,16 +251,15 @@ enum ContainerCLITests {
         local.workspaceID = workspaceID
         let localFolder = ProjectFolder(name: "Clients", workspaceID: workspaceID)
         let withLocal = Workspace(folders: [folder, localFolder], projects: [main, local, first])
-        let localScope = BridgeScope.workspace(workspaceID)
-        try CoreTests.require(localScope.workspace(withLocal).projects.map(\.id) == [local.id] && localScope.workspace(withLocal).folders.map(\.id) == [localFolder.id],
-                              "A caller in a local workspace reaches only that workspace")
-        try CoreTests.require(BridgeScope.host.workspace(withLocal).projects.map(\.id) == [main.id] && BridgeScope.host.workspace(withLocal).folders.map(\.id) == [folder.id],
-                              "A caller on This Mac does not reach a local workspace")
-        try CoreTests.require(localScope.isHost && BridgeScope.host.isHost && !scope.isHost, "A local workspace keeps host paths and routing")
+        try CoreTests.require(BridgeScope.host.workspace(withLocal).projects.map(\.id) == [main.id, local.id]
+                              && BridgeScope.host.workspace(withLocal).folders.map(\.id) == [folder.id, localFolder.id],
+                              "A caller on This Mac reaches the projects and folders of all its workspaces, never an environment's")
+        try CoreTests.require(BridgeScope.host.workspace(withLocal).location(containing: "/tmp/scope-local/sub")?.projectID == local.id,
+                              "A folder resolves to a project of any workspace of This Mac")
+        try CoreTests.require(BridgeScope.host.isHost && !scope.isHost, "Only This Mac keeps host paths and routing")
         let localContext = TerminalContext(terminalID: local.worktrees[0].terminals[0].id, in: [main, local])
-        try CoreTests.require(localScope.context(localContext) != nil && BridgeScope.host.context(localContext) == nil
-                              && localScope.context(context(hostTerminal)) == nil, "Terminals of a local workspace are reachable from it only")
-        try CoreTests.require(localScope.presented(BridgeResponse(ok: true, path: "/tmp/scope-local")).path == "/tmp/scope-local", "A local workspace sees real paths")
+        try CoreTests.require(BridgeScope.host.context(localContext) != nil && scope.context(localContext) == nil,
+                              "Terminals of a local workspace are reachable from This Mac, never from an environment")
         print("PASS container scoping")
     }
 

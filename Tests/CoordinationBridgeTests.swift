@@ -15,7 +15,7 @@ import Foundation
         let personal = local.worktrees[0].terminals[0].id, boxed = container.worktrees[0].terminals[0].id
         let service = CoordinationService(store: store, sendNotice: { _, _ in "Not nudged: test" })
         service.adopt(worker, by: boss)
-        let host = BridgeScope.host, localScope = BridgeScope.workspace(workspaceID)
+        let host = BridgeScope.host
         let containerScope = BridgeScope(environmentID: environmentID, pathMap: .identity)
 
         func request(_ arguments: [String], from caller: UUID?) throws -> BridgeRequest {
@@ -40,8 +40,8 @@ import Foundation
         let nudged = try await run(["message", "send", "--to", worker.uuidString, "--nudge", "--", "ping"], from: boss, in: host)
         try StoreTests.require(nudged.ok && nudged.nudged == false && nudged.message?.hasPrefix("Not nudged: test") == true, "A refused nudge says why and still delivers the message")
 
-        for (scope, caller, target, label) in [(host, boss, personal, "a local workspace"), (host, boss, boxed, "a container"),
-                                               (localScope, personal, boss, "This Mac"), (containerScope, boxed, boss, "This Mac")] {
+        for (scope, caller, target, label) in [(host, boss, boxed, "a container"), (host, personal, boxed, "a container"),
+                                               (containerScope, boxed, boss, "This Mac"), (containerScope, boxed, personal, "a local workspace")] {
             let message = try await refusal(["message", "send", "--to", target.uuidString, "--", "x"], from: caller, in: scope)
             try StoreTests.require(message.contains("among the terminals this one can reach"), "A terminal can’t message \(label): got “\(message)”")
             let assigned = try await refusal(["task", "create", "--title", "x", "--assign", target.uuidString], from: caller, in: scope)
@@ -53,9 +53,12 @@ import Foundation
         try StoreTests.require(sibling.contains("only be assigned to a terminal this one started"), "A task is only assigned to a terminal that sees the board")
         let outside = try await refusal(["message", "inbox"], from: nil, in: host)
         try StoreTests.require(outside.contains("Run this command from a Heka terminal"), "Outside a Heka terminal the commands are refused with the next step")
-        let foreign = try await refusal(["message", "inbox"], from: personal, in: host)
+        let foreign = try await refusal(["message", "inbox"], from: boxed, in: host)
         try StoreTests.require(foreign.contains("Run this command from a Heka terminal"), "A terminal of another scope can’t act as the caller")
         try StoreTests.require(store.coordination.state.inbox(of: personal).isEmpty && store.coordination.state.inbox(of: boxed).isEmpty, "Nothing leaked across scopes")
+        let across = try await run(["message", "send", "--to", personal.uuidString, "--", "Hello"], from: boss, in: host)
+        let received = try await run(["message", "inbox"], from: personal, in: host)
+        try StoreTests.require(across.ok && received.inbox?.map(\.text) == ["Hello"], "Terminals of two workspaces of This Mac can message each other")
 
         let count = 60
         let writers = (0..<count).map { index in

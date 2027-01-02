@@ -132,7 +132,7 @@ enum BrowserTests {
                     "Invalid arguments are refused")
         let container = BridgeScope(environmentID: UUID(), pathMap: .identity)
         try require(container.browserRefusal == String(localized: "The browser belongs to this Mac: agents in a container environment cannot use it."), "A container caller is refused the browser")
-        try require(BridgeScope.host.browserRefusal == nil && BridgeScope.workspace(UUID()).browserRefusal == nil, "This Mac and local workspaces keep the browser")
+        try require(BridgeScope.host.browserRefusal == nil, "This Mac keeps the browser")
         print("PASS browser commands")
     }
 

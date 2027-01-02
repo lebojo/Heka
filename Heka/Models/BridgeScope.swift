@@ -3,20 +3,17 @@ import Foundation
 struct BridgeScope: Sendable {
     let environmentID: UUID
     let pathMap: EnvironmentPathMap
-    var isLocalWorkspace = false
 
     static let host = BridgeScope(environmentID: HekaEnvironment.mainID, pathMap: .identity)
 
-    static func workspace(_ id: UUID) -> BridgeScope { BridgeScope(environmentID: id, pathMap: .identity, isLocalWorkspace: true) }
-
-    var isHost: Bool { environmentID == HekaEnvironment.mainID || isLocalWorkspace }
+    var isHost: Bool { environmentID == HekaEnvironment.mainID }
 
     var browserRefusal: String? {
         isHost ? nil : String(localized: "The browser belongs to this Mac: agents in a container environment cannot use it.")
     }
 
     func contains(_ project: Project) -> Bool {
-        isHost ? project.workspace == environmentID : project.environment == environmentID
+        project.environment == environmentID
     }
 
     func projects(in projects: [Project]) -> [Project] {
@@ -24,13 +21,13 @@ struct BridgeScope: Sendable {
     }
 
     func context(_ context: TerminalContext?) -> TerminalContext? {
-        context.flatMap { (isHost ? $0.workspaceID : $0.environmentID) == environmentID ? $0 : nil }
+        context.flatMap { $0.environmentID == environmentID ? $0 : nil }
     }
 
     func workspace(_ state: Workspace) -> Workspace {
         let projects = projects(in: state.projects)
         guard !isHost else {
-            return Workspace(version: state.version, folders: state.folders(in: environmentID), projects: projects, selection: state.selection.flatMap { id in
+            return Workspace(version: state.version, folders: state.folders.filter { $0.environment == environmentID }, projects: projects, selection: state.selection.flatMap { id in
                 projects.contains { $0.worktrees.contains { $0.terminals.contains { $0.id == id } } } ? id : nil
             }, collapsed: state.collapsed)
         }

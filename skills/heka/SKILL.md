@@ -2,7 +2,7 @@
 name: heka
 description: Drive the Heka macOS app with the `heka` CLI. Use when HEKA_INSTANCE is set (you are in a Heka terminal) or the user asks to use Heka. Use it to start another agent in parallel on its own branch (`heka worktree create`), ask another agent for a review in the same worktree (`heka terminal create`), start a child agent on Heka's native runtime, visible in Chat with its approvals (`heka agent create`), run a long process (dev server, watcher) in a visible terminal, send text or keys to another agent's terminal, read or wait for its reply (`heka terminal send|read|wait`), close a terminal (`heka terminal close`), message or ask a parent/child agent, share tasks (`heka message|ask|task`), group worktrees in the sidebar (`heka worktree create --group`, `heka group`), add a project, list projects, worktrees and terminals, or delete a worktree once its branch is merged (including your own when asked to merge and delete). Prefer it over raw `git worktree add`, background jobs or a new shell when Heka is running.
 metadata:
-  version: "45"
+  version: "46"
 ---
 
 # Heka CLI
@@ -78,7 +78,7 @@ heka task wait (UUID… | --all) [--any] [--timeout SECONDS]
 ```
 
 - Without `--project` or `--worktree`, commands target the current project and worktree. `--project` alone targets that project's main folder; `--worktree` alone finds its project.
-- `heka list` prints the whole workspace as JSON: `projects[].id`, `projects[].path`, `projects[].worktrees[]` with `id`, `name` (the branch), `path`, `isPrimary`, `groupID` and `terminals[]`, and `projects[].worktreeGroups[]` with `id` and `name`.
+- `heka list` prints the projects of every workspace of your environment as JSON: `projects[].id`, `projects[].path`, `projects[].workspaceID` (absent in the main workspace), `projects[].worktrees[]` with `id`, `name` (the branch), `path`, `isPrimary`, `groupID` and `terminals[]`, and `projects[].worktreeGroups[]` with `id` and `name`.
 - `--format toon|json` (anywhere before `--`) or `HEKA_FORMAT=toon|json` chooses how replies are printed; the flag wins over the variable, and JSON is the default. TOON (toonformat.dev) is a compact, lossless notation of the same data: use it when you read a reply yourself, as it needs fewer tokens than JSON for arrays of uniform records such as `terminal read --messages N` (about 20 % fewer in our measures). On the deeply nested `heka list` it is about as long as JSON, so choose it by reply, not by rule. Keep JSON, the default, for scripts and `jq`. Both formats carry the same fields, with keys in a stable order (`ok`, `message`, `id`, `name`, then alphabetical), and errors are printed in the chosen format. Example of `heka --format toon list`:
 
 ```
@@ -133,7 +133,7 @@ heka agent send --terminal "$CHILD" --enter -- "Fix the findings, then commit."
 
 ## Talking to another terminal
 
-Address a terminal with the `terminalID` returned by `terminal create` or `worktree create`, or found in `heka list`. These commands work on any terminal of the workspace, not only the ones you created. `send` and `wait` refuse your own terminal (`HEKA_TERMINAL_ID`); `read` and `close` accept it.
+Address a terminal with the `terminalID` returned by `terminal create` or `worktree create`, or found in `heka list`. These commands work on any terminal of your environment, whatever its workspace, not only the ones you created. `send` and `wait` refuse your own terminal (`HEKA_TERMINAL_ID`); `read` and `close` accept it.
 
 ```sh
 heka terminal send --terminal "$CHILD" --enter -- "Fix the findings of your review, then commit."
@@ -179,7 +179,7 @@ heka automation delete --automation "Nightly deps"
 
 A terminal started with `heka terminal|worktree|agent create` from another terminal has that terminal as its parent; a terminal started by the user has the user. Use these commands instead of polling with `terminal wait` and `read`. They need `HEKA_TERMINAL_ID` (a Heka terminal) and stay inside your environment: an agent started with `heka agent create` (native runtime) has none and is refused, so use `agent wait|read` for it.
 
-- `message send --to parent|user|UUID` queues a message in the recipient's inbox and returns at once. `--kind` is `info` (default), `question`, `done` (your work is finished: say what changed and what remains) or `blocked`. Text after `--` is data, never run. `--nudge` also types a one-line notice in the recipient's terminal, only if it is an agent waiting for input; otherwise `nudged: false` with the reason (never into a shell or a working agent). Do not nudge for routine updates. You can only address terminals your `heka` scope sees (your workspace or environment); others are refused.
+- `message send --to parent|user|UUID` queues a message in the recipient's inbox and returns at once. `--kind` is `info` (default), `question`, `done` (your work is finished: say what changed and what remains) or `blocked`. Text after `--` is data, never run. `--nudge` also types a one-line notice in the recipient's terminal, only if it is an agent waiting for input; otherwise `nudged: false` with the reason (never into a shell or a working agent). Do not nudge for routine updates. You can only address terminals your `heka` scope sees (This Mac, all workspaces included, or your container environment); others are refused.
 - `ask --to parent` (default) sends a question and blocks until it is answered (`received` holds the answer) or `--timeout` (600 s by default, 3600 at most) gives `ok: false`, `reason: timeout`; the question stays pending and its answer shows up in your inbox. `--to user` asks the human, who answers in Heka: use it for decisions only they can make, not for what you can find out yourself.
 - The answerer reads `message inbox --unread` (it marks them read), then `message reply --to MESSAGE_UUID -- "answer"`. `message wait [--from …] [--kind …]` blocks until a matching unread message arrives and returns it in `received`. A parent can read a child's inbox with `--terminal`. Inbox entries have `id`, `thread`, `from`/`to` (`user` or a terminal UUID), `kind`, `text`, `read`.
 - A closed terminal resolves any wait on it with `ok: false`, `reason: terminal-closed`, and its messages and board are deleted. An inbox is capped (200 messages, 256 KB): the oldest read messages are dropped, and sending to a full inbox of unread messages fails.
@@ -188,7 +188,7 @@ A terminal started with `heka terminal|worktree|agent create` from another termi
 
 ## Environments and workspaces
 
-Heka can also separate projects into workspaces (Work, Personal…) inside an environment, on This Mac or in a container. A terminal in a workspace of This Mac runs on the Mac as usual, but `heka` only sees and drives that workspace's projects, worktrees, terminals and groups: `heka list` shows only them, an ID from another workspace is refused as not found, and `heka project add` adds the project to this workspace (a path already in another workspace is refused). A caller outside any workspace terminal reaches This Mac's main workspace. In a container, `heka` sees every workspace of that environment, and `heka project add` adds a new project to the workspace of the calling terminal.
+Heka can also separate projects into workspaces (Work, Personal…) inside an environment, on This Mac or in a container. Workspaces only organize the sidebar: `heka` sees and drives the projects, worktrees, terminals and groups of every workspace of its environment, so a project missing from the workspace on screen is still in `heka list`. `heka project add` adds a new project to the workspace of the calling terminal (the main workspace outside a Heka terminal), and returns a project that is already open from the workspace it is in, without moving it.
 
 Heka can run a project in a container environment. Inside one, `heka` (at `/opt/heka/bin/heka`, `HEKA_INSTANCE=/opt/heka`) only sees and drives the projects, worktrees, terminals and groups of that environment: `heka list` shows only them, an ID from anywhere else is refused as not found, and everything you create starts in the environment. Paths are the container's (`/home/heka/…`), in what you pass and in every reply (`path`, `heka list`), and `heka project add` accepts only folders inside `/home/heka`. The commands and options are the same. `heka agent create` runs only Claude and Copilot inside an environment for now; for Codex or OpenCode, use `heka terminal create -- codex "<prompt>"`. Likewise, the agents of This Mac only see This Mac's projects, never an environment's: do not look for an environment's terminals from the Mac.
 
